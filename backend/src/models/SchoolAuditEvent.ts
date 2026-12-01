@@ -1,0 +1,40 @@
+import { Schema, model, Document, Types } from 'mongoose'
+
+export type SchoolAuditAction =
+  | 'teacher_invited'
+  | 'teacher_activated'
+  | 'kg_teacher_invited'
+  | 'kg_teacher_activated'
+  | 'kg_class_teacher_changed'
+  | 'kg_student_auto_assigned'
+  | 'kg_student_assignment_migrated'
+
+export interface ISchoolAuditEvent extends Document {
+  schoolId: Types.ObjectId
+  actorId: Types.ObjectId
+  action: SchoolAuditAction
+  eventKey: string
+  teacherId?: Types.ObjectId
+  previousTeacherId?: Types.ObjectId
+  studentId?: Types.ObjectId
+  createdAt: Date
+}
+
+const schema = new Schema<ISchoolAuditEvent>({
+  schoolId: { type: Schema.Types.ObjectId, ref: 'School', required: true, index: true },
+  actorId: { type: Schema.Types.ObjectId, required: true },
+  action: {
+    type: String,
+    enum: ['teacher_invited', 'teacher_activated', 'kg_teacher_invited', 'kg_teacher_activated', 'kg_class_teacher_changed', 'kg_student_auto_assigned', 'kg_student_assignment_migrated'],
+    required: true,
+  },
+  eventKey: { type: String, required: true },
+  teacherId: { type: Schema.Types.ObjectId, ref: 'Teacher' },
+  previousTeacherId: { type: Schema.Types.ObjectId, ref: 'Teacher' },
+  studentId: { type: Schema.Types.ObjectId, ref: 'Student' },
+}, { timestamps: { createdAt: true, updatedAt: false } })
+
+schema.index({ schoolId: 1, eventKey: 1 }, { unique: true, name: 'school_audit_event_key_unique' })
+schema.index({ schoolId: 1, createdAt: -1 })
+
+export const SchoolAuditEvent = model<ISchoolAuditEvent>('SchoolAuditEvent', schema)

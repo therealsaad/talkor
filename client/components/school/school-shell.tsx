@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { BarChart3, BookOpen, Bot, ChevronLeft, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck } from 'lucide-react'
+import { Activity, BarChart3, Bell, BookOpen, Bot, ChevronLeft, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { TalkoraLogo } from '@/components/brand/talkora-logo'
 import { educatorAIService, type EducatorAIResponse } from '@/services/educator-ai-service'
@@ -19,9 +19,10 @@ interface NavItem {
 const navItems: NavItem[] = [
   { href: '/school/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/school/students', label: 'Students', icon: Users },
-  { href: '/school/classes', label: 'Classes', teacherLabel: 'My Classes', icon: GraduationCap },
+  { href: '/school/classes', label: 'Classes', icon: GraduationCap },
   { href: '/school/curriculum-map', label: 'Curriculum Explorer', icon: Layers3 },
   { href: '/school/teachers', label: 'Teachers', icon: BookOpen, adminOnly: true },
+  { href: '/school/kg-management', label: 'KG-A Teacher', icon: UserCheck, adminOnly: true },
   { href: '/school/reports', label: 'Learning Progress', teacherLabel: 'Learning Progress', icon: BarChart3 },
   { href: '/school/settings', label: 'Settings', teacherLabel: 'My Account', icon: Settings },
 ]
@@ -72,7 +73,17 @@ export function SchoolShell({
     void askAssistant(question)
   }
 
-  const visibleNav = navItems.filter((item) => !item.adminOnly || !isTeacher)
+  const visibleNav = isTeacher
+    ? [
+        { href: '/school/teacher-dashboard', label: 'Overview', icon: LayoutDashboard },
+        { href: '/school/students', label: 'My Students', icon: Users },
+        { href: '/school/teacher-dashboard#classes', label: 'My Classes', icon: GraduationCap },
+        { href: '/school/reports', label: 'Learning Progress', icon: BarChart3 },
+        { href: '/school/teacher-dashboard#activities', label: 'Activities', icon: Activity },
+        { href: '/school/teacher-dashboard#notifications', label: 'Notifications', icon: Bell },
+        { href: '/school/settings', label: 'Profile', icon: Settings },
+      ]
+    : navItems
 
   return (
     <div className={`educator-shell ${menu ? 'menu-open' : ''}`}>
@@ -109,7 +120,7 @@ export function SchoolShell({
           {visibleNav.map((item) => {
             const Icon = item.icon
             const label = isTeacher && 'teacherLabel' in item && item.teacherLabel ? item.teacherLabel : item.label
-            const active = path.startsWith(item.href) || (item.href === '/school/curriculum-map' && (path.startsWith('/school/kg-preview') || path.startsWith('/school/curriculum-studio')))
+            const active = path.startsWith(item.href.split('#')[0]) || (item.href === '/school/curriculum-map' && (path.startsWith('/school/kg-preview') || path.startsWith('/school/curriculum-studio')))
             return (
               <Link
                 className={active ? 'active' : ''}

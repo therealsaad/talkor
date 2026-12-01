@@ -36,10 +36,21 @@ export function microphoneFailureMessage(error: unknown): string {
   const name = error && typeof error === 'object' && 'name' in error
     ? String(error.name)
     : ''
+  const message = error instanceof Error ? error.message.toLowerCase() : ''
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'Please allow microphone access so Miss Julie can hear you, then tap Try again.'
   if (name === 'NotFoundError') return 'I could not find a microphone. Connect one, then tap Try again.'
-  if (name === 'NotReadableError' || name === 'AbortError') return 'The microphone is busy. Close another app using it, then try again.'
+  if (name === 'NotReadableError') return 'The microphone is busy. Close another app using it, then try again.'
+  if (name === 'OverconstrainedError') return 'This microphone cannot use the requested recording settings. Try another microphone.'
+  if (name === 'AbortError') return 'The microphone request stopped. Tap Start speaking to try again.'
   if (name === 'NotSupportedError') return 'Please open the preview in a browser with microphone support.'
   if (name === 'TimeoutError') return 'Please choose Allow for the microphone, then tap Try again.'
-  return 'The microphone paused. Check it, then try again when you are ready.'
+  if (name === 'SpeechRecognitionError' || message.includes('speech recognition') || message.includes('transcription')) {
+    return 'Speech recognition could not check that recording. Check your connection, then tap Try again.'
+  }
+  if (name === 'NetworkError' || message.includes('failed to fetch') || message.includes('network') || message.includes('connection')) {
+    return 'The connection was interrupted. Check your connection, then tap Try again.'
+  }
+  if (message.includes('microphone recording')) return 'The recording stopped unexpectedly. Check your microphone, then tap Start speaking again.'
+  if (message.includes('microphone')) return 'Please check your microphone and tap Start speaking to try again.'
+  return 'Miss Julie could not finish that step. Check your connection, then tap Try again.'
 }

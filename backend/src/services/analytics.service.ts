@@ -5,10 +5,12 @@ import { ActivityAttempt } from '../models/ActivityAttempt'
 import { MistakeRecord } from '../models/MistakeRecord'
 import { activeLevelCountsByGrade } from './curriculum-level-counts'
 import { HomePractice } from '../models/HomePractice'
+import { teacherStudentFilter } from './teacher-student-access.service'
 
 /** Bounded aggregations: never load every raw attempt for 10,000 learners into Node memory. */
 async function dataFor(schoolId: string, teacherId?: string) {
-  const students = await Student.find({ schoolId, status: 'active', ...(teacherId ? { teacherId } : {}) })
+  const scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
+  const students = await Student.find({ $and: [scope, { status: 'active' }] })
     .select('_id fullName grade className').lean()
   const ids = students.map((student) => student._id)
   const today = new Date(); today.setHours(0, 0, 0, 0)
@@ -42,12 +44,14 @@ async function dataFor(schoolId: string, teacherId?: string) {
       lastActivityAt: progressRow?.lastActivityAt || undefined,
     }
   })
+  if (teacherId) await teacherStudentFilter(schoolId, teacherId)
   return { rows }
 }
 
 export const AnalyticsService = {
   async studentDetail(schoolId: string, studentId: string, teacherId?: string) {
-    const student = await Student.findOne({ _id: studentId, schoolId, ...(teacherId ? { teacherId } : {}) }).lean()
+    const scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
+    const student = await Student.findOne({ $and: [{ _id: studentId }, scope] }).lean()
     if (!student) return null
     const homePracticeQuery = async () => {
       const assignedKey = student.grade === 1 ? 'CLASS1_L01_FIRST_DAY' : 'UNIT1_FAVOURITES'
@@ -68,6 +72,7 @@ export const AnalyticsService = {
       homePracticeQuery(),
     ])
     const scores = scoreGroups[0] || { attempts: 0, totalScore: 0, totalTimeMs: 0 }
+    if (teacherId) await teacherStudentFilter(schoolId, teacherId)
     return {
       student: { ...student, id: student._id.toString() },
       progress: {
@@ -86,8 +91,14 @@ export const AnalyticsService = {
     const { rows } = await dataFor(schoolId, teacherId)
     const levelCounts = await activeLevelCountsByGrade(rows.map((row) => row.grade))
     const cutoff = Date.now() - 7 * 86400000
+    const scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
+    const newlyAddedStudentCount = await Student.countDocuments({
+      $and: [scope, { createdAt: { $gte: new Date(cutoff) } }],
+    })
+    if (teacherId) await teacherStudentFilter(schoolId, teacherId)
     return {
       studentCount: rows.length,
+      newlyAddedStudentCount,
       activeStudentCount: rows.filter((row) => row.lastActivityAt && +new Date(row.lastActivityAt) >= cutoff).length,
       teacherCount: teacherId ? 1 : await Teacher.countDocuments({ schoolId, status: 'active' }),
       averageProgress: rows.length ? Math.round(rows.reduce((sum, row) => {
@@ -122,5 +133,17 @@ export const AnalyticsService = {
       studentsNeedingAttention: rows.filter((row) => row.attempts >= 2 && row.accuracy < 70).sort((a, b) => a.accuracy - b.accuracy).slice(0, 6),
     }
   },
-  async weakestSkillsForSchool(schoolId: string, limit = 5, teacherId?: string) { const students = await Student.find({ schoolId, ...(teacherId ? { teacherId } : {}) }).select('_id').lean(); return MistakeRecord.aggregate([{ $match: { studentId: { $in: students.map((s) => s._id) }, resolved: false } }, { $group: { _id: '$skill', occurrences: { $sum: '$attemptCount' }, students: { $addToSet: '$studentId' } } }, { $project: { skill: '$_id', occurrences: 1, studentCount: { $size: '$students' }, _id: 0 } }, { $sort: { occurrences: -1 } }, { $limit: limit }]) },
+  async weakestSkillsForSchool(schoolId: string, limit = 5, teacherId?: string) {
+    const scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
+    const students = await Student.find(scope).select('_id').lean()
+    const result = await MistakeRecord.aggregate([
+      { $match: { studentId: { $in: students.map((student) => student._id) }, resolved: false } },
+      { $group: { _id: '$skill', occurrences: { $sum: '$attemptCount' }, students: { $addToSet: '$studentId' } } },
+      { $project: { skill: '$_id', occurrences: 1, studentCount: { $size: '$students' }, _id: 0 } },
+      { $sort: { occurrences: -1 } },
+      { $limit: limit },
+    ])
+    if (teacherId) await teacherStudentFilter(schoolId, teacherId)
+    return result
+  },
 }

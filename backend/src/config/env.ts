@@ -26,6 +26,12 @@ export const env = {
     .filter((value) => /^[a-f0-9]{24}$/.test(value)),
 
   clientUrl: process.env.CLIENT_URL ?? 'http://localhost:3000',
+  smtpHost: process.env.SMTP_HOST ?? '',
+  smtpPort: Number(process.env.SMTP_PORT ?? 587),
+  smtpSecure: (process.env.SMTP_SECURE ?? 'false').toLowerCase() === 'true',
+  smtpUser: process.env.SMTP_USER ?? '',
+  smtpPassword: process.env.SMTP_PASSWORD ?? '',
+  smtpFrom: process.env.SMTP_FROM ?? '',
 
   aiProvider: (process.env.AI_PROVIDER ?? (process.env.GROQ_API_KEY ? 'groq' : 'qwen')) as 'qwen' | 'groq' | 'openai' | 'python' | 'mock',
   aiServiceUrl: process.env.AI_SERVICE_URL ?? 'http://127.0.0.1:8001',

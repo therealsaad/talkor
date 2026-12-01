@@ -42,7 +42,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function homeForRole(role: AuthSession['role']): string {
-  return role === 'STUDENT' ? '/student/continue' : '/school/dashboard'
+  switch (role) {
+    case 'SCHOOL_ADMIN':
+      return '/school/dashboard'
+    case 'TEACHER':
+      return '/school/teacher-dashboard'
+    case 'STUDENT':
+      return '/student/continue'
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

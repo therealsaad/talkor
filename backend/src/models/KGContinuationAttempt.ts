@@ -11,6 +11,7 @@ export interface IKGContinuationAttempt {
   feedbackText: string
   feedbackLanguageCode?: 'en-IN' | 'hi-IN' | 'mr-IN'
   feedbackAcknowledgedAt?: Date
+  createdAt: Date
 }
 const schema = new Schema<IKGContinuationAttempt>({
   studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true, index: true },

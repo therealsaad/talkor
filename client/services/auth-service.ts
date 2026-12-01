@@ -17,6 +17,7 @@ export interface AuthSession {
     code?: string
     email?: string
     role: string
+    teacherScope?: 'SCHOOL' | 'KG_A'
   }
   student?: {
     id: string
@@ -89,7 +90,13 @@ function buildSchoolSession(data: {
 
 function buildTeacherSession(data: {
   token: string
-  teacher: any
+  teacher: {
+    id?: string
+    _id?: string
+    name: string
+    email: string
+    teacherScope?: 'SCHOOL' | 'KG_A'
+  }
   school: any
 }): AuthSession {
   const teacher = { ...data.teacher, id: String(data.teacher.id ?? data.teacher._id) }
@@ -102,6 +109,7 @@ function buildTeacherSession(data: {
       name: teacher.name,
       email: teacher.email,
       role: 'TEACHER',
+      teacherScope: teacher.teacherScope || 'SCHOOL',
     },
     school,
   }
@@ -151,7 +159,7 @@ export const authService = {
   ): Promise<AuthSession> {
     const data = await apiClient<{
       token: string
-      teacher: any
+      teacher: { id?: string; _id?: string; name: string; email: string; teacherScope?: 'SCHOOL' | 'KG_A' }
       school: any
     }>('/auth/teacher/login', {
       method: 'POST',

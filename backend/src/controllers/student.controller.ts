@@ -12,6 +12,7 @@ import { CurriculumAccessService } from '../services/curriculum-access.service'
 import { Student } from '../models/Student'
 import { HomePractice, homePracticeUnitKey } from '../models/HomePractice'
 import { Types } from 'mongoose'
+import { teacherStudentFilter } from '../services/teacher-student-access.service'
 
 export const StudentController = {
   list: catchAsync(async (req: Request, res: Response) => {
@@ -34,6 +35,7 @@ export const StudentController = {
     const completedLessons = progressDocs.reduce((total, doc) => total + doc.levels.reduce(
       (levelTotal, level) => levelTotal + level.lessons.filter((lesson) => lesson.completed).length, 0,
     ), 0)
+    if (req.auth.role === 'TEACHER') await teacherStudentFilter(req.auth.schoolId, req.auth.id)
     ok(res, { ...detail.student, progress: { ...detail.progress, completedActivities, completedLessons }, recentAttempts: detail.recentAttempts, homePractice: detail.homePractice })
   }),
 
@@ -42,18 +44,16 @@ export const StudentController = {
     if (!Types.ObjectId.isValid(req.params.id)) throw ApiError.notFound('Student not found')
     const unitKey = homePracticeUnitKey(req.params.unitKey)
     if (!unitKey) throw ApiError.notFound('Home practice recording not found')
-    const student = await Student.findOne({
-      _id: req.params.id,
-      schoolId: req.auth.schoolId,
-      ...(req.auth.role === 'TEACHER' ? { teacherId: req.auth.id } : {}),
-    }).select('_id grade').lean()
-    if (!student) throw ApiError.notFound('Student not found')
+    const student = await StudentService.getById(
+      req.auth.schoolId, req.params.id, req.auth.role === 'TEACHER' ? req.auth.id : undefined,
+    )
     if (unitKey === 'CLASS1_L01_FIRST_DAY' && student.grade !== 1) {
       throw ApiError.notFound('Home practice recording not found')
     }
     const submission = await HomePractice.findOne({ studentId: student._id, unitKey })
       .select('audioData audioContentType')
     if (!submission?.audioData) throw ApiError.notFound('Home practice recording not found')
+    if (req.auth.role === 'TEACHER') await teacherStudentFilter(req.auth.schoolId, req.auth.id)
     res.setHeader('Content-Type', submission.audioContentType || 'application/octet-stream')
     res.setHeader('Content-Length', submission.audioData.length)
     res.setHeader('Cache-Control', 'private, no-store')
@@ -69,9 +69,21 @@ export const StudentController = {
     if (req.body.kgAlphabetPilotEnabled && (req.auth.role !== 'SCHOOL_ADMIN' || req.body.grade !== 0)) {
       throw ApiError.forbidden('Only a school administrator can enable the KG alphabet pilot for Grade 0')
     }
-    const { student, studentCode } = await StudentService.create(req.auth.schoolId, { ...req.body, teacherId: req.auth.role === 'TEACHER' ? req.auth.id : req.body.teacherId })
+    const { student, studentCode, assignmentWarning } = await StudentService.create(
+      req.auth.schoolId,
+      { ...req.body, teacherId: req.auth.role === 'TEACHER' ? req.auth.id : req.body.teacherId },
+      req.auth.id,
+    )
     // studentCode is only ever returned here, at creation, in plaintext — like a one-time temporary password.
-    ok(res, { student, studentCode }, 201)
+    ok(res, {
+      student: {
+        id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber,
+        grade: student.grade, className: student.className, teacherId: student.teacherId?.toString(),
+        avatar: student.avatar, avatarType: student.avatarType, status: student.status,
+      },
+      studentCode,
+      ...(assignmentWarning ? { assignmentWarning } : {}),
+    }, 201)
   }),
 
   update: catchAsync(async (req: Request, res: Response) => {

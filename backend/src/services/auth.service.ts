@@ -22,12 +22,19 @@ export const AuthService = {
     const school = await School.findOne({ code: schoolCode.trim().toUpperCase(), status: 'active' }).select('name code')
     if (!school) throw ApiError.unauthorized('Invalid school code, email or password')
     const teacher = await Teacher.findOne({ schoolId: school._id, email: email.trim().toLowerCase(), status: 'active' }).select('+passwordHash')
-    if (!teacher) throw ApiError.unauthorized('Invalid email or password')
+    if (!teacher?.passwordHash) throw ApiError.unauthorized('Invalid email or password')
     const valid = await comparePassword(password, teacher.passwordHash)
     if (!valid) throw ApiError.unauthorized('Invalid email or password')
 
     const token = signToken({ sub: teacher._id.toString(), role: 'TEACHER', schoolId: teacher.schoolId.toString() })
-    return { token, teacher: { id: teacher._id.toString(), name: teacher.name, email: teacher.email }, school: { id: school._id.toString(), name: school.name, code: school.code } }
+    return {
+      token,
+      teacher: {
+        id: teacher._id.toString(), name: teacher.name, email: teacher.email,
+        teacherScope: teacher.teacherScope || 'SCHOOL',
+      },
+      school: { id: school._id.toString(), name: school.name, code: school.code },
+    }
   },
 
   /** School-scoped, paginated profile discovery for student login. */

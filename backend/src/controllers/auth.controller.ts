@@ -9,6 +9,8 @@ import { ApiError } from '../utils/ApiError'
 import { LearningEvent } from '../models/LearningEvent'
 import { revokeKGIntroTicketsForStudent } from '../services/kg-student-visit.service'
 import { VoiceWarmupService } from '../services/voice-warmup.service'
+import { KGTeacherAccountService } from '../services/kg-teacher-account.service'
+import { KGClassAssignment } from '../models/KGClassAssignment'
 
 export const AuthController = {
   schoolLogin: catchAsync(async (req: Request, res: Response) => {
@@ -20,6 +22,11 @@ export const AuthController = {
   teacherLogin: catchAsync(async (req: Request, res: Response) => {
     const { schoolCode, email, password } = req.body
     const result = await AuthService.loginTeacher(schoolCode, email, password)
+    ok(res, result)
+  }),
+
+  activateKGTeacher: catchAsync(async (req: Request, res: Response) => {
+    const result = await KGTeacherAccountService.activate(req.body.token, req.body.password)
     ok(res, result)
   }),
 
@@ -61,11 +68,14 @@ export const AuthController = {
       return ok(res, { role, school })
     }
     if (role === 'TEACHER') {
-      const teacher = await Teacher.findById(id).select('name email schoolId status')
+      const teacher = await Teacher.findOne({ _id: id, schoolId, status: 'active' }).select('name email schoolId status teacherScope')
       if (!teacher) throw ApiError.notFound('Teacher not found')
       const school = await School.findById(schoolId).select('name code')
       if (!school) throw ApiError.notFound('School not found')
-      return ok(res, { role, teacher, school })
+      const kgClassAssigned = teacher.teacherScope === 'KG_A' && Boolean(await KGClassAssignment.exists({
+        schoolId, grade: 0, className: 'KG-A', primaryTeacherId: teacher._id,
+      }))
+      return ok(res, { role, teacher: { ...teacher.toObject(), kgClassAssigned }, school })
     }
     const student = await Student.findById(id).select('fullName grade className avatar avatarType schoolId status')
     if (!student) throw ApiError.notFound('Student not found')

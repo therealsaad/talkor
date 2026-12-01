@@ -1,7 +1,8 @@
-import { MongoMemoryServer } from 'mongodb-memory-server'
+import { MongoMemoryReplSet, MongoMemoryServer } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
 
 let mongod: MongoMemoryServer | null = null
+let mongoReplSet: MongoMemoryReplSet | null = null
 
 /**
  * Integration tests spin up a real in-memory MongoDB (mongodb-memory-server) rather than
@@ -19,10 +20,21 @@ export async function connectTestDatabase() {
   await mongoose.connect(mongod.getUri())
 }
 
+export async function connectReplicaSetTestDatabase() {
+  mongoReplSet = await MongoMemoryReplSet.create({
+    binary: { version: process.env.MONGOMS_VERSION ?? '7.0.14' },
+    replSet: { count: 1 },
+  })
+  await mongoose.connect(mongoReplSet.getUri())
+}
+
 export async function disconnectTestDatabase() {
   await mongoose.connection.dropDatabase()
   await mongoose.disconnect()
   if (mongod) await mongod.stop()
+  if (mongoReplSet) await mongoReplSet.stop()
+  mongod = null
+  mongoReplSet = null
 }
 
 export async function clearTestDatabase() {

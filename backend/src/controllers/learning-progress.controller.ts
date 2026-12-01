@@ -6,6 +6,7 @@ import {
   LearningProgressService,
   parseLearningProgressQuery,
 } from '../services/learning-progress.service'
+import { teacherStudentFilter } from '../services/teacher-student-access.service'
 
 function educatorScope(req: Request) {
   if (!req.auth || !['SCHOOL_ADMIN', 'TEACHER'].includes(req.auth.role)) {
@@ -17,11 +18,17 @@ function educatorScope(req: Request) {
   }
 }
 
+async function revalidateTeacher(scope: ReturnType<typeof educatorScope>) {
+  if (scope.teacherId) await teacherStudentFilter(scope.schoolId, scope.teacherId)
+}
+
 export const LearningProgressController = {
   overview: catchAsync(async (req: Request, res: Response) => {
     const scope = educatorScope(req)
     const filters = parseLearningProgressQuery(req.query as Record<string, unknown>)
-    ok(res, await LearningProgressService.overview(scope, filters))
+    const result = await LearningProgressService.overview(scope, filters)
+    await revalidateTeacher(scope)
+    ok(res, result)
   }),
 
   levelsForGrade: catchAsync(async (req: Request, res: Response) => {
@@ -34,18 +41,23 @@ export const LearningProgressController = {
   levelReport: catchAsync(async (req: Request, res: Response) => {
     const scope = educatorScope(req)
     const filters = parseLearningProgressQuery(req.query as Record<string, unknown>)
-    ok(res, await LearningProgressService.levelReport(scope, req.params.levelId, filters))
+    const result = await LearningProgressService.levelReport(scope, req.params.levelId, filters)
+    await revalidateTeacher(scope)
+    ok(res, result)
   }),
 
   studentDetail: catchAsync(async (req: Request, res: Response) => {
     const scope = educatorScope(req)
-    ok(res, await LearningProgressService.studentDetail(scope, req.params.studentId))
+    const result = await LearningProgressService.studentDetail(scope, req.params.studentId)
+    await revalidateTeacher(scope)
+    ok(res, result)
   }),
 
   exportLevelCsv: catchAsync(async (req: Request, res: Response) => {
     const scope = educatorScope(req)
     const filters = parseLearningProgressQuery(req.query as Record<string, unknown>)
     const output = await LearningProgressService.exportLevelCsv(scope, req.params.levelId, filters)
+    await revalidateTeacher(scope)
     res.setHeader('Content-Type', 'text/csv; charset=utf-8')
     res.setHeader('Cache-Control', 'private, no-store')
     res.setHeader(
