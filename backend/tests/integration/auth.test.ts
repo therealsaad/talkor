@@ -3,6 +3,7 @@ import { createApp } from '../../src/app'
 import { connectTestDatabase, disconnectTestDatabase, clearTestDatabase } from './dbTestUtils'
 import { School } from '../../src/models/School'
 import { Teacher } from '../../src/models/Teacher'
+import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Student } from '../../src/models/Student'
 import { hashPassword } from '../../src/utils/password'
 import jwt from 'jsonwebtoken'
@@ -125,9 +126,104 @@ describe('POST /api/auth/teacher/login', () => {
 describe('teacher directory', () => {
   it('reports a duplicate teacher email as a conflict in the same school', async () => {
     const { school } = await seedSchoolTeacherStudent()
+    const class4 = await CurriculumClass.create({ grade: 4, name: 'Class 4', order: 4, status: 'active' })
     const token = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
-    const res = await request(app).post('/api/teachers').set('Authorization', `Bearer ${token}`).send({ name: 'Another Teacher', email: 'teacher@test.dev', password: 'safe-password-123' })
+    const res = await request(app).post('/api/teachers').set('Authorization', `Bearer ${token}`).send({
+      name: 'Another Teacher',
+      email: 'teacher@test.dev',
+      contactNumber: '+91 90000 00000',
+      assignedClasses: [{ classId: class4._id.toString() }],
+      password: 'safe-password-123',
+    })
     expect(res.status).toBe(409)
+  })
+
+  it('creates a teacher with multiple class assignments and rejects duplicate assignments', async () => {
+    const { school } = await seedSchoolTeacherStudent()
+    const class4 = await CurriculumClass.create({ grade: 4, name: 'Class 4', order: 4, status: 'active' })
+    const class5 = await CurriculumClass.create({ grade: 5, name: 'Class 5', order: 5, status: 'active' })
+    const principalToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
+
+    const created = await request(app).post('/api/teachers')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        name: 'Multiple Classes Teacher',
+        email: 'multiple@example.test',
+        contactNumber: '+91 91111 22222',
+        assignedClasses: [
+          { classId: class4._id.toString() },
+          { classId: class5._id.toString() },
+        ],
+        password: 'safe-password-123',
+      })
+    expect(created.status).toBe(201)
+    expect(created.body.data.assignedClasses).toHaveLength(2)
+    expect(created.body.data.assignedClasses.map((assignment: { grade: number }) => assignment.grade)).toEqual([4, 5])
+
+    const duplicate = await request(app).post('/api/teachers')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        name: 'Duplicate Teacher',
+        email: 'duplicate@example.test',
+        contactNumber: '+91 93333 44444',
+        assignedClasses: [
+          { classId: class4._id.toString() },
+          { classId: class4._id.toString() },
+        ],
+        password: 'safe-password-123',
+      })
+    expect(duplicate.status).toBe(400)
+
+    const listed = await request(app).get('/api/teachers').set('Authorization', `Bearer ${principalToken}`)
+    expect(listed.body.data.some((item: { assignedClasses?: Array<{ grade: number }> }) =>
+      item.assignedClasses?.some((assignment) => assignment.grade === 4) &&
+      item.assignedClasses?.some((assignment) => assignment.grade === 5)
+    )).toBe(true)
+  })
+
+  it('lets a principal create and update a class assignment while teachers cannot', async () => {
+    const { school, teacher } = await seedSchoolTeacherStudent()
+    const class4 = await CurriculumClass.create({ grade: 4, name: 'Class 4', order: 4, status: 'active' })
+    const class5 = await CurriculumClass.create({ grade: 5, name: 'Class 5', order: 5, status: 'active' })
+    const principalToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
+
+    const created = await request(app).post('/api/teachers')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ name: 'Class Teacher', email: 'class.teacher@test.dev', contactNumber: '+91 99999 00000', assignedClassId: class4._id.toString(), password: 'safe-password-123' })
+    expect(created.status).toBe(201)
+    expect(created.body.data.assignedGrade).toBe(4)
+
+    const teacherToken = signToken({ sub: teacher._id.toString(), role: 'TEACHER', schoolId: school._id.toString() })
+    const denied = await request(app).patch(`/api/teachers/${created.body.data.id}`)
+      .set('Authorization', `Bearer ${teacherToken}`)
+      .send({ assignedClassId: class5._id.toString() })
+    expect(denied.status).toBe(403)
+
+    const updated = await request(app).patch(`/api/teachers/${created.body.data.id}`)
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ assignedClassId: class5._id.toString(), contactNumber: '+91 88888 00000' })
+    expect(updated.status).toBe(200)
+    expect(updated.body.data.assignedGrade).toBe(5)
+    expect(updated.body.data.contactNumber).toBe('+91 88888 00000')
+
+    const listed = await request(app).get('/api/teachers').set('Authorization', `Bearer ${principalToken}`)
+    expect(listed.status).toBe(200)
+    expect(listed.body.data.some((item: { id: string; assignedGrade?: number }) =>
+      item.id === created.body.data.id && item.assignedGrade === 5
+    )).toBe(true)
+  })
+
+  it('does not allow a principal to update another school teacher', async () => {
+    const schoolX = await School.create({ name: 'X', code: 'TEACHX', passwordHash: await hashPassword('pw'), status: 'active' })
+    const schoolY = await School.create({ name: 'Y', code: 'TEACHY', passwordHash: await hashPassword('pw'), status: 'active' })
+    const teacherY = await Teacher.create({ schoolId: schoolY._id, name: 'Y Teacher', email: 'y@example.test', passwordHash: await hashPassword('pw'), status: 'active' })
+    const class4 = await CurriculumClass.create({ grade: 4, name: 'Class 4', order: 4, status: 'active' })
+    const principalXToken = signToken({ sub: schoolX._id.toString(), role: 'SCHOOL_ADMIN', schoolId: schoolX._id.toString() })
+
+    const res = await request(app).patch(`/api/teachers/${teacherY._id.toString()}`)
+      .set('Authorization', `Bearer ${principalXToken}`)
+      .send({ assignedClassId: class4._id.toString() })
+    expect(res.status).toBe(404)
   })
 })
 

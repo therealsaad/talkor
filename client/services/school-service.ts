@@ -89,11 +89,16 @@ export interface AnalyticsOverview {
 }
 
 export const schoolService = {
-  async listTeachers(): Promise<Array<{ id: string; name: string; email: string; status: 'active' | 'suspended'; createdAt: string }>> {
-    const teachers = await apiClient<Array<{ id?: string; _id?: string; name: string; email: string; status: 'active' | 'suspended'; createdAt: string }>>('/teachers')
+  async listTeachers(): Promise<Array<{ id: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>; assignedClassId?: string; assignedGrade?: number; assignedClassName?: string; status: 'active' | 'suspended'; createdAt: string }>> {
+    const teachers = await apiClient<Array<{ id?: string; _id?: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>; assignedClassId?: string; assignedGrade?: number; assignedClassName?: string; status: 'active' | 'suspended'; createdAt: string }>>('/teachers')
     return teachers.map((teacher) => ({ ...teacher, id: teacher.id || teacher._id || '' }))
   },
-  async createTeacher(data: { name: string; email: string; password: string }): Promise<{ id: string; name: string; email: string }> { return apiClient('/teachers', { method: 'POST', body: JSON.stringify(data) }) },
+  async createTeacher(data: { name: string; email: string; contactNumber?: string; assignedClasses: Array<{ classId: string; sectionName?: string }>; assignedClassId?: string; password: string }): Promise<{ id: string; name: string; email: string }> {
+    return apiClient('/teachers', { method: 'POST', body: JSON.stringify(data) })
+  },
+  async updateTeacher(id: string, data: { contactNumber?: string; assignedClasses: Array<{ classId: string; sectionName?: string }> }): Promise<{ id: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }> }> {
+    return apiClient(`/teachers/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) })
+  },
   async getOverview(): Promise<SchoolOverview> {
     return apiClient<SchoolOverview>('/schools/overview')
   },
