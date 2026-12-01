@@ -1,0 +1,35 @@
+import { z } from 'zod'
+
+export const teacherInvitationSchema = z.object({
+  body: z.object({
+    name: z.string().trim().min(2).max(100),
+    email: z.string().trim().email().max(254),
+  }),
+})
+export const kgTeacherInvitationSchema = teacherInvitationSchema
+
+export const resendKGTeacherInvitationSchema = z.object({
+  params: z.object({ teacherId: z.string().regex(/^[a-f0-9]{24}$/i) }),
+})
+
+export const activateKGTeacherSchema = z.object({
+  body: z.object({
+    token: z.string().regex(/^[a-f0-9]{64}$/i),
+    password: z.string().min(12).max(128),
+  }),
+})
+
+export const assignKGTeacherSchema = z.object({
+  body: z.object({
+    teacherId: z.string().regex(/^[a-f0-9]{24}$/i),
+    reassignAssignedStudents: z.boolean().default(false),
+    previewToken: z.string().regex(/^[a-f0-9]{64}$/i),
+  }),
+})
+
+export const kgRosterMigrationPreviewSchema = z.object({
+  query: z.object({
+    targetTeacherId: z.string().regex(/^[a-f0-9]{24}$/i),
+    reassignAssignedStudents: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  }),
+})

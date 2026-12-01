@@ -2,6 +2,8 @@ import { Router } from 'express'
 import { SchoolController } from '../controllers/school.controller'
 import { authenticate, requireRole } from '../middleware/auth'
 import { authLimiter } from '../middleware/rateLimit'
+import { validate } from '../middleware/validate'
+import { assignKGTeacherSchema, kgRosterMigrationPreviewSchema } from '../schemas/kg-teacher.schema'
 
 const router = Router()
 
@@ -9,5 +11,15 @@ const router = Router()
 router.post('/register', authLimiter, SchoolController.register)
 
 router.get('/overview', authenticate, requireRole('SCHOOL_ADMIN', 'TEACHER'), SchoolController.overview)
+router.get('/kg-a-class', authenticate, requireRole('SCHOOL_ADMIN'), SchoolController.kgAClass)
+router.get(
+  '/kg-a-class/roster-migration/preview',
+  authenticate,
+  requireRole('SCHOOL_ADMIN'),
+  validate(kgRosterMigrationPreviewSchema),
+  SchoolController.previewKGARosterMigration,
+)
+router.put('/kg-a-class/teacher', authenticate, requireRole('SCHOOL_ADMIN'), validate(assignKGTeacherSchema), SchoolController.assignKGATeacher)
+router.post('/kg-a-class/audit-reconcile', authenticate, requireRole('SCHOOL_ADMIN'), SchoolController.reconcileKGAAuditEvents)
 
 export default router

@@ -35,6 +35,7 @@ import { logger } from '../utils/logger'
 import { createTurnTimer, logTurnTiming, parseSlowTurnMs, serverTimingHeader, type TurnTimer } from '../services/kg-turn-timing'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
+import { requireKGATeacher } from '../services/teacher-student-access.service'
 
 // Student access remains deliberately limited to the currently released level.
 const STUDENT_READY_KG_LEVELS: readonly KGLevelNumber[] = [1]
@@ -1131,7 +1132,10 @@ export const KGAlphabetController = {
   }),
   reports: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || !['TEACHER', 'SCHOOL_ADMIN'].includes(req.auth.role)) throw ApiError.forbidden()
-    const filter = { schoolId: req.auth.schoolId, grade: 0, ...(req.auth.role === 'TEACHER' ? { teacherId: req.auth.id } : {}) }
+    const scope = req.auth.role === 'TEACHER'
+      ? await requireKGATeacher(req.auth.schoolId, req.auth.id)
+      : { schoolId: req.auth.schoolId, grade: 0 }
+    const filter = { ...scope, grade: 0 }
     const page = Math.min(10000, Math.max(1, Math.floor(Number(req.query.page) || 1)))
     const limit = 40
     const [totalStudents, students] = await Promise.all([
@@ -1171,6 +1175,7 @@ export const KGAlphabetController = {
         accuracy: scored ? Math.round((stats?.correct || 0) / scored * 100) : null,
         retryLetters, pronunciationNeedsPractice: progressById.get(id)?.pronunciationNeedsPractice || [], supported: stats?.supported || 0 }
     })
+    if (req.auth.role === 'TEACHER') await requireKGATeacher(req.auth.schoolId, req.auth.id)
     ok(res, { level: 1, students: rows, completedCount: rows.filter((row) => row.completed).length,
       totalStudents, page, pageSize: limit, hasNext: page * limit < totalStudents, reportType: 'deterministic' })
   }),
@@ -1179,9 +1184,14 @@ export const KGAlphabetController = {
     const schoolId = req.auth.schoolId
     const studentId = String(req.params.studentId || '')
     if (!Types.ObjectId.isValid(studentId)) throw ApiError.badRequest('Invalid student ID')
-    const student = await Student.findOne({ _id: studentId, schoolId, grade: 0 }).select('fullName grade teacherId').lean()
+    const scope = req.auth.role === 'TEACHER'
+      ? await requireKGATeacher(schoolId, req.auth.id)
+      : { schoolId, grade: 0 }
+    const student = await Student.findOne({ $and: [
+      { _id: studentId, schoolId, grade: 0 },
+      scope,
+    ] }).select('fullName grade teacherId').lean()
     if (!student) throw ApiError.notFound('KG student not found in your school')
-    if (req.auth.role === 'TEACHER' && student.teacherId?.toString() !== req.auth.id) throw ApiError.forbidden('This student is not assigned to you')
     const [progress, attempts] = await Promise.all([
       KGAlphabetProgress.findOne({ studentId, schoolId }).lean(),
       KGAlphabetAttempt.aggregate([
@@ -1208,6 +1218,7 @@ export const KGAlphabetController = {
         retries: stats?.retries || 0, supported: stats?.supported || 0, timeSpentMs: stats?.timeSpentMs || 0,
         replayTimeSpentMs: stats?.replayTimeSpentMs || 0, unclear: stats?.unclear || 0 }
     })
+    if (req.auth.role === 'TEACHER') await requireKGATeacher(schoolId, req.auth.id)
     ok(res, { studentId, studentName: student.fullName, level: 1, currentIndex: progress?.currentIndex || 0,
       completedAt: progress?.completedAt || null,
       xp: progress?.xp || 0, stars: progress?.stars || 0,

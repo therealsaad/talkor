@@ -19,7 +19,7 @@ import {
   UserRound,
 } from 'lucide-react'
 
-import { useAuth } from '@/components/auth/auth-provider'
+import { homeForRole, useAuth } from '@/components/auth/auth-provider'
 import './school-login.css'
 
 export default function SchoolLoginPage() {
@@ -43,9 +43,9 @@ export default function SchoolLoginPage() {
     setLoading(true)
 
     try {
-      await loginSchool(code.trim().toUpperCase(), password)
+      const session = await loginSchool(code.trim().toUpperCase(), password)
 
-      router.replace('/school/dashboard')
+      router.replace(homeForRole(session.role))
     } catch (err: unknown) {
       const message =
         err instanceof Error

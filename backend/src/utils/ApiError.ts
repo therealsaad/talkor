@@ -19,6 +19,7 @@ export type ErrorCode =
   | 'KG_AUDIO_STORAGE_ACCESS_DENIED'
   | 'KG_AUDIO_STORAGE_UNAVAILABLE'
   | 'TTS_SERVICE_UNAVAILABLE'
+  | 'SERVICE_UNAVAILABLE'
 
 export class ApiError extends Error {
   public readonly statusCode: number
@@ -59,6 +60,9 @@ export class ApiError extends Error {
   }
   static gatewayTimeout(message = 'The upstream service timed out') {
     return new ApiError(504, 'GATEWAY_TIMEOUT', message)
+  }
+  static serviceUnavailable(message: string) {
+    return new ApiError(503, 'SERVICE_UNAVAILABLE', message)
   }
   static provider(message: string, details?: unknown) {
     return new ApiError(502, 'PROVIDER_ERROR', message, details)

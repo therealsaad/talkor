@@ -1,4 +1,4 @@
-import { FilterQuery, Types } from 'mongoose'
+import { FilterQuery, Types, type ClientSession } from 'mongoose'
 import { Student, IStudent } from '../models/Student'
 import { hashPassword } from '../utils/password'
 import { newUniquePin } from '../utils/student-pin'
@@ -7,11 +7,75 @@ import { Progress } from '../models/Progress'
 import { ActivityAttempt } from '../models/ActivityAttempt'
 import { Teacher } from '../models/Teacher'
 import { activeLevelCountsByGrade } from './curriculum-level-counts'
+import { teacherStudentFilter } from './teacher-student-access.service'
+import { KGClassAssignment } from '../models/KGClassAssignment'
+import { SchoolAuditEvent } from '../models/SchoolAuditEvent'
+import { assertKGClassLock, withKGClassLock } from './kg-class-assignment.service'
+import { randomUUID } from 'node:crypto'
+
+type StudentTeacherScope = Awaited<ReturnType<typeof teacherStudentFilter>>
+
+async function withTeacherStudentScope<T>(
+  schoolId: string,
+  teacherId: string,
+  operation: (scope: StudentTeacherScope, session?: ClientSession) => Promise<T>,
+) {
+  const initialScope = await teacherStudentFilter(schoolId, teacherId)
+  if (!('className' in initialScope) || initialScope.className !== 'KG-A') {
+    return operation(initialScope)
+  }
+  return withKGClassLock(schoolId, async (_assignment, _lockToken, session) =>
+    operation(await teacherStudentFilter(schoolId, teacherId, session), session))
+}
+
+function isPinLookupConflict(error: unknown) {
+  if (typeof error !== 'object' || error === null || (error as { code?: number }).code !== 11000) return false
+  const keyPattern = (error as { keyPattern?: Record<string, unknown> }).keyPattern
+  return Boolean(keyPattern && Object.prototype.hasOwnProperty.call(keyPattern, 'pinLookup'))
+}
 
 async function assertTeacherInSchool(schoolId: string, teacherId?: string) {
   if (!teacherId) return
-  if (!Types.ObjectId.isValid(teacherId) || !(await Teacher.exists({ _id: teacherId, schoolId, status: 'active' }))) {
+  if (!Types.ObjectId.isValid(teacherId)) {
     throw ApiError.badRequest('Choose an active teacher from this school')
+  }
+  const teacher = await Teacher.findOne({ _id: teacherId, schoolId, status: 'active' })
+    .select('teacherScope').lean()
+  if (!teacher) throw ApiError.badRequest('Choose an active teacher from this school')
+  return teacher.teacherScope === 'KG_A' ? 'KG_A' : 'SCHOOL'
+}
+
+async function assertStudentTeacherAssignment(
+  schoolId: string,
+  grade: number,
+  className: string | undefined,
+  teacherId: string | undefined,
+  session?: ClientSession,
+) {
+  if (grade === 0) {
+    if (className !== 'KG-A') throw ApiError.badRequest('Kindergarten students must be assigned to KG-A')
+    if (!teacherId || !Types.ObjectId.isValid(teacherId)) {
+      throw ApiError.badRequest('Choose the official active KG-A teacher')
+    }
+
+    const teacherQuery = Teacher.findOne({
+      _id: teacherId, schoolId, teacherScope: 'KG_A', status: 'active',
+    }).select('_id')
+    if (session) teacherQuery.session(session)
+    const teacher = await teacherQuery.lean()
+    if (!teacher) throw ApiError.badRequest('Choose an active dedicated KG-A teacher from this school')
+
+    const primaryQuery = KGClassAssignment.exists({
+      schoolId, grade: 0, className: 'KG-A', primaryTeacherId: teacher._id,
+    })
+    if (session) primaryQuery.session(session)
+    const isPrimaryTeacher = await primaryQuery
+    if (!isPrimaryTeacher) throw ApiError.forbidden('Only the official KG-A teacher can be assigned to KG-A students')
+    return
+  }
+
+  if (await assertTeacherInSchool(schoolId, teacherId) === 'KG_A') {
+    throw ApiError.forbidden('The KG-A teacher can only be assigned to KG-A students')
   }
 }
 
@@ -23,6 +87,59 @@ function isRollNumberConflict(error: unknown) {
 
 function rollNumberConflict() {
   return ApiError.conflict('A student with this roll number already exists in this class or section')
+}
+
+async function createStudentRecord(
+  schoolId: string,
+  input: {
+    fullName: string
+    rollNumber: string
+    grade: number
+    className?: string
+    teacherId?: string
+    avatar?: string
+    avatarType: 'BOY' | 'GIRL'
+    kgAlphabetPilotEnabled?: boolean
+    kgAAddedNotification?: { teacherId: Types.ObjectId; createdAt: Date }
+    kgAssignmentHistory?: IStudent['kgAssignmentHistory']
+  },
+) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { pin: studentCode, digest: pinLookup } = await newUniquePin()
+    const passwordHash = await hashPassword(studentCode)
+
+    try {
+      const student = await Student.create({
+        schoolId,
+        teacherId: input.teacherId,
+        fullName: input.fullName,
+        rollNumber: input.rollNumber,
+        grade: input.grade,
+        kgAlphabetPilotEnabled: input.grade === 0 && input.kgAlphabetPilotEnabled === true,
+        className: input.className,
+        avatar: input.avatar,
+        avatarType: input.avatarType,
+        passwordHash,
+        pinLookup,
+        kgAAddedNotification: input.kgAAddedNotification,
+        kgAssignmentHistory: input.kgAssignmentHistory,
+      })
+      return { student, studentCode }
+    } catch (error) {
+      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
+        const keyPattern = 'keyPattern' in error ? error.keyPattern as Record<string, unknown> | undefined : undefined
+        if (keyPattern && Object.prototype.hasOwnProperty.call(keyPattern, 'pinLookup')) continue
+        if (isRollNumberConflict(error)) throw rollNumberConflict()
+      }
+      throw error
+    }
+  }
+
+  throw ApiError.conflict('A unique student PIN could not be issued. Please retry creating the student.')
+}
+
+export type StudentCreateResult = Awaited<ReturnType<typeof createStudentRecord>> & {
+  assignmentWarning?: string
 }
 
 export interface ListStudentsParams {
@@ -39,18 +156,21 @@ export interface ListStudentsParams {
 
 export const StudentService = {
   async list(params: ListStudentsParams) {
-    const filter: FilterQuery<IStudent> = { schoolId: params.schoolId }
-    if (params.teacherId) filter.teacherId = params.teacherId
-    if (params.grade !== undefined) filter.grade = params.grade
-    if (params.className) filter.className = params.className
-    if (params.status) filter.status = params.status
+    const listWithScope = async (teacherFilter: StudentTeacherScope | { schoolId: string }) => {
+    const conditions: FilterQuery<IStudent>[] = [
+      teacherFilter,
+    ]
+    if (params.grade !== undefined) conditions.push({ grade: params.grade })
+    if (params.className) conditions.push({ className: params.className })
+    if (params.status) conditions.push({ status: params.status })
     if (params.search) {
       const search = params.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      filter.$or = [
+      conditions.push({ $or: [
         { fullName: { $regex: search, $options: 'i' } },
         { rollNumber: { $regex: search, $options: 'i' } },
-      ]
+      ] })
     }
+    const filter: FilterQuery<IStudent> = { $and: conditions }
 
     const skip = (params.page - 1) * params.limit
     const sort = ['fullName', '-fullName', 'grade', '-grade', 'rollNumber', '-rollNumber', 'createdAt', '-createdAt'].includes(params.sort || '') ? params.sort! : 'fullName'
@@ -99,78 +219,210 @@ export const StudentService = {
       }),
       total,
     }
+    }
+
+    return params.teacherId
+      ? withTeacherStudentScope(params.schoolId, params.teacherId, listWithScope)
+      : listWithScope({ schoolId: params.schoolId })
   },
 
   async getById(schoolId: string, id: string, teacherId?: string) {
-    const student = await Student.findOne({ _id: id, schoolId, ...(teacherId ? { teacherId } : {}) })
-    if (!student) throw ApiError.notFound('Student not found')
-    return student
+    const getStudent = async (teacherFilter: StudentTeacherScope | { schoolId: string }) => {
+      const student = await Student.findOne({ $and: [{ _id: id }, teacherFilter] })
+      if (!student) throw ApiError.notFound('Student not found')
+      return student
+    }
+    return teacherId
+      ? withTeacherStudentScope(schoolId, teacherId, getStudent)
+      : getStudent({ schoolId })
   },
 
-  async create(schoolId: string, input: { fullName: string; rollNumber: string; grade: number; className?: string; teacherId?: string; avatar?: string; avatarType: 'BOY' | 'GIRL'; kgAlphabetPilotEnabled?: boolean }) {
-    await assertTeacherInSchool(schoolId, input.teacherId)
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const { pin: studentCode, digest: pinLookup } = await newUniquePin()
-      const passwordHash = await hashPassword(studentCode)
+  async create(schoolId: string, input: { fullName: string; rollNumber: string; grade: number; className?: string; teacherId?: string; avatar?: string; avatarType: 'BOY' | 'GIRL'; kgAlphabetPilotEnabled?: boolean }, actorId = schoolId): Promise<StudentCreateResult> {
+    if (input.grade === 0 && input.className?.trim() !== 'KG-A') {
+      throw ApiError.badRequest('Kindergarten students must be assigned to KG-A')
+    }
+    const isKGAStudent = input.grade === 0
+    if (isKGAStudent) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { pin: studentCode, digest: pinLookup } = await newUniquePin()
+        const passwordHash = await hashPassword(studentCode)
+        try {
+          return await withKGClassLock(schoolId, async (assignment, lockToken, session) => {
+            if (assignment.activeMigration) {
+              throw ApiError.conflict('KG-A roster migration is pending. Retry registration after it completes.')
+            }
+            const primaryTeacher = assignment.primaryTeacherId
+              ? await Teacher.findOne({
+                _id: assignment.primaryTeacherId, schoolId, teacherScope: 'KG_A', status: 'active',
+              }).select('_id').session(session).lean()
+              : null
+            const teacherId = primaryTeacher?._id.toString()
+            if (!teacherId) throw ApiError.conflict('Assign an active KG-A teacher before creating Kindergarten students')
+            if (input.teacherId && input.teacherId !== teacherId) {
+              throw ApiError.forbidden('KG-A students must be assigned to the official KG-A teacher')
+            }
+            await assertKGClassLock(assignment._id, lockToken, session)
+            await assertStudentTeacherAssignment(schoolId, 0, 'KG-A', teacherId, session)
 
-      try {
-        const student = await Student.create({
-          schoolId,
-          teacherId: input.teacherId,
-          fullName: input.fullName,
-          rollNumber: input.rollNumber,
-          grade: input.grade,
-          kgAlphabetPilotEnabled: input.grade === 0 && input.kgAlphabetPilotEnabled === true,
-          className: input.className,
-          avatar: input.avatar,
-          avatarType: input.avatarType,
-          passwordHash,
-          pinLookup,
-        })
-        // studentCode is returned once, in plaintext, at creation time only — like a temporary password.
-        return { student, studentCode }
-      } catch (err) {
-        if (typeof err === 'object' && err !== null && (err as { code?: number }).code === 11000) {
-          const keyPattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern
-          if (keyPattern && Object.prototype.hasOwnProperty.call(keyPattern, 'pinLookup')) continue
-          if (isRollNumberConflict(err)) throw rollNumberConflict()
+            const eventKey = `kg-a-auto-assignment:${randomUUID()}`
+            const assignedAt = new Date()
+            const [student] = await Student.create([{
+              schoolId,
+              teacherId: primaryTeacher!._id,
+              fullName: input.fullName,
+              rollNumber: input.rollNumber,
+              grade: 0,
+              className: 'KG-A',
+              kgAlphabetPilotEnabled: input.kgAlphabetPilotEnabled === true,
+              avatar: input.avatar,
+              avatarType: input.avatarType,
+              passwordHash,
+              pinLookup,
+              kgAAddedNotification: { teacherId: primaryTeacher!._id, createdAt: assignedAt },
+              kgAssignmentHistory: [{
+                eventKey,
+                action: 'auto_assigned',
+                teacherId: primaryTeacher!._id,
+                actorId: new Types.ObjectId(actorId),
+                createdAt: assignedAt,
+              }],
+            }], { session })
+            await assertKGClassLock(assignment._id, lockToken, session)
+            await SchoolAuditEvent.create([{
+              schoolId,
+              actorId: new Types.ObjectId(actorId),
+              action: 'kg_student_auto_assigned',
+              eventKey,
+              teacherId: primaryTeacher!._id,
+              studentId: student._id,
+            }], { session })
+            return { student, studentCode }
+          })
+        } catch (error) {
+          if (isPinLookupConflict(error)) continue
+          if (isRollNumberConflict(error)) throw rollNumberConflict()
+          throw error
         }
-        throw err
       }
+      throw ApiError.conflict('A unique student PIN could not be issued. Please retry creating the student.')
     }
 
-    throw ApiError.conflict('A unique student PIN could not be issued. Please retry creating the student.')
+    await assertStudentTeacherAssignment(schoolId, input.grade, input.className, input.teacherId)
+    return createStudentRecord(schoolId, input)
   },
 
   async update(schoolId: string, id: string, updates: Partial<Pick<IStudent, 'fullName' | 'rollNumber' | 'grade' | 'className' | 'teacherId' | 'avatar' | 'avatarType' | 'status'>>, teacherId?: string) {
     if (teacherId && updates.teacherId && updates.teacherId.toString() !== teacherId) throw ApiError.forbidden('Teachers cannot reassign students')
-    await assertTeacherInSchool(schoolId, updates.teacherId?.toString())
-    try {
-      const student = await Student.findOneAndUpdate({ _id: id, schoolId, ...(teacherId ? { teacherId } : {}) }, updates, { new: true, runValidators: true })
-      if (!student) throw ApiError.notFound('Student not found')
-      return student
-    } catch (error) {
-      if (isRollNumberConflict(error)) throw rollNumberConflict()
-      throw error
+    let scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
+    const updateUnderCurrentScope = async (session?: ClientSession) => {
+      const currentQuery = Student.findOne({ $and: [{ _id: id, schoolId }, scope] })
+        .select('grade className teacherId')
+      if (session) currentQuery.session(session)
+      const current = await currentQuery.lean()
+      if (!current) throw ApiError.notFound('Student not found')
+
+      const isKGATeacher = 'className' in scope && scope.className === 'KG-A'
+      if (teacherId && isKGATeacher && (
+        (updates.grade !== undefined && updates.grade !== 0) ||
+        (updates.className !== undefined && updates.className.trim() !== 'KG-A')
+      )) throw ApiError.forbidden('KG-A teachers cannot move students outside KG-A')
+      if (teacherId && !isKGATeacher && updates.grade === 0) {
+        throw ApiError.forbidden('Regular teachers cannot assign students to Kindergarten')
+      }
+
+      const nextGrade = updates.grade ?? current.grade
+      const nextClassName = updates.className ?? current.className
+      const normalizedUpdates = { ...updates }
+      const assignmentChanged =
+        (updates.grade !== undefined && updates.grade !== current.grade) ||
+        (updates.className !== undefined && updates.className.trim() !== current.className) ||
+        (updates.teacherId !== undefined && updates.teacherId.toString() !== current.teacherId?.toString())
+      if (assignmentChanged) {
+        if (nextGrade === 0 && nextClassName?.trim() === 'KG-A') normalizedUpdates.className = 'KG-A'
+        await assertStudentTeacherAssignment(
+          schoolId,
+          nextGrade,
+          nextClassName?.trim() === 'KG-A' ? 'KG-A' : nextClassName,
+          updates.teacherId?.toString() ?? current.teacherId?.toString(),
+          session,
+        )
+      }
+      if (
+        current.grade === 0 &&
+        updates.teacherId !== undefined &&
+        updates.teacherId.toString() !== current.teacherId?.toString()
+      ) {
+        throw ApiError.conflict('Use the KG-A roster migration to change a Grade 0 student assignment.')
+      }
+
+      try {
+        const studentQuery = Student.findOneAndUpdate(
+          { $and: [{ _id: id, schoolId }, scope] },
+          normalizedUpdates,
+          { new: true, runValidators: true, ...(session ? { session } : {}) },
+        )
+        const student = await studentQuery
+        if (!student) throw ApiError.notFound('Student not found')
+        return student
+      } catch (error) {
+        if (isRollNumberConflict(error)) throw rollNumberConflict()
+        throw error
+      }
     }
+
+    const initial = await Student.findOne({ $and: [{ _id: id, schoolId }, scope] })
+      .select('grade').lean()
+    if (!initial) throw ApiError.notFound('Student not found')
+    if (initial.grade === 0 || updates.grade === 0) {
+      return withKGClassLock(schoolId, async (assignment, _lockToken, session) => {
+        if (assignment.activeMigration) {
+          throw ApiError.conflict('KG-A roster migration is pending. Retry the student update after it completes.')
+        }
+        if (teacherId) scope = await teacherStudentFilter(schoolId, teacherId, session)
+        return updateUnderCurrentScope(session)
+      })
+    }
+    return updateUnderCurrentScope()
   },
 
   async deactivate(schoolId: string, id: string, teacherId?: string) {
-    const student = await Student.findOneAndUpdate({ _id: id, schoolId, ...(teacherId ? { teacherId } : {}) }, { status: 'inactive' }, { new: true })
-    if (!student) throw ApiError.notFound('Student not found')
-    return student
+    const deactivateStudent = async (scope: StudentTeacherScope | { schoolId: string }) => {
+      const student = await Student.findOneAndUpdate(
+        { $and: [{ _id: id, schoolId }, scope] }, { status: 'inactive' }, { new: true },
+      )
+      if (!student) throw ApiError.notFound('Student not found')
+      return student
+    }
+    return teacherId
+      ? withTeacherStudentScope(schoolId, teacherId, deactivateStudent)
+      : deactivateStudent({ schoolId })
   },
 
   async remove(schoolId: string, id: string, teacherId?: string) {
-    const result = await Student.deleteOne({ _id: id, schoolId, ...(teacherId ? { teacherId } : {}) })
-    if (result.deletedCount === 0) throw ApiError.notFound('Student not found')
+    const removeStudent = async (scope: StudentTeacherScope | { schoolId: string }) => {
+      const result = await Student.deleteOne({ $and: [{ _id: id, schoolId }, scope] })
+      if (result.deletedCount === 0) throw ApiError.notFound('Student not found')
+    }
+    return teacherId
+      ? withTeacherStudentScope(schoolId, teacherId, removeStudent)
+      : removeStudent({ schoolId })
   },
 
   async resetCode(schoolId: string, id: string, teacherId?: string) {
     const { pin: studentCode, digest: pinLookup } = await newUniquePin(id)
     const passwordHash = await hashPassword(studentCode)
-    const student = await Student.findOneAndUpdate({ _id: id, schoolId, ...(teacherId ? { teacherId } : {}) }, { $set: { passwordHash, pinLookup }, $inc: { authVersion: 1 } }, { new: true })
-    if (!student) throw ApiError.notFound('Student not found')
+    const resetStudentCode = async (scope: StudentTeacherScope | { schoolId: string }) => {
+      const student = await Student.findOneAndUpdate(
+        { $and: [{ _id: id, schoolId }, scope] },
+        { $set: { passwordHash, pinLookup }, $inc: { authVersion: 1 } },
+        { new: true },
+      )
+      if (!student) throw ApiError.notFound('Student not found')
+      return student
+    }
+    const student = teacherId
+      ? await withTeacherStudentScope(schoolId, teacherId, resetStudentCode)
+      : await resetStudentCode({ schoolId })
     return { student, studentCode }
   },
 }

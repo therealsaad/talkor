@@ -4,6 +4,8 @@ import { ok } from '../utils/ApiResponse'
 import { AuthService } from '../services/auth.service'
 import { AnalyticsService } from '../services/analytics.service'
 import { ApiError } from '../utils/ApiError'
+import { KGClassAssignmentService } from '../services/kg-class-assignment.service'
+import { teacherStudentFilter } from '../services/teacher-student-access.service'
 
 export const SchoolController = {
   register: catchAsync(async (req: Request, res: Response) => {
@@ -16,6 +18,37 @@ export const SchoolController = {
   overview: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
     const rows = await AnalyticsService.schoolOverview(req.auth.schoolId, req.auth.role === 'TEACHER' ? req.auth.id : undefined)
+    if (req.auth.role === 'TEACHER') await teacherStudentFilter(req.auth.schoolId, req.auth.id)
     ok(res, rows)
+  }),
+
+  kgAClass: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
+    ok(res, await KGClassAssignmentService.adminView(req.auth.schoolId))
+  }),
+
+  assignKGATeacher: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
+    ok(res, await KGClassAssignmentService.assignPrimaryTeacher(
+      req.auth.schoolId,
+      req.auth.id,
+      req.body.teacherId,
+      req.body.reassignAssignedStudents,
+      req.body.previewToken,
+    ))
+  }),
+
+  reconcileKGAAuditEvents: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
+    ok(res, await KGClassAssignmentService.reconcileAuditEvents(req.auth.schoolId))
+  }),
+
+  previewKGARosterMigration: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
+    ok(res, await KGClassAssignmentService.previewRoster(
+      req.auth.schoolId,
+      String(req.query.targetTeacherId),
+      String(req.query.reassignAssignedStudents) === 'true',
+    ))
   }),
 }

@@ -3,6 +3,7 @@ import { Types } from 'mongoose'
 import { Student } from '../models/Student'
 import { StudentReportService, type ReportPeriod } from './student-report.service'
 import { ApiError } from '../utils/ApiError'
+import { teacherStudentFilter } from './teacher-student-access.service'
 
 export type StaffRole = 'SCHOOL_ADMIN' | 'TEACHER'
 
@@ -47,10 +48,14 @@ export async function reportPage(input: {
   if (after && !/^[a-f0-9]{24}$/i.test(after)) throw ApiError.badRequest('Invalid report cursor')
   const limit = input.limit ?? 30
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw ApiError.badRequest('Limit must be 1–100')
-  const students = await Student.find({ schoolId, status: 'active',
-    ...(role === 'TEACHER' ? { teacherId: requesterId } : {}),
-    ...(after ? { _id: { $gt: new Types.ObjectId(after) } } : {}),
-  }).select('_id').sort({ _id: 1 }).limit(limit + 1).lean()
+  const scope = role === 'TEACHER'
+    ? await teacherStudentFilter(schoolId, requesterId)
+    : { schoolId }
+  const students = await Student.find({ $and: [
+    scope,
+    { status: 'active' },
+    ...(after ? [{ _id: { $gt: new Types.ObjectId(after) } }] : []),
+  ] }).select('_id').sort({ _id: 1 }).limit(limit + 1).lean()
   const page = students.slice(0, limit)
   const csvRows: string[] = new Array(page.length)
   // Bound simultaneous Mongo queries, even if school has 10k accounts.
@@ -61,6 +66,7 @@ export async function reportPage(input: {
     )))
     values.forEach((report, idx) => { csvRows[offset + idx] = reportCsvRow(report) })
   }
+  if (role === 'TEACHER') await teacherStudentFilter(schoolId, requesterId)
   return { csv: reportCsvHeader() + csvRows.join(''),
     nextCursor: students.length > limit && page.length ? page[page.length - 1]._id.toString() : null,
     records: page.length }
