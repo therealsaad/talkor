@@ -74,7 +74,7 @@ function publicAssignments(teacher: InstanceType<typeof Teacher>) {
 }
 
 export const TeacherController = {
-  create: catchAsync(async (req: Request, res: Response) => {
+  invite: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
     const { name, email, password, contactNumber, assignedClasses, assignedClassId } = req.body
     if (!name || !email || !password) throw ApiError.badRequest('name, email and password are required')
@@ -115,6 +115,7 @@ export const TeacherController = {
       contactNumber: teacher.contactNumber,
       assignedClasses: publicAssignments(teacher),
       status: teacher.status,
+      teacherScope: teacher.teacherScope,
       createdAt: teacher.createdAt,
     })))
   }),

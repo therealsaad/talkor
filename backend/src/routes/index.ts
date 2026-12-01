@@ -22,6 +22,7 @@ import kgLevel4PreviewRoutes from './kg-level4-preview.routes'
 import kgLevel5PreviewRoutes from './kg-level5-preview.routes'
 import kgRewardsRoutes from './kg-rewards.routes'
 import levelMapRoutes from './level-map.routes'
+import kgTeacherRoutes from './kg-teacher.routes'
 
 const router = Router()
 
@@ -46,6 +47,7 @@ router.use('/kg-level3-preview', kgLevel3PreviewRoutes)
 router.use('/kg-level4-preview', kgLevel4PreviewRoutes)
 router.use('/kg-level5-preview', kgLevel5PreviewRoutes)
 router.use('/kg-rewards', kgRewardsRoutes)
+router.use('/kg-teacher', kgTeacherRoutes)
 router.use('/curriculum-map', levelMapRoutes)
 router.use('/analytics', analyticsRoutes)
 router.use('/daily-challenges', dailyChallengeRoutes)

@@ -34,6 +34,7 @@ export default function TeachersPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
   const [form, setForm] = useState(initialForm)
   const [classes, setClasses] = useState<CurriculumClass[]>([])
   const [classesLoading, setClassesLoading] = useState(true)
@@ -83,6 +84,7 @@ export default function TeachersPage() {
     }
     setSaving(true)
     setError('')
+    setMessage('')
     try {
       await schoolService.createTeacher({
         name: form.name.trim(),
@@ -111,7 +113,8 @@ export default function TeachersPage() {
   }, [items, query, statusFilter])
 
   const activeCount = items.filter((teacher) => teacher.status === 'active').length
-  const suspendedCount = items.length - activeCount
+  const pendingCount = items.filter((teacher) => teacher.status === 'pending').length
+  const suspendedCount = items.filter((teacher) => teacher.status === 'suspended').length
   const hasFilters = query.trim().length > 0 || statusFilter !== 'all'
   const canAddTeacher = role === 'SCHOOL_ADMIN'
 
@@ -158,7 +161,7 @@ export default function TeachersPage() {
               onClick={() => { setError(''); setOpen(true) }}
             >
               <Plus size={17} aria-hidden="true" />
-              Add teacher
+              Invite teacher
             </button>
           ) : null}
         </section>
@@ -166,9 +169,11 @@ export default function TeachersPage() {
         <section className="school-teachers__stats" aria-label="Teacher account summary">
           <Stat icon={<Users size={18} />} label="Total teachers" value={items.length} />
           <Stat icon={<UserRoundCheck size={18} />} label="Active" value={activeCount} tone="active" />
+          <Stat icon={<Mail size={18} />} label="Pending setup" value={pendingCount} />
           <Stat icon={<ShieldCheck size={18} />} label="Suspended" value={suspendedCount} tone="suspended" />
         </section>
 
+        {message ? <section role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534' }}>{message}</section> : null}
         {error ? (
           <section className="school-teachers__error" role="alert">
             <p>{error}</p>
@@ -214,6 +219,7 @@ export default function TeachersPage() {
                 <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
                   <option value="all">All statuses</option>
                   <option value="active">Active</option>
+                  <option value="pending">Pending setup</option>
                   <option value="suspended">Suspended</option>
                 </select>
               </label>
@@ -305,7 +311,7 @@ export default function TeachersPage() {
               <strong>{items.length === 0 ? 'No teachers added yet' : 'No matching teachers'}</strong>
               <p>
                 {items.length === 0
-                  ? 'Add a teacher to give them a Talkora account for your school.'
+                  ? 'Invite a teacher to give them a Talkora account for your school.'
                   : 'Try another name or email, or adjust the status filter.'}
               </p>
               {hasFilters ? (
@@ -333,13 +339,13 @@ export default function TeachersPage() {
             <div className="school-teacher-modal-header">
               <div>
                 <span className="school-teachers__eyebrow">SCHOOL TEAM</span>
-                <h2 id="school-teacher-modal-heading">Add a teacher</h2>
-                <p>Creates a real teacher login for this school.</p>
+                <h2 id="school-teacher-modal-heading">Invite a teacher</h2>
+                <p>The teacher will receive a one-time email link and set their own password.</p>
               </div>
               <button
                 className="school-teacher-modal-close"
                 type="button"
-                aria-label="Close add teacher dialog"
+                aria-label="Close invite teacher dialog"
                 disabled={saving}
                 onClick={() => setOpen(false)}
               >
@@ -426,7 +432,7 @@ export default function TeachersPage() {
                 Cancel
               </button>
               <button className="school-teacher-modal-submit" type="submit" disabled={saving}>
-                {saving ? 'Creating…' : 'Create teacher'}
+                {saving ? 'Sending…' : 'Send invitation'}
               </button>
             </div>
           </form>

@@ -67,6 +67,7 @@ export interface SchoolOverview {
   }
   studentCount: number
   activeStudentCount: number
+  newlyAddedStudentCount?: number
   teacherCount: number
   averageProgress: number
   totalLearningMinutes: number
@@ -88,6 +89,78 @@ export interface AnalyticsOverview {
   studentsNeedingAttention?: Array<{ studentId: string; fullName: string; grade: number; className?: string; accuracy: number; completedLevels: number; attempts: number; xp: number }>
 }
 
+export interface KGTeacherDashboard {
+  class: { grade: 0; className: 'KG-A' }
+  totalStudents: number
+  activeStudents: number
+  newlyAddedStudents: number
+  unreadNotifications: number
+  students: Array<{
+    id: string
+    fullName: string
+    rollNumber: string
+    status: 'active' | 'inactive'
+    createdAt: string
+    levels: Array<{ level: number; totalActivities: number; currentIndex: number | null; status: string; completedAt: string | null }>
+    attemptCounts: Array<{ level: number; total: number; correct: number; incorrect: number; unclear: number; supported: number }>
+    attempts: Array<{ level: number | 'curriculum'; letter: string | null; outcome: string; attemptedAt: string }>
+    lastLearningActivityAt: string | null
+    rewards: { stars: number; xp: number; awarded: Array<{ level: number; awardedAt: string }> } | null
+  }>
+  notifications: Array<{ studentId: string; studentName: string; rollNumber: string; createdAt: string; readAt: string | null; href: string }>
+}
+
+export interface KGClassAdminView {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentStatus: 'pending_confirmation' | 'assigned' | 'teacher_unavailable'
+  assignmentRevision: number
+  migrationRecovery: {
+    targetTeacherId: string
+    reassignAssignedStudents: boolean
+    plannedCount: number
+    completedCount: number
+    pendingCount: number
+    startedAt: string
+  } | null
+  primaryTeacher: { id: string; name: string; email: string; status: string } | null
+  teachers: Array<{ id: string; name: string; email: string; status: 'pending' | 'active' | 'suspended'; scope: 'KG_A'; createdAt: string }>
+  students: Array<{
+    id: string
+    fullName: string
+    rollNumber: string
+    status: string
+    createdAt: string
+    className: string | null
+    teacherId: string | null
+    teacherName: string | null
+    assignedToPrimaryTeacher: boolean
+  }>
+  studentCount: number
+  synchronizedStudentCount: number
+  invalidRecordCount: number
+  invalidRecords: Array<{ id: string; fullName: string; rollNumber: string; className: string | null; teacherId: string | null; teacherName: string | null; reason: string }>
+  history: Array<{ id: string; action: string; actorId: string; teacherId: string | null; previousTeacherId: string | null; studentId: string | null; createdAt: string }>
+}
+
+export interface KGARosterMigrationPreview {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentRevision: number
+  currentTeacherId: string | null
+  targetTeacherId: string
+  reassignAssignedStudents: boolean
+  totalStudents: number
+  alreadyAssignedCount: number
+  unassignedCount: number
+  assignedElsewhereCount: number
+  invalidRecordCount: number
+  plannedCount: number
+  students: KGClassAdminView['students']
+  plannedStudents: KGClassAdminView['students']
+  assignedElsewhereStudents: KGClassAdminView['students']
+  invalidRecords: KGClassAdminView['invalidRecords']
+  previewToken: string
+}
+
 export const schoolService = {
   async listTeachers(): Promise<Array<{ id: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>; assignedClassId?: string; assignedGrade?: number; assignedClassName?: string; status: 'active' | 'suspended'; createdAt: string }>> {
     const teachers = await apiClient<Array<{ id?: string; _id?: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>; assignedClassId?: string; assignedGrade?: number; assignedClassName?: string; status: 'active' | 'suspended'; createdAt: string }>>('/teachers')
@@ -101,6 +174,49 @@ export const schoolService = {
   },
   async getOverview(): Promise<SchoolOverview> {
     return apiClient<SchoolOverview>('/schools/overview')
+  },
+  async getKGClass(): Promise<KGClassAdminView> {
+    return apiClient<KGClassAdminView>('/schools/kg-a-class')
+  },
+  async assignKGTeacher(input: {
+    teacherId: string
+    reassignAssignedStudents: boolean
+    previewToken: string
+  }): Promise<KGClassAdminView & { migration: { applied: boolean; targetTeacherId: string; assignedCount: number; alreadyAssignedCount: number; skippedAssignedElsewhereCount: number; invalidRecordCount: number } }> {
+    return apiClient('/schools/kg-a-class/teacher', {
+      method: 'PUT', body: JSON.stringify(input),
+    })
+  },
+  async reconcileKGAAuditEvents(): Promise<{ checked: number; repaired: number }> {
+    return apiClient('/schools/kg-a-class/audit-reconcile', { method: 'POST' })
+  },
+  async previewKGARosterMigration(
+    targetTeacherId: string,
+    reassignAssignedStudents: boolean,
+  ): Promise<KGARosterMigrationPreview> {
+    const query = new URLSearchParams({
+      targetTeacherId,
+      reassignAssignedStudents: String(reassignAssignedStudents),
+    })
+    return apiClient<KGARosterMigrationPreview>(`/schools/kg-a-class/roster-migration/preview?${query}`)
+  },
+  async inviteKGTeacher(data: { name: string; email: string }): Promise<{ teacher: { id: string; name: string; email: string; status: string }; invitationSent: boolean }> {
+    return apiClient('/teachers/kg-invitations', { method: 'POST', body: JSON.stringify(data) })
+  },
+  async getKGTeacherDashboard(): Promise<KGTeacherDashboard> {
+    return apiClient<KGTeacherDashboard>('/kg-teacher/dashboard')
+  },
+  async getKGTeacherStudent(studentId: string): Promise<KGTeacherDashboard['students'][number]> {
+    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}`)
+  },
+  async markKGNotificationRead(studentId: string): Promise<{ read: boolean }> {
+    return apiClient(`/kg-teacher/notifications/${encodeURIComponent(studentId)}/read`, { method: 'PATCH' })
+  },
+  async resetKGStudentPin(studentId: string): Promise<{ studentId: string; studentCode: string }> {
+    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}/reset-pin`, { method: 'POST' })
+  },
+  async activateKGTeacher(token: string, password: string): Promise<{ activated: boolean }> {
+    return apiClient('/auth/teacher/activate', { method: 'POST', body: JSON.stringify({ token, password }) })
   },
 
   async listStudents(params?: {
@@ -142,8 +258,8 @@ export const schoolService = {
     studentCode?: string
     kgAlphabetPilotEnabled?: boolean
     avatarType: 'BOY' | 'GIRL'
-  }): Promise<{ student: StudentListItem; studentCode: string }> {
-    return apiClient<{ student: StudentListItem; studentCode: string }>('/students', {
+  }): Promise<{ student: StudentListItem; studentCode: string; assignmentWarning?: string }> {
+    return apiClient<{ student: StudentListItem; studentCode: string; assignmentWarning?: string }>('/students', {
       method: 'POST',
       body: JSON.stringify(data),
     })

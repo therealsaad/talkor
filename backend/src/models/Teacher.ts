@@ -17,7 +17,13 @@ export interface ITeacher extends Document {
   }>
   passwordHash: string
   role: 'TEACHER'
-  status: 'active' | 'suspended'
+  status: 'pending' | 'active' | 'suspended'
+  teacherScope: 'SCHOOL' | 'KG_A'
+  activationTokenHash?: string
+  activationExpiresAt?: Date
+  invitedBy?: Types.ObjectId
+  invitedAt?: Date
+  activatedAt?: Date
   createdAt: Date
   updatedAt: Date
 }
@@ -43,7 +49,13 @@ const teacherSchema = new Schema<ITeacher>(
     },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['TEACHER'], default: 'TEACHER' },
-    status: { type: String, enum: ['active', 'suspended'], default: 'active' },
+    status: { type: String, enum: ['pending', 'active', 'suspended'], default: 'active' },
+    teacherScope: { type: String, enum: ['SCHOOL', 'KG_A'], default: 'SCHOOL' },
+    activationTokenHash: { type: String, select: false },
+    activationExpiresAt: { type: Date, select: false },
+    invitedBy: { type: Schema.Types.ObjectId },
+    invitedAt: Date,
+    activatedAt: Date,
   },
   { timestamps: true },
 )
