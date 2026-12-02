@@ -7,6 +7,7 @@ import { Level } from '../../src/models/Level'
 import { Progress } from '../../src/models/Progress'
 import { AnalyticsService } from '../../src/services/analytics.service'
 import { StudentService } from '../../src/services/student.service'
+import { Teacher } from '../../src/models/Teacher'
 import { clearTestDatabase, connectTestDatabase, disconnectTestDatabase } from './dbTestUtils'
 
 describe('Educator grade reports', () => {
@@ -17,6 +18,9 @@ describe('Educator grade reports', () => {
   it('shows no attempts separately from a low score and scopes teacher data', async () => {
     const schoolId = new mongoose.Types.ObjectId()
     const teacherId = new mongoose.Types.ObjectId()
+    await Teacher.create({
+      _id: teacherId, schoolId, name: 'Sana Teacher', email: 'sana-teacher@school.test', status: 'active',
+    })
     const [attempted] = await Student.create([
       { schoolId, teacherId, fullName: 'Sana', rollNumber: '1', passwordHash: 'hash', grade: 4, avatarType: 'GIRL' },
       { schoolId, fullName: 'Saad', rollNumber: '2', passwordHash: 'hash', grade: 4, avatarType: 'BOY' },

@@ -16,6 +16,19 @@ export interface IStudent extends Document {
   avatar?: string
   avatarType: 'BOY' | 'GIRL'
   status: 'active' | 'inactive'
+  kgAAddedNotification?: {
+    teacherId: Types.ObjectId
+    createdAt: Date
+    readAt?: Date
+  }
+  kgAssignmentHistory?: Array<{
+    eventKey: string
+    action: 'auto_assigned' | 'roster_migrated'
+    teacherId: Types.ObjectId
+    previousTeacherId?: Types.ObjectId
+    actorId: Types.ObjectId
+    createdAt: Date
+  }>
   lastLoginAt?: Date
   createdAt: Date
   updatedAt: Date
@@ -38,6 +51,26 @@ const studentSchema = new Schema<IStudent>(
     avatarType: { type: String, enum: ['BOY', 'GIRL'], required: true, default: 'BOY' },
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
     lastLoginAt: { type: Date },
+    kgAAddedNotification: {
+      type: new Schema({
+        teacherId: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
+        createdAt: { type: Date, required: true },
+        readAt: { type: Date },
+      }, { _id: false }),
+      select: false,
+    },
+    kgAssignmentHistory: {
+      type: [new Schema({
+        eventKey: { type: String, required: true },
+        action: { type: String, enum: ['auto_assigned', 'roster_migrated'], required: true },
+        teacherId: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
+        previousTeacherId: { type: Schema.Types.ObjectId, ref: 'Teacher' },
+        actorId: { type: Schema.Types.ObjectId, required: true },
+        createdAt: { type: Date, required: true },
+      }, { _id: false })],
+      default: undefined,
+      select: false,
+    },
   },
   { timestamps: true },
 )

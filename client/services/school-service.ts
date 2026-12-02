@@ -32,6 +32,20 @@ export interface StudentListItem {
   }
 }
 
+export interface TeacherListItem {
+  id: string
+  name: string
+  email: string
+  contactNumber?: string
+  assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>
+  assignedClassId?: string
+  assignedGrade?: number
+  assignedClassName?: string
+  status: 'pending' | 'active' | 'suspended'
+  teacherScope: 'SCHOOL' | 'KG_A'
+  createdAt: string
+}
+
 export interface StudentDetail extends StudentListItem {
   createdAt: string
   updatedAt: string
@@ -80,6 +94,7 @@ export interface SchoolOverview {
   }
   studentCount: number
   activeStudentCount: number
+  newlyAddedStudentCount?: number
   teacherCount: number
   averageProgress: number
   totalLearningMinutes: number
@@ -161,6 +176,49 @@ export const schoolService = {
   async getOverview(): Promise<SchoolOverview> {
     return apiClient<SchoolOverview>('/schools/overview')
   },
+  async getKGClass(): Promise<KGClassAdminView> {
+    return apiClient<KGClassAdminView>('/schools/kg-a-class')
+  },
+  async assignKGTeacher(input: {
+    teacherId: string
+    reassignAssignedStudents: boolean
+    previewToken: string
+  }): Promise<KGClassAdminView & { migration: { applied: boolean; targetTeacherId: string; assignedCount: number; alreadyAssignedCount: number; skippedAssignedElsewhereCount: number; invalidRecordCount: number } }> {
+    return apiClient('/schools/kg-a-class/teacher', {
+      method: 'PUT', body: JSON.stringify(input),
+    })
+  },
+  async reconcileKGAAuditEvents(): Promise<{ checked: number; repaired: number }> {
+    return apiClient('/schools/kg-a-class/audit-reconcile', { method: 'POST' })
+  },
+  async previewKGARosterMigration(
+    targetTeacherId: string,
+    reassignAssignedStudents: boolean,
+  ): Promise<KGARosterMigrationPreview> {
+    const query = new URLSearchParams({
+      targetTeacherId,
+      reassignAssignedStudents: String(reassignAssignedStudents),
+    })
+    return apiClient<KGARosterMigrationPreview>(`/schools/kg-a-class/roster-migration/preview?${query}`)
+  },
+  async inviteKGTeacher(data: { name: string; email: string }): Promise<{ teacher: { id: string; name: string; email: string; status: string }; invitationSent: boolean }> {
+    return apiClient('/teachers/kg-invitations', { method: 'POST', body: JSON.stringify(data) })
+  },
+  async getKGTeacherDashboard(): Promise<KGTeacherDashboard> {
+    return apiClient<KGTeacherDashboard>('/kg-teacher/dashboard')
+  },
+  async getKGTeacherStudent(studentId: string): Promise<KGTeacherDashboard['students'][number]> {
+    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}`)
+  },
+  async markKGNotificationRead(studentId: string): Promise<{ read: boolean }> {
+    return apiClient(`/kg-teacher/notifications/${encodeURIComponent(studentId)}/read`, { method: 'PATCH' })
+  },
+  async resetKGStudentPin(studentId: string): Promise<{ studentId: string; studentCode: string }> {
+    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}/reset-pin`, { method: 'POST' })
+  },
+  async activateKGTeacher(token: string, password: string): Promise<{ activated: boolean }> {
+    return apiClient('/auth/teacher/activate', { method: 'POST', body: JSON.stringify({ token, password }) })
+  },
 
   /* ==========================================
      STUDENT MANAGEMENT
@@ -170,6 +228,7 @@ export const schoolService = {
     grade?: number
     className?: string
     search?: string
+    status?: 'active' | 'inactive'
     page?: number
     limit?: number
     status?: 'active' | 'inactive'

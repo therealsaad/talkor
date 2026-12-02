@@ -4,3 +4,27 @@ talkora-kg1-backup-*/
 .venv/
 **/.venv/
 *.tsbuildinfo
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local backups and Python environments
+talkora-kg1-backup-*/
+.venv/
+**/.venv/
+*.tsbuildinfo
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# temp
+tmp/
+.temp/

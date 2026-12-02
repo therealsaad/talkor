@@ -22,7 +22,7 @@ import {
   UserRound,
 } from 'lucide-react'
 
-import { useAuth } from '@/components/auth/auth-provider'
+import { homeForRole, useAuth } from '@/components/auth/auth-provider'
 import './teacher-login.css'
 
 export default function TeacherLoginPage() {
@@ -53,13 +53,13 @@ export default function TeacherLoginPage() {
     setLoading(true)
 
     try {
-      await loginTeacher(
+      const session = await loginTeacher(
         schoolCode.trim().toUpperCase(),
         email.trim(),
         password
       )
 
-      router.replace('/school/dashboard')
+      router.replace(homeForRole(session.role))
     } catch (err: unknown) {
       setError(
         err instanceof Error

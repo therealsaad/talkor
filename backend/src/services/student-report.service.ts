@@ -6,6 +6,7 @@ import { KGAlphabetProgress } from '../models/KGAlphabetProgress'
 import { Progress } from '../models/Progress'
 import { MistakeRecord } from '../models/MistakeRecord'
 import { ApiError } from '../utils/ApiError'
+import { teacherStudentFilter } from './teacher-student-access.service'
 
 export type ReportPeriod = 'daily' | 'weekly' | 'monthly'
 
@@ -31,8 +32,10 @@ function recommendations(grade: number, weakSkills: string[], kgLetters: string[
 export const StudentReportService = {
   async generate(schoolId: string, studentId: string, role: 'TEACHER' | 'SCHOOL_ADMIN', requesterId: string, period: ReportPeriod) {
     if (!Types.ObjectId.isValid(studentId)) throw ApiError.badRequest('Invalid student ID')
-    const student = await Student.findOne({ _id: studentId, schoolId,
-      ...(role === 'TEACHER' ? { teacherId: requesterId } : {}) })
+    const scope = role === 'TEACHER'
+      ? await teacherStudentFilter(schoolId, requesterId)
+      : { schoolId }
+    const student = await Student.findOne({ $and: [{ _id: studentId }, scope] })
       .select('schoolId teacherId fullName grade className rollNumber status').lean()
     if (!student) throw ApiError.notFound('Student not found within your school and role')
     const { start, end } = reportWindow(period)
@@ -73,6 +76,7 @@ export const StudentReportService = {
     const kgComplete = student.grade === 0 && (kgProgress?.currentIndex ?? 0) === 8
     const completedLevels = student.grade === 0 ? Math.max(curriculumCompletedLevels, kgComplete ? 1 : 0) : curriculumCompletedLevels
     const totalXp = student.grade === 0 ? Math.max(curriculumXp, kgProgress?.xp ?? 0) : curriculumXp
+    if (role === 'TEACHER') await teacherStudentFilter(schoolId, requesterId)
     return {
       type: 'recorded-learning-report', period, window: { from: start.toISOString(), to: end.toISOString() },
       generatedAt: new Date().toISOString(),

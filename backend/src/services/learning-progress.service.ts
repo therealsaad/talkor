@@ -11,6 +11,7 @@ import { KGAlphabetProgress } from '../models/KGAlphabetProgress'
 import { KGAlphabetAttempt } from '../models/KGAlphabetAttempt'
 import { ApiError } from '../utils/ApiError'
 import { Lesson } from '../models/Lesson'
+import { teacherStudentFilter } from './teacher-student-access.service'
 import {
   LEARNING_PROGRESS_METRIC_DEFINITIONS,
   completionRatePercent,
@@ -93,20 +94,21 @@ export function parseLearningProgressQuery(query: Record<string, unknown>): Lear
 }
 
 async function loadRoster(scope: LearningProgressScope, filters: LearningProgressFilters = {}): Promise<RosterStudent[]> {
-  const match: Record<string, unknown> = {
-    schoolId: oid(scope.schoolId),
-    status: 'active',
-  }
-  if (scope.teacherId) match.teacherId = oid(scope.teacherId)
-  if (filters.grade !== undefined) match.grade = filters.grade
-  if (filters.className) match.className = filters.className
+  const conditions: Record<string, unknown>[] = [
+    scope.teacherId
+      ? await teacherStudentFilter(scope.schoolId, scope.teacherId)
+      : { schoolId: oid(scope.schoolId) },
+    { status: 'active' },
+  ]
+  if (filters.grade !== undefined) conditions.push({ grade: filters.grade })
+  if (filters.className) conditions.push({ className: filters.className })
   if (filters.search) {
-    match.$or = [
+    conditions.push({ $or: [
       { fullName: { $regex: filters.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
       { rollNumber: { $regex: filters.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
-    ]
+    ] })
   }
-  return Student.find(match).select('_id fullName rollNumber grade className teacherId').lean() as Promise<RosterStudent[]>
+  return Student.find({ $and: conditions }).select('_id fullName rollNumber grade className teacherId').lean() as Promise<RosterStudent[]>
 }
 
 /** Flatten verified completions from Progress docs for a set of students. */
@@ -644,10 +646,11 @@ export const LearningProgressService = {
 
   async studentDetail(scope: LearningProgressScope, studentId: string) {
     const id = oid(studentId)
+    const teacherFilter = scope.teacherId
+      ? await teacherStudentFilter(scope.schoolId, scope.teacherId)
+      : { schoolId: oid(scope.schoolId) }
     const student = await Student.findOne({
-      _id: id,
-      schoolId: oid(scope.schoolId),
-      ...(scope.teacherId ? { teacherId: oid(scope.teacherId) } : {}),
+      $and: [{ _id: id }, teacherFilter],
     })
       .select('_id fullName rollNumber grade className status teacherId')
       .lean()

@@ -4,22 +4,32 @@ import { useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePathname } from 'next/navigation'
 
-import { useAuth } from '@/components/auth/auth-provider'
+import { homeForRole, useAuth } from '@/components/auth/auth-provider'
 
 export default function SchoolLayout({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const { status, role } = useAuth()
   const isEducator = role === 'SCHOOL_ADMIN' || role === 'TEACHER'
-  const teacherOnAdminOnlyRoute = role === 'TEACHER' && pathname.startsWith('/school/teachers')
+  const teacherOnAdminOnlyRoute = role === 'TEACHER' && (
+    pathname.startsWith('/school/teachers') ||
+    pathname.startsWith('/school/kg-management') ||
+    pathname.startsWith('/school/students/new') ||
+    pathname.endsWith('/edit')
+  )
+  const roleDashboardMismatch = status === 'authenticated' && (
+    (role === 'TEACHER' && pathname === '/school/dashboard') ||
+    (role === 'SCHOOL_ADMIN' && pathname === '/school/teacher-dashboard')
+  )
 
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login/school')
     if (status === 'authenticated' && role === 'STUDENT') router.replace('/student/home')
-    if (status === 'authenticated' && teacherOnAdminOnlyRoute) router.replace('/school/dashboard')
-  }, [role, router, status, teacherOnAdminOnlyRoute])
+    if (roleDashboardMismatch && role) router.replace(homeForRole(role))
+    if (status === 'authenticated' && teacherOnAdminOnlyRoute && role) router.replace(homeForRole(role))
+  }, [role, roleDashboardMismatch, router, status, teacherOnAdminOnlyRoute])
 
-  if (status !== 'authenticated' || !isEducator || teacherOnAdminOnlyRoute) {
+  if (status !== 'authenticated' || !isEducator || teacherOnAdminOnlyRoute || roleDashboardMismatch) {
     return <div className="educator-loading"><i /><span>Opening Educator OS...</span></div>
   }
 

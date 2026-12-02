@@ -5,14 +5,24 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Activity,
+  ArrowDownRight,
   ArrowLeft,
+  ArrowUpRight,
+  BarChart3,
+  CalendarDays,
   CheckCircle2,
   Clock3,
   Download,
+  FileSpreadsheet,
+  Minus,
+  Printer,
   RotateCw,
+  Sparkles,
+  Table2,
   Target,
   Users,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import {
   schoolService,
@@ -27,8 +37,80 @@ import { gradeLabel } from '@/lib/grade-label'
 import { KGAlphabetReport } from '@/components/school/kg-alphabet-report'
 import { ReportCsvDownload } from '@/components/school/report-csv-download'
 import { useAuth } from '@/components/auth/auth-provider'
+import './reports.css'
 
-const cardStyle = { background: '#fff', border: '1px solid #e5e8ef', borderRadius: 16, padding: 20 } as const
+type DatePreset = 'all' | 'today' | 'week' | 'month' | 'this-month' | 'last-month' | 'custom'
+type ReportCategory = 'all' | 'progress' | 'practice'
+type GradeView = 'chart' | 'table'
+type ReportMetric = {
+  label: string
+  value: number | string
+  support: string
+  Icon: LucideIcon
+  ratio?: number
+  comparison?: number
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function isoDate(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+function shiftUtcDays(date: Date, amount: number): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + amount))
+}
+
+function rangeForPreset(preset: Exclude<DatePreset, 'custom'>, now = new Date()) {
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  if (preset === 'all') return { from: '', to: '' }
+  if (preset === 'today') return { from: isoDate(today), to: isoDate(today) }
+  if (preset === 'week') return { from: isoDate(shiftUtcDays(today, -6)), to: isoDate(today) }
+  if (preset === 'month') return { from: isoDate(shiftUtcDays(today, -29)), to: isoDate(today) }
+  if (preset === 'this-month') {
+    return { from: isoDate(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))), to: isoDate(today) }
+  }
+  const lastMonthEnd = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0))
+  return {
+    from: isoDate(new Date(Date.UTC(lastMonthEnd.getUTCFullYear(), lastMonthEnd.getUTCMonth(), 1))),
+    to: isoDate(lastMonthEnd),
+  }
+}
+
+function previousUtcRange(from: string, to: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return null
+  const start = Date.parse(`${from}T00:00:00.000Z`)
+  const end = Date.parse(`${to}T00:00:00.000Z`)
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    isoDate(new Date(start)) !== from ||
+    isoDate(new Date(end)) !== to ||
+    start > end
+  ) return null
+  const length = Math.floor((end - start) / DAY_MS) + 1
+  const previousEnd = start - DAY_MS
+  const previousStart = previousEnd - (length - 1) * DAY_MS
+  return { from: isoDate(new Date(previousStart)), to: isoDate(new Date(previousEnd)) }
+}
+
+function csvCell(value: unknown): string {
+  const text = value == null ? '' : String(value)
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+function downloadCsv(filename: string, rows: unknown[][]) {
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+}
 
 function formatUtcDate(iso: string | null | undefined): string {
   if (!iso) return '—'
@@ -48,12 +130,24 @@ function stateLabel(state: LearningProgressState): string {
   return 'Not started'
 }
 
+function changeLabel(delta: number): string {
+  if (delta > 0) return `+${delta} vs previous`
+  if (delta < 0) return `${delta} vs previous`
+  return 'No change vs previous'
+}
+
 export default function LearningProgressReportsPage() {
   return (
     <Suspense
       fallback={
-        <SchoolShell title="Learning Progress" subtitle="Loading verified progress…">
-          <p style={{ color: '#69728a' }}>Loading report…</p>
+        <SchoolShell
+          title="Reports & Analytics"
+          subtitle="Loading verified progress…"
+          workspaceClassName="school-reports-workspace"
+        >
+          <div className="school-reports">
+            <p className="school-reports__loading-copy">Loading report…</p>
+          </div>
         </SchoolShell>
       }
     >
@@ -90,10 +184,20 @@ function LearningProgressReportsContent() {
 
   const [from, setFrom] = useState(fromParam)
   const [to, setTo] = useState(toParam)
+  const [datePreset, setDatePreset] = useState<DatePreset>(fromParam || toParam ? 'custom' : 'all')
   const [className, setClassName] = useState(classNameParam)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [recentSearch, setRecentSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [reportCategory, setReportCategory] = useState<ReportCategory>('all')
+  const [gradeView, setGradeView] = useState<GradeView>('chart')
+  const [sortByActivity, setSortByActivity] = useState(false)
+  const [comparePrevious, setComparePrevious] = useState(false)
+  const [previousOverview, setPreviousOverview] = useState<LearningProgressOverview | null>(null)
+  const [comparisonLoading, setComparisonLoading] = useState(false)
+  const [comparisonError, setComparisonError] = useState('')
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null)
 
   const [loading, setLoading] = useState(true)
   const [levelLoading, setLevelLoading] = useState(false)
@@ -118,6 +222,11 @@ function LearningProgressReportsContent() {
     [router, searchParams],
   )
 
+  const previousRange = useMemo(() => previousUtcRange(from, to), [from, to])
+  const currentPeriodLabel = from || to
+    ? `${from || 'Open start'} → ${to || 'Open end'}`
+    : 'All time'
+
   useEffect(() => {
     let active = true
     setLoading(true)
@@ -138,6 +247,7 @@ function LearningProgressReportsContent() {
         setOverview(ov)
         setAttemptAnalytics(analytics)
         setWeakSkills(Array.isArray(skills) ? skills : [])
+        setLastUpdated(new Date().toISOString())
       })
       .catch(() => {
         if (active) setError('Learning progress could not be loaded. Please try again.')
@@ -149,6 +259,29 @@ function LearningProgressReportsContent() {
       active = false
     }
   }, [selectedGrade, className, from, to, reload])
+
+  useEffect(() => {
+    if (!comparePrevious || !previousRange) {
+      setPreviousOverview(null)
+      setComparisonError('')
+      setComparisonLoading(false)
+      return
+    }
+    let active = true
+    setPreviousOverview(null)
+    setComparisonLoading(true)
+    setComparisonError('')
+    schoolService.getLearningProgressOverview({
+      grade: selectedGrade,
+      className: className.trim() || undefined,
+      from: previousRange.from,
+      to: previousRange.to,
+    })
+      .then((data) => { if (active) setPreviousOverview(data) })
+      .catch(() => { if (active) setComparisonError('Previous-period comparison could not be loaded.') })
+      .finally(() => { if (active) setComparisonLoading(false) })
+    return () => { active = false }
+  }, [comparePrevious, previousRange, selectedGrade, className, reload])
 
   useEffect(() => {
     if (selectedGrade === undefined || Number.isNaN(selectedGrade)) {
@@ -220,20 +353,127 @@ function LearningProgressReportsContent() {
     }
   }, [studentParam, reload])
 
-  const metrics = useMemo(() => {
-    const m = overview?.metrics
+  const metrics = useMemo<ReportMetric[]>(() => {
+    const current = overview?.metrics
+    const previous = previousOverview?.metrics
+    const enrolled = current?.enrolledStudents ?? 0
+    const ratio = (value: number | undefined) => enrolled > 0 && value !== undefined
+      ? Math.min(100, Math.round((value / enrolled) * 100))
+      : undefined
+    const delta = (value: number | undefined, previousValue: number | undefined) =>
+      value !== undefined && previousValue !== undefined ? value - previousValue : undefined
     return [
-      ['Enrolled students', m?.enrolledStudents ?? '—', Users],
-      ['Verified level completions', m?.uniqueVerifiedLevelCompletions ?? '—', CheckCircle2],
-      ['Students with ≥1 completion', m?.studentsWhoCompletedAtLeastOneLevel ?? '—', Target],
-      ['In progress', m?.studentsInProgress ?? '—', Activity],
-      [
-        'Learning time',
-        m?.timeSpentMinutes == null ? 'Unavailable' : `${m.timeSpentMinutes} min`,
-        Clock3,
-      ],
+      {
+        label: 'Enrolled students',
+        value: current?.enrolledStudents ?? '—',
+        support: isTeacher ? 'Students in your teaching scope' : 'Active students in this school scope',
+        Icon: Users,
+      },
+      {
+        label: 'Active learners',
+        value: current?.activeLearnersInPeriod ?? '—',
+        support: 'Learners with activity in the selected period',
+        ratio: ratio(current?.activeLearnersInPeriod),
+        comparison: delta(current?.activeLearnersInPeriod, previous?.activeLearnersInPeriod),
+        Icon: Activity,
+      },
+      {
+        label: 'Verified completions',
+        value: current?.uniqueVerifiedLevelCompletions ?? '—',
+        support: 'Canonical level completions',
+        comparison: delta(current?.uniqueVerifiedLevelCompletions, previous?.uniqueVerifiedLevelCompletions),
+        Icon: CheckCircle2,
+      },
+      {
+        label: 'Students with progress',
+        value: current?.studentsWhoCompletedAtLeastOneLevel ?? '—',
+        support: 'Students with at least one completion',
+        ratio: ratio(current?.studentsWhoCompletedAtLeastOneLevel),
+        Icon: Target,
+      },
+      {
+        label: 'In progress · all time',
+        value: current?.studentsInProgress ?? '—',
+        support: 'Students with an unfinished learning record',
+        ratio: ratio(current?.studentsInProgress),
+        Icon: BarChart3,
+      },
+      {
+        label: 'Active teachers',
+        value: current?.teacherCount ?? '—',
+        support: 'Active teacher accounts · roster',
+        Icon: Users,
+      },
+      {
+        label: 'Learning time',
+        value: current?.timeSpentMinutes == null ? '—' : `${current.timeSpentMinutes} min`,
+        support: current?.timeSpentMinutes == null ? 'No timed activity recorded' : 'Recorded activity time',
+        comparison: delta(current?.timeSpentMinutes ?? undefined, previous?.timeSpentMinutes ?? undefined),
+        Icon: Clock3,
+      },
     ] as const
-  }, [overview])
+  }, [overview, previousOverview, isTeacher])
+
+  const gradeActivity = useMemo(() => {
+    const rows = overview?.gradeBreakdown ?? []
+    return rows.map((row) => ({
+      ...row,
+      activityRate: row.enrolledStudents
+        ? Math.round((row.studentsWithLearningActivity / row.enrolledStudents) * 100)
+        : 0,
+    })).sort((a, b) => sortByActivity
+      ? b.activityRate - a.activityRate || a.grade - b.grade
+      : a.grade - b.grade)
+  }, [overview, sortByActivity])
+
+  const filteredRecentCompletions = useMemo(() => {
+    const query = recentSearch.trim().toLocaleLowerCase()
+    return (overview?.recentCompletions ?? []).filter((row) =>
+      !query || `${row.fullName} ${row.rollNumber} ${row.levelTitle} ${row.grade ?? ''} ${row.className ?? ''}`
+        .toLocaleLowerCase().includes(query))
+  }, [overview, recentSearch])
+
+  const reportInsights = useMemo(() => {
+    const insights: Array<{ title: string; detail: string; tone: 'violet' | 'cyan' | 'amber' }> = []
+    const current = overview?.metrics
+    const previous = previousOverview?.metrics
+    if (comparePrevious && current && previous) {
+      const activeDelta = current.activeLearnersInPeriod - previous.activeLearnersInPeriod
+      const completionDelta = current.uniqueVerifiedLevelCompletions - previous.uniqueVerifiedLevelCompletions
+      insights.push({
+        title: activeDelta === 0 ? 'Learner activity held steady' : `Learner activity ${activeDelta > 0 ? 'increased' : 'decreased'}`,
+        detail: `${Math.abs(activeDelta)} ${Math.abs(activeDelta) === 1 ? 'learner' : 'learners'} ${activeDelta > 0 ? 'above' : activeDelta < 0 ? 'below' : 'matching'} the previous equivalent period.`,
+        tone: activeDelta >= 0 ? 'cyan' : 'amber',
+      })
+      insights.push({
+        title: completionDelta === 0 ? 'Verified completions held steady' : `Verified completions ${completionDelta > 0 ? 'increased' : 'decreased'}`,
+        detail: `${Math.abs(completionDelta)} ${Math.abs(completionDelta) === 1 ? 'completion' : 'completions'} ${completionDelta > 0 ? 'above' : completionDelta < 0 ? 'below' : 'matching'} the previous equivalent period.`,
+        tone: completionDelta >= 0 ? 'violet' : 'amber',
+      })
+    }
+
+    const populatedGrades = gradeActivity.filter((row) => row.enrolledStudents > 0)
+    if (populatedGrades.length > 1) {
+      const ranked = [...populatedGrades].sort((a, b) => b.activityRate - a.activityRate)
+      const leader = ranked[0]
+      const lowest = ranked[ranked.length - 1]
+      if (leader.activityRate !== lowest.activityRate) {
+        insights.push({
+          title: `${gradeLabel(leader.grade)} leads learner activity`,
+          detail: `${leader.activityRate}% of its enrolled students had activity, compared with ${lowest.activityRate}% in ${gradeLabel(lowest.grade)}.`,
+          tone: 'cyan',
+        })
+      }
+    }
+    if (weakSkills[0]) {
+      insights.push({
+        title: `Practice focus: ${weakSkills[0].skill}`,
+        detail: `${weakSkills[0].occurrences} unresolved attempts across ${weakSkills[0].studentCount} students (all-time practice data).`,
+        tone: 'amber',
+      })
+    }
+    return insights
+  }, [overview, previousOverview, comparePrevious, gradeActivity, weakSkills])
 
   async function exportLevelCsv() {
     if (!levelParam) return
@@ -262,17 +502,188 @@ function LearningProgressReportsContent() {
     }
   }
 
+  function applyDatePreset(preset: Exclude<DatePreset, 'custom'>) {
+    const range = rangeForPreset(preset)
+    setDatePreset(preset)
+    setFrom(range.from)
+    setTo(range.to)
+    setPage(1)
+    setQuery({ from: range.from || null, to: range.to || null })
+  }
+
+  function resetFilters() {
+    setFrom('')
+    setTo('')
+    setDatePreset('all')
+    setClassName('')
+    setSearch('')
+    setRecentSearch('')
+    setPage(1)
+    setReportCategory('all')
+    setComparePrevious(false)
+    setQuery({
+      from: null,
+      to: null,
+      grade: null,
+      className: null,
+      levelId: null,
+      state: null,
+      studentId: null,
+    })
+  }
+
+  function selectGrade(grade: number) {
+    setPage(1)
+    setQuery({ grade: String(grade), levelId: null, state: null, studentId: null })
+  }
+
+  function exportVisibleReport() {
+    if (!overview) return
+    setExportBusy(true)
+    try {
+      const rows: unknown[][] = [
+        ['Report section', 'Field', 'Value', 'Details'],
+        ['Filters', 'Period', currentPeriodLabel, 'UTC'],
+        ['Filters', 'Grade', selectedGrade === undefined ? 'All grades' : gradeLabel(selectedGrade), ''],
+        ['Filters', 'Section', className.trim() || 'All sections', ''],
+        ['Filters', 'Category', reportCategory, ''],
+      ]
+      const current = overview.metrics
+      rows.push(
+        ['Overview', 'Enrolled students', current.enrolledStudents, ''],
+        ['Overview', 'Active learners', current.activeLearnersInPeriod, ''],
+        ['Overview', 'Verified level completions', current.uniqueVerifiedLevelCompletions, ''],
+        ['Overview', 'Students with at least one completion', current.studentsWhoCompletedAtLeastOneLevel, ''],
+        ['Overview', 'Students in progress', current.studentsInProgress, ''],
+        ['Overview', 'Teachers in scope', current.teacherCount, ''],
+        ['Overview', 'Learning time (minutes)', current.timeSpentMinutes ?? '', ''],
+      )
+
+      if (reportCategory !== 'practice') {
+        rows.push(['Grade breakdown', 'Grade', 'Enrolled', 'Activity students / verified completions / in progress / not started'])
+        for (const row of gradeActivity) {
+          rows.push([
+            'Grade breakdown',
+            gradeLabel(row.grade),
+            row.enrolledStudents,
+            `${row.studentsWithLearningActivity} / ${row.uniqueVerifiedLevelCompletions} / ${row.studentsInProgress} / ${row.studentsNotStarted}`,
+          ])
+        }
+        if (studentDetail) {
+          rows.push(['Student detail', 'Level', 'State', 'Completed at / Attempts'])
+          for (const row of studentDetail.levels) {
+            rows.push([
+              'Student detail',
+              row.levelTitle,
+              stateLabel(row.state),
+              `${row.completedAt || ''} / ${row.attemptCount}`,
+            ])
+          }
+        } else if (levelReport) {
+          rows.push(['Level roster', 'Student', 'State', 'Completed at'])
+          for (const row of levelReport.students) {
+            rows.push([
+              'Level roster',
+              row.fullName,
+              stateLabel(row.state),
+              row.completedAt || '',
+            ])
+          }
+        } else {
+          rows.push(['Recent completion', 'Student', 'Level', 'Completed at'])
+          for (const row of filteredRecentCompletions) {
+            rows.push(['Recent completion', row.fullName, row.levelTitle, row.completedAt || ''])
+          }
+        }
+      }
+
+      if (reportCategory !== 'progress' && attemptAnalytics) {
+        rows.push(
+          ['Attempt analytics · all time', 'Average attempt accuracy', `${attemptAnalytics.avgAccuracy}%`, ''],
+          ['Attempt analytics · all time', 'Attempts', attemptAnalytics.totalAttempts, ''],
+          ['Attempt analytics · all time', 'Learning time (minutes)', attemptAnalytics.totalLearningTimeMinutes, ''],
+        )
+        for (const row of attemptAnalytics.gradeBreakdown) {
+          rows.push([
+            'Attempt analytics · all time',
+            gradeLabel(row.grade),
+            `${row.avgAccuracy}% average accuracy`,
+            `${row.attemptedStudentCount} of ${row.studentCount} students attempted`,
+          ])
+        }
+        for (const skill of weakSkills) {
+          rows.push(['Unresolved skills', skill.skill, skill.occurrences, `${skill.studentCount} students`])
+        }
+      }
+      downloadCsv(`talkora-reports-${new Date().toISOString().slice(0, 10)}.csv`, rows)
+    } catch {
+      setError('Report export failed. Please try again.')
+    } finally {
+      setExportBusy(false)
+    }
+  }
+
   return (
     <SchoolShell
-      title="Learning Progress"
+      title="Reports & Analytics"
       subtitle={
         isTeacher
-          ? 'Verified level completions for your assigned students — from actual recorded learning activity.'
-          : 'Verified level completions across your school — from actual recorded learning activity.'
+          ? 'A clear view of verified progress and learning activity in your teaching scope.'
+          : 'A clear view of verified progress and learning activity across your school.'
       }
+      workspaceClassName="school-reports-workspace"
     >
+      <div className="school-reports">
+      <section className="school-reports__hero" aria-labelledby="school-reports-title">
+        <div className="school-reports__hero-copy">
+          <span className="school-reports__eyebrow">
+            <Sparkles size={13} /> LEARNING INTELLIGENCE
+          </span>
+          <h2 id="school-reports-title">See progress. Shape what comes next.</h2>
+          <p>
+            Explore verified learning milestones, learner activity, and practice patterns using your authorized
+            school data.
+          </p>
+          <div className="school-reports__hero-meta">
+            <span><CalendarDays size={14} /> {currentPeriodLabel}</span>
+            <span>
+              <i className={`school-reports__status-dot${loading ? ' is-loading' : ''}`} />
+              {loading ? 'Updating reports' : lastUpdated
+                ? `Updated ${new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(new Date(lastUpdated))}`
+                : 'Waiting for report data'}
+            </span>
+          </div>
+        </div>
+        <div className="school-reports__hero-actions">
+          <button
+            className="school-reports__button school-reports__button--hero"
+            type="button"
+            disabled={loading}
+            onClick={() => setReload((value) => value + 1)}
+          >
+            <RotateCw size={15} className={loading ? 'school-reports__spin' : ''} />
+            {loading ? 'Refreshing…' : 'Refresh'}
+          </button>
+          <button
+            className="school-reports__button school-reports__button--hero"
+            type="button"
+            disabled={!overview || exportBusy}
+            onClick={exportVisibleReport}
+          >
+            <FileSpreadsheet size={15} /> {exportBusy ? 'Preparing…' : 'Export CSV'}
+          </button>
+          <button
+            className="school-reports__button school-reports__button--hero school-reports__button--print"
+            type="button"
+            onClick={() => window.print()}
+          >
+            <Printer size={15} /> Print / PDF
+          </button>
+        </div>
+      </section>
+
       {error ? (
-        <div role="alert" style={{ background: '#fff0ed', color: '#9d3b33', padding: 12, borderRadius: 10, marginBottom: 16 }}>
+        <div className="school-reports__error" role="alert">
           {error}{' '}
           <button
             type="button"
@@ -286,34 +697,68 @@ function LearningProgressReportsContent() {
         </div>
       ) : null}
 
-      <section style={{ ...cardStyle, marginBottom: 18 }} aria-label="Report filters">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
-          <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700, color: '#69728a' }}>
-            From (UTC)
+      <section className="school-reports__card school-reports__toolbar" aria-label="Report filters">
+        <div className="school-reports__toolbar-heading">
+          <div>
+            <span className="school-reports__section-kicker">REPORT CONTROLS</span>
+            <h2>Refine your view</h2>
+          </div>
+          <button className="school-reports__reset" type="button" onClick={resetFilters}>
+            Reset filters
+          </button>
+        </div>
+        <div className="school-reports__preset-row" role="group" aria-label="Reporting period">
+          {([
+            ['all', 'All time'],
+            ['today', 'Today'],
+            ['week', 'Last 7 days'],
+            ['month', 'Last 30 days'],
+            ['this-month', 'This month'],
+            ['last-month', 'Last month'],
+          ] as const).map(([preset, label]) => (
+            <button
+              key={preset}
+              className={`school-reports__preset${datePreset === preset ? ' is-active' : ''}`}
+              type="button"
+              aria-pressed={datePreset === preset}
+              onClick={() => applyDatePreset(preset)}
+            >
+              {label}
+            </button>
+          ))}
+          {datePreset === 'custom' ? (
+            <span className="school-reports__custom-label">Custom range</span>
+          ) : null}
+        </div>
+        <div className="school-reports__filter-controls">
+          <label>
+            <span>From · UTC</span>
             <input
               type="date"
               value={from}
               onChange={(event) => {
                 setFrom(event.target.value)
+                setDatePreset('custom')
+                setPage(1)
                 setQuery({ from: event.target.value || null })
               }}
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d7dbe7' }}
             />
           </label>
-          <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700, color: '#69728a' }}>
-            To (UTC)
+          <label>
+            <span>To · UTC</span>
             <input
               type="date"
               value={to}
               onChange={(event) => {
                 setTo(event.target.value)
+                setDatePreset('custom')
+                setPage(1)
                 setQuery({ to: event.target.value || null })
               }}
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d7dbe7' }}
             />
           </label>
-          <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700, color: '#69728a' }}>
-            Grade
+          <label>
+            <span>Grade</span>
             <select
               value={selectedGrade === undefined ? '' : String(selectedGrade)}
               onChange={(event) => {
@@ -326,7 +771,6 @@ function LearningProgressReportsContent() {
                   studentId: null,
                 })
               }}
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d7dbe7', minWidth: 140 }}
             >
               <option value="">All grades</option>
               {Array.from({ length: 11 }, (_, grade) => (
@@ -336,9 +780,10 @@ function LearningProgressReportsContent() {
               ))}
             </select>
           </label>
-          <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 700, color: '#69728a' }}>
-            Class section
+          <label>
+            <span>Class / section</span>
             <input
+              className="school-reports__section-input"
               value={className}
               placeholder="e.g. A"
               onChange={(event) => setClassName(event.target.value)}
@@ -346,100 +791,120 @@ function LearningProgressReportsContent() {
                 setPage(1)
                 setQuery({ className: className.trim() || null })
               }}
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d7dbe7', width: 100 }}
             />
           </label>
-          <button
-            type="button"
-            onClick={() => setReload((value) => value + 1)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '9px 12px',
-              borderRadius: 8,
-              border: '1px solid #d7dbe7',
-              background: '#f8fafc',
-              fontWeight: 700,
-              fontSize: 12,
-            }}
-          >
-            <RotateCw size={14} /> Refresh
-          </button>
+          <label>
+            <span>Report category</span>
+            <select
+              value={reportCategory}
+              onChange={(event) => {
+                const next = event.target.value as ReportCategory
+                setReportCategory(next)
+                if (next === 'practice') setShowAttemptAnalytics(true)
+              }}
+            >
+              <option value="all">All reports</option>
+              <option value="progress">Verified progress</option>
+              <option value="practice">Practice &amp; skills</option>
+            </select>
+          </label>
         </div>
-        <p style={{ margin: '12px 0 0', fontSize: 11, color: '#69728a' }}>
-          Scope: {overview?.filters.from || overview?.filters.to
-            ? `${overview?.filters.from?.slice(0, 10) || '…'} → ${overview?.filters.to?.slice(0, 10) || '…'}`
-            : 'All time'}
+        <div className="school-reports__toolbar-footer">
+          <label
+            className={`school-reports__compare${!previousRange ? ' is-disabled' : ''}`}
+            title={!previousRange ? 'Choose a complete, valid date range to compare periods.' : undefined}
+          >
+            <input
+              type="checkbox"
+              checked={comparePrevious}
+              disabled={!previousRange}
+              onChange={(event) => setComparePrevious(event.target.checked)}
+            />
+            Compare with previous {from && to ? 'period' : 'range'}
+          </label>
+          <p className="school-reports__scope">
+          Data scope: {currentPeriodLabel}
           {selectedGrade !== undefined ? ` · ${gradeLabel(selectedGrade)}` : ''}
-          {className.trim() ? ` · Section ${className.trim()}` : ''}
+          {className.trim() ? ` · Class / section ${className.trim()}` : ''}
           {levelReport ? ` · Level ${levelReport.level.number}: ${levelReport.level.title}` : ''}
           {overview ? ` · Eligible roster ${overview.metrics.enrolledStudents}` : ''}
-        </p>
+          </p>
+        </div>
+        {comparePrevious && previousRange ? (
+          <p className="school-reports__comparison-note" role="status">
+            Comparing {previousRange.from} → {previousRange.to}
+            {comparisonLoading ? ' · Loading previous period…' : ''}
+            {comparisonError ? ` · ${comparisonError}` : ''}
+          </p>
+        ) : null}
       </section>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,170px),1fr))',
-          gap: 14,
-        }}
-      >
-        {metrics.map(([label, value, Icon]) => (
-          <article key={label} style={cardStyle}>
-            <Icon size={18} color="#7657d7" />
-            <small style={{ display: 'block', color: '#69728a', fontWeight: 800, marginTop: 12 }}>{label}</small>
-            <strong style={{ display: 'block', fontSize: 26, marginTop: 4 }}>
-              {loading && value === '—' ? '…' : value}
-            </strong>
+      <div className="school-reports__metrics">
+        {metrics.map(({ label, value, Icon, support, ratio, comparison }, index) => (
+          <article
+            className={`school-reports__card school-reports__metric school-reports__metric--tone-${index % 4}`}
+            key={label}
+          >
+            <div className="school-reports__metric-top">
+              <span className="school-reports__metric-icon"><Icon size={18} /></span>
+              <small>{label}</small>
+            </div>
+            <strong>{loading && value === '—' ? '…' : value}</strong>
+            <p>{support}</p>
+            {ratio !== undefined ? (
+              <div
+                className="school-reports__metric-progress"
+                role="img"
+                aria-label={`${ratio}% of enrolled students`}
+              >
+                <span style={{ width: `${ratio}%` }} />
+              </div>
+            ) : null}
+            {comparison !== undefined ? (
+              <span className={`school-reports__metric-delta${comparison > 0 ? ' is-up' : comparison < 0 ? ' is-down' : ' is-neutral'}`}>
+                {comparison > 0 ? <ArrowUpRight size={13} /> : comparison < 0 ? <ArrowDownRight size={13} /> : <Minus size={13} />}
+                {changeLabel(comparison)}
+              </span>
+            ) : null}
           </article>
         ))}
       </div>
 
+      {reportCategory !== 'practice' ? (
+      <div className="school-reports__progress-reports">
       {studentDetail ? (
-        <section style={{ ...cardStyle, marginTop: 18 }} aria-label="Student progress detail">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <section className="school-reports__card school-reports__detail" aria-label="Student progress detail">
+          <div className="school-reports__section-heading">
             <div>
               <button
+                className="school-reports__text-button"
                 type="button"
                 onClick={() => setQuery({ studentId: null })}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  border: 0,
-                  background: 'transparent',
-                  color: '#4f46e5',
-                  fontWeight: 700,
-                  padding: 0,
-                  marginBottom: 8,
-                  cursor: 'pointer',
-                }}
               >
                 <ArrowLeft size={14} /> Back to report
               </button>
-              <h2 style={{ margin: 0, fontSize: 18 }}>
+              <h2>
                 {studentDetail.student.fullName}{' '}
-                <small style={{ color: '#69728a', fontWeight: 600 }}>
+                <small>
                   · Roll {studentDetail.student.rollNumber} · {gradeLabel(studentDetail.student.grade)}
                   {studentDetail.student.className ? `-${studentDetail.student.className}` : ''}
                 </small>
               </h2>
-              <p style={{ margin: '8px 0 0', fontSize: 12, color: '#69728a' }}>
+              <p className="school-reports__section-summary">
                 {studentDetail.summary.verifiedLevelCompletions} verified completions ·{' '}
                 {studentDetail.summary.inProgressLevels} in progress · Last activity{' '}
                 {formatUtcDate(studentDetail.summary.lastActivityAt)}
               </p>
             </div>
             <Link
+              className="school-reports__text-button"
               href={`/school/students/${studentDetail.student.id}`}
-              style={{ fontSize: 12, fontWeight: 700, color: '#4f46e5' }}
             >
               Open full student profile →
             </Link>
           </div>
-          <div style={{ marginTop: 16, overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <div className="school-reports__table-scroll">
+            <table className="school-reports__table">
               <thead>
                 <tr style={{ textAlign: 'left', color: '#69728a', fontSize: 11 }}>
                   <th style={{ padding: '8px 6px' }}>Level</th>
@@ -479,34 +944,23 @@ function LearningProgressReportsContent() {
       ) : null}
 
       {!studentDetail && levelParam && levelReport ? (
-        <section style={{ ...cardStyle, marginTop: 18 }} aria-label="Level completion report">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'start' }}>
+        <section className="school-reports__card school-reports__detail" aria-label="Level completion report">
+          <div className="school-reports__section-heading">
             <div>
               <button
+                className="school-reports__text-button"
                 type="button"
                 onClick={() => {
                   setPage(1)
                   setQuery({ levelId: null, state: null })
                 }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  border: 0,
-                  background: 'transparent',
-                  color: '#4f46e5',
-                  fontWeight: 700,
-                  padding: 0,
-                  marginBottom: 8,
-                  cursor: 'pointer',
-                }}
               >
                 <ArrowLeft size={14} /> Back to grade levels
               </button>
-              <h2 style={{ margin: 0, fontSize: 18 }}>
+              <h2>
                 Level {levelReport.level.number}: {levelReport.level.title}
               </h2>
-              <p style={{ margin: '8px 0 0', fontSize: 12, color: '#69728a' }}>
+              <p className="school-reports__section-summary">
                 Eligible {levelReport.summary.eligibleStudents} · Completed {levelReport.summary.completed} · In
                 progress {levelReport.summary.inProgress} · Not started {levelReport.summary.notStarted} · Rate{' '}
                 {levelReport.summary.completionRate == null
@@ -515,27 +969,16 @@ function LearningProgressReportsContent() {
               </p>
             </div>
             <button
+              className="school-reports__button school-reports__button--primary"
               type="button"
               disabled={exportBusy}
               onClick={() => void exportLevelCsv()}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '9px 12px',
-                borderRadius: 8,
-                border: 0,
-                background: '#7657d7',
-                color: '#fff',
-                fontWeight: 700,
-                fontSize: 12,
-              }}
             >
               <Download size={14} /> {exportBusy ? 'Exporting…' : 'Export CSV'}
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+          <div className="school-reports__state-filters">
             {(
               [
                 [undefined, 'All', levelReport.summary.eligibleStudents],
@@ -548,19 +991,11 @@ function LearningProgressReportsContent() {
               return (
                 <button
                   key={label}
+                  className={`school-reports__state-filter${active ? ' is-active' : ''}`}
                   type="button"
                   onClick={() => {
                     setPage(1)
                     setQuery({ state: state || null })
-                  }}
-                  style={{
-                    padding: '7px 11px',
-                    borderRadius: 999,
-                    border: active ? '1px solid #7657d7' : '1px solid #d7dbe7',
-                    background: active ? '#f3efff' : '#fff',
-                    fontWeight: 700,
-                    fontSize: 12,
-                    cursor: 'pointer',
                   }}
                 >
                   {label} ({count})
@@ -569,24 +1004,24 @@ function LearningProgressReportsContent() {
             })}
           </div>
 
-          <label style={{ display: 'grid', gap: 4, marginTop: 14, maxWidth: 280, fontSize: 12, fontWeight: 700, color: '#69728a' }}>
+          <label className="school-reports__search-label">
             Search roster
             <input
+              className="school-reports__input"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
                 setPage(1)
               }}
               placeholder="Name or roll number"
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d7dbe7' }}
             />
           </label>
 
-          <div style={{ marginTop: 14, overflowX: 'auto' }}>
+          <div className="school-reports__table-scroll">
             {levelLoading ? (
-              <p style={{ color: '#69728a', fontSize: 13 }}>Loading roster…</p>
+              <p className="school-reports__loading-copy">Loading roster…</p>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <table className="school-reports__table">
                 <thead>
                   <tr style={{ textAlign: 'left', color: '#69728a', fontSize: 11 }}>
                     <th style={{ padding: '8px 6px' }}>Student</th>
@@ -617,16 +1052,9 @@ function LearningProgressReportsContent() {
                         <td style={{ padding: '10px 6px' }}>{formatUtcDate(row.completedAt)}</td>
                         <td style={{ padding: '10px 6px' }}>
                           <button
+                            className="school-reports__text-button"
                             type="button"
                             onClick={() => setQuery({ studentId: row.studentId })}
-                            style={{
-                              border: 0,
-                              background: 'transparent',
-                              color: '#4f46e5',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              fontSize: 12,
-                            }}
                           >
                             History
                           </button>
@@ -640,18 +1068,20 @@ function LearningProgressReportsContent() {
           </div>
 
           {levelReport.pagination.pages > 1 ? (
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 14 }}>
+            <div className="school-reports__pagination">
               <button
+                className="school-reports__button"
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
               >
                 Previous
               </button>
-              <span style={{ fontSize: 12, color: '#69728a' }}>
+              <span className="school-reports__pagination-label">
                 Page {levelReport.pagination.page} of {levelReport.pagination.pages}
               </span>
               <button
+                className="school-reports__button"
                 type="button"
                 disabled={page >= levelReport.pagination.pages}
                 onClick={() => setPage((value) => value + 1)}
@@ -664,114 +1094,170 @@ function LearningProgressReportsContent() {
       ) : null}
 
       {!studentDetail && !levelParam ? (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))',
-            gap: 18,
-            marginTop: 18,
-          }}
-        >
-          <section style={cardStyle}>
-            <h2 style={{ fontSize: 16, margin: '0 0 8px' }}>Progress by grade</h2>
-            <p style={{ color: '#69728a', fontSize: 11, marginTop: 0 }}>
-              Counts come from verified Progress completions (and KG alphabet where applicable), not curriculum
-              catalog size.
-            </p>
-            {overview?.gradeBreakdown.length ? (
-              overview.gradeBreakdown.map((row) => (
+        <div className="school-reports__overview-grid">
+          <section className="school-reports__card school-reports__panel">
+            <div className="school-reports__analytics-heading">
+              <div>
+                <span className="school-reports__section-kicker">VERIFIED PROGRESS</span>
+                <h2 className="school-reports__panel-title">Learner activity by grade</h2>
+              </div>
+              <div className="school-reports__chart-actions">
                 <button
-                  key={row.grade}
                   type="button"
-                  onClick={() => {
-                    setPage(1)
-                    setQuery({ grade: String(row.grade), levelId: null, state: null, studentId: null })
-                  }}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'left',
-                    border: 0,
-                    borderTop: '1px solid #eef0f4',
-                    background: selectedGrade === row.grade ? '#f8f6ff' : 'transparent',
-                    padding: '12px 0',
-                    cursor: 'pointer',
-                  }}
+                  className={`school-reports__view-toggle${gradeView === 'chart' ? ' is-active' : ''}`}
+                  aria-pressed={gradeView === 'chart'}
+                  onClick={() => setGradeView('chart')}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <b style={{ fontSize: 13 }}>{gradeLabel(row.grade)}</b>
-                    <span style={{ fontSize: 11, color: '#69728a', fontWeight: 700 }}>
-                      {row.uniqueVerifiedLevelCompletions} completions
-                    </span>
-                  </div>
-                  <small style={{ display: 'block', color: '#69728a', marginTop: 4 }}>
-                    {row.enrolledStudents} enrolled · {row.studentsWhoCompletedAtLeastOneLevel} completed ≥1 ·{' '}
-                    {row.studentsInProgress} in progress · {row.studentsNotStarted} not started
-                  </small>
+                  <BarChart3 size={14} /> Chart
                 </button>
-              ))
+                <button
+                  type="button"
+                  className={`school-reports__view-toggle${gradeView === 'table' ? ' is-active' : ''}`}
+                  aria-pressed={gradeView === 'table'}
+                  onClick={() => setGradeView('table')}
+                >
+                  <Table2 size={14} /> Table
+                </button>
+              </div>
+            </div>
+            <p className="school-reports__panel-description">
+              Share of enrolled students with recorded activity in this period. Select a grade to open its levels.
+            </p>
+            <div className="school-reports__chart-legend">
+              <span><i /> Learners with activity / enrolled</span>
+              <button type="button" onClick={() => setSortByActivity((value) => !value)}>
+                Sort: {sortByActivity ? 'Activity' : 'Grade'}
+              </button>
+            </div>
+            {gradeActivity.length ? (
+              gradeView === 'chart' ? (
+                <div className="school-reports__grade-chart" aria-label="Activity by grade">
+                  {gradeActivity.map((row, index) => (
+                    <button
+                      key={row.grade}
+                      className={`school-reports__grade-chart-row${selectedGrade === row.grade ? ' is-selected' : ''}`}
+                      type="button"
+                      aria-label={`${gradeLabel(row.grade)}: ${row.activityRate}% activity. View grade levels.`}
+                      title={`View ${gradeLabel(row.grade)} levels`}
+                      onClick={() => selectGrade(row.grade)}
+                      style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+                    >
+                      <span className="school-reports__grade-chart-label">
+                        <b>{gradeLabel(row.grade)}</b>
+                        <small>{row.studentsWithLearningActivity} / {row.enrolledStudents} learners</small>
+                      </span>
+                      <span className="school-reports__grade-chart-track">
+                        <span style={{ width: `${row.activityRate}%` }} />
+                      </span>
+                      <strong>{row.activityRate}%</strong>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="school-reports__table-scroll">
+                  <table className="school-reports__table school-reports__grade-table">
+                    <thead>
+                      <tr>
+                        <th>Grade</th>
+                        <th>Enrolled</th>
+                        <th>Active learners</th>
+                        <th>Verified completions</th>
+                        <th>In progress</th>
+                        <th>Not started</th>
+                        <th>Activity rate</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {gradeActivity.map((row) => (
+                        <tr key={row.grade}>
+                          <td>
+                            <button
+                              className="school-reports__table-link"
+                              type="button"
+                              onClick={() => selectGrade(row.grade)}
+                            >
+                              {gradeLabel(row.grade)}
+                            </button>
+                          </td>
+                          <td>{row.enrolledStudents}</td>
+                          <td>{row.studentsWithLearningActivity}</td>
+                          <td>{row.uniqueVerifiedLevelCompletions}</td>
+                          <td>{row.studentsInProgress}</td>
+                          <td>{row.studentsNotStarted}</td>
+                          <td>{row.activityRate}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
             ) : (
-              <p style={{ color: '#69728a', fontSize: 12 }}>
+              <p className="school-reports__empty-note">
                 {loading ? 'Loading grade results…' : 'No enrolled students in this scope yet.'}
               </p>
             )}
           </section>
 
-          <section style={cardStyle}>
-            <h2 style={{ fontSize: 16, margin: '0 0 8px' }}>
+          <section className="school-reports__card school-reports__panel">
+            <h2 className="school-reports__panel-title">
               {selectedGrade === undefined ? 'Select a grade to view levels' : `${gradeLabel(selectedGrade)} levels`}
             </h2>
-            <p style={{ color: '#69728a', fontSize: 11, marginTop: 0 }}>
+            <p className="school-reports__panel-description">
               Open a level to see who completed it, who is in progress, and who has not started.
             </p>
             {selectedGrade === undefined ? (
-              <p style={{ background: '#f5f7fa', borderRadius: 10, padding: 12, fontSize: 12 }}>
+              <p className="school-reports__empty-note">
                 Choose a grade from the filter or the breakdown on the left.
               </p>
             ) : levels?.levels.length ? (
               levels.levels.map((level) => (
                 <button
                   key={level.id}
+                  className="school-reports__list-row"
                   type="button"
                   onClick={() => {
                     setPage(1)
                     setQuery({ levelId: level.id, state: null, studentId: null })
                   }}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'left',
-                    border: 0,
-                    borderTop: '1px solid #eef0f4',
-                    background: 'transparent',
-                    padding: '12px 0',
-                    cursor: 'pointer',
-                  }}
                 >
-                  <b style={{ fontSize: 13 }}>
+                  <b>
                     Level {level.number}: {level.title}
                   </b>
                   {level.place ? (
-                    <small style={{ display: 'block', color: '#69728a', marginTop: 3 }}>{level.place}</small>
+                    <small>{level.place}</small>
                   ) : null}
                 </button>
               ))
             ) : (
-              <p style={{ color: '#69728a', fontSize: 12 }}>No published levels for this grade.</p>
+              <p className="school-reports__empty-note">No published levels for this grade.</p>
             )}
           </section>
         </div>
       ) : null}
 
       {!studentDetail && !levelParam ? (
-        <section style={{ ...cardStyle, marginTop: 18 }}>
-          <h2 style={{ fontSize: 16, margin: '0 0 8px' }}>Recent verified completions</h2>
-          <p style={{ color: '#69728a', fontSize: 11, marginTop: 0 }}>
-            Only students who satisfied canonical level-completion rules appear here.
+        <section className="school-reports__card school-reports__recent">
+          <div className="school-reports__analytics-heading">
+            <div>
+              <span className="school-reports__section-kicker">LATEST MILESTONES</span>
+              <h2 className="school-reports__panel-title">Recent verified completions</h2>
+            </div>
+            <label className="school-reports__recent-search">
+              <span className="sr-only">Search recent completions</span>
+              <input
+                type="search"
+                value={recentSearch}
+                onChange={(event) => setRecentSearch(event.target.value)}
+                placeholder="Search students or levels"
+              />
+            </label>
+          </div>
+          <p className="school-reports__panel-description">
+            Canonical level completions recorded in the selected report scope.
           </p>
           {overview?.recentCompletions.length ? (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <div className="school-reports__table-scroll">
+              <table className="school-reports__table">
                 <thead>
                   <tr style={{ textAlign: 'left', color: '#69728a', fontSize: 11 }}>
                     <th style={{ padding: '8px 6px' }}>Student</th>
@@ -781,7 +1267,7 @@ function LearningProgressReportsContent() {
                   </tr>
                 </thead>
                 <tbody>
-                  {overview.recentCompletions.map((row) => (
+                  {filteredRecentCompletions.map((row) => (
                     <tr key={`${row.studentId}-${row.levelId}-${row.completedAt}`} style={{ borderTop: '1px solid #eef0f4' }}>
                       <td style={{ padding: '10px 6px' }}>
                         <b>{row.fullName}</b>
@@ -797,89 +1283,143 @@ function LearningProgressReportsContent() {
                       <td style={{ padding: '10px 6px' }}>{formatUtcDate(row.completedAt)}</td>
                       <td style={{ padding: '10px 6px' }}>
                         <button
+                          className="school-reports__text-button"
                           type="button"
                           onClick={() => setQuery({ studentId: row.studentId })}
-                          style={{
-                            border: 0,
-                            background: 'transparent',
-                            color: '#4f46e5',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            fontSize: 12,
-                          }}
                         >
                           History
                         </button>
                       </td>
                     </tr>
                   ))}
+                  {filteredRecentCompletions.length === 0 ? (
+                    <tr><td colSpan={4}>No completions match this search.</td></tr>
+                  ) : null}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p style={{ background: '#f5f7fa', borderRadius: 10, padding: 12, fontSize: 12 }}>
+            <p className="school-reports__empty-note">
               {loading ? 'Loading completions…' : 'No verified level completions in this scope yet.'}
             </p>
           )}
         </section>
       ) : null}
+      </div>
+      ) : null}
 
-      <section style={{ ...cardStyle, marginTop: 18 }}>
+      <section className="school-reports__insights" aria-labelledby="school-reports-insights-title">
+        <div className="school-reports__insights-heading">
+          <span className="school-reports__insights-icon"><Sparkles size={17} /></span>
+          <div>
+            <span className="school-reports__section-kicker">DATA-LED OBSERVATIONS</span>
+            <h2 id="school-reports-insights-title">Insights</h2>
+          </div>
+          <p>Rule-based observations from the report data shown here.</p>
+        </div>
+        {reportInsights.length ? (
+          <div className="school-reports__insight-grid">
+            {reportInsights.map((insight) => (
+              <article className={`school-reports__insight school-reports__insight--${insight.tone}`} key={insight.title}>
+                <span className="school-reports__insight-mark"><Sparkles size={14} /></span>
+                <div>
+                  <h3>{insight.title}</h3>
+                  <p>{insight.detail}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="school-reports__empty-note">
+            {loading ? 'Checking available report data…' : 'Insights will appear when the available data supports a useful comparison.'}
+          </p>
+        )}
+      </section>
+
+      {reportCategory !== 'progress' ? (
+      <section className="school-reports__card school-reports__analytics">
         <button
+          className="school-reports__analytics-toggle"
           type="button"
           onClick={() => setShowAttemptAnalytics((value) => !value)}
-          style={{
-            border: 0,
-            background: 'transparent',
-            padding: 0,
-            fontWeight: 800,
-            fontSize: 14,
-            cursor: 'pointer',
-          }}
         >
-          {showAttemptAnalytics ? 'Hide' : 'Show'} attempt & skill analytics (not level-completion rates)
+          <span className="school-reports__analytics-toggle-title">
+            <BarChart3 size={16} />
+            <span>
+              <b>Practice &amp; skill analytics</b>
+              <small>Attempt scores and unresolved skills · all time</small>
+            </span>
+          </span>
+          <span>{showAttemptAnalytics ? 'Hide details' : 'View details'}</span>
         </button>
         {showAttemptAnalytics ? (
-          <div style={{ marginTop: 14 }}>
-            <p style={{ fontSize: 11, color: '#69728a' }}>
-              These figures are attempt scores and unresolved mistakes — separate from verified level completion
-              above.
+          <div className="school-reports__analytics-content">
+            <p className="school-reports__panel-description">
+              These are all-time practice measurements and are not filtered by the selected reporting period.
             </p>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,160px),1fr))',
-                gap: 12,
-                marginTop: 12,
-              }}
-            >
-              <article style={{ background: '#f8fafc', borderRadius: 12, padding: 14 }}>
-                <small style={{ color: '#69728a', fontWeight: 800 }}>Avg attempt score</small>
-                <strong style={{ display: 'block', fontSize: 22, marginTop: 4 }}>
-                  {attemptAnalytics && attemptAnalytics.totalAttempts
-                    ? `${attemptAnalytics.avgAccuracy}%`
-                    : '—'}
+            <div className="school-reports__analytics-metrics">
+              <article className="school-reports__analytics-stat">
+                <small>Avg attempt score</small>
+                <strong>
+                  {attemptAnalytics?.totalAttempts ? `${attemptAnalytics.avgAccuracy}%` : '—'}
                 </strong>
+                <span>Across {attemptAnalytics?.totalAttempts ?? 0} attempts</span>
               </article>
-              <article style={{ background: '#f8fafc', borderRadius: 12, padding: 14 }}>
-                <small style={{ color: '#69728a', fontWeight: 800 }}>Speaking attempts</small>
-                <strong style={{ display: 'block', fontSize: 22, marginTop: 4 }}>
+              <article className="school-reports__analytics-stat">
+                <small>Total attempts</small>
+                <strong>
                   {attemptAnalytics?.totalAttempts ?? '—'}
                 </strong>
+                <span>All recorded practice activity</span>
+              </article>
+              <article className="school-reports__analytics-stat">
+                <small>Total learning time</small>
+                <strong>{attemptAnalytics?.totalLearningTimeMinutes ?? '—'}<i> min</i></strong>
+                <span>From recorded attempts</span>
               </article>
             </div>
-            <div style={{ marginTop: 12 }}>
+            {attemptAnalytics?.gradeBreakdown.length ? (
+              <div className="school-reports__attempt-breakdown">
+                <div>
+                  <span className="school-reports__section-kicker">ALL-TIME COMPARISON</span>
+                  <h3>Attempt accuracy by grade</h3>
+                </div>
+                <div className="school-reports__grade-chart" role="list" aria-label="All-time attempt accuracy by grade">
+                  {attemptAnalytics.gradeBreakdown.map((row, index) => {
+                    const accuracy = Math.max(0, Math.min(100, row.avgAccuracy))
+                    return (
+                      <div
+                        key={row.grade}
+                        className="school-reports__grade-chart-row school-reports__grade-chart-row--static"
+                        role="listitem"
+                        style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+                      >
+                        <span className="school-reports__grade-chart-label">
+                          <b>{gradeLabel(row.grade)}</b>
+                          <small>{row.attemptedStudentCount} / {row.studentCount} students attempted</small>
+                        </span>
+                        <span className="school-reports__grade-chart-track school-reports__grade-chart-track--violet">
+                          <span style={{ width: `${accuracy}%` }} />
+                        </span>
+                        <strong>{row.avgAccuracy}%</strong>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : null}
+            <div className="school-reports__skill-list">
               {weakSkills.length ? (
                 weakSkills.map((row) => (
-                  <div key={row.skill} style={{ borderTop: '1px solid #eef0f4', padding: '10px 0' }}>
-                    <b style={{ fontSize: 12, textTransform: 'capitalize' }}>{row.skill}</b>
-                    <small style={{ display: 'block', color: '#69728a', marginTop: 3 }}>
+                  <div key={row.skill} className="school-reports__skill-row">
+                    <b>{row.skill}</b>
+                    <small>
                       {row.occurrences} occurrences · {row.studentCount} students
                     </small>
                   </div>
                 ))
               ) : (
-                <p style={{ fontSize: 12, color: '#69728a' }}>No unresolved skill gaps recorded.</p>
+                <p className="school-reports__empty-note">No unresolved skill gaps recorded.</p>
               )}
             </div>
             <KGAlphabetReport />
@@ -887,6 +1427,8 @@ function LearningProgressReportsContent() {
           </div>
         ) : null}
       </section>
+      ) : null}
+      </div>
     </SchoolShell>
   )
 }
