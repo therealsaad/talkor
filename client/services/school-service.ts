@@ -273,7 +273,7 @@ export const schoolService = {
     name: string
     email: string
     password: string
-    contactNumber: string
+    contactNumber?: string
     assignedClasses: Array<{ classId: string; sectionName?: string }>
   }): Promise<{
     id: string
@@ -282,6 +282,9 @@ export const schoolService = {
     contactNumber?: string
     assignedClasses?: TeacherListItem['assignedClasses']
   }> {
+    if (!data.contactNumber?.trim()) {
+      throw new Error('Contact number is required to create a teacher.')
+    }
     return apiClient('/teachers', {
       method: 'POST',
       body: JSON.stringify(data),
