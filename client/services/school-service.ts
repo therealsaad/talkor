@@ -24,6 +24,20 @@ export interface StudentListItem {
   }
 }
 
+export interface TeacherListItem {
+  id: string
+  name: string
+  email: string
+  contactNumber?: string
+  assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>
+  assignedClassId?: string
+  assignedGrade?: number
+  assignedClassName?: string
+  status: 'pending' | 'active' | 'suspended'
+  teacherScope: 'SCHOOL' | 'KG_A'
+  createdAt: string
+}
+
 export interface StudentDetail extends StudentListItem {
   createdAt: string
   updatedAt: string
@@ -162,8 +176,8 @@ export interface KGARosterMigrationPreview {
 }
 
 export const schoolService = {
-  async listTeachers(): Promise<Array<{ id: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>; assignedClassId?: string; assignedGrade?: number; assignedClassName?: string; status: 'active' | 'suspended'; createdAt: string }>> {
-    const teachers = await apiClient<Array<{ id?: string; _id?: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>; assignedClassId?: string; assignedGrade?: number; assignedClassName?: string; status: 'active' | 'suspended'; createdAt: string }>>('/teachers')
+  async listTeachers(): Promise<TeacherListItem[]> {
+    const teachers = await apiClient<Array<Omit<TeacherListItem, 'id'> & { id?: string; _id?: string }>>('/teachers')
     return teachers.map((teacher) => ({ ...teacher, id: teacher.id || teacher._id || '' }))
   },
   async createTeacher(data: { name: string; email: string; contactNumber?: string; assignedClasses: Array<{ classId: string; sectionName?: string }>; assignedClassId?: string; password: string }): Promise<{ id: string; name: string; email: string }> {

@@ -179,6 +179,10 @@ describe('teacher directory', () => {
       item.assignedClasses?.some((assignment) => assignment.grade === 4) &&
       item.assignedClasses?.some((assignment) => assignment.grade === 5)
     )).toBe(true)
+    expect(listed.body.data.find((item: { email: string }) => item.email === 'multiple@example.test')).toMatchObject({
+      status: 'active',
+      teacherScope: 'SCHOOL',
+    })
   })
 
   it('lets a principal create and update a class assignment while teachers cannot', async () => {

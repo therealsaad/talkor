@@ -107,7 +107,7 @@ export const TeacherController = {
 
   list: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select('name email contactNumber assignedClasses assignedClassId assignedGrade assignedClassName status createdAt')
+    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select('name email contactNumber assignedClasses assignedClassId assignedGrade assignedClassName status teacherScope createdAt')
     ok(res, teachers.map((teacher) => ({
       id: teacher._id.toString(),
       name: teacher.name,

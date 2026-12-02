@@ -4,22 +4,11 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Mail, Phone, Plus, Search, ShieldCheck, UserRoundCheck, Users, X } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
-import { schoolService } from '@/services/school-service'
+import { schoolService, type TeacherListItem } from '@/services/school-service'
 import { curriculumService, type CurriculumClass } from '@/services/curriculum-service'
 import './teachers.css'
 
-type Teacher = {
-  id: string
-  name: string
-  email: string
-  contactNumber?: string
-  assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>
-  assignedClassId?: string
-  assignedGrade?: number
-  assignedClassName?: string
-  status: 'active' | 'suspended'
-  createdAt: string
-}
+type Teacher = TeacherListItem
 
 type StatusFilter = 'all' | Teacher['status']
 
