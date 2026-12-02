@@ -396,9 +396,20 @@ export const schoolService = {
 
     const qs = query.toString()
 
-    return apiClient(
-      `/students${qs ? `?${qs}` : ''}`
-    )
+    const roster = await apiClient<{
+      students: StudentListItem[]
+      total: number
+      page: number
+      limit: number
+    }>(`/students${qs ? `?${qs}` : ''}`)
+
+    // A malformed response is unavailable data, not an empty roster.
+    if (!roster || !Array.isArray(roster.students) ||
+      !Number.isInteger(roster.total) || !Number.isInteger(roster.page) ||
+      !Number.isInteger(roster.limit)) {
+      throw new Error('The student roster response is invalid. Please retry or contact support.')
+    }
+    return roster
   },
 
   async getStudent(id: string): Promise<StudentDetail> {
