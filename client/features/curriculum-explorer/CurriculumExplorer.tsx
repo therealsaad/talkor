@@ -46,6 +46,7 @@ import { TeachingPreview } from './TeachingPreview'
 import styles from './explorer.module.css'
 
 export interface ExplorerProps {
+  visualStyle?: 'default' | 'premium'
   initialGrade?: number | 'all'
   initialLevel?: number
   initialView?: ExplorerView
@@ -136,6 +137,7 @@ export function CurriculumExplorerPage(props: ExplorerProps) {
 }
 
 function CurriculumExplorer({
+  visualStyle = 'default',
   initialGrade = 1,
   initialLevel = 1,
   initialView = 'map',
@@ -407,9 +409,15 @@ function CurriculumExplorer({
     <SchoolShell
       title="Curriculum explorer"
       subtitle="One shared planning space, from Kindergarten to Class 10."
-      workspaceClassName="curriculum-explorer-workspace"
+      workspaceClassName={
+        visualStyle === 'premium'
+          ? 'curriculum-map-premium-workspace'
+          : 'curriculum-explorer-workspace'
+      }
     >
-      <div className={styles.root}>
+      <div
+        className={`${styles.root}${visualStyle === 'premium' ? ` ${styles.premium}` : ''}`}
+      >
         <header className={styles.hero}>
           <div>
             <span className={styles.eyebrow}>

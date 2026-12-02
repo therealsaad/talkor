@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Activity, ArrowRight, BookOpen, ChevronLeft, ChevronRight, FileText, GraduationCap, KeyRound, Pencil, Plus, RotateCcw, Search, UserCheck, UserX, UsersRound } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
-import { schoolService, StudentListItem } from '@/services/school-service'
+import { schoolService, type StudentListItem, type TeacherListItem } from '@/services/school-service'
 import { AvatarTypePicker } from '@/components/school/avatar-type-picker'
 import { learnerAvatar } from '@/config/talkora-assets'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -17,7 +17,7 @@ type KgCurriculumCheck = { state: 'idle' | 'checking' | 'published' | 'unpublish
 export function StudentManagementPage({ initialAddOpen = false, initialEditStudentId, initialGradeFilter }: { initialAddOpen?: boolean; initialEditStudentId?: string; initialGradeFilter?: number } = {}) {
   const { role } = useAuth()
   const [students, setStudents] = useState<StudentListItem[]>([])
-  const [teachers, setTeachers] = useState<Array<{ id: string; name: string; status: 'pending' | 'active' | 'suspended'; teacherScope: 'SCHOOL' | 'KG_A' }>>([])
+  const [teachers, setTeachers] = useState<TeacherListItem[]>([])
   const [teacherError, setTeacherError] = useState('')
   const [loading, setLoading] = useState(true)
   const [studentsError, setStudentsError] = useState('')

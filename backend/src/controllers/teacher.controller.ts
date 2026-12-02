@@ -2,38 +2,151 @@ import { Request, Response } from 'express'
 import { catchAsync } from '../utils/catchAsync'
 import { ok } from '../utils/ApiResponse'
 import { Teacher } from '../models/Teacher'
+import { CurriculumClass } from '../models/CurriculumClass'
+import { hashPassword } from '../utils/password'
 import { ApiError } from '../utils/ApiError'
-import { KGTeacherAccountService } from '../services/kg-teacher-account.service'
+import { Types } from 'mongoose'
+
+type AssignmentInput = { classId: string; sectionName?: string }
+
+async function resolveAssignments(schoolId: string, input: unknown, legacyClassId?: unknown) {
+  let values: AssignmentInput[]
+  if (Array.isArray(input)) {
+    values = input.map((item) => typeof item === 'string'
+      ? { classId: item }
+      : item && typeof item === 'object'
+        ? { classId: String((item as { classId?: unknown }).classId || ''), sectionName: typeof (item as { sectionName?: unknown }).sectionName === 'string' ? (item as { sectionName: string }).sectionName : undefined }
+        : { classId: '' })
+  } else if (typeof legacyClassId === 'string' && legacyClassId.trim()) {
+    values = [{ classId: legacyClassId }]
+  } else {
+    values = []
+  }
+
+  if (!values.length) throw ApiError.badRequest('At least one assigned class is required')
+
+  const uniqueIds = [...new Set(values.map((value) => value.classId.trim()).filter(Boolean))]
+  if (uniqueIds.length !== values.length) throw ApiError.badRequest('Duplicate class assignments are not allowed')
+  if (uniqueIds.some((id) => !Types.ObjectId.isValid(id))) {
+    throw ApiError.badRequest('Choose available active classes or grades')
+  }
+
+  const records = await CurriculumClass.find({
+    _id: { $in: uniqueIds },
+    status: 'active',
+  }).lean()
+  if (records.length !== uniqueIds.length) {
+    throw ApiError.badRequest('One or more selected classes are unavailable')
+  }
+
+  const recordById = new Map(records.map((record) => [record._id.toString(), record]))
+  return values.map((value) => {
+    const record = recordById.get(value.classId)
+    if (!record) throw ApiError.badRequest('One or more selected classes are unavailable')
+    return {
+      classId: record._id,
+      grade: record.grade,
+      className: record.name,
+      sectionName: value.sectionName?.trim() || undefined,
+    }
+  })
+}
+
+function publicAssignments(teacher: InstanceType<typeof Teacher>) {
+  const stored = Array.isArray(teacher.assignedClasses) ? teacher.assignedClasses : []
+  if (stored.length) {
+    return stored.map((assignment) => ({
+      classId: assignment.classId?.toString(),
+      grade: assignment.grade,
+      className: assignment.className,
+      sectionName: assignment.sectionName,
+    }))
+  }
+  if (teacher.assignedClassId) {
+    return [{
+      classId: teacher.assignedClassId.toString(),
+      grade: teacher.assignedGrade,
+      className: teacher.assignedClassName,
+      sectionName: undefined,
+    }]
+  }
+  return []
+}
 
 export const TeacherController = {
   invite: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    const teacher = await KGTeacherAccountService.invite(req.auth.schoolId, req.auth.id, req.body, 'SCHOOL')
-    ok(res, { teacher, invitationSent: true }, 201)
+    const { name, email, password, contactNumber, assignedClasses, assignedClassId } = req.body
+    if (!name || !email || !password) throw ApiError.badRequest('name, email and password are required')
+    if (typeof contactNumber !== 'string' || !contactNumber.trim()) {
+      throw ApiError.badRequest('Contact number is required')
+    }
+    if (String(password).length < 8) throw ApiError.badRequest('password must be at least 8 characters')
+    const assignments = await resolveAssignments(req.auth.schoolId, assignedClasses, assignedClassId)
+    const primary = assignments[0]
+    const passwordHash = await hashPassword(password)
+    const teacher = await Teacher.create({
+      schoolId: req.auth.schoolId,
+      name,
+      email: email.toLowerCase(),
+      contactNumber: typeof contactNumber === 'string' ? contactNumber.trim() : undefined,
+      assignedClasses: assignments,
+      assignedClassId: primary.classId,
+      assignedGrade: primary.grade,
+      assignedClassName: primary.className,
+      passwordHash,
+    })
+    ok(res, {
+      id: teacher._id,
+      name: teacher.name,
+      email: teacher.email,
+      contactNumber: teacher.contactNumber,
+      assignedClasses: publicAssignments(teacher),
+    }, 201)
   }),
 
   list: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select('name email status teacherScope createdAt')
+    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select('name email contactNumber assignedClasses assignedClassId assignedGrade assignedClassName status teacherScope createdAt')
     ok(res, teachers.map((teacher) => ({
       id: teacher._id.toString(),
       name: teacher.name,
       email: teacher.email,
+      contactNumber: teacher.contactNumber,
+      assignedClasses: publicAssignments(teacher),
       status: teacher.status,
       teacherScope: teacher.teacherScope,
       createdAt: teacher.createdAt,
     })))
   }),
 
-  inviteKGTeacher: catchAsync(async (req: Request, res: Response) => {
-    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
-    const teacher = await KGTeacherAccountService.invite(req.auth.schoolId, req.auth.id, req.body)
-    ok(res, { teacher, invitationSent: true }, 201)
-  }),
+  update: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth) throw ApiError.unauthorized()
+    const teacher = await Teacher.findOne({ _id: req.params.id, schoolId: req.auth.schoolId })
+    if (!teacher) throw ApiError.notFound('Teacher not found in this school')
 
-  resendKGTeacherInvitation: catchAsync(async (req: Request, res: Response) => {
-    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
-    const teacher = await KGTeacherAccountService.resend(req.auth.schoolId, req.params.teacherId)
-    ok(res, { teacher, invitationSent: true })
+    if (Object.prototype.hasOwnProperty.call(req.body, 'contactNumber')) {
+      teacher.contactNumber = typeof req.body.contactNumber === 'string' ? req.body.contactNumber.trim() : undefined
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'assignedClasses') ||
+        Object.prototype.hasOwnProperty.call(req.body, 'assignedClassId')) {
+      const assignments = await resolveAssignments(req.auth.schoolId, req.body.assignedClasses, req.body.assignedClassId)
+      const primary = assignments[0]
+      teacher.assignedClasses = assignments
+      teacher.assignedClassId = primary.classId
+      teacher.assignedGrade = primary.grade
+      teacher.assignedClassName = primary.className
+    }
+    await teacher.save()
+
+    ok(res, {
+      id: teacher._id.toString(),
+      name: teacher.name,
+      email: teacher.email,
+      contactNumber: teacher.contactNumber,
+      assignedClasses: publicAssignments(teacher),
+      status: teacher.status,
+      createdAt: teacher.createdAt,
+    })
   }),
 }

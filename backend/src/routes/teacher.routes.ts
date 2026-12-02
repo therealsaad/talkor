@@ -8,8 +8,7 @@ const router = Router()
 
 router.use(authenticate, requireRole('SCHOOL_ADMIN'))
 router.get('/', TeacherController.list)
-router.post('/', validate(teacherInvitationSchema), TeacherController.invite)
-router.post('/kg-invitations', validate(kgTeacherInvitationSchema), TeacherController.inviteKGTeacher)
-router.post('/kg-invitations/:teacherId/resend', validate(resendKGTeacherInvitationSchema), TeacherController.resendKGTeacherInvitation)
+router.post('/', TeacherController.invite)
+router.patch('/:id', TeacherController.update)
 
 export default router
