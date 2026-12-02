@@ -78,7 +78,7 @@ export default function TeachersPage() {
       await schoolService.createTeacher({
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
-        contactNumber: form.contactNumber.trim() || undefined,
+        contactNumber: form.contactNumber.trim(),
         assignedClasses: selectedClassIds.map((classId) => ({ classId })),
         password: form.password,
       })

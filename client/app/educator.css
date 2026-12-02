@@ -1715,3 +1715,220 @@
             transition-duration: .01ms !important;
         }
     }
+
+/* Shared educator design contract, currently enabled for the School Portal. */
+.educator-shell.educator-shell--school {
+    --talkora-primary: #168BFF;
+    --talkora-primary-dark: #0757B5;
+    --talkora-ocean: #007EAA;
+    --talkora-sky: #38BDF8;
+    --talkora-sky-soft: #BAE6FD;
+    --talkora-mint: #2DD4BF;
+    --talkora-background: #EAF4FC;
+    --talkora-surface: #FFFFFF;
+    --talkora-text: #102A43;
+    --talkora-text-muted: #64748B;
+    --talkora-border: #D5E5F2;
+    --talkora-success: #059669;
+    --talkora-warning: #F59E0B;
+    --talkora-danger: #DC2626;
+    --talkora-radius: 12px;
+    background: var(--talkora-background);
+    color: var(--talkora-text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.educator-shell.educator-shell--school .educator-sidebar {
+    background: linear-gradient(180deg, #0757B5 0%, #007EAA 100%);
+}
+
+.educator-shell.educator-shell--school .educator-topbar {
+    background: rgba(255, 255, 255, .96);
+    border-bottom-color: var(--talkora-border);
+}
+
+.educator-page-context {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    margin-right: auto;
+}
+
+.educator-page-context strong {
+    color: var(--talkora-text, #102A43);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.educator-page-context span {
+    color: var(--talkora-text-muted, #64748B);
+    font-size: 10px;
+    margin-top: 3px;
+}
+
+.educator-shell.educator-shell--school .educator-search {
+    margin-left: 18px;
+}
+
+.educator-shell.educator-shell--school .educator-sidebar nav a:focus-visible,
+.educator-shell.educator-shell--school .educator-logo > button:focus-visible,
+.educator-shell.educator-shell--school .educator-account button:focus-visible,
+.educator-shell.educator-shell--school .educator-ai-launch:focus-visible {
+    outline: 3px solid #BAE6FD;
+    outline-offset: 2px;
+}
+
+.educator-shell.educator-shell--school .educator-menu:focus-visible,
+.educator-shell.educator-shell--school .educator-search:focus-visible,
+.educator-shell.educator-shell--school .educator-ai-mobile:focus-visible,
+.educator-shell.educator-shell--school .educator-ai-panel button:focus-visible,
+.educator-shell.educator-shell--school .educator-ai-input input:focus-visible,
+.educator-shell.educator-shell--school .educator-ai-input button:focus-visible {
+    outline: 3px solid var(--talkora-primary-dark);
+    outline-offset: 2px;
+}
+
+.educator-shell.educator-shell--school .educator-sidebar nav a.active {
+    background: rgba(255, 255, 255, .18);
+    border-color: rgba(255, 255, 255, .22);
+}
+
+.educator-shell.educator-shell--school .educator-sidebar nav a.active:before {
+    background: #FFFFFF;
+}
+
+.educator-shell.educator-shell--school .dashboard-hero,
+.educator-shell.educator-shell--school .dashboard-hero.is-teacher {
+    background: linear-gradient(120deg, #DBEAFE 0%, #BAE6FD 55%, #7DD3FC 100%) !important;
+    border: 1px solid var(--talkora-border) !important;
+    box-shadow: 0 14px 32px rgba(7, 87, 181, .10) !important;
+    color: var(--talkora-text) !important;
+}
+
+.educator-shell.educator-shell--school .dashboard-hero-title {
+    color: var(--talkora-text) !important;
+}
+
+.educator-shell.educator-shell--school .dashboard-hero-description,
+.educator-shell.educator-shell--school .dashboard-hero-eyebrow {
+    color: var(--talkora-primary-dark) !important;
+}
+
+.educator-shell.educator-shell--school .dashboard-action--primary,
+.educator-shell.educator-shell--school .dashboard-hero.is-teacher .dashboard-action--primary {
+    background: var(--talkora-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.educator-shell.educator-shell--school .dashboard-action--primary:hover {
+    background: var(--talkora-primary-dark) !important;
+}
+
+.educator-shell.educator-shell--school .dashboard-action--secondary {
+    background: rgba(255, 255, 255, .78) !important;
+    border-color: #A9CBE4 !important;
+    color: var(--talkora-primary-dark) !important;
+}
+
+.educator-shell.educator-shell--school .dashboard-action--tertiary {
+    color: var(--talkora-primary-dark) !important;
+}
+
+.educator-shell.educator-shell--school .dashboard-hero-mark,
+.educator-shell.educator-shell--school .dashboard-hero.is-teacher .dashboard-hero-mark {
+    background: rgba(255, 255, 255, .38) !important;
+    border-color: rgba(7, 87, 181, .12) !important;
+    box-shadow: 0 12px 28px rgba(7, 87, 181, .12) !important;
+}
+
+.educator-shell.educator-shell--school .portal-metric-card,
+.educator-shell.educator-shell--school .dashboard-panel {
+    border-color: var(--talkora-border) !important;
+    border-radius: var(--talkora-radius) !important;
+}
+
+.educator-shell.educator-shell--school .educator-page-head h1 {
+    color: var(--talkora-text);
+}
+
+.educator-shell.educator-shell--school .educator-page-head p,
+.educator-shell.educator-shell--school .educator-page-head small {
+    color: var(--talkora-text-muted);
+}
+
+.educator-shell.educator-shell--school .school-dashboard .dashboard-panel {
+    background: var(--talkora-surface) !important;
+}
+
+.educator-shell.educator-shell--school .school-dashboard .portal-metric-card:before {
+    background: linear-gradient(90deg, var(--talkora-primary), var(--talkora-sky));
+}
+
+.educator-shell.educator-shell--school .school-dashboard .portal-metric-link:nth-child(2) .portal-metric-card:before {
+    background: linear-gradient(90deg, var(--talkora-ocean), var(--talkora-sky));
+}
+
+.educator-shell.educator-shell--school .school-dashboard .portal-metric-link:nth-child(3) .portal-metric-card:before {
+    background: linear-gradient(90deg, var(--talkora-success), var(--talkora-mint));
+}
+
+.educator-shell.educator-shell--school .school-dashboard .portal-metric-link:nth-child(4) .portal-metric-card:before {
+    background: linear-gradient(90deg, var(--talkora-primary-dark), var(--talkora-sky));
+}
+
+.educator-shell.educator-shell--school .school-dashboard .portal-metric-link:hover .portal-metric-card,
+.educator-shell.educator-shell--school .school-dashboard .portal-metric-link:focus-visible .portal-metric-card {
+    border-color: #9CCCF2 !important;
+}
+
+.educator-shell.educator-shell--school .school-dashboard .dashboard-text-link {
+    color: var(--talkora-primary-dark) !important;
+}
+
+.educator-shell.educator-shell--school .school-dashboard .dashboard-text-link:hover {
+    color: var(--talkora-primary) !important;
+}
+
+.educator-shell.educator-shell--school .school-dashboard .dashboard-student-row:hover {
+    border-color: #B5D9F2 !important;
+}
+
+@media (max-width: 900px) {
+    .educator-page-context {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .educator-page-context strong,
+    .educator-page-context span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .educator-shell.educator-shell--school .educator-search {
+        margin-left: auto;
+    }
+}
+
+@media (max-width: 560px) {
+    .educator-page-context {
+        margin-right: 8px;
+    }
+
+    .educator-page-context strong {
+        font-size: 12px;
+    }
+
+    .educator-page-context span {
+        max-width: 180px;
+    }
+
+    .educator-shell.educator-shell--school .educator-topbar {
+        gap: 8px;
+    }
+
+    .educator-shell.educator-shell--school .educator-user-details {
+        display: none !important;
+    }
+}

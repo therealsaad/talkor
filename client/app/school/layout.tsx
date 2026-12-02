@@ -14,6 +14,9 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
   const teacherOnAdminOnlyRoute = role === 'TEACHER' && (
     pathname.startsWith('/school/teachers') ||
     pathname.startsWith('/school/kg-management') ||
+    pathname.startsWith('/school/academic-planner') ||
+    pathname.startsWith('/school/classroom-allocation') ||
+    pathname.startsWith('/school/curriculum-monitoring') ||
     pathname.startsWith('/school/students/new') ||
     pathname.endsWith('/edit')
   )

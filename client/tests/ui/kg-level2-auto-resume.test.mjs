@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 const read = (name) => readFile(new URL(name, import.meta.url), 'utf8')
 
-const login = await read('../../app/login/student/page.tsx')
+const login = await read('../../app/page.tsx')
+const legacyLoginRoute = await read('../../app/login/student/page.tsx')
 const loginLayout = await read('../../app/login/layout.tsx')
 const resume = await read('../../app/student/continue/page.tsx')
 const map = await read('../../components/student/kg-adventure-map.tsx')
@@ -18,6 +19,7 @@ const routes = await read('../../../backend/src/routes/kg-level2-student.routes.
 
 test('PIN login uses the authenticated server resume route, no client-selected level or old E–J draft', async () => {
   assert.match(login, /await loginStudentByPin\(pin\)/)
+  assert.match(legacyLoginRoute, /redirect\('\/'\)/)
   assert.match(loginLayout, /homeForRole\(role\)/)
   assert.match(resume, /nextKGStudentRoute\(\)/)
   const projection = await read('../../../backend/src/controllers/kg-continuation.controller.ts')

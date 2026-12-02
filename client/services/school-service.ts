@@ -12,7 +12,7 @@ export interface StudentListItem {
   teacherId?: string
   fullName: string
   rollNumber: string
-  studentCode: string
+  studentCode?: string
   grade: number
   kgAlphabetPilotEnabled?: boolean
   className?: string
@@ -44,6 +44,131 @@ export interface TeacherListItem {
   status: 'pending' | 'active' | 'suspended'
   teacherScope: 'SCHOOL' | 'KG_A'
   createdAt: string
+}
+
+export type KGInvalidRecord = {
+  id: string
+  fullName: string
+  rollNumber: string
+  reason: string
+}
+
+export type KGStudentRecord = {
+  id: string
+  fullName: string
+  rollNumber: string
+  status: 'active' | 'inactive'
+  createdAt: string
+  className: string | null
+  teacherId: string | null
+  teacherName: string | null
+  assignedToPrimaryTeacher: boolean
+}
+
+export type KGClassAdminView = {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentStatus: 'pending_confirmation' | 'assigned' | 'teacher_unavailable'
+  assignmentRevision: number
+  primaryTeacher: { id: string; name: string; email: string; status: string } | null
+  teachers: Array<{
+    id: string
+    name: string
+    email: string
+    status: 'pending' | 'active' | 'suspended'
+    scope: 'KG_A'
+    createdAt: string
+  }>
+  students: KGStudentRecord[]
+  studentCount: number
+  synchronizedStudentCount: number
+  invalidRecords: KGInvalidRecord[]
+  invalidRecordCount: number
+  migrationRecovery: {
+    targetTeacherId: string
+    reassignAssignedStudents: boolean
+    plannedCount: number
+    completedCount: number
+    pendingCount: number
+    startedAt: string
+  } | null
+  history: Array<{
+    id: string
+    action: string
+    actorId: string
+    teacherId: string | null
+    previousTeacherId: string | null
+    studentId: string | null
+    createdAt: string
+  }>
+}
+
+export type KGARosterMigrationPreview = {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentRevision: number
+  currentTeacherId: string | null
+  targetTeacherId: string
+  reassignAssignedStudents: boolean
+  totalStudents: number
+  alreadyAssignedCount: number
+  unassignedCount: number
+  assignedElsewhereCount: number
+  invalidRecordCount: number
+  plannedCount: number
+  students: KGStudentRecord[]
+  plannedStudents: KGStudentRecord[]
+  assignedElsewhereStudents: KGStudentRecord[]
+  invalidRecords: KGInvalidRecord[]
+  previewToken: string
+}
+
+export type KGTeacherDashboard = {
+  class: { grade: 0; className: 'KG-A' }
+  totalStudents: number
+  newlyAddedStudents: number
+  activeStudents: number
+  unreadNotifications: number
+  students: Array<{
+    id: string
+    fullName: string
+    rollNumber: string
+    status: 'active' | 'inactive'
+    createdAt: string
+    levels: Array<{
+      level: number
+      totalActivities: number
+      currentIndex: number | null
+      status: 'no_record' | 'completed' | 'in_progress' | 'not_started'
+      completedAt: string | null
+    }>
+    attemptCounts: Array<{
+      level: number
+      total: number
+      correct: number
+      incorrect: number
+      unclear: number
+      supported: number
+    }>
+    attempts: Array<{
+      level: number | 'curriculum'
+      letter: string | null
+      outcome: 'correct' | 'incorrect' | 'unclear' | 'supported'
+      attemptedAt: string
+    }>
+    lastLearningActivityAt: string | null
+    rewards: {
+      stars: number
+      xp: number
+      awarded: Array<{ level: number; awardedAt: string }>
+    } | null
+  }>
+  notifications: Array<{
+    studentId: string
+    studentName: string
+    rollNumber: string
+    createdAt: string
+    readAt: string | null
+    href: string
+  }>
 }
 
 export interface StudentDetail extends StudentListItem {
@@ -127,30 +252,22 @@ export interface AnalyticsOverview {
   }>
 }
 
+function queryString(params: Record<string, string | number | undefined>) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) query.set(key, String(value))
+  }
+  const value = query.toString()
+  return value ? `?${value}` : ''
+}
+
 /* ==========================================
    SCHOOL SERVICE - EXISTING API METHODS
    ========================================== */
 
 export const schoolService = {
-  async listTeachers(): Promise<
-    Array<{
-      id: string
-      name: string
-      email: string
-      status: 'active' | 'suspended'
-      createdAt: string
-    }>
-  > {
-    const teachers = await apiClient<
-      Array<{
-        id?: string
-        _id?: string
-        name: string
-        email: string
-        status: 'active' | 'suspended'
-        createdAt: string
-      }>
-    >('/teachers')
+  async listTeachers(): Promise<TeacherListItem[]> {
+    const teachers = await apiClient<Array<Omit<TeacherListItem, 'id'> & { id?: string; _id?: string }>>('/teachers')
 
     return teachers.map((teacher) => ({
       ...teacher,
@@ -162,13 +279,35 @@ export const schoolService = {
     name: string
     email: string
     password: string
+    contactNumber: string
+    assignedClasses: Array<{ classId: string; sectionName?: string }>
   }): Promise<{
     id: string
     name: string
     email: string
+    contactNumber: string
+    assignedClasses: Array<{ classId: string; grade: number; className: string; sectionName?: string }>
   }> {
     return apiClient('/teachers', {
       method: 'POST',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async updateTeacher(id: string, data: {
+    contactNumber?: string
+    assignedClasses?: Array<{ classId: string; sectionName?: string }>
+  }): Promise<{
+    id: string
+    name: string
+    email: string
+    contactNumber?: string
+    assignedClasses: Array<{ classId: string; grade: number; className: string; sectionName?: string }>
+    status: 'pending' | 'active' | 'suspended'
+    createdAt: string
+  }> {
+    return apiClient(`/teachers/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
       body: JSON.stringify(data),
     })
   },
@@ -231,7 +370,6 @@ export const schoolService = {
     status?: 'active' | 'inactive'
     page?: number
     limit?: number
-    status?: 'active' | 'inactive'
   }): Promise<{
     students: StudentListItem[]
     total: number
@@ -296,10 +434,12 @@ export const schoolService = {
   }): Promise<{
     student: StudentListItem
     studentCode: string
+    assignmentWarning?: string
   }> {
     return apiClient<{
       student: StudentListItem
       studentCode: string
+      assignmentWarning?: string
     }>('/students', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -452,6 +592,114 @@ export const schoolService = {
     }
 
     return response.blob()
+  },
+
+  async listAcademicPeriods(params?: { status?: 'active' | 'archived'; academicYear?: string }): Promise<AcademicPeriodView[]> {
+    return apiClient(`/schools/academic-planner/periods${queryString(params || {})}`)
+  },
+
+  async createAcademicPeriod(input: AcademicPeriodInput): Promise<AcademicPeriodView> {
+    return apiClient('/schools/academic-planner/periods', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async updateAcademicPeriod(id: string, input: Partial<AcademicPeriodInput>): Promise<AcademicPeriodView> {
+    return apiClient(`/schools/academic-planner/periods/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async listAcademicEvents(params?: {
+    from?: string; to?: string; category?: AcademicEventCategory
+    status?: AcademicEventStatus; periodId?: string
+  }): Promise<AcademicEventView[]> {
+    return apiClient(`/schools/academic-planner/events${queryString(params || {})}`)
+  },
+
+  async createAcademicEvent(input: AcademicEventInput): Promise<AcademicEventView> {
+    return apiClient('/schools/academic-planner/events', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async updateAcademicEvent(id: string, input: AcademicEventUpdateInput): Promise<AcademicEventView> {
+    return apiClient(`/schools/academic-planner/events/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async archiveAcademicEvent(id: string): Promise<AcademicEventView> {
+    return apiClient(`/schools/academic-planner/events/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  async listCurriculumMilestones(params?: {
+    grade?: number; className?: string; periodId?: string
+    status?: CurriculumMilestoneStatus; from?: string; to?: string
+  }): Promise<CurriculumMilestoneView[]> {
+    return apiClient(`/schools/academic-planner/milestones${queryString(params || {})}`)
+  },
+
+  async createCurriculumMilestone(input: CurriculumMilestoneInput): Promise<CurriculumMilestoneView> {
+    return apiClient('/schools/academic-planner/milestones', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async updateCurriculumMilestone(id: string, input: CurriculumMilestoneUpdateInput): Promise<CurriculumMilestoneView> {
+    return apiClient(`/schools/academic-planner/milestones/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async cancelCurriculumMilestone(id: string): Promise<CurriculumMilestoneView> {
+    return apiClient(`/schools/academic-planner/milestones/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  async getClassroomAllocation(): Promise<ClassroomAllocationView> {
+    return apiClient('/schools/classroom-allocation')
+  },
+
+  async assignClassroom(input: {
+    teacherId: string; classId: string; sectionName?: string; replaceConflicts?: boolean
+  }): Promise<ClassroomAllocationView> {
+    return apiClient('/schools/classroom-allocation/assignments', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async unassignClassroom(input: {
+    teacherId: string; classId: string; sectionName?: string
+  }): Promise<ClassroomAllocationView> {
+    return apiClient('/schools/classroom-allocation/assignments', {
+      method: 'DELETE',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async getCurriculumMonitoringOverview(params?: {
+    grade?: number; className?: string; periodId?: string
+  }): Promise<CurriculumMonitoringOverview> {
+    return apiClient(`/schools/curriculum-monitoring/overview${queryString(params || {})}`)
+  },
+
+  async getCurriculumGradeDetail(grade: number, periodId?: string): Promise<CurriculumGradeDetail> {
+    return apiClient(`/schools/curriculum-monitoring/grades/${grade}${queryString({ periodId })}`)
+  },
+
+  async getCurriculumClassroomReport(grade: number, className: string, periodId?: string): Promise<CurriculumClassroomReport> {
+    return apiClient(`/schools/curriculum-monitoring/classroom${queryString({ grade, className, periodId })}`)
+  },
+
+  async getCurriculumLevelDetail(levelId: string, className?: string, periodId?: string): Promise<CurriculumLevelDetail> {
+    return apiClient(`/schools/curriculum-monitoring/levels/${encodeURIComponent(levelId)}${queryString({ className, periodId })}`)
   },
 }
 
@@ -752,4 +1000,266 @@ function toQuery(
   const qs = query.toString()
 
   return qs ? `?${qs}` : ''
+}
+
+export type AcademicPeriodInput = {
+  label: string
+  academicYear: string
+  startDate: string
+  endDate: string
+  status?: 'active' | 'archived'
+}
+
+export type AcademicPeriodView = AcademicPeriodInput & {
+  id: string
+  status: 'active' | 'archived'
+  createdAt: string
+  updatedAt: string
+}
+
+export type AcademicEventCategory = 'academic' | 'assessment' | 'holiday' | 'meeting' | 'school'
+export type AcademicEventStatus = 'scheduled' | 'completed' | 'cancelled' | 'archived'
+
+export type AcademicEventInput = {
+  title: string
+  description?: string
+  category: AcademicEventCategory
+  startsAt: string
+  endsAt: string
+  allDay?: boolean
+  location?: string
+  status?: AcademicEventStatus
+  periodId?: string
+  grades?: number[]
+  sections?: Array<{ grade: number; className: string }>
+  teacherIds?: string[]
+}
+
+export type AcademicEventView = Omit<AcademicEventInput, 'startsAt' | 'endsAt' | 'periodId' | 'description' | 'allDay' | 'location' | 'status' | 'grades' | 'sections' | 'teacherIds'> & {
+  id: string
+  startsAt: string
+  endsAt: string
+  description: string
+  allDay: boolean
+  location: string
+  status: AcademicEventStatus
+  periodId: string | null
+  grades: number[]
+  sections: Array<{ grade: number; className: string }>
+  teacherIds: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type AcademicEventUpdateInput = Omit<Partial<AcademicEventInput>, 'periodId'> & { periodId?: string | null }
+
+export type CurriculumMilestoneStatus = 'planned' | 'completed' | 'cancelled'
+export type CurriculumMilestoneInput = {
+  title: string
+  description?: string
+  grade: number
+  levelId?: string
+  lessonId?: string
+  sectionName?: string
+  targetDate: string
+  periodId?: string
+  status?: CurriculumMilestoneStatus
+}
+
+export type CurriculumMilestoneUpdateInput = Omit<Partial<CurriculumMilestoneInput>, 'levelId' | 'lessonId' | 'sectionName' | 'periodId'> & {
+  levelId?: string | null
+  lessonId?: string | null
+  sectionName?: string | null
+  periodId?: string | null
+}
+
+export type CurriculumMilestoneView = CurriculumMilestoneInput & {
+  id: string
+  classId: string
+  levelId: string | null
+  lessonId: string | null
+  sectionName: string
+  periodId: string | null
+  status: CurriculumMilestoneStatus
+  completedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type ClassroomAllocationView = {
+  classes: Array<{
+    id: string
+    grade: number
+    name: string
+    sections: Array<{
+      grade: number
+      className: string | null
+      studentCount: number
+      activeStudentCount: number
+    }>
+  }>
+  sections: Array<{
+    grade: number
+    className: string | null
+    studentCount: number
+    activeStudentCount: number
+  }>
+  teachers: Array<{
+    id: string
+    name: string
+    email: string
+    contactNumber: string
+    status: 'pending' | 'active' | 'suspended'
+    assignedClasses: Array<{
+      classId: string
+      grade: number
+      className: string
+      sectionName: string | null
+    }>
+  }>
+  history: Array<{
+    id: string
+    actorId: string
+    teacherId: string | null
+    teacherName: string | null
+    previousTeacherId: string | null
+    previousTeacherName: string | null
+    classId: string | null
+    grade: number | null
+    className: string | null
+    sectionName: string | null
+    operation: 'assigned' | 'unassigned' | 'reassigned'
+    createdAt: string
+  }>
+  note: string
+}
+
+export type CurriculumMonitoringOverview = {
+  filters: { grade: number | null; className: string | null; periodId: string | null }
+  period: { id: string; label: string; academicYear: string; startDate: string; endDate: string } | null
+  definitions: Record<string, string>
+  metrics: LearningProgressOverview['metrics']
+  gradeBreakdown: LearningProgressOverview['gradeBreakdown']
+  grades: Array<{
+    grade: number
+    classId: string
+    className: string
+    curriculumStatus: 'active' | 'draft'
+    curriculum: {
+      levels: number
+      draftLevels: number
+      activeLevels: number
+      publishedLevels: number
+      upcomingLevels: number
+      archivedLevels: number
+    }
+    classrooms: Array<{ className: string | null; studentCount: number; activeStudentCount: number }>
+    milestones: Record<string, number>
+  }>
+  upcomingMilestones: Array<{
+    id: string
+    title: string
+    grade: number
+    sectionName: string | null
+    targetDate: string
+    levelId: string | null
+    lessonId: string | null
+    periodId: string | null
+  }>
+  deliveryTracking: { available: false; message: string }
+}
+
+export type CurriculumGradeDetail = {
+  grade: number
+  classId: string
+  className: string
+  curriculumStatus: 'active' | 'draft'
+  period: { id: string; label: string } | null
+  levels: Array<{
+    id: string
+    number: number
+    title: string
+    term: number
+    order: number
+    curriculumStatus: 'active' | 'draft'
+    availability: 'PUBLISHED' | 'UPCOMING' | 'ARCHIVED'
+    curriculumVersion: string
+    lessonCount: number
+    deliveryStatus: 'not_tracked'
+  }>
+  classrooms: Array<{
+    className: string | null
+    studentCount: number
+    activeStudentCount: number
+    teachers: Array<{ teacherId: string; teacherName: string; sectionName: string | null }>
+  }>
+  milestones: Array<{
+    id: string
+    title: string
+    description: string
+    levelId: string | null
+    lessonId: string | null
+    sectionName: string | null
+    targetDate: string
+    status: CurriculumMilestoneStatus
+  }>
+  metrics: LearningProgressOverview['metrics']
+  definitions: Record<string, string>
+}
+
+export type CurriculumClassroomReport = {
+  grade: number
+  className: string
+  activeStudents: number
+  period: { id: string; label: string } | null
+  metrics: LearningProgressOverview['metrics']
+  definitions: Record<string, string>
+}
+
+export type CurriculumLevelDetail = {
+  level: {
+    id: string
+    grade: number
+    className: string
+    number: number
+    title: string
+    term: number
+    curriculumStatus: 'active' | 'draft'
+    availability: 'PUBLISHED' | 'UPCOMING' | 'ARCHIVED'
+    curriculumVersion: string
+    description: string
+  }
+  period: { id: string; label: string } | null
+  lessons: Array<{
+    id: string
+    title: string
+    subtitle: string
+    order: number
+    estimatedMinutes: number
+    xpReward: number
+    curriculumStatus: 'active' | 'draft'
+    activities: { total: number; active: number; draft: number; core: number; required: number }
+  }>
+  progress: {
+    eligibleStudents: number
+    completed: number
+    inProgress: number
+    notStarted: number
+    completionRate: number | null
+  } | null
+  progressEvidence: {
+    available: boolean
+    source: 'separate_kg_tracks' | 'verified_curriculum_progress'
+    message: string
+  }
+  definitions: Record<string, string>
+  milestones: Array<{
+    id: string
+    title: string
+    targetDate: string
+    status: CurriculumMilestoneStatus
+    sectionName: string | null
+    lessonId: string | null
+  }>
+  deliveryTracking: { available: false; message: string }
 }
