@@ -13,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   X,
+   Users,
 } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -43,6 +44,7 @@ import { LevelMap } from './LevelMap'
 import { LevelDetail } from './LevelDetail'
 import { CoverageView } from './CoverageView'
 import { TeachingPreview } from './TeachingPreview'
+import { StudentProgressView } from './StudentProgressView'
 import styles from './explorer.module.css'
 
 export interface ExplorerProps {
@@ -55,10 +57,15 @@ export interface ExplorerProps {
   initialAddress?: string
   classId?: string
 }
-const views: { id: ExplorerView; title: string; icon: typeof Map }[] = [
+const views: {
+  id: ExplorerView
+  title: string
+  icon: typeof Map
+}[] = [
   { id: 'map', title: 'Level map', icon: Map },
   { id: 'coverage', title: 'Lesson coverage', icon: BookOpen },
   { id: 'teaching', title: 'Teaching preview', icon: Play },
+  { id: 'progress', title: 'Student progress', icon: Users },
 ]
 
 /** Only renders inside authenticated teacher/school routes; no student runtime is mounted. */
@@ -532,13 +539,17 @@ function CurriculumExplorer({
                 return
               e.preventDefault()
               const i = views.findIndex((v) => v.id === view)
-              const index =
-                e.key === 'Home'
-                  ? 0
-                  : e.key === 'End'
-                    ? 2
-                    : (i + (e.key === 'ArrowRight' ? 1 : 2)) % 3
-              showView(views[index].id)
+             const index =
+  e.key === 'Home'
+    ? 0
+    : e.key === 'End'
+      ? views.length - 1
+      : (
+          i +
+          (e.key === 'ArrowRight'
+            ? 1
+            : views.length - 1)
+        ) % views.length
               document
                 .getElementById(`explorer-tab-${views[index].id}`)
                 ?.focus()
@@ -747,6 +758,34 @@ function CurriculumExplorer({
             </section>
           </>
         ) : null}
+
+
+{/* REAL STUDENT CURRICULUM PROGRESS */}
+
+<section
+  role="tabpanel"
+  id="explorer-panel-progress"
+  aria-labelledby="explorer-tab-progress"
+  hidden={view !== 'progress'}
+>
+  {view === 'progress' ? (
+    <StudentProgressView
+      key={`${
+        scope
+      }:${
+        selected?.config.grade ??
+        (filters.grade === 'all' ? 1 : filters.grade)
+      }`}
+      grade={
+        selected?.config.grade ??
+        (filters.grade === 'all' ? 1 : filters.grade)
+      }
+      levelNumber={selected?.config.level ?? 1}
+      scope={scope}
+    />
+  ) : null}
+</section>
+
         <footer className={styles.footer}>
           <span>
             <ShieldCheck size={13} />
