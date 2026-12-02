@@ -121,6 +121,7 @@ test('staff preview routes audio through STT and returns manifest-selected Priya
     '../kg/kg-child-grading': { gradeKGTranscription: ({ transcript }) => transcript === 'apple' ? 'correct' : 'incorrect' },
     '../teaching/kg-teaching-turn': { classifyKGTeachingTurn: () => ({ kind: 'wrong_word', language: 'en-IN' }) },
     '../services/kg-pilot-access': { isAuthorizedKGAlphabetStudent: () => true },
+    '../services/teacher-student-access.service': { requireKGATeacher: async () => { throw new Error('Student preview must not invoke staff teacher authorization') } },
     '../services/kg-rewards.service': { KGRewardsService: {
       awardCompletedLevel: async () => ({
         totalStars: 0, maxStars: 5,
