@@ -127,29 +127,140 @@ export interface AnalyticsOverview {
   }>
 }
 
+// These shapes mirror the school and KG teacher API responses. Keep roster
+// preview tokens and assignment information server-owned.
+export interface KGRosterStudent {
+  id: string
+  fullName: string
+  rollNumber: string
+  status: 'active' | 'inactive'
+  createdAt: string
+  className: string | null
+  teacherId: string | null
+  teacherName: string | null
+  assignedToPrimaryTeacher: boolean
+}
+
+export interface KGInvalidRosterRecord extends KGRosterStudent {
+  reason: string
+}
+
+export interface KGARosterMigrationPreview {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentRevision: number
+  currentTeacherId: string | null
+  targetTeacherId: string
+  reassignAssignedStudents: boolean
+  totalStudents: number
+  alreadyAssignedCount: number
+  unassignedCount: number
+  assignedElsewhereCount: number
+  invalidRecordCount: number
+  plannedCount: number
+  students: KGRosterStudent[]
+  plannedStudents: KGRosterStudent[]
+  assignedElsewhereStudents: KGRosterStudent[]
+  invalidRecords: KGInvalidRosterRecord[]
+  previewToken: string
+}
+
+export interface KGClassAdminView {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentStatus: 'pending_confirmation' | 'assigned' | 'teacher_unavailable'
+  assignmentRevision: number
+  primaryTeacher: { id: string; name: string; email: string; status: TeacherListItem['status'] } | null
+  teachers: Array<{
+    id: string
+    name: string
+    email: string
+    status: TeacherListItem['status']
+    scope: 'KG_A'
+    createdAt: string
+  }>
+  students: KGRosterStudent[]
+  studentCount: number
+  synchronizedStudentCount: number
+  invalidRecords: KGInvalidRosterRecord[]
+  invalidRecordCount: number
+  migrationRecovery: {
+    targetTeacherId: string
+    reassignAssignedStudents: boolean
+    plannedCount: number
+    completedCount: number
+    pendingCount: number
+    startedAt: string
+  } | null
+  history: Array<{
+    id: string
+    action: string
+    actorId: string
+    teacherId: string | null
+    previousTeacherId: string | null
+    studentId: string | null
+    createdAt: string
+  }>
+}
+
+export interface KGTeacherStudent {
+  id: string
+  fullName: string
+  rollNumber: string
+  status: 'active' | 'inactive'
+  createdAt: string
+  levels?: Array<{
+    level: number
+    totalActivities: number
+    currentIndex: number | null
+    status: 'no_record' | 'completed' | 'in_progress' | 'not_started'
+    completedAt: string | null
+  }>
+  attemptCounts?: Array<{
+    level: number
+    total: number
+    correct: number
+    incorrect: number
+    unclear: number
+    supported: number
+  }>
+  attempts?: Array<{
+    level: number | 'curriculum'
+    letter: string | null
+    outcome: 'correct' | 'incorrect' | 'unclear' | 'supported'
+    attemptedAt: string
+  }>
+  lastLearningActivityAt?: string | null
+  rewards?: {
+    stars: number
+    xp: number
+    awarded: Array<{ level: number; awardedAt: string }>
+  } | null
+}
+
+export interface KGTeacherDashboard {
+  class: { grade: 0; className: 'KG-A' }
+  totalStudents: number
+  newlyAddedStudents: number
+  activeStudents: number
+  unreadNotifications: number
+  students: KGTeacherStudent[]
+  notifications: Array<{
+    studentId: string
+    studentName: string
+    rollNumber: string
+    createdAt: string
+    readAt: string | null
+    href: string
+  }>
+}
+
 /* ==========================================
    SCHOOL SERVICE - EXISTING API METHODS
    ========================================== */
 
 export const schoolService = {
-  async listTeachers(): Promise<
-    Array<{
-      id: string
-      name: string
-      email: string
-      status: 'active' | 'suspended'
-      createdAt: string
-    }>
-  > {
+  async listTeachers(): Promise<TeacherListItem[]> {
     const teachers = await apiClient<
-      Array<{
-        id?: string
-        _id?: string
-        name: string
-        email: string
-        status: 'active' | 'suspended'
-        createdAt: string
-      }>
+      Array<Omit<TeacherListItem, 'id'> & { id?: string; _id?: string }>
     >('/teachers')
 
     return teachers.map((teacher) => ({
@@ -162,13 +273,30 @@ export const schoolService = {
     name: string
     email: string
     password: string
+    contactNumber: string
+    assignedClasses: Array<{ classId: string; sectionName?: string }>
   }): Promise<{
     id: string
     name: string
     email: string
+    contactNumber?: string
+    assignedClasses?: TeacherListItem['assignedClasses']
   }> {
     return apiClient('/teachers', {
       method: 'POST',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async updateTeacher(
+    id: string,
+    data: {
+      contactNumber?: string
+      assignedClasses?: Array<{ classId: string; sectionName?: string }>
+    },
+  ): Promise<TeacherListItem> {
+    return apiClient<TeacherListItem>(`/teachers/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
       body: JSON.stringify(data),
     })
   },
@@ -231,7 +359,6 @@ export const schoolService = {
     status?: 'active' | 'inactive'
     page?: number
     limit?: number
-    status?: 'active' | 'inactive'
   }): Promise<{
     students: StudentListItem[]
     total: number
@@ -296,10 +423,12 @@ export const schoolService = {
   }): Promise<{
     student: StudentListItem
     studentCode: string
+    assignmentWarning?: string
   }> {
     return apiClient<{
       student: StudentListItem
       studentCode: string
+      assignmentWarning?: string
     }>('/students', {
       method: 'POST',
       body: JSON.stringify(data),
