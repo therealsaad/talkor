@@ -85,12 +85,13 @@ test('numeric components harden invalid values and pagination inputs', async () 
   assert.match(charts, /useId/)
 })
 
-test('dialog accessibility requires shared title ID coordination', async () => {
+test('dialog accessibility uses a unique title ID for each instance', async () => {
   const [wrapper, primitive] = await Promise.all([
     readFile(new URL('dialog.tsx', root), 'utf8'),
     readFile(new URL('../../components/portal/portal-dialog.tsx', import.meta.url), 'utf8'),
   ])
   assert.doesNotMatch(wrapper, /portal-dialog-title/)
-  assert.match(primitive, /aria-labelledby="portal-dialog-title"/)
-  assert.match(primitive, /id="portal-dialog-title"/)
+  assert.match(primitive, /const titleId = useId\(\)/)
+  assert.match(primitive, /aria-labelledby=\{titleId\}/)
+  assert.match(primitive, /<h2 id=\{titleId\}/)
 })

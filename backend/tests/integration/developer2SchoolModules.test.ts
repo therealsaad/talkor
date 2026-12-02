@@ -1,8 +1,10 @@
 import request from 'supertest'
 import { createApp } from '../../src/app'
 import { connectTestDatabase, disconnectTestDatabase, clearTestDatabase } from './dbTestUtils'
+import { Types } from 'mongoose'
 import { School } from '../../src/models/School'
 import { Teacher } from '../../src/models/Teacher'
+import { Assessment } from '../../src/models/Assessment'
 import { hashPassword } from '../../src/utils/password'
 import { signToken } from '../../src/utils/jwt'
 
@@ -90,5 +92,51 @@ describe('Developer 2 school modules', () => {
       .get(`/api/v1/school/announcements/${created.body.data._id}`)
       .set('Authorization', `Bearer ${otherToken}`)
       .expect(404)
+  })
+
+  test('normalizes assessment scores by maximum marks and ignores out-of-range grades', async () => {
+    const school = await School.create({
+      name: 'Assessment School',
+      code: `SCORE${Date.now().toString().slice(-5)}`,
+      passwordHash: await hashPassword('password'),
+      status: 'active',
+    })
+    const teacher = await Teacher.create({
+      schoolId: school._id,
+      name: 'Admin One',
+      email: `admin-${Date.now()}@talkora.test`,
+      passwordHash: await hashPassword('password'),
+      role: 'TEACHER',
+      status: 'active',
+      teacherScope: 'SCHOOL',
+      assignedClasses: [],
+    })
+    const token = signToken({ sub: teacher._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
+    const studentIds = [new Types.ObjectId(), new Types.ObjectId(), new Types.ObjectId()]
+    const assessments = [
+      { maximumMarks: 10, score: 8 },
+      { maximumMarks: 6, score: 3 },
+      { maximumMarks: 10, score: 12 },
+    ]
+
+    await Assessment.insertMany(assessments.map(({ maximumMarks, score }, index) => ({
+      schoolId: school._id,
+      title: `Assessment ${index + 1}`,
+      topic: 'English',
+      grade: 1,
+      eligibleStudentIds: [studentIds[index]],
+      results: [{ studentId: studentIds[index], status: 'graded', score }],
+      scheduledAt: new Date(),
+      durationMinutes: 30,
+      maximumMarks,
+      status: 'completed',
+    })))
+
+    const response = await request(app)
+      .get('/api/v1/school/evaluation/overview')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+
+    expect(response.body.data.averageAssessmentPerformance).toBe(65)
   })
 })

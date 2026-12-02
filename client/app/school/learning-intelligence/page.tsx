@@ -70,7 +70,7 @@ export default function LearningIntelligencePage() {
         </SectionCard>
 
         <section className="intelligence-metrics" aria-label="Learning overview">
-          <MetricCard label="Active learners" value={overview?.activeLearners ?? null} loading={loading} unavailable={!loading && overview == null} icon={GraduationCap} />
+          <MetricCard label="Active students" value={overview?.activeLearners ?? null} loading={loading} unavailable={!loading && overview == null} icon={GraduationCap} />
           <MetricCard label="Recorded activities" value={overview?.recordedActivities ?? null} loading={loading} unavailable={!loading && overview == null} icon={Activity} />
           <MetricCard label="Verified completions" value={overview?.verifiedCompletions ?? null} loading={loading} unavailable={!loading && overview == null} icon={Target} variant="success" />
           <MetricCard label="Learning accuracy" value={overview?.averageAccuracy == null ? null : `${overview.averageAccuracy}%`} loading={loading} unavailable={overview != null && overview.averageAccuracy == null} supportingText="Recorded backend attempt scores" />

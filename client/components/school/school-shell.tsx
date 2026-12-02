@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Activity, BarChart3, Bell, BookOpen, Bot, ChevronLeft, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck, ClipboardCheck, BrainCircuit, Megaphone } from 'lucide-react'
+import { Activity, BarChart3, Bell, BookOpen, Bot, CalendarDays, ChevronLeft, ClipboardCheck, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck, UserRoundCog, BrainCircuit, Megaphone } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { TalkoraLogo } from '@/components/brand/talkora-logo'
 import { educatorAIService, type EducatorAIResponse } from '@/services/educator-ai-service'
@@ -23,6 +23,9 @@ const navItems: NavItem[] = [
   { href: '/school/curriculum', label: 'Curriculum Explorer', icon: Layers3 },
   { href: '/school/teachers', label: 'Teachers', icon: BookOpen, adminOnly: true },
   { href: '/school/kg-management', label: 'KG-A Teacher', icon: UserCheck, adminOnly: true },
+  { href: '/school/academic-planner', label: 'Academic Planner', icon: CalendarDays, adminOnly: true },
+  { href: '/school/classroom-allocation', label: 'Teacher & Classroom Allocation', icon: UserRoundCog, adminOnly: true },
+  { href: '/school/curriculum-monitoring', label: 'Curriculum Monitoring', icon: ClipboardCheck, adminOnly: true },
   { href: '/school/reports', label: 'Learning Progress', teacherLabel: 'Learning Progress', icon: BarChart3 },
   { href: '/school/assessment-monitoring', label: 'Assessment Monitoring', icon: ClipboardCheck, adminOnly: true },
   { href: '/school/learning-intelligence', label: 'Learning Intelligence', icon: BrainCircuit, adminOnly: true },
@@ -89,7 +92,7 @@ export function SchoolShell({
     : navItems
 
   return (
-    <div className={`educator-shell ${menu ? 'menu-open' : ''}`}>
+    <div className={`educator-shell ${isTeacher ? 'educator-shell--teacher' : 'educator-shell--school'} ${menu ? 'menu-open' : ''}`}>
       <aside className="educator-sidebar">
         <div className="educator-logo">
           <TalkoraLogo className="talkora-logo--educator" priority />
@@ -182,6 +185,10 @@ const active =
           <button className="educator-menu" onClick={() => setMenu(true)} aria-label="Open navigation">
             <Menu />
           </button>
+          <div className="educator-page-context" aria-label="Current page">
+            <strong>{title}</strong>
+            <span>{school}</span>
+          </div>
           <Link className="educator-search" href="/school/students">
             <Search />
             <span>Search enrolled students…</span>

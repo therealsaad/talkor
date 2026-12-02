@@ -17,13 +17,25 @@ test('Developer 2 routes are registered in the central backend registry', async 
   }
 })
 
-test('School Admin navigation includes all three active modules', async () => {
-  const shell = await readFile(shellUrl, 'utf8')
+test('School Admin navigation and route guard include all six modules', async () => {
+  const [shell, layout] = await Promise.all([
+    readFile(shellUrl, 'utf8'),
+    readFile(new URL('../../app/school/layout.tsx', import.meta.url), 'utf8'),
+  ])
+  const adminOnlyGuard = layout.slice(
+    layout.indexOf('const teacherOnAdminOnlyRoute'),
+    layout.indexOf('const roleDashboardMismatch'),
+  )
+
   for (const route of [
+    '/school/academic-planner',
+    '/school/classroom-allocation',
+    '/school/curriculum-monitoring',
     '/school/assessment-monitoring',
     '/school/learning-intelligence',
     '/school/announcements',
   ]) {
-    assert.match(shell, new RegExp(route.replace(/\//g, '\\/')))
+    assert.ok(shell.includes(route), `${route} should be in School Admin navigation`)
+    assert.ok(adminOnlyGuard.includes(`pathname.startsWith('${route}')`), `${route} should be guarded for School Admins`)
   }
 })

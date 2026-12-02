@@ -22,7 +22,7 @@ export const EvaluationService = {
     const schoolId = oid(auth.schoolId)
     const [assignments, assessments] = await Promise.all([
       Assignment.find({ schoolId }).select('status dueAt eligibleStudentIds submissions').lean(),
-      Assessment.find({ schoolId }).select('status eligibleStudentIds results scheduledAt').lean(),
+      Assessment.find({ schoolId }).select('status eligibleStudentIds results scheduledAt maximumMarks').lean(),
     ])
     let pending = 0
     let overdue = 0
@@ -36,10 +36,18 @@ export const EvaluationService = {
         }
       }
     }
-    const grades = assessments.flatMap((assessment) =>
-      assessment.results.filter((result) => result.status === 'graded' && typeof result.score === 'number')
-        .map((result) => result.score as number)
-    )
+    const grades = assessments.flatMap((assessment) => assessment.results.flatMap((result) => {
+      const score = result.score
+      if (
+        result.status !== 'graded' ||
+        typeof score !== 'number' ||
+        !Number.isFinite(score) ||
+        assessment.maximumMarks <= 0 ||
+        score < 0 ||
+        score > assessment.maximumMarks
+      ) return []
+      return [score / assessment.maximumMarks * 100]
+    }))
     return {
       totalAssignments: assignments.length,
       activeAssignments: assignments.filter((item) => item.status === 'published').length,
@@ -51,7 +59,7 @@ export const EvaluationService = {
       definitions: {
         pendingSubmissions: 'Eligible recipients without a submitted or reviewed assignment submission.',
         overdueSubmissions: 'Pending or submitted? No: pending recipients whose published assignment deadline has passed.',
-        averageAssessmentPerformance: 'Mean of recorded graded assessment result scores; null when no graded scores exist.',
+        averageAssessmentPerformance: 'Mean percentage of valid graded scores normalized by each assessment maximum; null when no valid scores exist.',
       },
     }
   },

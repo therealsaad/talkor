@@ -12,8 +12,11 @@ import {
   BookOpen,
   GraduationCap,
   Layers3,
+  CalendarDays,
+  ClipboardCheck,
   AlertTriangle,
   RotateCw,
+  UserRoundCog,
 } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { schoolService, type SchoolOverview, type StudentListItem, type AnalyticsOverview } from '@/services/school-service'
@@ -674,7 +677,60 @@ export default function SchoolDashboardPage() {
           </p>
         )}
       </section>
+      {!isTeacher ? (
+        <section
+          aria-labelledby="school-admin-tools-heading"
+          style={{
+            marginTop: 24,
+            padding: 24,
+            background: '#ffffff',
+            border: '1px solid #dbeafe',
+            borderRadius: 18,
+            boxShadow: '0 8px 26px rgba(15, 23, 42, .05)',
+          }}
+        >
+          <div style={{ marginBottom: 16 }}>
+            <h3 id="school-admin-tools-heading" style={{ margin: 0, color: '#0f172a', fontSize: 17, fontWeight: 800 }}>
+              School planning tools
+            </h3>
+            <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: 13 }}>
+              Plan school events, allocate active teachers to real grade groups, and review curriculum and verified progress.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+            <AdminTool href="/school/academic-planner" icon={<CalendarDays size={18} />} title="Academic Planner" description="Events, terms, and instructional milestones" />
+            <AdminTool href="/school/classroom-allocation" icon={<UserRoundCog size={18} />} title="Teacher & Classroom Allocation" description="Manage grade and section assignments" />
+            <AdminTool href="/school/curriculum-monitoring" icon={<ClipboardCheck size={18} />} title="Curriculum Monitoring" description="Review curriculum state and verified progress" />
+          </div>
+        </section>
+      ) : null}
       </div>
     </SchoolShell>
+  )
+}
+
+function AdminTool({ href, icon, title, description }: { href: string; icon: React.ReactNode; title: string; description: string }) {
+  return (
+    <Link
+      href={href}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '36px minmax(0, 1fr)',
+        alignItems: 'start',
+        gap: 12,
+        padding: 14,
+        color: '#0f172a',
+        textDecoration: 'none',
+        border: '1px solid #dbeafe',
+        borderRadius: 14,
+        background: 'linear-gradient(145deg, #f8fbff, #eff6ff)',
+      }}
+    >
+      <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 10, color: '#0369a1', background: '#e0f2fe' }}>{icon}</span>
+      <span>
+        <strong style={{ display: 'block', fontSize: 13, lineHeight: 1.4 }}>{title}</strong>
+        <small style={{ display: 'block', marginTop: 3, color: '#64748b', lineHeight: 1.45 }}>{description}</small>
+      </span>
+    </Link>
   )
 }

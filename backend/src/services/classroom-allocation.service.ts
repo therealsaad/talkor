@@ -1,0 +1,328 @@
+import { randomUUID } from 'node:crypto'
+import mongoose, { Types, type ClientSession } from 'mongoose'
+import { CurriculumClass } from '../models/CurriculumClass'
+import { SchoolClassAllocationLock } from '../models/SchoolClassAllocationLock'
+import { SchoolAuditEvent } from '../models/SchoolAuditEvent'
+import { Student } from '../models/Student'
+import { Teacher, type ITeacher } from '../models/Teacher'
+import { ApiError } from '../utils/ApiError'
+
+type Assignment = {
+  classId: Types.ObjectId
+  grade: number
+  className: string
+  sectionName?: string
+}
+
+function normalizedAssignments(teacher: Pick<ITeacher, 'assignedClasses' | 'assignedClassId' | 'assignedGrade' | 'assignedClassName'>) {
+  if (teacher.assignedClasses?.length) {
+    return teacher.assignedClasses.map((assignment) => ({
+      classId: assignment.classId,
+      grade: assignment.grade,
+      className: assignment.className,
+      sectionName: assignment.sectionName || undefined,
+    }))
+  }
+  if (teacher.assignedClassId && teacher.assignedGrade !== undefined && teacher.assignedClassName) {
+    return [{
+      classId: teacher.assignedClassId,
+      grade: teacher.assignedGrade,
+      className: teacher.assignedClassName,
+      sectionName: undefined,
+    }]
+  }
+  return [] as Assignment[]
+}
+
+function overlaps(left: Assignment, right: Assignment) {
+  return left.classId.toString() === right.classId.toString() &&
+    (!left.sectionName || !right.sectionName || left.sectionName === right.sectionName)
+}
+
+function sameAssignment(left: Assignment, right: Assignment) {
+  return left.classId.toString() === right.classId.toString() &&
+    (left.sectionName || '') === (right.sectionName || '')
+}
+
+function toAssignmentView(assignment: Assignment) {
+  return {
+    classId: assignment.classId.toString(),
+    grade: assignment.grade,
+    className: assignment.className,
+    sectionName: assignment.sectionName || null,
+  }
+}
+
+function unsupportedTransaction(error: unknown) {
+  if (!error || typeof error !== 'object') return false
+  const reason = error as { code?: number; message?: string }
+  return reason.code === 20 || /transactions are not supported|transaction numbers are only allowed/i.test(reason.message || '')
+}
+
+async function validateTarget(schoolId: string, teacherId: string, classId: string, sectionName?: string, requireActive = true) {
+  const teacher = await Teacher.findOne({ _id: teacherId, schoolId, teacherScope: 'SCHOOL' })
+  if (!teacher) throw ApiError.notFound('School teacher not found')
+  if (requireActive && teacher.status !== 'active') throw ApiError.badRequest('Only active school teachers can receive class assignments')
+  const klass = await CurriculumClass.findOne({ _id: classId, status: 'active' }).select('_id grade name').lean()
+  if (!klass || klass.grade === 0) {
+    throw ApiError.badRequest('Choose an active grade; KG-A assignment is managed separately')
+  }
+  const normalizedSection = sectionName?.trim() || undefined
+  if (normalizedSection && !await Student.exists({
+    schoolId,
+    grade: klass.grade,
+    className: normalizedSection,
+  })) {
+    throw ApiError.badRequest('Choose a classroom section that exists in this school roster')
+  }
+  return {
+    teacherId: teacher._id,
+    assignment: {
+      classId: klass._id,
+      grade: klass.grade,
+      className: klass.name,
+      sectionName: normalizedSection,
+    } satisfies Assignment,
+  }
+}
+
+async function readView(schoolId: string) {
+  const [classes, students, teachers, history] = await Promise.all([
+    CurriculumClass.find({ status: 'active', grade: { $gt: 0 } })
+      .select('_id grade name order').sort({ order: 1, grade: 1 }).lean(),
+    Student.aggregate<{
+      _id: { grade: number; className: string | null }
+      total: number
+      active: number
+    }>([
+      { $match: { schoolId: new Types.ObjectId(schoolId), grade: { $gt: 0 } } },
+      {
+        $group: {
+          _id: { grade: '$grade', className: { $ifNull: ['$className', null] } },
+          total: { $sum: 1 },
+          active: { $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] } },
+        },
+      },
+      { $sort: { '_id.grade': 1, '_id.className': 1 } },
+    ]),
+    Teacher.find({ schoolId, teacherScope: 'SCHOOL' })
+      .select('name email contactNumber status assignedClasses assignedClassId assignedGrade assignedClassName')
+      .sort({ name: 1 }).lean(),
+    SchoolAuditEvent.find({ schoolId, action: 'teacher_class_assignment_changed' })
+      .select('actorId teacherId previousTeacherId classId sectionName operation createdAt')
+      .sort({ createdAt: -1 }).limit(50).lean(),
+  ])
+  const teacherNames = new Map(teachers.map((teacher) => [teacher._id.toString(), teacher.name]))
+  const classNames = new Map(classes.map((klass) => [klass._id.toString(), klass.name]))
+  const classGrades = new Map(classes.map((klass) => [klass._id.toString(), klass.grade]))
+  const sections = students.map((row) => ({
+    grade: row._id.grade,
+    className: row._id.className,
+    studentCount: row.total,
+    activeStudentCount: row.active,
+  }))
+
+  return {
+    classes: classes.map((klass) => ({
+      id: klass._id.toString(),
+      grade: klass.grade,
+      name: klass.name,
+      sections: sections.filter((section) => section.grade === klass.grade),
+    })),
+    sections,
+    teachers: teachers.map((teacher) => ({
+      id: teacher._id.toString(),
+      name: teacher.name,
+      email: teacher.email,
+      contactNumber: teacher.contactNumber || '',
+      status: teacher.status,
+      assignedClasses: normalizedAssignments(teacher as Pick<ITeacher, 'assignedClasses' | 'assignedClassId' | 'assignedGrade' | 'assignedClassName'>)
+        .filter((assignment) => assignment.grade > 0)
+        .map(toAssignmentView),
+    })),
+    history: history.map((event) => ({
+      id: event._id.toString(),
+      actorId: event.actorId.toString(),
+      teacherId: event.teacherId?.toString() || null,
+      teacherName: event.teacherId ? teacherNames.get(event.teacherId.toString()) || null : null,
+      previousTeacherId: event.previousTeacherId?.toString() || null,
+      previousTeacherName: event.previousTeacherId ? teacherNames.get(event.previousTeacherId.toString()) || null : null,
+      classId: event.classId?.toString() || null,
+      grade: event.classId ? classGrades.get(event.classId.toString()) ?? null : null,
+      className: event.classId ? classNames.get(event.classId.toString()) || null : null,
+      sectionName: event.sectionName || null,
+      operation: event.operation || 'assigned',
+      createdAt: event.createdAt,
+    })),
+    note: 'KG-A is allocated through the separate dedicated KG-A teacher workflow.',
+  }
+}
+
+async function recordChange(
+  schoolId: string,
+  actorId: string,
+  assignment: Assignment,
+  teacherId: Types.ObjectId,
+  operation: 'assigned' | 'unassigned' | 'reassigned',
+  previousTeacherId: Types.ObjectId | undefined,
+  session: ClientSession,
+) {
+  await SchoolAuditEvent.create([{
+    schoolId,
+    actorId,
+    action: 'teacher_class_assignment_changed',
+    eventKey: `teacher-class:${randomUUID()}`,
+    teacherId,
+    previousTeacherId,
+    classId: assignment.classId,
+    sectionName: assignment.sectionName,
+    operation,
+  }], { session })
+}
+
+export const ClassroomAllocationService = {
+  async overview(schoolId: string) {
+    return readView(schoolId)
+  },
+
+  async assign(
+    schoolId: string,
+    actorId: string,
+    input: { teacherId: string; classId: string; sectionName?: string; replaceConflicts: boolean },
+  ) {
+    const target = await validateTarget(schoolId, input.teacherId, input.classId, input.sectionName)
+    const lock = await SchoolClassAllocationLock.findOneAndUpdate(
+      { schoolId, classId: target.assignment.classId },
+      { $setOnInsert: { schoolId, classId: target.assignment.classId } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    )
+    if (!lock) throw ApiError.internal('Unable to prepare the classroom allocation lock')
+    const session = await mongoose.startSession()
+    try {
+      await session.withTransaction(async () => {
+        const lockUpdate = await SchoolClassAllocationLock.updateOne(
+          { _id: lock._id },
+          { $inc: { revision: 1 } },
+          { session },
+        )
+        if (lockUpdate.matchedCount !== 1 || lockUpdate.modifiedCount !== 1) {
+          throw ApiError.conflict('Classroom allocation changed. Refresh the allocation list and try again.')
+        }
+        const teachers = await Teacher.find({ schoolId, teacherScope: 'SCHOOL' })
+          .session(session)
+        const targetTeacher = teachers.find((teacher) => teacher._id.equals(target.teacherId))
+        if (!targetTeacher || targetTeacher.status !== 'active') {
+          throw ApiError.conflict('The selected teacher is no longer active. Refresh the allocation list.')
+        }
+        const targetAssignments = normalizedAssignments(targetTeacher)
+        const alreadyAssigned = targetAssignments.find((assignment) => sameAssignment(assignment, target.assignment))
+        if (alreadyAssigned) return
+
+        const ownOverlap = targetAssignments.find((assignment) => overlaps(assignment, target.assignment))
+        if (ownOverlap) {
+          throw ApiError.conflict('This teacher already has an overlapping grade-wide or section assignment. Update that assignment first.')
+        }
+        const conflicts = teachers.flatMap((teacher) => {
+          if (teacher._id.equals(target.teacherId)) return []
+          return normalizedAssignments(teacher)
+            .filter((assignment) => overlaps(assignment, target.assignment))
+            .map((assignment) => ({ teacher, assignment }))
+        })
+        if (conflicts.length && !input.replaceConflicts) {
+          throw ApiError.conflict('Another teacher already owns this grade or classroom. Confirm reassignment to continue.')
+        }
+
+        for (const conflict of conflicts) {
+          const remaining = normalizedAssignments(conflict.teacher)
+            .filter((assignment) => !sameAssignment(assignment, conflict.assignment))
+          conflict.teacher.assignedClasses = remaining
+          if (remaining[0]) {
+            conflict.teacher.assignedClassId = remaining[0].classId
+            conflict.teacher.assignedGrade = remaining[0].grade
+            conflict.teacher.assignedClassName = remaining[0].className
+          } else {
+            conflict.teacher.assignedClassId = undefined
+            conflict.teacher.assignedGrade = undefined
+            conflict.teacher.assignedClassName = undefined
+          }
+          await conflict.teacher.save({ session })
+        }
+
+        const assignments = [...targetAssignments, target.assignment]
+        targetTeacher.assignedClasses = assignments
+        targetTeacher.assignedClassId = assignments[0].classId
+        targetTeacher.assignedGrade = assignments[0].grade
+        targetTeacher.assignedClassName = assignments[0].className
+        await targetTeacher.save({ session })
+        if (conflicts.length) {
+          for (const conflict of conflicts) {
+            await recordChange(schoolId, actorId, target.assignment, targetTeacher._id, 'reassigned', conflict.teacher._id, session)
+          }
+        } else {
+          await recordChange(schoolId, actorId, target.assignment, targetTeacher._id, 'assigned', undefined, session)
+        }
+      }, { readPreference: 'primary', readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
+    } catch (error) {
+      if (unsupportedTransaction(error)) {
+        throw ApiError.serviceUnavailable('Teacher allocation changes require a MongoDB replica set configured for transactions')
+      }
+      throw error
+    } finally {
+      await session.endSession()
+    }
+    return readView(schoolId)
+  },
+
+  async unassign(schoolId: string, actorId: string, input: { teacherId: string; classId: string; sectionName?: string }) {
+    const target = await validateTarget(schoolId, input.teacherId, input.classId, input.sectionName, false)
+    const lock = await SchoolClassAllocationLock.findOneAndUpdate(
+      { schoolId, classId: target.assignment.classId },
+      { $setOnInsert: { schoolId, classId: target.assignment.classId } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    )
+    if (!lock) throw ApiError.internal('Unable to prepare the classroom allocation lock')
+    const session = await mongoose.startSession()
+    try {
+      await session.withTransaction(async () => {
+        const lockUpdate = await SchoolClassAllocationLock.updateOne(
+          { _id: lock._id },
+          { $inc: { revision: 1 } },
+          { session },
+        )
+        if (lockUpdate.matchedCount !== 1 || lockUpdate.modifiedCount !== 1) {
+          throw ApiError.conflict('Classroom allocation changed. Refresh the allocation list and try again.')
+        }
+        const teacher = await Teacher.findOne({
+          _id: target.teacherId,
+          schoolId,
+          teacherScope: 'SCHOOL',
+        }).session(session)
+        if (!teacher) throw ApiError.notFound('School teacher not found')
+        const assignments = normalizedAssignments(teacher)
+        const existing = assignments.find((assignment) => sameAssignment(assignment, target.assignment))
+        if (!existing) throw ApiError.notFound('That teacher does not have this classroom assignment')
+        const remaining = assignments.filter((assignment) => !sameAssignment(assignment, target.assignment))
+        teacher.assignedClasses = remaining
+        if (remaining[0]) {
+          teacher.assignedClassId = remaining[0].classId
+          teacher.assignedGrade = remaining[0].grade
+          teacher.assignedClassName = remaining[0].className
+        } else {
+          teacher.assignedClassId = undefined
+          teacher.assignedGrade = undefined
+          teacher.assignedClassName = undefined
+        }
+        await teacher.save({ session })
+        await recordChange(schoolId, actorId, target.assignment, teacher._id, 'unassigned', undefined, session)
+      }, { readPreference: 'primary', readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
+    } catch (error) {
+      if (unsupportedTransaction(error)) {
+        throw ApiError.serviceUnavailable('Teacher allocation changes require a MongoDB replica set configured for transactions')
+      }
+      throw error
+    } finally {
+      await session.endSession()
+    }
+    return readView(schoolId)
+  },
+}
