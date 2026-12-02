@@ -6,7 +6,7 @@ const map = await readFile(new URL('../../../components/student/kg-adventure-map
 const mapPage = await readFile(new URL('../../../app/student/kg/map/page.tsx', import.meta.url), 'utf8')
 const levels = await readFile(new URL('../../../app/student/levels/page.tsx', import.meta.url), 'utf8')
 const login = await readFile(new URL('../../../app/page.tsx', import.meta.url), 'utf8')
-const legacyLoginRoute = await readFile(new URL('../../../app/login/student/page.tsx', import.meta.url), 'utf8')
+const studentLoginRoute = await readFile(new URL('../../../app/login/student/page.tsx', import.meta.url), 'utf8')
 const portal = await readFile(new URL('../../../components/student/shell/student-portal-shell.tsx', import.meta.url), 'utf8')
 const lessonRoute = await readFile(new URL('../../../app/student/kg/page.tsx', import.meta.url), 'utf8')
 const levelMap = await readFile(new URL('../../../features/lessons/grades/kg/level-01/components/LevelMap.tsx', import.meta.url), 'utf8')
@@ -17,7 +17,8 @@ const picture = await readFile(new URL('../../../components/student/lesson/immer
 test('Grade 0 opens the five-level garden and preserves the canonical Level 1', () => {
   assert.ok(levels.includes('if (student?.grade === 0)'))
   assert.ok(login.includes('await loginStudentByPin(pin)'))
-  assert.ok(legacyLoginRoute.includes("redirect('/')"))
+  assert.ok(studentLoginRoute.includes('await loginStudentByPin(pin)'))
+  assert.ok(studentLoginRoute.includes('maxLength={5}'))
   assert.ok(login.includes("router.replace('/student/continue')"))
   assert.ok(!login.includes("router.replace('/student/kg/map')"))
   assert.ok(portal.includes("session?.student?.grade === 0 && pathname === '/student/home'"))
