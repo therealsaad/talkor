@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { AnalyticsController } from '../controllers/analytics.controller'
 import { LearningProgressController } from '../controllers/learning-progress.controller'
 import { authenticate, requireRole } from '../middleware/auth'
+import { CurriculumReadinessController } from '../controllers/curriculum-readiness.controller'
 
 const router = Router()
 router.use(authenticate, requireRole('SCHOOL_ADMIN', 'TEACHER'))

@@ -11,7 +11,10 @@ export function explorerRouteOptions(
   return {
     initialGrade: grade === 'all' ? 'all' : validGrade(grade),
     initialLevel: validLevel(text('level')),
-    initialView: (view === 'coverage' || view === 'teaching'
+   initialView: (
+  view === 'coverage' ||
+  view === 'teaching' ||
+  view === 'progress'
       ? view
       : 'map') as ExplorerView,
     initialUnit: ['1', '2', '3', '4'].includes(text('unit') ?? '')

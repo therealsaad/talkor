@@ -19,8 +19,8 @@ interface NavItem {
 const navItems: NavItem[] = [
   { href: '/school/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/school/students', label: 'Students', icon: Users },
-  { href: '/school/classes', label: 'Classes', icon: GraduationCap },
-  { href: '/school/curriculum-map', label: 'Curriculum Explorer', icon: Layers3 },
+  { href: '/school/classes', label: 'Classes', teacherLabel: 'My Classes', icon: GraduationCap },
+  { href: '/school/curriculum', label: 'Curriculum Explorer', icon: Layers3 },
   { href: '/school/teachers', label: 'Teachers', icon: BookOpen, adminOnly: true },
   { href: '/school/kg-management', label: 'KG-A Teacher', icon: UserCheck, adminOnly: true },
   { href: '/school/reports', label: 'Learning Progress', teacherLabel: 'Learning Progress', icon: BarChart3 },
@@ -120,7 +120,17 @@ export function SchoolShell({
           {visibleNav.map((item) => {
             const Icon = item.icon
             const label = isTeacher && 'teacherLabel' in item && item.teacherLabel ? item.teacherLabel : item.label
-            const active = path.startsWith(item.href.split('#')[0]) || (item.href === '/school/curriculum-map' && (path.startsWith('/school/kg-preview') || path.startsWith('/school/curriculum-studio')))
+            
+const active =
+  path.startsWith(item.href) ||
+  (
+    item.href === '/school/curriculum' &&
+    (
+      path.startsWith('/school/lesson-tracker') ||
+      path.startsWith('/school/kg-preview')
+    )
+  )
+
             return (
               <Link
                 className={active ? 'active' : ''}

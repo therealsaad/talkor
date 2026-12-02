@@ -3,7 +3,11 @@ import { CLASS1_DRAFT_MODELS } from '../lessons/grades/class-01/class1-preview-s
 import type { WorkspacePlan } from './plan-loaders'
 import { UNIT_ONE_COVERAGE, type CoverageTask } from './unit-one-coverage'
 
-export type ExplorerView = 'map' | 'coverage' | 'teaching'
+export type ExplorerView =
+  | 'map'
+  | 'coverage'
+  | 'teaching'
+  | 'progress'
 export type ReviewDecision = 'pending' | 'revise' | 'reviewed'
 export interface PlanReview {
   decision: ReviewDecision

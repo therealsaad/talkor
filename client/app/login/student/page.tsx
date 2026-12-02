@@ -1,14 +1,9 @@
 
-'use client'
-
-import { useRef, useState, type FormEvent } from 'react'
-import Link from 'next/link'
-import { ArrowLeft, ArrowRight, BookOpenCheck, Delete, GraduationCap, LockKeyhole, School, Sparkles } from 'lucide-react'
-import { useAuth } from '@/components/auth/auth-provider'
-import { TalkoraLogo } from '@/components/brand/talkora-logo'
-import './student-login.css'
+import { redirect } from 'next/navigation'
 
 export default function StudentLoginPage() {
+  redirect('/')
+}
   const { loginStudentByPin } = useAuth()
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)

@@ -1,4 +1,6 @@
 import { Types } from 'mongoose'
+
+import { Activity } from '../models/Activity'
 import { Student } from '../models/Student'
 import { Teacher } from '../models/Teacher'
 import { Progress } from '../models/Progress'
@@ -8,6 +10,7 @@ import { CurriculumClass } from '../models/CurriculumClass'
 import { KGAlphabetProgress } from '../models/KGAlphabetProgress'
 import { KGAlphabetAttempt } from '../models/KGAlphabetAttempt'
 import { ApiError } from '../utils/ApiError'
+import { Lesson } from '../models/Lesson'
 import { teacherStudentFilter } from './teacher-student-access.service'
 import {
   LEARNING_PROGRESS_METRIC_DEFINITIONS,
@@ -759,7 +762,444 @@ export const LearningProgressService = {
       })
     }
 
-    const verifiedCompletionsCount = levelHistory.filter((row) => row.state === 'completed').length
+/*
+ * CURRENT PUBLISHED STUDENT CURRICULUM
+ * Only actual Progress and ActivityAttempt records.
+ * No dummy percentage or generated completion.
+ */
+
+const currentClass = await CurriculumClass.findOne({
+  grade: student.grade,
+  status: 'active',
+})
+  .select('_id')
+  .lean()
+
+const publishedLevels = currentClass
+  ? await Level.find({
+      classId: currentClass._id,
+      status: 'active',
+      availability: 'PUBLISHED',
+    })
+      .select('_id number title order')
+      .sort({ order: 1, number: 1 })
+      .lean()
+  : []
+
+const publishedLessons = publishedLevels.length
+  ? await Lesson.find({
+      levelId: {
+        $in: publishedLevels.map((level) => level._id),
+      },
+      status: 'active',
+    })
+      .select('_id levelId title order')
+      .sort({ order: 1 })
+      .lean()
+  : []
+
+const lessonAttempts = publishedLessons.length
+  ? await ActivityAttempt.aggregate([
+      {
+        $match: {
+          studentId: id,
+          lessonId: {
+            $in: publishedLessons.map((lesson) => lesson._id),
+          },
+        },
+      },
+      {
+        $group: {
+          _id: '$lessonId',
+          attempts: { $sum: 1 },
+        },
+      },
+    ]).allowDiskUse(true)
+  : []
+
+const lessonAttemptsMap = new Map(
+  lessonAttempts.map((row) => [
+    String(row._id),
+    Number(row.attempts),
+  ])
+)
+
+const savedLessons = new Map<
+  string,
+  {
+    completed: boolean
+    completedAt: string | null
+    completedActivities: number
+    hasActivity: boolean
+  }
+>()
+
+for (const doc of progressDocs) {
+  for (const level of doc.levels) {
+    for (const lesson of level.lessons || []) {
+      const key = String(lesson.lessonId)
+      const previous = savedLessons.get(key)
+      const completed = Boolean(lesson.completed)
+
+      savedLessons.set(key, {
+        completed:
+          completed || Boolean(previous?.completed),
+
+        completedAt:
+          completed && lesson.completedAt
+            ? new Date(lesson.completedAt).toISOString()
+            : previous?.completedAt ?? null,
+
+        completedActivities: Math.max(
+          previous?.completedActivities ?? 0,
+          lesson.completedActivityIds?.length ?? 0
+        ),
+
+        hasActivity:
+          Boolean(previous?.hasActivity) ||
+          (lesson.completedActivityIds?.length ?? 0) > 0 ||
+          (lesson.totalTimeMs ?? 0) > 0,
+      })
+    }
+  }
+}
+
+const curriculum = {
+  grade: student.grade,
+
+  levels: publishedLevels.map((level) => ({
+    levelId: String(level._id),
+    levelNumber: level.number,
+    levelTitle: level.title,
+
+    lessons: publishedLessons
+      .filter(
+        (lesson) =>
+          String(lesson.levelId) === String(level._id)
+      )
+      .map((lesson) => {
+        const key = String(lesson._id)
+        const saved = savedLessons.get(key)
+        const attempts =
+          lessonAttemptsMap.get(key) ?? 0
+
+        return {
+          lessonId: key,
+          title: lesson.title,
+          order: lesson.order,
+
+          state: saved?.completed
+            ? ('completed' as const)
+            : saved?.hasActivity || attempts > 0
+              ? ('in_progress' as const)
+              : ('not_started' as const),
+
+          completedAt: saved?.completedAt ?? null,
+
+          completedActivities:
+            saved?.completedActivities ?? 0,
+
+          attemptCount: attempts,
+        }
+      }),
+  })),
+}
+
+
+/*
+ * REAL STUDENT ACTIVITY HISTORY
+ * Read-only records from MongoDB.
+ * Show the latest 50 attempts.
+ */
+
+const recentAttemptDocs = await ActivityAttempt.find({
+  studentId: id,
+})
+  .select(
+    '_id activityId lessonId levelId correct score ' +
+    'attemptNumber submittedAt timeTakenMs hintsUsed'
+  )
+  .sort({ submittedAt: -1, _id: -1 })
+  .limit(50)
+  .lean()
+
+// Fetch original activity and lesson titles
+const [activityDocs, lessonDocs] = await Promise.all([
+  Activity.find({
+    _id: {
+      $in: recentAttemptDocs.map(
+        (attempt) => attempt.activityId
+      ),
+    },
+  })
+    .select('_id title type')
+    .lean(),
+
+  Lesson.find({
+    _id: {
+      $in: recentAttemptDocs.map(
+        (attempt) => attempt.lessonId
+      ),
+    },
+  })
+    .select('_id title')
+    .lean(),
+])
+
+const activityMap = new Map(
+  activityDocs.map((activity) => [
+    String(activity._id),
+    activity,
+  ])
+)
+
+const lessonMap = new Map(
+  lessonDocs.map((lesson) => [
+    String(lesson._id),
+    lesson,
+  ])
+)
+
+const recentAttempts = {
+  total: attemptsByLevel.reduce(
+    (sum, row) => sum + Number(row.attempts || 0),
+    0
+  ),
+
+  items: recentAttemptDocs.map((attempt) => {
+    const activity = activityMap.get(
+      String(attempt.activityId)
+    )
+
+    const lesson = lessonMap.get(
+      String(attempt.lessonId)
+    )
+
+    const level = levelMap.get(
+      String(attempt.levelId)
+    )
+
+    return {
+      id: String(attempt._id),
+
+      levelId: String(attempt.levelId),
+      levelTitle: level?.title ?? null,
+
+      lessonId: String(attempt.lessonId),
+      lessonTitle: lesson?.title ?? null,
+
+      activityId: String(attempt.activityId),
+      activityTitle: activity?.title ?? null,
+      activityType: activity?.type ?? null,
+
+      correct: Boolean(attempt.correct),
+      score: Number(attempt.score),
+
+      attemptNumber: Number(attempt.attemptNumber),
+
+      submittedAt: attempt.submittedAt
+        ? new Date(attempt.submittedAt).toISOString()
+        : null,
+
+      timeTakenMs: Number(attempt.timeTakenMs || 0),
+      hintsUsed: Number(attempt.hintsUsed || 0),
+    }
+  }),
+}
+
+
+/*
+ * RECORDED LEARNING JOURNEY
+ * Combines saved Progress lessons and ActivityAttempt records.
+ * Read-only: never modifies student progress.
+ */
+
+type RecordedLessonRow = {
+  levelId: string
+  lessonId: string
+  completed: boolean
+  completedAt: string | null
+  completedActivityIds: Set<string>
+  hasActivity: boolean
+  attemptCount: number
+  lastAttemptAt: string | null
+}
+
+const recordedLessonMap = new Map<string, RecordedLessonRow>()
+
+function getRecordedLesson(
+  levelId: string,
+  lessonId: string
+): RecordedLessonRow {
+  const key = `${levelId}:${lessonId}`
+  const existing = recordedLessonMap.get(key)
+
+  if (existing) return existing
+
+  const created: RecordedLessonRow = {
+    levelId,
+    lessonId,
+    completed: false,
+    completedAt: null,
+    completedActivityIds: new Set<string>(),
+    hasActivity: false,
+    attemptCount: 0,
+    lastAttemptAt: null,
+  }
+
+  recordedLessonMap.set(key, created)
+  return created
+}
+
+// 1. Get actual saved lesson progress
+for (const doc of progressDocs) {
+  for (const level of doc.levels ?? []) {
+    for (const lesson of level.lessons ?? []) {
+      const row = getRecordedLesson(
+        String(level.levelId),
+        String(lesson.lessonId)
+      )
+
+      if (lesson.completed) {
+        row.completed = true
+
+        if (lesson.completedAt) {
+          const date = new Date(
+            lesson.completedAt
+          ).toISOString()
+
+          if (!row.completedAt || date < row.completedAt) {
+            row.completedAt = date
+          }
+        }
+      }
+
+      for (const activityId of lesson.completedActivityIds ?? []) {
+        row.completedActivityIds.add(String(activityId))
+      }
+
+      row.hasActivity =
+        row.hasActivity ||
+        lesson.completed ||
+        (lesson.completedActivityIds?.length ?? 0) > 0 ||
+        (lesson.totalTimeMs ?? 0) > 0
+    }
+  }
+}
+
+// 2. Count actual attempts for every lesson
+const recordedLessonAttemptRows =
+  await ActivityAttempt.aggregate([
+    {
+      $match: {
+        studentId: id,
+      },
+    },
+    {
+      $group: {
+        _id: {
+          levelId: '$levelId',
+          lessonId: '$lessonId',
+        },
+        count: { $sum: 1 },
+        lastAttemptAt: { $max: '$submittedAt' },
+      },
+    },
+  ]).allowDiskUse(true)
+
+for (const attempt of recordedLessonAttemptRows) {
+  if (!attempt._id?.levelId || !attempt._id?.lessonId) {
+    continue
+  }
+
+  const row = getRecordedLesson(
+    String(attempt._id.levelId),
+    String(attempt._id.lessonId)
+  )
+
+  row.attemptCount += Number(attempt.count ?? 0)
+
+  row.hasActivity = true
+
+  if (attempt.lastAttemptAt) {
+    const date = new Date(
+      attempt.lastAttemptAt
+    ).toISOString()
+
+    if (!row.lastAttemptAt || date > row.lastAttemptAt) {
+      row.lastAttemptAt = date
+    }
+  }
+}
+
+// 3. Resolve lesson names from MongoDB
+const recordedLessonIds = [
+  ...new Set(
+    [...recordedLessonMap.values()].map(
+      (row) => row.lessonId
+    )
+  ),
+]
+  .filter((value) => Types.ObjectId.isValid(value))
+  .map((value) => new Types.ObjectId(value))
+
+const recordedLessonDocs = recordedLessonIds.length
+  ? await Lesson.find({
+      _id: { $in: recordedLessonIds },
+    })
+      .select('_id levelId title order')
+      .lean()
+  : []
+
+const recordedLessonMeta = new Map(
+  recordedLessonDocs.map((lesson) => [
+    String(lesson._id),
+    lesson,
+  ])
+)
+
+// 4. Build real lesson-wise results
+const recordedLessons = [...recordedLessonMap.values()]
+  .map((row) => {
+    const lesson = recordedLessonMeta.get(row.lessonId)
+    const level = levelMap.get(row.levelId)
+
+    const state: LearningProgressState = row.completed
+      ? 'completed'
+      : row.hasActivity
+        ? 'in_progress'
+        : 'not_started'
+
+    return {
+      levelId: row.levelId,
+      levelNumber: level?.number ?? null,
+      levelTitle:
+        level?.title ?? 'Level record unavailable',
+
+      lessonId: row.lessonId,
+      lessonTitle:
+        lesson?.title ?? 'Lesson record unavailable',
+      lessonOrder: lesson?.order ?? null,
+
+      state,
+      completedAt: row.completedAt,
+      completedActivities: row.completedActivityIds.size,
+      attemptCount: row.attemptCount,
+      lastAttemptAt: row.lastAttemptAt,
+    }
+  })
+  .sort((a, b) => {
+    return (
+      (a.levelNumber ?? 999) -
+        (b.levelNumber ?? 999) ||
+      (a.lessonOrder ?? 999) -
+        (b.lessonOrder ?? 999) ||
+      a.lessonId.localeCompare(b.lessonId)
+    )
+  })
+
+    
+const verifiedCompletionsCount = levelHistory.filter((row) => row.state === 'completed').length
 
     return {
       student: {
@@ -781,6 +1221,9 @@ export const LearningProgressService = {
           return !latest || iso > latest ? iso : latest
         }, null),
       },
+
+      curriculum,
+      recentAttempts,
       levels: levelHistory.sort((a, b) => {
         if (a.state === 'completed' && b.state !== 'completed') return -1
         if (b.state === 'completed' && a.state !== 'completed') return 1

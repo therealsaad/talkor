@@ -1,4 +1,12 @@
-import { apiClient, apiClientBlob, getApiUrl, getStoredToken, handleUnauthorizedResponse } from '@/lib/api-client'
+
+import {
+  apiClient,
+  apiClientBlob,
+  getApiUrl,
+  getStoredToken,
+  handleUnauthorizedResponse,
+} from '@/lib/api-client'
+
 export interface StudentListItem {
   id: string
   teacherId?: string
@@ -41,12 +49,14 @@ export interface TeacherListItem {
 export interface StudentDetail extends StudentListItem {
   createdAt: string
   updatedAt: string
-homePractice?: {
-  unitKey?: string
-  reflection: string
-  submittedAt: string
-  hasAudio?: boolean
-} | null
+
+  homePractice?: {
+    unitKey?: string
+    reflection: string
+    submittedAt: string
+    hasAudio?: boolean
+  } | null
+
   recentAttempts?: Array<{
     activityId: string
     answer: string
@@ -56,17 +66,20 @@ homePractice?: {
     score?: number
     createdAt: string
   }>
+
   memories?: Array<{
     category: string
     fact: string
     confidence: number
   }>
+
   mistakes?: Array<{
     type: string
     target: string
     userInput: string
     frequency: number
   }>
+
   weakSkills?: string[]
   strongSkills?: string[]
   aiRecommendation?: string
@@ -93,6 +106,7 @@ export interface AnalyticsOverview {
   avgAccuracy: number
   totalLearningTimeMinutes: number
   activeTodayCount: number
+
   gradeBreakdown: Array<{
     grade: number
     studentCount: number
@@ -100,92 +114,65 @@ export interface AnalyticsOverview {
     avgAccuracy: number
     avgLevelsCompleted: number
   }>
-  studentsNeedingAttention?: Array<{ studentId: string; fullName: string; grade: number; className?: string; accuracy: number; completedLevels: number; attempts: number; xp: number }>
-}
 
-export interface KGTeacherDashboard {
-  class: { grade: 0; className: 'KG-A' }
-  totalStudents: number
-  activeStudents: number
-  newlyAddedStudents: number
-  unreadNotifications: number
-  students: Array<{
-    id: string
+  studentsNeedingAttention?: Array<{
+    studentId: string
     fullName: string
-    rollNumber: string
-    status: 'active' | 'inactive'
-    createdAt: string
-    levels: Array<{ level: number; totalActivities: number; currentIndex: number | null; status: string; completedAt: string | null }>
-    attemptCounts: Array<{ level: number; total: number; correct: number; incorrect: number; unclear: number; supported: number }>
-    attempts: Array<{ level: number | 'curriculum'; letter: string | null; outcome: string; attemptedAt: string }>
-    lastLearningActivityAt: string | null
-    rewards: { stars: number; xp: number; awarded: Array<{ level: number; awardedAt: string }> } | null
+    grade: number
+    className?: string
+    accuracy: number
+    completedLevels: number
+    attempts: number
+    xp: number
   }>
-  notifications: Array<{ studentId: string; studentName: string; rollNumber: string; createdAt: string; readAt: string | null; href: string }>
 }
 
-export interface KGClassAdminView {
-  class: { grade: 0; className: 'KG-A' }
-  assignmentStatus: 'pending_confirmation' | 'assigned' | 'teacher_unavailable'
-  assignmentRevision: number
-  migrationRecovery: {
-    targetTeacherId: string
-    reassignAssignedStudents: boolean
-    plannedCount: number
-    completedCount: number
-    pendingCount: number
-    startedAt: string
-  } | null
-  primaryTeacher: { id: string; name: string; email: string; status: string } | null
-  teachers: Array<{ id: string; name: string; email: string; status: 'pending' | 'active' | 'suspended'; scope: 'KG_A'; createdAt: string }>
-  students: Array<{
-    id: string
-    fullName: string
-    rollNumber: string
-    status: string
-    createdAt: string
-    className: string | null
-    teacherId: string | null
-    teacherName: string | null
-    assignedToPrimaryTeacher: boolean
-  }>
-  studentCount: number
-  synchronizedStudentCount: number
-  invalidRecordCount: number
-  invalidRecords: Array<{ id: string; fullName: string; rollNumber: string; className: string | null; teacherId: string | null; teacherName: string | null; reason: string }>
-  history: Array<{ id: string; action: string; actorId: string; teacherId: string | null; previousTeacherId: string | null; studentId: string | null; createdAt: string }>
-}
-
-export interface KGARosterMigrationPreview {
-  class: { grade: 0; className: 'KG-A' }
-  assignmentRevision: number
-  currentTeacherId: string | null
-  targetTeacherId: string
-  reassignAssignedStudents: boolean
-  totalStudents: number
-  alreadyAssignedCount: number
-  unassignedCount: number
-  assignedElsewhereCount: number
-  invalidRecordCount: number
-  plannedCount: number
-  students: KGClassAdminView['students']
-  plannedStudents: KGClassAdminView['students']
-  assignedElsewhereStudents: KGClassAdminView['students']
-  invalidRecords: KGClassAdminView['invalidRecords']
-  previewToken: string
-}
+/* ==========================================
+   SCHOOL SERVICE - EXISTING API METHODS
+   ========================================== */
 
 export const schoolService = {
-  async listTeachers(): Promise<TeacherListItem[]> {
-    const teachers = await apiClient<Array<Omit<TeacherListItem, 'id'> & { id?: string; _id?: string }>>('/teachers')
-    return teachers.map((teacher) => ({ ...teacher, id: teacher.id || teacher._id || '' }))
+  async listTeachers(): Promise<
+    Array<{
+      id: string
+      name: string
+      email: string
+      status: 'active' | 'suspended'
+      createdAt: string
+    }>
+  > {
+    const teachers = await apiClient<
+      Array<{
+        id?: string
+        _id?: string
+        name: string
+        email: string
+        status: 'active' | 'suspended'
+        createdAt: string
+      }>
+    >('/teachers')
+
+    return teachers.map((teacher) => ({
+      ...teacher,
+      id: teacher.id || teacher._id || '',
+    }))
   },
-  async createTeacher(data: { name: string; email: string; contactNumber?: string; assignedClasses: Array<{ classId: string; sectionName?: string }>; assignedClassId?: string; password: string }): Promise<{ id: string; name: string; email: string }> {
-    return apiClient('/teachers', { method: 'POST', body: JSON.stringify(data) })
+
+  async createTeacher(data: {
+    name: string
+    email: string
+    password: string
+  }): Promise<{
+    id: string
+    name: string
+    email: string
+  }> {
+    return apiClient('/teachers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
   },
-  async updateTeacher(id: string, data: { contactNumber?: string; assignedClasses: Array<{ classId: string; sectionName?: string }> }): Promise<{ id: string; name: string; email: string; contactNumber?: string; assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }> }> {
-    return apiClient(`/teachers/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) })
-  },
+
   async getOverview(): Promise<SchoolOverview> {
     return apiClient<SchoolOverview>('/schools/overview')
   },
@@ -233,6 +220,10 @@ export const schoolService = {
     return apiClient('/auth/teacher/activate', { method: 'POST', body: JSON.stringify({ token, password }) })
   },
 
+  /* ==========================================
+     STUDENT MANAGEMENT
+     ========================================== */
+
   async listStudents(params?: {
     grade?: number
     className?: string
@@ -240,28 +231,58 @@ export const schoolService = {
     status?: 'active' | 'inactive'
     page?: number
     limit?: number
-  }): Promise<{ students: StudentListItem[]; total: number; page: number; limit: number }> {
+    status?: 'active' | 'inactive'
+  }): Promise<{
+    students: StudentListItem[]
+    total: number
+    page: number
+    limit: number
+  }> {
     const query = new URLSearchParams()
-    if (params?.grade !== undefined) query.set('grade', String(params.grade))
-    if (params?.className) query.set('className', params.className)
-    if (params?.search) query.set('search', params.search)
-    if (params?.status) query.set('status', params.status)
-    if (params?.page) query.set('page', String(params.page))
-    if (params?.limit) query.set('limit', String(params.limit))
+
+    if (params?.status) {
+      query.set('status', params.status)
+    }
+
+    if (params?.grade !== undefined) {
+      query.set('grade', String(params.grade))
+    }
+
+    if (params?.className) {
+      query.set('className', params.className)
+    }
+
+    if (params?.search) {
+      query.set('search', params.search)
+    }
+
+    if (params?.page) {
+      query.set('page', String(params.page))
+    }
+
+    if (params?.limit) {
+      query.set('limit', String(params.limit))
+    }
 
     const qs = query.toString()
-    return apiClient(`/students${qs ? `?${qs}` : ''}`)
+
+    return apiClient(
+      `/students${qs ? `?${qs}` : ''}`
+    )
   },
 
   async getStudent(id: string): Promise<StudentDetail> {
     return apiClient<StudentDetail>(`/students/${id}`)
-    
   },
-  async getHomePracticeAudio(id: string, unit: 'favourites' | 'class1-first-day' = 'favourites'): Promise<Blob> {
-  return apiClientBlob(
-    `/students/${encodeURIComponent(id)}/home-practice/${unit}/audio`
-  )
-},
+
+  async getHomePracticeAudio(
+    id: string,
+    unit: 'favourites' | 'class1-first-day' = 'favourites'
+  ): Promise<Blob> {
+    return apiClientBlob(
+      `/students/${encodeURIComponent(id)}/home-practice/${unit}/audio`
+    )
+  },
 
   async createStudent(data: {
     fullName: string
@@ -272,8 +293,14 @@ export const schoolService = {
     studentCode?: string
     kgAlphabetPilotEnabled?: boolean
     avatarType: 'BOY' | 'GIRL'
-  }): Promise<{ student: StudentListItem; studentCode: string; assignmentWarning?: string }> {
-    return apiClient<{ student: StudentListItem; studentCode: string; assignmentWarning?: string }>('/students', {
+  }): Promise<{
+    student: StudentListItem
+    studentCode: string
+  }> {
+    return apiClient<{
+      student: StudentListItem
+      studentCode: string
+    }>('/students', {
       method: 'POST',
       body: JSON.stringify(data),
     })
@@ -291,82 +318,151 @@ export const schoolService = {
       avatarType?: 'BOY' | 'GIRL'
     }
   ): Promise<StudentListItem> {
-    return apiClient<StudentListItem>(`/students/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    })
+    return apiClient<StudentListItem>(
+      `/students/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }
+    )
   },
 
-  async deleteStudent(id: string): Promise<{ success: boolean }> {
+  async deleteStudent(
+    id: string
+  ): Promise<{ success: boolean }> {
     return apiClient(`/students/${id}`, {
       method: 'DELETE',
     })
   },
 
-  async setKGAlphabetPilot(id: string, enabled: boolean): Promise<{ studentId: string; enabled: boolean }> {
-    return apiClient(`/students/${encodeURIComponent(id)}/kg-alphabet-pilot`, {
-      method: 'PATCH', body: JSON.stringify({ enabled }),
-    })
+  async setKGAlphabetPilot(
+    id: string,
+    enabled: boolean
+  ): Promise<{
+    studentId: string
+    enabled: boolean
+  }> {
+    return apiClient(
+      `/students/${encodeURIComponent(id)}/kg-alphabet-pilot`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled }),
+      }
+    )
   },
 
-  async resetCode(id: string): Promise<{ studentCode: string }> {
+  async resetCode(
+    id: string
+  ): Promise<{ studentCode: string }> {
     return apiClient(`/students/${id}/reset-code`, {
       method: 'POST',
     })
   },
 
-  async deactivateStudent(id: string): Promise<{ status: string }> {
+  async deactivateStudent(
+    id: string
+  ): Promise<{ status: string }> {
     return apiClient(`/students/${id}/deactivate`, {
       method: 'POST',
     })
   },
 
+  /* ==========================================
+     ANALYTICS
+     ========================================== */
+
   async getAnalytics(): Promise<AnalyticsOverview> {
-    return apiClient<AnalyticsOverview>('/analytics/overview')
+    return apiClient<AnalyticsOverview>(
+      '/analytics/overview'
+    )
   },
 
   async getWeakestSkills(): Promise<any> {
     return apiClient('/analytics/weakest-skills')
   },
 
-  async getLearningProgressOverview(params?: LearningProgressQuery): Promise<LearningProgressOverview> {
-    return apiClient(`/analytics/learning-progress/overview${toQuery(params)}`)
+  /* ==========================================
+     REAL STUDENT LEARNING PROGRESS
+     ========================================== */
+
+  async getLearningProgressOverview(
+    params?: LearningProgressQuery
+  ): Promise<LearningProgressOverview> {
+    return apiClient(
+      `/analytics/learning-progress/overview${toQuery(params)}`
+    )
   },
 
-  async getLearningProgressLevels(grade: number): Promise<LearningProgressLevelsForGrade> {
-    return apiClient(`/analytics/learning-progress/grades/${grade}/levels`)
+  async getLearningProgressLevels(
+    grade: number
+  ): Promise<LearningProgressLevelsForGrade> {
+    return apiClient(
+      `/analytics/learning-progress/grades/${grade}/levels`
+    )
   },
 
   async getLearningProgressLevelReport(
     levelId: string,
-    params?: LearningProgressQuery,
+    params?: LearningProgressQuery
   ): Promise<LearningProgressLevelReport> {
-    return apiClient(`/analytics/learning-progress/levels/${encodeURIComponent(levelId)}${toQuery(params)}`)
+    return apiClient(
+      `/analytics/learning-progress/levels/${encodeURIComponent(levelId)}${toQuery(params)}`
+    )
   },
 
-  async getLearningProgressStudent(studentId: string): Promise<LearningProgressStudentDetail> {
-    return apiClient(`/analytics/learning-progress/students/${encodeURIComponent(studentId)}`)
+  async getLearningProgressStudent(
+    studentId: string
+  ): Promise<LearningProgressStudentDetail> {
+    return apiClient(
+      `/analytics/learning-progress/students/${encodeURIComponent(studentId)}`
+    )
   },
 
   async downloadLearningProgressLevelCsv(
     levelId: string,
-    params?: LearningProgressQuery,
+    params?: LearningProgressQuery
   ): Promise<Blob> {
     const token = getStoredToken()
-    if (!token) throw new Error('Sign in required to export')
-    const response = await fetch(
-      getApiUrl(`/analytics/learning-progress/levels/${encodeURIComponent(levelId)}/export.csv${toQuery(params)}`),
-      { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' },
-    )
-    if (!response.ok) {
-      handleUnauthorizedResponse(response.status, token)
-      throw new Error(`Export failed (${response.status})`)
+
+    if (!token) {
+      throw new Error('Sign in required to export')
     }
+
+    const response = await fetch(
+      getApiUrl(
+        `/analytics/learning-progress/levels/${encodeURIComponent(levelId)}/export.csv${toQuery(params)}`
+      ),
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        cache: 'no-store',
+      }
+    )
+
+    if (!response.ok) {
+      handleUnauthorizedResponse(
+        response.status,
+        token
+      )
+
+      throw new Error(
+        `Export failed (${response.status})`
+      )
+    }
+
     return response.blob()
   },
 }
 
-export type LearningProgressState = 'completed' | 'in_progress' | 'not_started'
+/* ==========================================
+   LEARNING PROGRESS TYPES
+   ========================================== */
+
+export type LearningProgressState =
+  | 'completed'
+  | 'in_progress'
+  | 'not_started'
 
 export type LearningProgressQuery = {
   grade?: number
@@ -380,9 +476,20 @@ export type LearningProgressQuery = {
 }
 
 export type LearningProgressOverview = {
-  scope: { schoolId: string; teacherId: string | null }
-  filters: { grade: number | null; className: string | null; from: string | null; to: string | null }
+  scope: {
+    schoolId: string
+    teacherId: string | null
+  }
+
+  filters: {
+    grade: number | null
+    className: string | null
+    from: string | null
+    to: string | null
+  }
+
   definitions: Record<string, string>
+
   metrics: {
     enrolledStudents: number
     teacherCount: number
@@ -393,6 +500,7 @@ export type LearningProgressOverview = {
     activeLearnersInPeriod: number
     timeSpentMinutes: number | null
   }
+
   recentCompletions: Array<{
     studentId: string
     fullName: string
@@ -406,6 +514,7 @@ export type LearningProgressOverview = {
     totalTimeMs: number | null
     source: 'progress' | 'kg_alphabet'
   }>
+
   gradeBreakdown: Array<{
     grade: number
     enrolledStudents: number
@@ -417,11 +526,26 @@ export type LearningProgressOverview = {
   }>
 }
 
+/* ==========================================
+   PUBLISHED CURRICULUM LEVELS
+   ========================================== */
+
 export type LearningProgressLevelsForGrade = {
   grade: number
   classId: string | null
-  levels: Array<{ id: string; number: number; title: string; place?: string; order: number }>
+
+  levels: Array<{
+    id: string
+    number: number
+    title: string
+    place?: string
+    order: number
+  }>
 }
+
+/* ==========================================
+   LEVEL-WISE REPORT
+   ========================================== */
 
 export type LearningProgressLevelReport = {
   level: {
@@ -433,6 +557,7 @@ export type LearningProgressLevelReport = {
     grade: number
     availability?: string
   }
+
   filters: {
     grade: number | null
     className: string | null
@@ -440,7 +565,9 @@ export type LearningProgressLevelReport = {
     from: string | null
     to: string | null
   }
+
   definitions: Record<string, string>
+
   summary: {
     eligibleStudents: number
     completed: number
@@ -448,6 +575,7 @@ export type LearningProgressLevelReport = {
     notStarted: number
     completionRate: number | null
   }
+
   students: Array<{
     studentId: string
     fullName: string
@@ -458,10 +586,93 @@ export type LearningProgressLevelReport = {
     completedAt: string | null
     totalTimeMs: number | null
   }>
-  pagination: { page: number; limit: number; total: number; pages: number }
+
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
 }
 
+/* ==========================================
+   STUDENT PROGRESS DETAIL
+   ========================================== */
+
 export type LearningProgressStudentDetail = {
+
+  /* Published curriculum and lesson status */
+
+  curriculum?: {
+    grade: number
+
+    levels: Array<{
+      levelId: string
+      levelNumber: number
+      levelTitle: string
+
+      lessons: Array<{
+        lessonId: string
+        title: string
+        order: number
+        state: LearningProgressState
+        completedAt: string | null
+        completedActivities: number
+        attemptCount: number
+      }>
+    }>
+  }
+
+  /* ======================================
+     NEW: REAL ACTIVITY ATTEMPT HISTORY
+     ====================================== */
+
+  recentAttempts?: {
+    total: number
+
+    items: Array<{
+      id: string
+
+      levelId: string
+      levelTitle: string | null
+
+      lessonId: string
+      lessonTitle: string | null
+
+      activityId: string
+      activityTitle: string | null
+      activityType: string | null
+
+      correct: boolean
+      score: number
+
+      attemptNumber: number
+      submittedAt: string | null
+
+      timeTakenMs: number
+      hintsUsed: number
+    }>
+  }
+
+
+recordedLessons?: Array<{
+  levelId: string
+  levelNumber: number | null
+  levelTitle: string
+
+  lessonId: string
+  lessonTitle: string
+  lessonOrder: number | null
+
+  state: LearningProgressState
+  completedAt: string | null
+  completedActivities: number
+  attemptCount: number
+  lastAttemptAt: string | null
+}>
+
+  /* Existing student details */
+
   student: {
     id: string
     fullName: string
@@ -470,13 +681,18 @@ export type LearningProgressStudentDetail = {
     className: string | null
     status: string
   }
+
   definitions: Record<string, string>
+
   summary: {
     verifiedLevelCompletions: number
     inProgressLevels: number
     totalXp: number
     lastActivityAt: string | null
   }
+
+  /* Existing level history */
+
   levels: Array<{
     levelId: string
     levelNumber: number | null
@@ -490,17 +706,50 @@ export type LearningProgressStudentDetail = {
   }>
 }
 
-function toQuery(params?: LearningProgressQuery): string {
+/* ==========================================
+   QUERY STRING BUILDER
+   ========================================== */
+
+function toQuery(
+  params?: LearningProgressQuery
+): string {
   if (!params) return ''
+
   const query = new URLSearchParams()
-  if (params.grade !== undefined) query.set('grade', String(params.grade))
-  if (params.className) query.set('className', params.className)
-  if (params.from) query.set('from', params.from)
-  if (params.to) query.set('to', params.to)
-  if (params.search) query.set('search', params.search)
-  if (params.state) query.set('state', params.state)
-  if (params.page) query.set('page', String(params.page))
-  if (params.limit) query.set('limit', String(params.limit))
+
+  if (params.grade !== undefined) {
+    query.set('grade', String(params.grade))
+  }
+
+  if (params.className) {
+    query.set('className', params.className)
+  }
+
+  if (params.from) {
+    query.set('from', params.from)
+  }
+
+  if (params.to) {
+    query.set('to', params.to)
+  }
+
+  if (params.search) {
+    query.set('search', params.search)
+  }
+
+  if (params.state) {
+    query.set('state', params.state)
+  }
+
+  if (params.page) {
+    query.set('page', String(params.page))
+  }
+
+  if (params.limit) {
+    query.set('limit', String(params.limit))
+  }
+
   const qs = query.toString()
+
   return qs ? `?${qs}` : ''
 }
