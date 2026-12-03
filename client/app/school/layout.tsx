@@ -29,7 +29,7 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
     pathname.startsWith('/school/teaching-planner') ||
     pathname.startsWith('/school/classroom-studio') ||
     pathname.startsWith('/school/resource-library') ||
-    pathname.startsWith('/school/classroom-attendance')
+    pathname.startsWith('/school/classroom-attendance') ||
     pathname.startsWith('/school/assignments') ||
     pathname.startsWith('/school/assessments') ||
     pathname.startsWith('/school/student-learning-insights') ||
