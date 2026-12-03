@@ -80,6 +80,8 @@ function legacyAssignmentFields(teacher: InstanceType<typeof Teacher>) {
     assignedGrade: primary.grade,
     assignedClassName: primary.className,
   } : {}
+}
+
 function publicAssignedGrade(teacher: InstanceType<typeof Teacher>) {
   const grades = new Set(
     publicAssignments(teacher)
