@@ -18,6 +18,9 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
     pathname.startsWith('/school/classroom-allocation') ||
     pathname.startsWith('/school/curriculum-monitoring') ||
     pathname.startsWith('/school/attendance-monitoring') ||
+    pathname.startsWith('/school/assessment-monitoring') ||
+    pathname.startsWith('/school/learning-intelligence') ||
+    pathname.startsWith('/school/announcements') ||
     pathname.startsWith('/school/students/new') ||
     pathname.endsWith('/edit')
   )
@@ -25,8 +28,7 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
     pathname.startsWith('/school/teaching-planner') ||
     pathname.startsWith('/school/classroom-studio') ||
     pathname.startsWith('/school/resource-library') ||
-    pathname.startsWith('/school/classroom-attendance') ||
-    pathname.startsWith('/school/attendance-monitoring')
+    pathname.startsWith('/school/classroom-attendance')
   )
   const roleDashboardMismatch = status === 'authenticated' && (
     (role === 'TEACHER' && pathname === '/school/dashboard') ||

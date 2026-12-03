@@ -24,6 +24,10 @@ import kgRewardsRoutes from './kg-rewards.routes'
 import levelMapRoutes from './level-map.routes'
 import kgTeacherRoutes from './kg-teacher.routes'
 import teacherPortalRoutes from './teacher-portal.routes'
+import schoolEvaluationRoutes from './school-evaluation.routes'
+import schoolLearningIntelligenceRoutes from './school-learning-intelligence.routes'
+import schoolAnnouncementsRoutes from './school-announcements.routes'
+import teacherAnnouncementsRoutes from './teacher-announcements.routes'
 
 const router = Router()
 
@@ -55,5 +59,9 @@ router.use('/analytics', analyticsRoutes)
 router.use('/daily-challenges', dailyChallengeRoutes)
 router.use('/educator/ai', educatorAIRoutes)
 router.use('/educator-ai', educatorAIRoutes) // Backward compatibility for educator dashboard clients already using this URL.
+router.use('/school/evaluation', schoolEvaluationRoutes)
+router.use('/school/learning-intelligence', schoolLearningIntelligenceRoutes)
+router.use('/school/announcements', schoolAnnouncementsRoutes)
+router.use('/teacher/announcements', teacherAnnouncementsRoutes)
 
 export default router
