@@ -1,0 +1,521 @@
+.root {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  color: #102a43;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.headerActions,
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.headerActions a,
+.headerActions button,
+.actions button,
+.inlineForm button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.primary,
+.secondary,
+.danger,
+.iconButton,
+.textButton,
+.tabs button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 13px;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.primary {
+  background: #168bff;
+  color: #fff;
+}
+
+.primary:hover {
+  background: #0757b5;
+}
+
+.secondary {
+  background: #eaf4fc;
+  color: #0757b5;
+}
+
+.danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  padding: 8px;
+  background: #eaf4fc;
+  color: #0757b5;
+}
+
+.textButton {
+  background: transparent;
+  color: #0757b5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  border-bottom: 1px solid #d5e5f2;
+  padding-bottom: 6px;
+}
+
+.tabs button {
+  flex: 0 0 auto;
+  background: transparent;
+  color: #475569;
+}
+
+.tabs .activeTab {
+  background: #eaf4fc;
+  color: #0757b5;
+  box-shadow: inset 0 -2px #168bff;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.filters label,
+.form label,
+.goalReview label,
+.inlineForm label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.filters input,
+.filters select,
+.form input,
+.form select,
+.form textarea,
+.goalReview input,
+.goalReview select,
+.goalReview textarea,
+.inlineForm input,
+.inlineForm select,
+.inlineForm textarea,
+.recommendationSection > label select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #d5e5f2;
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: #fff;
+  color: #102a43;
+  font: inherit;
+}
+
+.form textarea,
+.goalReview textarea,
+.inlineForm textarea {
+  resize: vertical;
+}
+
+.filters input:focus,
+.filters select:focus,
+.form input:focus,
+.form select:focus,
+.form textarea:focus,
+.goalReview input:focus,
+.goalReview select:focus,
+.goalReview textarea:focus,
+.inlineForm input:focus,
+.inlineForm select:focus,
+.inlineForm textarea:focus {
+  outline: 3px solid #bae6fd;
+  border-color: #168bff;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.form > :global(*) {
+  min-width: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.goalEditor {
+  display: grid;
+  gap: 12px;
+}
+
+.draftGoalForm {
+  border: 1px solid #d5e5f2;
+  border-radius: 12px;
+  padding: 14px;
+  background: #f8fbfe;
+}
+
+.dueBadge {
+  display: inline-flex;
+  width: fit-content;
+  margin-left: 6px;
+  border-radius: 999px;
+  padding: 3px 7px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.sectionTitle,
+.profileHeader,
+.goalHeading,
+.recommendationTitle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionTitle h3,
+.profileHeader h3,
+.subheading {
+  margin: 0;
+}
+
+.sectionTitle p,
+.profileHeader p {
+  margin: 5px 0 0;
+  color: #64748b;
+}
+
+.goalForm {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #d5e5f2;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.goalForm legend {
+  padding: 0 6px;
+  color: #0757b5;
+  font-weight: 800;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.formGrid select[multiple] {
+  min-height: 130px;
+}
+
+.readonlyField,
+.baselineHint,
+.evidenceCard,
+.interventionBox {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid #e1edf6;
+  border-radius: 10px;
+  padding: 12px;
+  background: #f8fbfe;
+}
+
+.readonlyField span,
+.baselineHint span,
+.evidenceCard span {
+  color: #0757b5;
+  font-weight: 750;
+}
+
+.readonlyField small,
+.baselineHint small,
+.evidenceCard small,
+.muted,
+.limitation {
+  color: #64748b;
+}
+
+.limitation {
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.recommendationSection {
+  display: grid;
+  gap: 14px;
+}
+
+.profileHeader {
+  align-items: center;
+  border-bottom: 1px solid #eaf1f7;
+  padding-bottom: 12px;
+}
+
+.profileHeader a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.evidenceGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.evidenceCard b {
+  font-size: 13px;
+}
+
+.profileLists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.profileLists > div {
+  min-width: 0;
+  border: 1px solid #e1edf6;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.profileLists ul,
+.recommendationCard ul,
+.history ol {
+  padding-left: 20px;
+  line-height: 1.55;
+}
+
+.profileLists p {
+  color: #64748b;
+}
+
+.recommendationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recommendationCard,
+.goalCard {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  border: 1px solid #d5e5f2;
+  border-radius: 12px;
+  padding: 14px;
+  background: #fff;
+}
+
+.recommendationCard p,
+.goalCard p,
+.planSummary p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.recommendationCard small {
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.recommendationCard button {
+  justify-self: start;
+}
+
+.recommendationTitle {
+  display: grid;
+  justify-content: start;
+  gap: 8px;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #eaf4fc;
+  color: #0757b5;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.goalList {
+  display: grid;
+  gap: 12px;
+}
+
+.goalHeading {
+  align-items: center;
+}
+
+.goalHeading h4 {
+  margin: 7px 0 0;
+  font-size: 16px;
+}
+
+.evidenceCompare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.evidenceCompare > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border-radius: 9px;
+  padding: 10px;
+  background: #f4f9fd;
+}
+
+.evidenceCompare small {
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.goalReview,
+.inlineForm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+
+.goalReview .wide {
+  grid-column: 1 / -1;
+}
+
+.history {
+  border-top: 1px solid #eaf1f7;
+  padding-top: 10px;
+  color: #475569;
+}
+
+.planSummary {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.planSummary details p {
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+
+.interventionBox {
+  margin-top: 12px;
+}
+
+.interventionBox .inlineForm {
+  margin-top: 10px;
+}
+
+@media (max-width: 1200px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .evidenceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recommendationGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .goalReview,
+  .inlineForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .metrics,
+  .form,
+  .formGrid,
+  .evidenceGrid,
+  .profileLists,
+  .goalReview,
+  .inlineForm,
+  .evidenceCompare {
+    grid-template-columns: 1fr;
+  }
+
+  .wide,
+  .goalReview .wide {
+    grid-column: auto;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions > * {
+    flex: 1 1 100%;
+  }
+
+  .sectionTitle,
+  .profileHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

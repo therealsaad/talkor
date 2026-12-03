@@ -159,6 +159,7 @@ describe('teacher directory', () => {
     expect(created.status).toBe(201)
     expect(created.body.data.assignedClasses).toHaveLength(2)
     expect(created.body.data.assignedClasses.map((assignment: { grade: number }) => assignment.grade)).toEqual([4, 5])
+    expect(created.body.data).not.toHaveProperty('assignedGrade')
 
     const duplicate = await request(app).post('/api/teachers')
       .set('Authorization', `Bearer ${principalToken}`)
@@ -183,6 +184,7 @@ describe('teacher directory', () => {
       status: 'active',
       teacherScope: 'SCHOOL',
     })
+    expect(listed.body.data.find((item: { email: string }) => item.email === 'multiple@example.test')).not.toHaveProperty('assignedGrade')
   })
 
   it('lets a principal create and update a class assignment while teachers cannot', async () => {

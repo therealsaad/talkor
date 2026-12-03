@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Activity, BarChart3, Bell, BookOpen, Bot, BrainCircuit, CalendarCheck, CalendarDays, ChevronLeft, ClipboardCheck, GraduationCap, LayoutDashboard, Library, LogOut, Megaphone, Menu, MonitorPlay, Search, Settings, ShieldCheck, Sparkles, UserCheck, UserRoundCog, Users, X, Layers3 } from 'lucide-react'
+import { Activity, BarChart3, Bell, BookOpen, Bot, CalendarDays, ChevronLeft, ClipboardCheck, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck, UserRoundCog, BrainCircuit, Megaphone, FileText, ClipboardList, Target } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { TalkoraLogo } from '@/components/brand/talkora-logo'
 import { educatorAIService, type EducatorAIResponse } from '@/services/educator-ai-service'
@@ -30,6 +31,7 @@ const navItems: NavItem[] = [
   { href: '/school/reports', label: 'Learning Progress', teacherLabel: 'Learning Progress', icon: BarChart3 },
   { href: '/school/assessment-monitoring', label: 'Assessment Monitoring', icon: ClipboardCheck, adminOnly: true },
   { href: '/school/learning-intelligence', label: 'Learning Intelligence', icon: BrainCircuit, adminOnly: true },
+  { href: '/school/learning-plan-monitoring', label: 'Intervention & Learning Plan Monitoring', icon: ClipboardList, adminOnly: true },
   { href: '/school/announcements', label: 'Announcements', icon: Megaphone, adminOnly: true },
   { href: '/school/settings', label: 'Settings', teacherLabel: 'My Account', icon: Settings },
 ]
@@ -90,6 +92,10 @@ export function SchoolShell({
         { href: '/school/resource-library', label: 'Resource Library', icon: Library },
         { href: '/school/classroom-attendance', label: 'Classroom Attendance', icon: CalendarCheck },
         { href: '/school/reports', label: 'Learning Progress', icon: BarChart3 },
+        { href: '/school/assignments', label: 'Assignments & Homework', icon: FileText },
+        { href: '/school/assessments', label: 'Assessments & Tests', icon: ClipboardList },
+        { href: '/school/student-learning-insights', label: 'Student Learning Insights', icon: BrainCircuit },
+        { href: '/school/personalized-learning-plans', label: 'Personalized Learning Plans', icon: Target },
         { href: '/school/teacher-dashboard#activities', label: 'Activities', icon: Activity },
         { href: '/school/teacher-dashboard#notifications', label: 'Notifications', icon: Bell },
         { href: '/school/settings', label: 'Profile', icon: Settings },

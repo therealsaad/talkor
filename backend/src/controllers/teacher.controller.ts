@@ -80,6 +80,13 @@ function legacyAssignmentFields(teacher: InstanceType<typeof Teacher>) {
     assignedGrade: primary.grade,
     assignedClassName: primary.className,
   } : {}
+function publicAssignedGrade(teacher: InstanceType<typeof Teacher>) {
+  const grades = new Set(
+    publicAssignments(teacher)
+      .map((assignment) => assignment.grade)
+      .filter((grade): grade is number => grade !== undefined),
+  )
+  return grades.size === 1 ? [...grades][0] : undefined
 }
 
 export const TeacherController = {
@@ -112,6 +119,7 @@ export const TeacherController = {
       contactNumber: teacher.contactNumber,
       assignedClasses: publicAssignments(teacher),
       ...legacyAssignmentFields(teacher),
+      assignedGrade: publicAssignedGrade(teacher),
     }, 201)
   }),
 
@@ -125,6 +133,7 @@ export const TeacherController = {
       contactNumber: teacher.contactNumber,
       assignedClasses: publicAssignments(teacher),
       ...legacyAssignmentFields(teacher),
+      assignedGrade: publicAssignedGrade(teacher),
       status: teacher.status,
       teacherScope: teacher.teacherScope,
       createdAt: teacher.createdAt,
@@ -157,6 +166,7 @@ export const TeacherController = {
       contactNumber: teacher.contactNumber,
       assignedClasses: publicAssignments(teacher),
       ...legacyAssignmentFields(teacher),
+      assignedGrade: publicAssignedGrade(teacher),
       status: teacher.status,
       createdAt: teacher.createdAt,
     })
