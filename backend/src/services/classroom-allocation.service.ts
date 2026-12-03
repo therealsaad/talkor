@@ -6,6 +6,7 @@ import { SchoolAuditEvent } from '../models/SchoolAuditEvent'
 import { Student } from '../models/Student'
 import { Teacher, type ITeacher } from '../models/Teacher'
 import { ApiError } from '../utils/ApiError'
+import { csvRow } from './report-csv.service'
 
 type Assignment = {
   classId: Types.ObjectId
@@ -181,6 +182,22 @@ async function recordChange(
 }
 
 export const ClassroomAllocationService = {
+  async exportCsv(schoolId: string) {
+    const view = await readView(schoolId)
+    let csv = csvRow(['Teacher', 'Email', 'Status', 'Grade', 'Classroom', 'Section', 'Assignment Scope'])
+    for (const teacher of view.teachers) {
+      if (!teacher.assignedClasses.length) {
+        csv += csvRow([teacher.name, teacher.email, teacher.status, '', '', '', 'Unallocated'])
+      }
+      for (const assignment of teacher.assignedClasses) {
+        csv += csvRow([
+          teacher.name, teacher.email, teacher.status, assignment.grade,
+          assignment.className, assignment.sectionName || '', assignment.sectionName ? 'Section' : 'Grade-wide',
+        ])
+      }
+    }
+    return csv
+  },
   async overview(schoolId: string) {
     return readView(schoolId)
   },

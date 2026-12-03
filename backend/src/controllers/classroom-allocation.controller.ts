@@ -10,6 +10,13 @@ function identity(req: Request) {
 }
 
 export const ClassroomAllocationController = {
+  exportCsv: catchAsync(async (req: Request, res: Response) => {
+    const { schoolId } = identity(req)
+    const csv = await ClassroomAllocationService.exportCsv(schoolId)
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', 'attachment; filename="talkora-teacher-classroom-allocation.csv"')
+    res.send(`\uFEFF${csv}`)
+  }),
   overview: catchAsync(async (req: Request, res: Response) => {
     const { schoolId } = identity(req)
     res.setHeader('Cache-Control', 'private, no-store')

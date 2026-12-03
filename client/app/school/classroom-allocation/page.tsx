@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowRight, ArrowRightLeft, History, School, UserRoundCog, Users, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, ArrowRightLeft, Download, History, School, UserRoundCog, Users, X } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { schoolService, type ClassroomAllocationView } from '@/services/school-service'
 import styles from '../school-admin-modules.module.css'
@@ -62,6 +62,8 @@ export default function ClassroomAllocationPage() {
     `${teacher.name} ${teacher.email}`.toLowerCase().includes(teacherFilter.trim().toLowerCase()))
   const totalActiveLearners = (data?.sections || []).reduce((sum, section) => sum + section.activeStudentCount, 0)
   const allocatedCount = (data?.teachers || []).reduce((sum, teacher) => sum + teacher.assignedClasses.length, 0)
+  const activeTeacherCount = (data?.teachers || []).filter((teacher) => teacher.status === 'active').length
+  const unallocatedTeacherCount = (data?.teachers || []).filter((teacher) => teacher.status === 'active' && teacher.assignedClasses.length === 0).length
 
   async function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -117,8 +119,11 @@ export default function ClassroomAllocationPage() {
         {message ? <div className={styles.success} role="status">{message}</div> : null}
         <section className={styles.dataGrid} aria-label="Allocation summary">
           <div className={styles.metric}><span className={styles.metricLabel}>Active roster learners</span><strong className={styles.metricValue}>{loading ? '…' : totalActiveLearners}</strong></div>
+          <div className={styles.metric}><span className={styles.metricLabel}>Active teachers</span><strong className={styles.metricValue}>{loading ? '…' : activeTeacherCount}</strong></div>
+          <div className={styles.metric}><span className={styles.metricLabel}>Unallocated active teachers</span><strong className={styles.metricValue}>{loading ? '…' : unallocatedTeacherCount}</strong></div>
           <div className={styles.metric}><span className={styles.metricLabel}>Grade / section assignments</span><strong className={styles.metricValue}>{loading ? '…' : allocatedCount}</strong></div>
           <div className={styles.metric}><span className={styles.metricLabel}>Supported grade groups</span><strong className={styles.metricValue}>{loading ? '…' : data?.classes.length ?? 0}</strong></div>
+          <button type="button" className={styles.buttonSecondary} onClick={() => void schoolService.downloadClassroomAllocationCsv()}><Download size={15} /> Export allocation CSV</button>
         </section>
 
         <section className={styles.panel}>

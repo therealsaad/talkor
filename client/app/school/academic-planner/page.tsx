@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Plus, School, Settings2, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Download, Plus, School, Settings2, Trash2 } from 'lucide-react'
 import { PortalDialog } from '@/components/portal/portal-dialog'
 import { SchoolShell } from '@/components/school/school-shell'
-import { schoolService, type AcademicEventCategory, type AcademicEventInput, type AcademicEventView, type AcademicPeriodInput, type AcademicPeriodView, type ClassroomAllocationView, type CurriculumGradeDetail, type CurriculumLevelDetail, type CurriculumMilestoneInput, type CurriculumMilestoneView, type TeacherListItem } from '@/services/school-service'
+import { schoolService, type AcademicEventCategory, type AcademicEventStatus, type AcademicEventInput, type AcademicEventView, type AcademicPeriodInput, type AcademicPeriodView, type ClassroomAllocationView, type CurriculumGradeDetail, type CurriculumLevelDetail, type CurriculumMilestoneInput, type CurriculumMilestoneView, type TeacherListItem } from '@/services/school-service'
 import styles from '../school-admin-modules.module.css'
 
 type ViewMode = 'month' | 'week' | 'day'
@@ -45,6 +45,14 @@ const categoryLabels: Record<AcademicEventCategory, string> = {
   holiday: 'Holiday',
   meeting: 'Meeting',
   school: 'School event',
+  term: 'Academic term',
+  examination: 'Examination',
+  assignment_deadline: 'Assignment deadline',
+  curriculum_milestone: 'Curriculum milestone',
+  teacher_meeting: 'Teacher meeting',
+  parent_meeting: 'Parent meeting',
+  academic_review: 'Academic review',
+  other: 'Other',
 }
 
 function localDateKey(date: Date) {
@@ -466,6 +474,13 @@ export default function AcademicPlannerPage() {
 
   const activePeriods = periods.filter((period) => period.status === 'active')
   const activeTeachers = teachers.filter((teacher) => teacher.status === 'active')
+  const academicSummary = {
+    totalEvents: events.length,
+    upcomingEvents: events.filter((event) => event.status === 'scheduled' && new Date(event.endsAt) >= new Date()).length,
+    completedEvents: events.filter((event) => event.status === 'completed').length,
+    activePeriods: activePeriods.length,
+    pendingMilestones: milestones.filter((milestone) => milestone.status === 'planned').length,
+  }
   const currentLabel = view === 'day'
     ? cursor.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
     : view === 'week'
@@ -483,10 +498,28 @@ export default function AcademicPlannerPage() {
               <h2>School planning workspace</h2>
               <p>Calendar records and curriculum targets are stored for this school and remain separate from learner progress evidence.</p>
             </div>
-            <button type="button" className={styles.button} disabled={saving || (activeTab === 'milestones' && !gradeOptions.length)} onClick={() => activeTab === 'milestones' ? beginCreateMilestone() : beginCreateEvent()}>
-              <Plus size={16} /> {activeTab === 'milestones' ? 'Add milestone' : 'Add event'}
-            </button>
+            <div className={styles.actions}>
+              <button type="button" className={styles.buttonSecondary} onClick={() => void schoolService.downloadAcademicScheduleCsv({
+                from: eventsFrom,
+                to: eventsTo,
+                ...(categoryFilter ? { category: categoryFilter as AcademicEventCategory } : {}),
+                ...(statusFilter ? { status: statusFilter as AcademicEventStatus } : {}),
+                ...(periodFilter ? { periodId: periodFilter } : {}),
+              })}><Download size={15} /> Export CSV</button>
+              <button type="button" className={styles.button} disabled={saving || (activeTab === 'milestones' && !gradeOptions.length)} onClick={() => activeTab === 'milestones' ? beginCreateMilestone() : beginCreateEvent()}>
+                <Plus size={16} /> {activeTab === 'milestones' ? 'Add milestone' : 'Add event'}
+              </button>
+            </div>
           </div>
+          <section className={styles.dataGrid} aria-label="Academic planning summary">
+            {[
+              ['Total events', academicSummary.totalEvents],
+              ['Upcoming activities', academicSummary.upcomingEvents],
+              ['Completed activities', academicSummary.completedEvents],
+              ['Active periods', academicSummary.activePeriods],
+              ['Pending milestones', academicSummary.pendingMilestones],
+            ].map(([label, value]) => <div className={styles.metric} key={String(label)}><span className={styles.metricLabel}>{label}</span><strong className={styles.metricValue}>{value}</strong></div>)}
+          </section>
           <div className={styles.tabList} role="tablist" aria-label="Academic planning sections">
             {([
               ['calendar', 'Calendar & Events'],

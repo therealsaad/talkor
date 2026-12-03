@@ -8,6 +8,7 @@ import { Lesson } from '../models/Lesson'
 import { Student } from '../models/Student'
 import { Teacher } from '../models/Teacher'
 import { ApiError } from '../utils/ApiError'
+import { csvRow } from './report-csv.service'
 
 type PeriodInput = {
   label: string
@@ -191,6 +192,24 @@ async function resolveMilestoneReferences(schoolId: string, input: MilestoneInpu
 }
 
 export const AcademicPlannerService = {
+  async exportEventsCsv(schoolId: string, filters: {
+    from?: string; to?: string; category?: AcademicEventCategory
+    status?: AcademicEventStatus; periodId?: string
+  }) {
+    const events = await AcademicPlannerService.listEvents(schoolId, filters)
+    let csv = csvRow(['Title', 'Category', 'Status', 'Starts At', 'Ends At', 'All Day', 'Location', 'Academic Period', 'Grades', 'Sections', 'Teachers'])
+    for (const event of events) {
+      csv += csvRow([
+        event.title, event.category, event.status, event.startsAt.toISOString(), event.endsAt.toISOString(),
+        event.allDay ? 'Yes' : 'No', event.location || '',
+        event.periodId || '',
+        event.grades.join('; '),
+        event.sections.map((section) => `${section.grade}/${section.className}`).join('; '),
+        event.teacherIds.join('; '),
+      ])
+    }
+    return csv
+  },
   async listPeriods(schoolId: string, filters: { status?: 'active' | 'archived'; academicYear?: string }) {
     const query: Record<string, unknown> = { schoolId }
     if (filters.status) query.status = filters.status

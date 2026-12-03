@@ -81,13 +81,16 @@ export default function CurriculumGradePage() {
                 <div><h2><BookOpenCheck size={19} /> {detail.className}</h2><p>{detail.grade === 0 ? 'Kindergarten curriculum' : `Grade ${detail.grade}`} · Class curriculum status: <span className={`${styles.badge} ${badgeVariant(detail.curriculumStatus)}`}>{detail.curriculumStatus}</span></p></div>
                 <label className={styles.label} style={{ minWidth: 220 }}>Academic period<select className={styles.select} value={periodId} onChange={(event) => setPeriodId(event.target.value)}><option value="">All time</option>{periods.map((period) => <option key={period.id} value={period.id}>{period.academicYear} · {period.label}</option>)}</select></label>
               </div>
-              <div className={styles.dataGrid}>
+              {detail.metrics ? <div className={styles.dataGrid}>
                 <div className={styles.metric}><span className={styles.metricLabel}>Active enrolled learners</span><strong className={styles.metricValue}>{detail.metrics.enrolledStudents}</strong></div>
                 <div className={styles.metric}><span className={styles.metricLabel}>Verified level completions</span><strong className={styles.metricValue}>{detail.metrics.uniqueVerifiedLevelCompletions}</strong></div>
                 <div className={styles.metric}><span className={styles.metricLabel}>Learners with activity</span><strong className={styles.metricValue}>{detail.metrics.studentsWithLearningActivity}</strong></div>
                 <div className={styles.metric}><span className={styles.metricLabel}>In-progress learners</span><strong className={styles.metricValue}>{detail.metrics.studentsInProgress}</strong></div>
+              </div> : <div className={styles.info}>Verified learner metrics are not available for this grade.</div>}
+              <div className={styles.dataGrid} style={{ marginTop: 12 }}>
+                <div className={styles.metric}><span className={styles.metricLabel}>Teacher-reported completed sessions</span><strong className={styles.metricValue}>{detail.deliveryTracking.reportedSessions}</strong></div>
               </div>
-              <p className={styles.info} style={{ marginTop: 14 }}>Lesson delivery is not tracked as a persisted school record. Verified learner progress is sourced from recorded progress and activity evidence.</p>
+              <p className={styles.info} style={{ marginTop: 14 }}>{detail.deliveryTracking.metric} Verified learner progress is sourced from recorded progress and activity evidence.</p>
             </section>
 
             <section className={styles.panel}>
@@ -112,7 +115,7 @@ export default function CurriculumGradePage() {
                   <div className={styles.actions}>
                     <span className={`${styles.badge} ${badgeVariant(level.curriculumStatus)}`}>Curriculum: {level.curriculumStatus}</span>
                     <span className={`${styles.badge} ${badgeVariant(level.availability)}`}>Availability: {level.availability.toLowerCase()}</span>
-                    <span className={`${styles.badge} ${styles.badgeMuted}`}>Delivery: not tracked</span>
+                    <span className={`${styles.badge} ${styles.badgeMuted}`}>Teacher reports: {level.teacherReportedSessions}</span>
                   </div>
                   <Link className={styles.button} href={levelHref(level.id, periodId, selectedClassName)} style={{ marginTop: 14 }}>
                     Level progress details

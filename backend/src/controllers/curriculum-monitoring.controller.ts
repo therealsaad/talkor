@@ -10,6 +10,14 @@ function schoolId(req: Request) {
 }
 
 export const CurriculumMonitoringController = {
+  exportCsv: catchAsync(async (req: Request, res: Response) => {
+    const schoolIdValue = schoolId(req)
+    const query = req.query as unknown as { grade?: number; className?: string; periodId?: string }
+    const csv = await CurriculumMonitoringService.exportCsv(schoolIdValue, query)
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', 'attachment; filename="talkora-curriculum-monitoring.csv"')
+    res.send(`\uFEFF${csv}`)
+  }),
   overview: catchAsync(async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store')
     ok(res, await CurriculumMonitoringService.overview(schoolId(req), req.query as {

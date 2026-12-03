@@ -7,6 +7,7 @@ import { assignKGTeacherSchema, kgRosterMigrationPreviewSchema } from '../schema
 import academicPlannerRoutes from './academic-planner.routes'
 import classroomAllocationRoutes from './classroom-allocation.routes'
 import curriculumMonitoringRoutes from './curriculum-monitoring.routes'
+import schoolAttendanceMonitoringRoutes from './school-attendance-monitoring.routes'
 
 const router = Router()
 
@@ -27,5 +28,6 @@ router.post('/kg-a-class/audit-reconcile', authenticate, requireRole('SCHOOL_ADM
 router.use('/academic-planner', authenticate, requireRole('SCHOOL_ADMIN'), academicPlannerRoutes)
 router.use('/classroom-allocation', authenticate, requireRole('SCHOOL_ADMIN'), classroomAllocationRoutes)
 router.use('/curriculum-monitoring', authenticate, requireRole('SCHOOL_ADMIN'), curriculumMonitoringRoutes)
+router.use('/attendance-monitoring', authenticate, requireRole('SCHOOL_ADMIN'), schoolAttendanceMonitoringRoutes)
 
 export default router
