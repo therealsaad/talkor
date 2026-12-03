@@ -9,6 +9,13 @@ import './announcements.css'
 
 type Tab = 'all' | 'published' | 'scheduled' | 'draft' | 'archived'
 
+function localDateTimeValue(value?: string) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return ''
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
 export default function AnnouncementsPage() {
   const [tab, setTab] = useState<Tab>('all')
   const [summary, setSummary] = useState<{ total:number;published:number;scheduled:number;draft:number;archived:number } | null>(null)
@@ -20,8 +27,12 @@ export default function AnnouncementsPage() {
   const [pages, setPages] = useState(1)
   const [reload, setReload] = useState(0)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingStatus, setEditingStatus] = useState<'draft' | 'scheduled'>('draft')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
+  const [teacherOptions, setTeacherOptions] = useState<Array<{ id: string; name: string }>>([])
+  const [teacherOptionsError, setTeacherOptionsError] = useState('')
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
   const [category, setCategory] = useState<AnnouncementRecord['category']>('general')
@@ -48,7 +59,19 @@ export default function AnnouncementsPage() {
     return () => { active = false }
   }, [tab, page, search, reload])
 
+  useEffect(() => {
+    let active = true
+    announcementsService.teacherOptions().then((items) => {
+      if (active) setTeacherOptions(items)
+    }).catch((reason) => {
+      if (active) setTeacherOptionsError(reason instanceof Error ? reason.message : 'Teacher roster could not be loaded.')
+    })
+    return () => { active = false }
+  }, [])
+
   function resetForm() {
+    setEditingId(null)
+    setEditingStatus('draft')
     setTitle('')
     setMessage('')
     setCategory('general')
@@ -57,6 +80,20 @@ export default function AnnouncementsPage() {
     setPublishAt('')
     setExpiresAt('')
     setFormError('')
+  }
+
+  function beginEdit(row: AnnouncementRecord) {
+    setEditingId(row._id)
+    setEditingStatus(row.status === 'scheduled' ? 'scheduled' : 'draft')
+    setTitle(row.title)
+    setMessage(row.message)
+    setCategory(row.category)
+    setPriority(row.priority)
+    setAudience(row.audience)
+    setPublishAt(localDateTimeValue(row.publishAt))
+    setExpiresAt(localDateTimeValue(row.expiresAt))
+    setFormError('')
+    setDialogOpen(true)
   }
 
   async function save(status: 'draft' | 'scheduled' | 'published') {
@@ -75,7 +112,11 @@ export default function AnnouncementsPage() {
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
         status,
       }
-      await announcementsService.create(input)
+      if (editingId) {
+        await announcementsService.update(editingId, { ...input, status: status === 'published' ? editingStatus : status })
+      } else {
+        await announcementsService.create(input)
+      }
       setDialogOpen(false)
       resetForm()
       setReload((value) => value + 1)
@@ -113,7 +154,7 @@ export default function AnnouncementsPage() {
           actions={(
             <>
               <button type="button" className="announcement-action" onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} /> Refresh</button>
-              <button type="button" className="announcement-action announcement-action--primary" onClick={() => setDialogOpen(true)}><Plus size={16} /> Create announcement</button>
+              <button type="button" className="announcement-action announcement-action--primary" onClick={() => { resetForm(); setDialogOpen(true) }}><Plus size={16} /> Create announcement</button>
             </>
           )}
         />
@@ -152,6 +193,7 @@ export default function AnnouncementsPage() {
               { id: 'status', header: 'Status', accessor: (row) => <StatusIndicator status={row.status} /> },
             ]}
             actions={[
+              { label: 'Edit', onClick: beginEdit, disabled: (row) => !['draft', 'scheduled'].includes(row.status) || !['all_teachers', 'selected_teachers'].includes(row.audience.type) || busy },
               { label: 'Publish', onClick: (row) => void transition(row, 'publish'), disabled: (row) => row.status === 'published' || row.status === 'archived' || busy },
               { label: 'Archive', onClick: (row) => void transition(row, 'archive'), disabled: (row) => row.status === 'archived' || busy },
               { label: 'Cancel schedule', onClick: (row) => void transition(row, 'cancel'), disabled: (row) => row.status !== 'scheduled' || busy },
@@ -164,12 +206,12 @@ export default function AnnouncementsPage() {
           <ConfirmDialog
             open={dialogOpen}
             onClose={() => { if (!busy) { setDialogOpen(false); resetForm() } }}
-            title="Create announcement"
-            description="The announcement is persisted in the selected lifecycle state."
-            confirmLabel="Publish now"
+            title={editingId ? 'Edit announcement' : 'Create announcement'}
+            description={editingId ? 'Review the preview, then save the draft or scheduled announcement.' : 'Preview the notice before saving, scheduling, or publishing it.'}
+            confirmLabel={editingId ? 'Save changes' : 'Publish now'}
             cancelLabel="Cancel"
             loading={busy}
-            onConfirm={() => void save('published')}
+            onConfirm={() => void save(editingId ? editingStatus : 'published')}
           >
             <form className="announcement-form" onSubmit={submit}>
               {formError ? <p role="alert" className="announcement-form-error">{formError}</p> : null}
@@ -191,16 +233,50 @@ export default function AnnouncementsPage() {
                   </select>
                 </FormField>
               </div>
-              <FormField label="Audience" htmlFor="announcement-audience" helpText="Initial audience support is all active teachers or selected teachers.">
+              <FormField label="Audience" htmlFor="announcement-audience" helpText="Announcements are delivered only to active teachers in this school.">
                 <select id="announcement-audience" className="announcement-input" value={audience.type} onChange={(event) => setAudience(event.target.value === 'all_teachers' ? { type: 'all_teachers' } : { type: 'selected_teachers', teacherIds: [] })}>
                   <option value="all_teachers">All active teachers</option>
-                  <option value="selected_teachers" disabled>Selected teachers (requires teacher roster integration)</option>
+                  <option value="selected_teachers">Selected teachers</option>
                 </select>
               </FormField>
+              {audience.type === 'selected_teachers' ? (
+                <FormField label="Select teachers" htmlFor="announcement-teachers" required helpText="Use Ctrl or Command to select multiple teachers.">
+                  <select
+                    id="announcement-teachers"
+                    className="announcement-input announcement-input--multiple"
+                    multiple
+                    value={audience.teacherIds}
+                    onChange={(event) => setAudience({
+                      type: 'selected_teachers',
+                      teacherIds: Array.from(event.currentTarget.selectedOptions, (option) => option.value),
+                    })}
+                  >
+                    {teacherOptions.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
+                  </select>
+                  {teacherOptionsError ? <span role="alert" className="announcement-form-error">{teacherOptionsError}</span> : null}
+                </FormField>
+              ) : null}
               <div className="announcement-form-grid">
                 <FormField label="Publication date and time" htmlFor="announcement-publish"><input id="announcement-publish" type="datetime-local" className="announcement-input" value={publishAt} onChange={(event) => setPublishAt(event.target.value)} /></FormField>
                 <FormField label="Expiry date" htmlFor="announcement-expiry"><input id="announcement-expiry" type="datetime-local" className="announcement-input" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} /></FormField>
               </div>
+              <section className="announcement-preview" aria-label="Announcement preview">
+                <h3>Preview</h3>
+                <p className="announcement-preview__meta">
+                  {category} · {priority} · {
+                    audience.type === 'all_teachers'
+                      ? 'All active teachers'
+                      : audience.type === 'selected_teachers'
+                        ? `${audience.teacherIds.length} selected teachers`
+                        : audience.type === 'grades'
+                          ? `${audience.grades.length} grades`
+                          : `${audience.classroomIds.length} classrooms`
+                  }
+                </p>
+                <h4>{title.trim() || 'Announcement title'}</h4>
+                <p>{message.trim() || 'Announcement message preview'}</p>
+                {expiresAt ? <p className="announcement-preview__meta">Expires {new Date(expiresAt).toLocaleString()}</p> : null}
+              </section>
               <div className="announcement-draft-actions">
                 <button type="button" disabled={busy} onClick={() => void save('draft')}>Save draft</button>
                 <button type="button" disabled={busy} onClick={() => void save('scheduled')}>Schedule</button>

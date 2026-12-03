@@ -2,11 +2,23 @@ import { apiClient } from '@/lib/api-client'
 
 export type LearningOverview = {
   activeLearners: number
+  studentsWithEvidence: number
+  studentsWithoutSufficientEvidence: number
   recordedActivities: number
+  kgAlphabetAttempts: number
   verifiedCompletions: number
   averageAccuracy: number | null
   learningTimeMinutes: number | null
   studentsRequiringPractice: number
+  unresolvedMistakeRecords: number
+  assessmentParticipationRate: number | null
+  gradedAssessmentAverage: number | null
+  pendingGrading: number
+  assignmentParticipationRate: number | null
+  activeInterventions: number
+  overdueInterventionReviews: number
+  completedInterventions: number
+  activeLearningPlans: number
   evidenceAvailable: boolean
   definitions: Record<string, unknown>
 }

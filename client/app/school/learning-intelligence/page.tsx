@@ -54,7 +54,7 @@ export default function LearningIntelligencePage() {
           actions={<button type="button" className="intelligence-action" onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} /> Refresh</button>}
         />
         {error ? <ApplicationState kind="error" title="Learning evidence could not be loaded" description={error} /> : null}
-        <SectionCard title="Evidence filters" description="Filters apply to the persisted attempt, progress and mistake records">
+        <SectionCard title="Evidence filters" description="Student scope applies across school-owned records; date filters apply to dated attempts, mistakes, assignments and assessments.">
           <FilterBar
             grade={grade}
             onGradeChange={setGrade}
@@ -73,9 +73,15 @@ export default function LearningIntelligencePage() {
           <MetricCard label="Active students" value={overview?.activeLearners ?? null} loading={loading} unavailable={!loading && overview == null} icon={GraduationCap} />
           <MetricCard label="Recorded activities" value={overview?.recordedActivities ?? null} loading={loading} unavailable={!loading && overview == null} icon={Activity} />
           <MetricCard label="Verified completions" value={overview?.verifiedCompletions ?? null} loading={loading} unavailable={!loading && overview == null} icon={Target} variant="success" />
-          <MetricCard label="Learning accuracy" value={overview?.averageAccuracy == null ? null : `${overview.averageAccuracy}%`} loading={loading} unavailable={overview != null && overview.averageAccuracy == null} supportingText="Recorded backend attempt scores" />
+          <MetricCard label="Learning accuracy" value={overview?.averageAccuracy == null ? null : `${overview.averageAccuracy}%`} loading={loading} unavailable={overview != null && overview.averageAccuracy == null} supportingText="Attempt-weighted recorded scores" />
           <MetricCard label="Learning time" value={overview?.learningTimeMinutes == null ? null : `${overview.learningTimeMinutes} min`} loading={loading} unavailable={overview != null && overview.learningTimeMinutes == null} icon={Clock3} />
           <MetricCard label="Additional practice indicated" value={overview?.studentsRequiringPractice ?? null} loading={loading} unavailable={!loading && overview == null} supportingText="At least 2 attempts and mean score below 70" variant="warning" />
+          <MetricCard label="Students with sufficient evidence" value={overview ? `${overview.studentsWithEvidence} / ${overview.activeLearners}` : null} loading={loading} unavailable={!loading && overview == null} supportingText="Evidence threshold; not a mastery judgment" />
+          <MetricCard label="Assessment participation" value={overview?.assessmentParticipationRate == null ? null : `${overview.assessmentParticipationRate}%`} loading={loading} unavailable={overview != null && overview.assessmentParticipationRate == null} supportingText="Submitted or graded recipients" />
+          <MetricCard label="Graded assessment average" value={overview?.gradedAssessmentAverage == null ? null : `${overview.gradedAssessmentAverage}%`} loading={loading} unavailable={overview != null && overview.gradedAssessmentAverage == null} supportingText="Normalized to each assessment maximum" />
+          <MetricCard label="Assignment participation" value={overview?.assignmentParticipationRate == null ? null : `${overview.assignmentParticipationRate}%`} loading={loading} unavailable={overview != null && overview.assignmentParticipationRate == null} supportingText="Submitted or reviewed recipients" />
+          <MetricCard label="Pending grading" value={overview?.pendingGrading ?? null} loading={loading} unavailable={!loading && overview == null} />
+          <MetricCard label="Active interventions / plans" value={overview ? `${overview.activeInterventions} / ${overview.activeLearningPlans}` : null} loading={loading} unavailable={!loading && overview == null} supportingText={`Overdue reviews: ${overview?.overdueInterventionReviews ?? '—'}`} />
         </section>
 
         <section className="intelligence-grid">

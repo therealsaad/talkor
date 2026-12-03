@@ -5,8 +5,6 @@ import { ApiError } from '../utils/ApiError'
 import { EvaluationService } from '../services/evaluation.service'
 import { LearningIntelligenceService } from '../services/learning-intelligence.service'
 import { AnnouncementService } from '../services/announcement.service'
-import { Assignment } from '../models/Assignment'
-import { Assessment } from '../models/Assessment'
 import { Announcement } from '../models/Announcement'
 import { Types } from 'mongoose'
 import { Student } from '../models/Student'
@@ -34,7 +32,7 @@ export const EvaluationController = {
     })
   }),
   overview: catchAsync(async (req: Request, res: Response) => {
-    ok(res, await EvaluationService.overview(schoolAdmin(req)))
+    ok(res, await EvaluationService.overview(schoolAdmin(req), req.query as Record<string, unknown>))
   }),
   assignments: catchAsync(async (req: Request, res: Response) => {
     ok(res, await EvaluationService.listAssignments(schoolAdmin(req), req.query as Record<string, unknown>))
@@ -42,9 +40,7 @@ export const EvaluationController = {
   assignmentDetail: catchAsync(async (req: Request, res: Response) => {
     const auth = schoolAdmin(req)
     if (!Types.ObjectId.isValid(req.params.id)) throw ApiError.badRequest('Invalid identifier')
-    const row = await Assignment.findOne({ _id: req.params.id, schoolId: new Types.ObjectId(auth.schoolId) }).lean()
-    if (!row) throw ApiError.notFound('Assignment not found')
-    ok(res, row)
+    ok(res, await EvaluationService.assignmentDetail(auth, req.params.id))
   }),
   createAssignment: catchAsync(async (req: Request, res: Response) => {
     ok(res, await EvaluationService.createAssignment(schoolAdmin(req), req.body), 201)
@@ -55,12 +51,20 @@ export const EvaluationController = {
   assessmentDetail: catchAsync(async (req: Request, res: Response) => {
     const auth = schoolAdmin(req)
     if (!Types.ObjectId.isValid(req.params.id)) throw ApiError.badRequest('Invalid identifier')
-    const row = await Assessment.findOne({ _id: req.params.id, schoolId: new Types.ObjectId(auth.schoolId) }).lean()
-    if (!row) throw ApiError.notFound('Assessment not found')
-    ok(res, row)
+    ok(res, await EvaluationService.assessmentDetail(auth, req.params.id))
   }),
   createAssessment: catchAsync(async (req: Request, res: Response) => {
     ok(res, await EvaluationService.createAssessment(schoolAdmin(req), req.body), 201)
+  }),
+  export: catchAsync(async (req: Request, res: Response) => {
+    const auth = schoolAdmin(req)
+    const kind = req.path.startsWith('/assignments/') ? 'assignments' : 'assessments'
+    const csv = await EvaluationService.exportCsv(auth, { ...req.query, kind })
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', `attachment; filename="school-${kind}.csv"`)
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.status(200).send(csv)
   }),
 }
 
@@ -89,6 +93,9 @@ export const LearningIntelligenceController = {
 }
 
 export const AnnouncementController = {
+  options: catchAsync(async (req: Request, res: Response) => {
+    ok(res, await AnnouncementService.teacherOptions(schoolAdmin(req).schoolId))
+  }),
   summary: catchAsync(async (req: Request, res: Response) => {
     ok(res, await AnnouncementService.summary(schoolAdmin(req).schoolId))
   }),
