@@ -96,7 +96,7 @@ export default function CurriculumLevelPage() {
               <div className={styles.actions}>
                 <span className={styles.badge}>{detail.level.curriculumStatus}</span>
                 <span className={`${styles.badge} ${detail.level.availability === 'UPCOMING' ? styles.badgeWarning : detail.level.availability === 'ARCHIVED' ? styles.badgeMuted : ''}`}>{detail.level.availability.toLowerCase()}</span>
-                <span className={`${styles.badge} ${styles.badgeMuted}`}>Teacher delivery: not tracked</span>
+                <span className={`${styles.badge} ${styles.badgeMuted}`}>Teacher-reported sessions: {detail.deliveryTracking.reportedSessions}</span>
               </div>
               {detail.level.description ? <p className={styles.muted}>{detail.level.description}</p> : null}
             </section>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, BookOpenCheck, CalendarClock, ChartNoAxesCombined, CircleHelp, Download, GraduationCap, Users } from 'lucide-react'
+import { ArrowRight, CalendarClock, ChartNoAxesCombined, CircleHelp, Download, GraduationCap, Users } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { schoolService, type AcademicPeriodView, type CurriculumClassroomReport, type CurriculumMonitoringOverview } from '@/services/school-service'
 import styles from '../school-admin-modules.module.css'
@@ -95,7 +95,14 @@ export default function CurriculumMonitoringPage() {
               <h2><ChartNoAxesCombined size={19} /> School curriculum overview</h2>
               <p>Curriculum lifecycle, planned targets, teacher delivery tracking, and verified learner progress are presented as separate evidence sources.</p>
             </div>
-            <button type="button" className={styles.buttonSecondary} onClick={() => void refresh()} disabled={loading}>Refresh</button>
+            <div className={styles.actions}>
+              <button type="button" className={styles.buttonSecondary} onClick={() => void schoolService.downloadCurriculumMonitoringCsv({
+                ...(selectedGrade ? { grade: Number(selectedGrade) } : {}),
+                ...(selectedClassName ? { className: selectedClassName } : {}),
+                ...(selectedPeriodId ? { periodId: selectedPeriodId } : {}),
+              })}><Download size={15} /> Export CSV</button>
+              <button type="button" className={styles.buttonSecondary} onClick={() => void refresh()} disabled={loading}>Refresh</button>
+            </div>
           </div>
           <div className={styles.filters}>
             <label className={styles.label} style={{ minWidth: 180 }}>Academic period
@@ -137,6 +144,7 @@ export default function CurriculumMonitoringPage() {
               <div><h2><Users size={19} /> Grade {classReport.grade} · {classReport.className}</h2><p>{classReport.activeStudents} active learners in this roster group. Progress is based on persisted learning records.</p></div>
               <button type="button" className={styles.buttonQuiet} onClick={() => setSelectedClassName('')}>Clear classroom filter</button>
             </div>
+            <p className={styles.info}>{classReport.deliveryTracking.reportedSessions} completed session(s) reported by teachers. {classReport.deliveryTracking.metric}</p>
           </section>
         ) : null}
 
@@ -159,6 +167,7 @@ export default function CurriculumMonitoringPage() {
                     <span>Upcoming: {grade.curriculum.upcomingLevels}</span>
                     <span>Archived: {grade.curriculum.archivedLevels}</span>
                     <span>Planned targets: {grade.milestones.planned || 0}</span>
+                    <span>Teacher-reported sessions: {grade.teacherReportedSessions}</span>
                   </div>
                   {grade.classrooms.length ? (
                     <div style={{ display: 'grid', gap: 7, marginTop: 13 }}>
@@ -204,7 +213,11 @@ export default function CurriculumMonitoringPage() {
               <dd className={styles.muted} style={{ margin: 0 }}>{definition}</dd>
             </div>)}
           </dl>
-          <p className={styles.info} style={{ marginTop: 16 }}>Teacher delivery is not tracked by a persisted record in the current system. Draft, upcoming, published, archived, planned, and verified completion statuses remain separate.</p>
+          <p className={styles.info} style={{ marginTop: 16 }}>
+            {overview?.deliveryTracking.totalReportedSessions ?? 0} completed classroom sessions were explicitly reported by teachers.
+            {' '}{overview?.deliveryTracking.metric || 'Teacher reports are separate from independently verified student progression.'}
+            {' '}Draft, upcoming, published, archived, planned, and verified completion statuses remain separate.
+          </p>
         </details>
       </main>
     </SchoolShell>

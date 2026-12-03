@@ -270,6 +270,74 @@ export interface KGTeacherDashboard {
    ========================================== */
 
 export const schoolService = {
+  async getAttendanceFilters(): Promise<{
+    periods: Array<{ id: string; label: string; academicYear: string; startDate: string; endDate: string; status: 'active' | 'archived' }>
+    classes: Array<{ id: string; grade: number; name: string }>
+    sections: Array<{ grade: number; className: string }>
+    teachers: Array<{ id: string; name: string }>
+  }> {
+    return apiClient('/schools/attendance-monitoring/filters')
+  },
+  async getSchoolAttendanceOverview(params: Record<string, string | number | undefined> = {}): Promise<SchoolAttendanceOverview> {
+    return apiClient(`/schools/attendance-monitoring/overview${queryString(params)}`)
+  },
+  async getSchoolAttendanceSession(id: string): Promise<SchoolAttendanceSessionDetail> {
+    return apiClient(`/schools/attendance-monitoring/sessions/${encodeURIComponent(id)}`)
+  },
+  async getSchoolAttendanceStudent(studentId: string, params: { from?: string; to?: string } = {}): Promise<SchoolStudentAttendanceHistory> {
+    return apiClient(`/schools/attendance-monitoring/students/${encodeURIComponent(studentId)}${queryString(params)}`)
+  },
+  async downloadSchoolAttendanceCsv(params: Record<string, string | number | undefined> = {}): Promise<void> {
+    const blob = await apiClientBlob(`/schools/attendance-monitoring/export.csv${queryString(params)}`)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'talkora-school-attendance.csv'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  },
+  async downloadAcademicScheduleCsv(params?: {
+    from?: string; to?: string; category?: AcademicEventCategory
+    status?: AcademicEventStatus; periodId?: string
+  }): Promise<void> {
+    const blob = await apiClientBlob(`/schools/academic-planner/events/export.csv${queryString(params || {})}`)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'talkora-academic-schedule.csv'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  },
+
+  async downloadClassroomAllocationCsv(): Promise<void> {
+    const blob = await apiClientBlob('/schools/classroom-allocation/export.csv')
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'talkora-teacher-classroom-allocation.csv'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  },
+
+  async downloadCurriculumMonitoringCsv(params?: {
+    grade?: number; className?: string; periodId?: string
+  }): Promise<void> {
+    const blob = await apiClientBlob(`/schools/curriculum-monitoring/export.csv${queryString(params || {})}`)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'talkora-curriculum-monitoring.csv'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  },
   async listTeachers(): Promise<TeacherListItem[]> {
     const teachers = await apiClient<
       Array<Omit<TeacherListItem, 'id'> & { id?: string; _id?: string }>
@@ -1032,7 +1100,20 @@ export type AcademicPeriodView = AcademicPeriodInput & {
   updatedAt: string
 }
 
-export type AcademicEventCategory = 'academic' | 'assessment' | 'holiday' | 'meeting' | 'school'
+export type AcademicEventCategory =
+  | 'academic'
+  | 'assessment'
+  | 'holiday'
+  | 'meeting'
+  | 'school'
+  | 'term'
+  | 'examination'
+  | 'assignment_deadline'
+  | 'curriculum_milestone'
+  | 'teacher_meeting'
+  | 'parent_meeting'
+  | 'academic_review'
+  | 'other'
 export type AcademicEventStatus = 'scheduled' | 'completed' | 'cancelled' | 'archived'
 
 export type AcademicEventInput = {
@@ -1170,6 +1251,7 @@ export type CurriculumMonitoringOverview = {
     }
     classrooms: Array<{ className: string | null; studentCount: number; activeStudentCount: number }>
     milestones: Record<string, number>
+    teacherReportedSessions: number
   }>
   upcomingMilestones: Array<{
     id: string
@@ -1181,7 +1263,12 @@ export type CurriculumMonitoringOverview = {
     lessonId: string | null
     periodId: string | null
   }>
-  deliveryTracking: { available: false; message: string }
+  deliveryTracking: {
+    available: boolean
+    metric: string
+    totalReportedSessions: number
+    byGrade: Array<{ grade: number; reportedSessions: number }>
+  }
 }
 
 export type CurriculumGradeDetail = {
@@ -1200,7 +1287,8 @@ export type CurriculumGradeDetail = {
     availability: 'PUBLISHED' | 'UPCOMING' | 'ARCHIVED'
     curriculumVersion: string
     lessonCount: number
-    deliveryStatus: 'not_tracked'
+    teacherReportedSessions: number
+    deliveryStatus: 'teacher_reported' | 'not_tracked'
   }>
   classrooms: Array<{
     className: string | null
@@ -1218,8 +1306,9 @@ export type CurriculumGradeDetail = {
     targetDate: string
     status: CurriculumMilestoneStatus
   }>
-  metrics: LearningProgressOverview['metrics']
+  metrics: LearningProgressOverview['metrics'] | null
   definitions: Record<string, string>
+  deliveryTracking: { available: boolean; reportedSessions: number; metric: string }
 }
 
 export type CurriculumClassroomReport = {
@@ -1229,6 +1318,89 @@ export type CurriculumClassroomReport = {
   period: { id: string; label: string } | null
   metrics: LearningProgressOverview['metrics']
   definitions: Record<string, string>
+  deliveryTracking: { available: boolean; reportedSessions: number; metric: string }
+}
+
+export type SchoolAttendanceSummary = {
+  present: number
+  absent: number
+  late: number
+  excused: number
+  unmarked: number
+  records: number
+  uniqueStudents: number
+  attendanceRate: number | null
+}
+
+export type SchoolAttendanceSessionSummary = {
+  id: string
+  classId: string
+  teacherId: string
+  grade: number
+  className: string
+  sectionName: string | null
+  attendanceDate: string
+  academicPeriodId: string | null
+  teachingSessionId: string | null
+  teachingPlanId: string | null
+  status: 'draft' | 'finalized'
+  finalizedAt: string | null
+  revision: number
+  eligibleStudents: number
+  summary: SchoolAttendanceSummary
+}
+
+export type SchoolAttendanceOverview = {
+  filters: Record<string, string | number | undefined>
+  totals: SchoolAttendanceSummary & {
+    finalizedSessions: number
+    pendingSessions: number
+    attendanceRecords: number
+  }
+  trends: Array<{ date: string } & SchoolAttendanceSummary>
+  classrooms: Array<{
+    classId: string
+    grade: number
+    className: string
+    sectionName: string | null
+    teacherNames: string[]
+    finalizedSessions: number
+    pendingSessions: number
+  } & SchoolAttendanceSummary>
+  sessions: SchoolAttendanceSessionSummary[]
+}
+
+export type SchoolAttendanceSessionDetail = SchoolAttendanceSessionSummary & {
+  teacherName: string
+  records: Array<{
+    studentId: string
+    fullName: string
+    rollNumber: string
+    status: 'unmarked' | 'present' | 'absent' | 'late' | 'excused'
+    note: string
+    recordedAt: string
+    updatedAt: string
+  }>
+}
+
+export type SchoolStudentAttendanceHistory = {
+  student: {
+    id: string
+    fullName: string
+    rollNumber: string
+    grade: number
+    className: string | null
+    status: 'active' | 'inactive'
+  }
+  summary: SchoolAttendanceSummary
+  history: Array<{
+    sessionId: string
+    attendanceDate: string
+    className: string
+    sectionName: string | null
+    status: 'unmarked' | 'present' | 'absent' | 'late' | 'excused'
+    note: string
+  }>
 }
 
 export type CurriculumLevelDetail = {
@@ -1276,5 +1448,10 @@ export type CurriculumLevelDetail = {
     sectionName: string | null
     lessonId: string | null
   }>
-  deliveryTracking: { available: false; message: string }
+  deliveryTracking: {
+    available: boolean
+    reportedSessions: number
+    metric: string
+    message: string
+  }
 }

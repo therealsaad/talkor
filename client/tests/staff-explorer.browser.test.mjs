@@ -106,6 +106,24 @@ async function fixture() {
       if (path.endsWith('/schools/overview')) return await json({ school, studentCount: 0, activeStudentCount: 0, teacherCount: 1, averageProgress: 0, totalLearningMinutes: 0 })
       if (path.endsWith('/analytics/overview')) return await json({ totalAttempts: 0, avgAccuracy: 0, totalLearningTimeMinutes: 0, activeTodayCount: 0, gradeBreakdown: [] })
       if (path.endsWith('/students/me/curriculum')) return await json({ grade: 1, units: [], totals: {} })
+      if (path === '/api/teacher/teaching-planner/calendar') {
+        return await json({
+          range: { from: url.searchParams.get('from') ?? '', to: url.searchParams.get('to') ?? '', periodId: null },
+          classrooms: [],
+          plans: [],
+          events: [],
+          milestones: [],
+          periods: [],
+        })
+      }
+      if (path === '/api/teacher/resource-library') {
+        return await json({
+          items: [],
+          total: 0,
+          page: Number(url.searchParams.get('page') || 1),
+          limit: Number(url.searchParams.get('limit') || 4),
+        })
+      }
       if (/\/classes\/class-\d+$/.test(path)) return await json({ id: path.split('/').at(-1), grade: Number(path.split('-').at(-1)), name: 'Authorized class' })
       return await json([])
     } catch (error) {

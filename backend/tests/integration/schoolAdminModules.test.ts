@@ -165,6 +165,11 @@ describe('School Admin planning and curriculum modules', () => {
       .expect(200)
     expect((await AcademicEvent.findById(event.body.data.id))?.status).toBe('archived')
     expect(await AcademicPeriod.countDocuments({ schoolId: school._id })).toBe(1)
+    const csv = await request(app)
+      .get('/api/schools/academic-planner/events/export.csv')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+    expect(csv.headers['content-type']).toContain('text/csv')
   })
 
   it('persists milestone links only to curriculum in the selected grade and keeps cancellation auditable', async () => {
@@ -270,6 +275,12 @@ describe('School Admin planning and curriculum modules', () => {
 
     expect((await Student.findById(sectionStudent._id))?.teacherId).toBeUndefined()
     expect(await SchoolAuditEvent.countDocuments({ schoolId: school._id, action: 'teacher_class_assignment_changed' })).toBe(2)
+    const allocationCsv = await request(app)
+      .get('/api/schools/classroom-allocation/export.csv')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+    expect(allocationCsv.headers['content-type']).toContain('text/csv')
+    expect(allocationCsv.text).not.toContain('\n=SUM')
   })
 
   it('reports real curriculum states and leaves completion at zero without persisted learner evidence', async () => {
@@ -320,5 +331,10 @@ describe('School Admin planning and curriculum modules', () => {
       completed: 0,
       notStarted: 1,
     })
+    const monitoringCsv = await request(app)
+      .get('/api/schools/curriculum-monitoring/export.csv?grade=1')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+    expect(monitoringCsv.headers['content-type']).toContain('text/csv')
   })
 })

@@ -6,6 +6,14 @@ export const ACADEMIC_EVENT_CATEGORIES = [
   'holiday',
   'meeting',
   'school',
+  'term',
+  'examination',
+  'assignment_deadline',
+  'curriculum_milestone',
+  'teacher_meeting',
+  'parent_meeting',
+  'academic_review',
+  'other',
 ] as const
 
 export type AcademicEventCategory = typeof ACADEMIC_EVENT_CATEGORIES[number]

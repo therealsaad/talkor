@@ -37,7 +37,11 @@ const eventSection = z.object({
 const eventBody = z.object({
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(4000).optional(),
-  category: z.enum(['academic', 'assessment', 'holiday', 'meeting', 'school']),
+  category: z.enum([
+    'academic', 'assessment', 'holiday', 'meeting', 'school', 'term', 'examination',
+    'assignment_deadline', 'curriculum_milestone', 'teacher_meeting', 'parent_meeting',
+    'academic_review', 'other',
+  ]),
   startsAt: dateTime,
   endsAt: dateTime,
   allDay: z.boolean().default(false),
@@ -53,7 +57,11 @@ export const eventsListSchema = z.object({
   query: z.object({
     from: dateTime.optional(),
     to: dateTime.optional(),
-    category: z.enum(['academic', 'assessment', 'holiday', 'meeting', 'school']).optional(),
+    category: z.enum([
+      'academic', 'assessment', 'holiday', 'meeting', 'school', 'term', 'examination',
+      'assignment_deadline', 'curriculum_milestone', 'teacher_meeting', 'parent_meeting',
+      'academic_review', 'other',
+    ]).optional(),
     status: z.enum(['scheduled', 'completed', 'cancelled', 'archived']).optional(),
     periodId: objectId.optional(),
   }),

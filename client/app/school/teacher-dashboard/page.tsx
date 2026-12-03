@@ -7,6 +7,8 @@ import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
 import { ApiError } from '@/lib/api-client'
 import { schoolService, type KGTeacherDashboard } from '@/services/school-service'
+import { teacherPortalService, type TeacherCalendar, type TeacherResource, type TeacherTeachingSession } from '@/services/teacher-portal-service'
+import styles from '../teacher-portal.module.css'
 
 type TeacherStudent = {
   id: string
@@ -35,6 +37,16 @@ export default function TeacherDashboardPage() {
   const [error, setError] = useState('')
   const [assignmentPending, setAssignmentPending] = useState(false)
   const [newCode, setNewCode] = useState<{ studentName: string; code: string } | null>(null)
+  const [teachingCalendar, setTeachingCalendar] = useState<TeacherCalendar | null>(null)
+  const [activeTeachingSession, setActiveTeachingSession] = useState<TeacherTeachingSession | null>(null)
+  const [recentTeachingSessions, setRecentTeachingSessions] = useState<TeacherTeachingSession[]>([])
+  const [recentTeachingResources, setRecentTeachingResources] = useState<TeacherResource[]>([])
+  const [teachingSummaryError, setTeachingSummaryError] = useState('')
+  const [teachingSummaryLoading, setTeachingSummaryLoading] = useState(true)
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const todayEnd = new Date(todayStart)
+  todayEnd.setHours(23, 59, 59, 999)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -73,6 +85,40 @@ export default function TeacherDashboardPage() {
 
   useEffect(() => { void load() }, [load])
 
+  useEffect(() => {
+    let active = true
+    const now = new Date()
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14, 23, 59, 59, 999)
+    void Promise.all([
+      teacherPortalService.getCalendar(start.toISOString(), end.toISOString()),
+      teacherPortalService.getSessions('active'),
+      teacherPortalService.getSessions(),
+      teacherPortalService.listResources({ collection: 'recent', limit: 4 }),
+    ]).then(([calendar, sessions, completed, resources]) => {
+      if (!active) return
+      setTeachingCalendar(calendar)
+      setActiveTeachingSession(sessions[0] || null)
+      setRecentTeachingSessions(completed.filter((session) => session.status !== 'active').slice(0, 3))
+      setRecentTeachingResources(resources.items)
+      setTeachingSummaryError('')
+    }).catch((reason) => {
+      if (active) setTeachingSummaryError(reason instanceof Error ? reason.message : 'Teaching workspace summary could not be loaded.')
+    }).finally(() => { if (active) setTeachingSummaryLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const todayPlans = teachingCalendar?.plans.filter((plan) => {
+    const planned = new Date(plan.plannedAt)
+    return plan.status === 'scheduled' && planned >= todayStart && planned <= todayEnd
+  }) || []
+  const upcomingMilestones = teachingCalendar?.milestones.filter((milestone) =>
+    milestone.status === 'planned' && new Date(`${milestone.targetDate.slice(0, 10)}T12:00:00`) >= todayStart,
+  ).slice(0, 3) || []
+  const upcomingEvents = teachingCalendar?.events.filter((event) =>
+    event.status === 'scheduled' && new Date(event.endsAt) >= todayStart,
+  ).slice(0, 3) || []
+
   const classes = useMemo(() => {
     const groups = new Map<string, { grade: number; className: string; students: number }>()
     for (const student of students) {
@@ -109,7 +155,7 @@ export default function TeacherDashboardPage() {
 
   return (
     <SchoolShell title="Teacher workspace" subtitle={`Your assigned classes and learners${session?.school?.name ? ` at ${session.school.name}` : ''}.`}>
-      <main style={{ display: 'grid', gap: 20 }}>
+      <main className={`${styles.page} ${styles.teacherDashboard}`}>
         {error && <div role="alert" style={{ background: '#fff1f2', color: '#9f1239', padding: 14, borderRadius: 12 }}>{error}</div>}
         {assignmentPending && <div role="status" style={{ background: '#fff7ed', color: '#9a3412', padding: 16, borderRadius: 12 }}>
           Your KG-A class assignment is pending school-admin confirmation. No student records are available until an active primary teacher assignment is confirmed.
@@ -119,11 +165,63 @@ export default function TeacherDashboardPage() {
           <button type="button" onClick={() => setNewCode(null)} aria-label="Hide temporary PIN" style={{ marginLeft: 12 }}>Hide</button>
         </div>}
 
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
+        <section className={styles.dashboardHero}>
+          <div>
+            <span className={styles.badge}>TEACHER WORKSPACE</span>
+            <h2>Welcome back, {session?.user?.name?.split(' ')[0] || 'Teacher'}</h2>
+            <p>Your classes, plans, school events and classroom sessions in one place.</p>
+          </div>
+          <BookOpen size={42} aria-hidden="true" />
+        </section>
+
+        <section className={styles.metrics}>
           <Metric icon={<Users />} label="My students" value={loading ? '…' : String(total)} />
-          <Metric icon={<BookOpen />} label="My classes" value={loading ? '…' : String(classes.length)} />
+          <Metric icon={<BookOpen />} label="My classes" value={isKGTeacher ? (loading ? '…' : String(classes.length)) : teachingSummaryLoading ? '…' : String(teachingCalendar?.classrooms.length || 0)} />
           <Metric icon={<Bell />} label="Unread notifications" value={isKGTeacher ? String(notifications.filter((item) => !item.readAt).length) : '—'} />
           <Metric icon={<Activity />} label="New this week" value={newlyAdded === null ? '—' : String(newlyAdded)} />
+        </section>
+
+        <section style={panelStyle} aria-labelledby="teacher-tools-title">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: 12 }}>
+            <div>
+              <h2 id="teacher-tools-title" style={{ margin: '0 0 5px' }}>Teaching workspace</h2>
+              <p style={{ color: '#64748b', margin: 0 }}>Plan with your assigned classes, present approved curriculum, and return to recently used resources.</p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Link href="/school/teaching-planner" className="dashboard-action dashboard-action--primary">Plan a lesson</Link>
+              <Link href="/school/classroom-studio" className="dashboard-action dashboard-action--secondary">Open Teaching Studio</Link>
+              <Link href="/school/resource-library" className="dashboard-action dashboard-action--secondary">Browse resources</Link>
+            </div>
+          </div>
+          {teachingSummaryError ? <p role="alert" style={{ color: '#9f1239' }}>{teachingSummaryError}</p> : null}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14, marginTop: 16 }}>
+            <div style={classCardStyle}>
+              <strong>Today’s plan</strong>
+              {teachingSummaryLoading ? <p>Loading…</p> : todayPlans.length ? todayPlans.slice(0, 3).map((plan) => <p key={plan.id} style={{ margin: '8px 0 0' }}>{new Date(plan.plannedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · {plan.title}</p>) : <p style={{ margin: '8px 0 0' }}>No lesson plans scheduled today.</p>}
+            </div>
+            <div style={classCardStyle}>
+              <strong>Continue session</strong>
+              {activeTeachingSession ? <p style={{ margin: '8px 0 0' }}>{activeTeachingSession.grade === 0 ? 'Kindergarten' : `Grade ${activeTeachingSession.grade}`} · {activeTeachingSession.className}{activeTeachingSession.sectionName ? ` · ${activeTeachingSession.sectionName}` : ''}<br /><Link href="/school/classroom-studio">Resume saved presentation</Link></p> : <p style={{ margin: '8px 0 0' }}>No classroom session is in progress.</p>}
+            </div>
+            <div style={classCardStyle}>
+              <strong>Upcoming school events</strong>
+              {upcomingEvents.length ? upcomingEvents.map((event) => <p key={event.id} style={{ margin: '8px 0 0' }}>{new Date(event.startsAt).toLocaleDateString()} · {event.title}</p>) : <p style={{ margin: '8px 0 0' }}>No upcoming events for assigned classes.</p>}
+            </div>
+            <div style={classCardStyle}>
+              <strong>Upcoming curriculum milestones</strong>
+              {upcomingMilestones.length ? upcomingMilestones.map((milestone) => <p key={milestone.id} style={{ margin: '8px 0 0' }}>{new Date(`${milestone.targetDate.slice(0, 10)}T12:00:00`).toLocaleDateString()} · {milestone.title}</p>) : <p style={{ margin: '8px 0 0' }}>No upcoming milestones for assigned classes.</p>}
+            </div>
+            <div style={classCardStyle}>
+              <strong>Recently used resources</strong>
+              {recentTeachingResources.length ? recentTeachingResources.map((resource) => <p key={resource.resourceKey} style={{ margin: '8px 0 0' }}><Link href={`/school/classroom-studio?classId=${encodeURIComponent(resource.classId)}&lessonId=${encodeURIComponent(resource.lessonId)}`}>{resource.title}</Link></p>) : <p style={{ margin: '8px 0 0' }}><Link href="/school/resource-library">Explore published lesson materials</Link></p>}
+            </div>
+            <div style={classCardStyle}>
+              <strong>Recent classroom sessions</strong>
+              {recentTeachingSessions.length ? recentTeachingSessions.map((session) => <p key={session.id} style={{ margin: '8px 0 0' }}>
+                {new Date(session.completedAt || session.startedAt).toLocaleDateString()} · {session.reportedCoverage ? 'Teacher-reported delivery' : 'Ended without report'} · <Link href={`/school/classroom-studio?classId=${encodeURIComponent(session.classId)}&lessonId=${encodeURIComponent(session.lessonId)}`}>Review lesson</Link>
+              </p>) : <p style={{ margin: '8px 0 0' }}>No completed classroom sessions yet.</p>}
+            </div>
+          </div>
         </section>
 
         <section id="classes" style={panelStyle}>
@@ -139,6 +237,7 @@ export default function TeacherDashboardPage() {
         </section>
 
         <section id="notifications" style={panelStyle}>
+          {/* Shared school-announcement panel integration point; keep the existing KG notification workflow below. */}
           <h2 style={{ marginTop: 0 }}><Bell size={20} /> New student notifications</h2>
           {isKGTeacher && notifications.map((notice) => <div key={notice.studentId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, padding: '10px 0', borderBottom: '1px solid #e2e8f0' }}>
             <div>
@@ -201,9 +300,9 @@ export default function TeacherDashboardPage() {
 }
 
 function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return <div style={{ ...panelStyle, display: 'flex', alignItems: 'center', gap: 12 }}>
-    <span style={{ color: '#2563eb' }}>{icon}</span>
-    <div><div style={{ color: '#64748b', fontSize: 13 }}>{label}</div><strong style={{ fontSize: 21 }}>{value}</strong></div>
+  return <div className={`${styles.metric} ${styles.metricRow}`}>
+    <span className={styles.metricIcon}>{icon}</span>
+    <div><div className={styles.metricLabel}>{label}</div><strong className={styles.metricValue}>{value}</strong></div>
   </div>
 }
 

@@ -17,6 +17,7 @@ import {
 } from '../schemas/school-admin-modules.schema'
 
 const router = Router()
+router.get('/events/export.csv', validate(eventsListSchema), AcademicPlannerController.exportEvents)
 router.get('/periods', validate(periodsListSchema), AcademicPlannerController.listPeriods)
 router.post('/periods', validate(createPeriodSchema), AcademicPlannerController.createPeriod)
 router.patch('/periods/:id', validate(updatePeriodSchema), AcademicPlannerController.updatePeriod)

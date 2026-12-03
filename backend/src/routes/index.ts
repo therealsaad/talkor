@@ -23,6 +23,7 @@ import kgLevel5PreviewRoutes from './kg-level5-preview.routes'
 import kgRewardsRoutes from './kg-rewards.routes'
 import levelMapRoutes from './level-map.routes'
 import kgTeacherRoutes from './kg-teacher.routes'
+import teacherPortalRoutes from './teacher-portal.routes'
 import schoolEvaluationRoutes from './school-evaluation.routes'
 import schoolLearningIntelligenceRoutes from './school-learning-intelligence.routes'
 import schoolLearningPlanMonitoringRoutes from './school-learning-plan-monitoring.routes'
@@ -38,6 +39,7 @@ router.get('/health', (_req, res) => res.json({ success: true, data: { status: '
 router.use('/auth', authRoutes)
 router.use('/schools', schoolRoutes)
 router.use('/teachers', teacherRoutes)
+router.use('/teacher', teacherPortalRoutes)
 router.use('/students', studentRoutes)
 router.use('/', curriculumRoutes) // exposes /classes, /levels, /lessons, /activities
 router.use('/progress', progressRoutes)

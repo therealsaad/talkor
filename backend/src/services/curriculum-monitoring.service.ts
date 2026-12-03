@@ -7,8 +7,10 @@ import { Lesson } from '../models/Lesson'
 import { Level } from '../models/Level'
 import { Student } from '../models/Student'
 import { Teacher } from '../models/Teacher'
+import { TeacherTeachingSession } from '../models/TeacherTeachingSession'
 import { LearningProgressService, type LearningProgressFilters } from './learning-progress.service'
 import { ApiError } from '../utils/ApiError'
+import { csvRow } from './report-csv.service'
 
 type Filters = { grade?: number; className?: string; periodId?: string }
 
@@ -30,10 +32,54 @@ function progressFilters(filters: Filters, period?: { startDate: Date; endDate: 
   }
 }
 
+function completedSessionDateFilter(period?: { startDate: Date; endDate: Date }) {
+  if (!period) return {}
+  return {
+    completedAt: {
+      $gte: period.startDate,
+      $lte: new Date(period.endDate.getTime() + 24 * 60 * 60 * 1000 - 1),
+    },
+  }
+}
+
 export const CurriculumMonitoringService = {
+  async exportCsv(schoolId: string, filters: { grade?: number; className?: string; periodId?: string }) {
+    const overview = await CurriculumMonitoringService.overview(schoolId, filters)
+    let csv = csvRow([
+      'Grade', 'Classroom', 'Curriculum Status', 'Levels', 'Published Levels',
+      'Draft Levels', 'Upcoming Levels', 'Archived Levels', 'Planned Milestones',
+      'Teacher-Reported Sessions', 'Active Learners',
+    ])
+    for (const grade of overview.grades) {
+      for (const classroom of grade.classrooms) {
+        csv += csvRow([
+          grade.grade,
+          classroom.className || 'Unsectioned',
+          grade.curriculumStatus,
+          grade.curriculum.levels,
+          grade.curriculum.publishedLevels,
+          grade.curriculum.draftLevels,
+          grade.curriculum.upcomingLevels,
+          grade.curriculum.archivedLevels,
+          grade.milestones.planned || 0,
+          grade.teacherReportedSessions,
+          classroom.activeStudentCount,
+        ])
+      }
+      if (!grade.classrooms.length) {
+        csv += csvRow([
+          grade.grade, '', grade.curriculumStatus, grade.curriculum.levels,
+          grade.curriculum.publishedLevels, grade.curriculum.draftLevels,
+          grade.curriculum.upcomingLevels, grade.curriculum.archivedLevels,
+          grade.milestones.planned || 0, grade.teacherReportedSessions, 0,
+        ])
+      }
+    }
+    return csv
+  },
   async overview(schoolId: string, filters: Filters) {
     const period = await selectedPeriod(schoolId, filters.periodId)
-    const [classes, sectionRows, levelRows, milestoneRows, progress] = await Promise.all([
+    const [classes, sectionRows, levelRows, milestoneRows, deliveryRows, progress] = await Promise.all([
       CurriculumClass.find(filters.grade === undefined ? {} : { grade: filters.grade })
         .select('_id grade name status order').sort({ order: 1, grade: 1 }).lean(),
       Student.aggregate<{
@@ -77,6 +123,19 @@ export const CurriculumMonitoringService = {
         },
         { $group: { _id: { grade: '$grade', status: '$status' }, total: { $sum: 1 } } },
       ]),
+      TeacherTeachingSession.aggregate<{ _id: number; total: number }>([
+        {
+          $match: {
+            schoolId: new Types.ObjectId(schoolId),
+            status: 'completed',
+            reportedCoverage: true,
+            ...(filters.grade !== undefined ? { grade: filters.grade } : {}),
+            ...(filters.className ? { sectionName: filters.className } : {}),
+            ...completedSessionDateFilter(period),
+          },
+        },
+        { $group: { _id: '$grade', total: { $sum: 1 } } },
+      ]),
       LearningProgressService.overview(
         { schoolId },
         progressFilters(filters, period),
@@ -95,6 +154,7 @@ export const CurriculumMonitoringService = {
     for (const row of milestoneRows) {
       milestonesByGrade.set(row._id.grade, [...(milestonesByGrade.get(row._id.grade) || []), row])
     }
+    const deliveryByGrade = new Map(deliveryRows.map((item) => [item._id, item.total]))
     const gradeRows = classes.map((klass) => {
       const levelCounts = levelsByClass.get(klass._id.toString()) || []
       const classSections = sectionsByGrade.get(klass.grade) || []
@@ -120,6 +180,7 @@ export const CurriculumMonitoringService = {
         milestones: Object.fromEntries(
           milestoneCounts.map((item) => [item._id.status, item.total]),
         ),
+        teacherReportedSessions: deliveryByGrade.get(klass.grade) || 0,
       }
     })
     const milestoneFilter: Record<string, unknown> = {
@@ -163,8 +224,10 @@ export const CurriculumMonitoringService = {
         periodId: item.periodId?.toString() || null,
       })),
       deliveryTracking: {
-        available: false,
-        message: 'Teacher lesson delivery is not currently recorded as a persisted school record.',
+        available: deliveryByGrade.size > 0,
+        metric: 'Completed classroom sessions explicitly reported by teachers; this is not independently verified student progression.',
+        totalReportedSessions: [...deliveryByGrade.values()].reduce((total, count) => total + count, 0),
+        byGrade: [...deliveryByGrade.entries()].map(([grade, reportedSessions]) => ({ grade, reportedSessions })),
       },
     }
   },
@@ -173,7 +236,7 @@ export const CurriculumMonitoringService = {
     const period = await selectedPeriod(schoolId, periodId)
     const klass = await CurriculumClass.findOne({ grade }).select('_id grade name status order').lean()
     if (!klass) throw ApiError.notFound('Curriculum grade not found')
-    const [levels, sections, assignments, milestones, progress] = await Promise.all([
+    const [levels, sections, assignments, milestones, deliveryRows, progress] = await Promise.all([
       Level.find({ classId: klass._id })
         .select('_id number title term order status availability curriculumVersion')
         .sort({ order: 1, number: 1 }).lean(),
@@ -199,8 +262,21 @@ export const CurriculumMonitoringService = {
         grade,
         ...(period ? { periodId: period._id } : {}),
       }).sort({ targetDate: 1 }).lean(),
+      TeacherTeachingSession.aggregate<{ _id: Types.ObjectId; total: number }>([
+        {
+          $match: {
+            schoolId: new Types.ObjectId(schoolId),
+            grade,
+            status: 'completed',
+            reportedCoverage: true,
+            ...completedSessionDateFilter(period),
+          },
+        },
+        { $group: { _id: '$levelId', total: { $sum: 1 } } },
+      ]),
       LearningProgressService.overview({ schoolId }, progressFilters({ grade }, period)),
     ])
+    const deliveryByLevel = new Map(deliveryRows.map((item) => [item._id.toString(), item.total]))
     const assignedTeachers = assignments.flatMap((teacher) => {
       const matching: Array<{ grade: number | undefined; sectionName?: string }> = teacher.assignedClasses?.length
         ? teacher.assignedClasses
@@ -236,7 +312,8 @@ export const CurriculumMonitoringService = {
         availability: level.availability,
         curriculumVersion: level.curriculumVersion,
         lessonCount: lessonCountByLevel.get(level._id.toString()) || 0,
-        deliveryStatus: 'not_tracked' as const,
+        teacherReportedSessions: deliveryByLevel.get(level._id.toString()) || 0,
+        deliveryStatus: deliveryByLevel.has(level._id.toString()) ? 'teacher_reported' as const : 'not_tracked' as const,
       })),
       classrooms: sections.map((section) => ({
         className: section._id,
@@ -255,8 +332,13 @@ export const CurriculumMonitoringService = {
         targetDate: milestone.targetDate.toISOString().slice(0, 10),
         status: milestone.status,
       })),
-      metrics: progress.metrics,
+      metrics: progress?.metrics || null,
       definitions: progress?.definitions || LearningProgressService.metricDefinitions,
+      deliveryTracking: {
+        available: [...deliveryByLevel.values()].reduce((total, count) => total + count, 0) > 0,
+        reportedSessions: [...deliveryByLevel.values()].reduce((total, count) => total + count, 0),
+        metric: 'Completed classroom sessions explicitly reported by teachers; this is not independently verified student progression.',
+      },
     }
   },
 
@@ -264,12 +346,20 @@ export const CurriculumMonitoringService = {
     const period = await selectedPeriod(schoolId, periodId)
     const exists = await Student.exists({ schoolId, grade, className })
     if (!exists) throw ApiError.notFound('Classroom not found in this school roster')
-    const [students, progress] = await Promise.all([
+    const [students, progress, reportedSessions] = await Promise.all([
       Student.countDocuments({ schoolId, grade, className, status: 'active' }),
       LearningProgressService.overview(
         { schoolId },
         progressFilters({ grade, className }, period),
       ),
+      TeacherTeachingSession.countDocuments({
+        schoolId,
+        grade,
+        sectionName: className,
+        status: 'completed',
+        reportedCoverage: true,
+        ...completedSessionDateFilter(period),
+      }),
     ])
     return {
       grade,
@@ -278,6 +368,11 @@ export const CurriculumMonitoringService = {
       period: period ? { id: period._id.toString(), label: period.label } : null,
       metrics: progress.metrics,
       definitions: progress?.definitions || LearningProgressService.metricDefinitions,
+      deliveryTracking: {
+        available: reportedSessions > 0,
+        reportedSessions,
+        metric: 'Completed classroom sessions explicitly reported by teachers; this is not independently verified student progression.',
+      },
     }
   },
 
@@ -292,7 +387,7 @@ export const CurriculumMonitoringService = {
     if (className && !await Student.exists({ schoolId, grade: klass.grade, className })) {
       throw ApiError.notFound('Classroom not found in this school roster')
     }
-    const [lessons, progress, milestones] = await Promise.all([
+    const [lessons, progress, milestones, reportedSessions] = await Promise.all([
       Lesson.find({ levelId: level._id }).select('_id title subtitle order estimatedMinutes xpReward status').sort({ order: 1 }).lean(),
       klass.grade === 0
         ? Promise.resolve(null)
@@ -304,9 +399,18 @@ export const CurriculumMonitoringService = {
       CurriculumMilestone.find({
         schoolId,
         levelId: level._id,
-        ...(className ? { $or: [{ sectionName: className }, { sectionName: { $exists: false } }] } : {}),
+        ...(className ? { sectionName: className } : {}),
         ...(period ? { periodId: period._id } : {}),
       }).select('title targetDate status sectionName lessonId').sort({ targetDate: 1 }).lean(),
+      TeacherTeachingSession.countDocuments({
+        schoolId,
+        grade: klass.grade,
+        levelId: level._id,
+        status: 'completed',
+        reportedCoverage: true,
+        ...(className ? { sectionName: className } : {}),
+        ...completedSessionDateFilter(period),
+      }),
     ])
     const activityCounts = await Activity.aggregate<{
       _id: Types.ObjectId
@@ -384,8 +488,10 @@ export const CurriculumMonitoringService = {
         lessonId: milestone.lessonId?.toString() || null,
       })),
       deliveryTracking: {
-        available: false,
-        message: 'No persisted teacher lesson-delivery record is available for this curriculum item.',
+        available: reportedSessions > 0,
+        reportedSessions,
+        metric: 'Completed classroom sessions explicitly reported by teachers; this is not independently verified student progression.',
+        message: `${reportedSessions} completed session${reportedSessions === 1 ? '' : 's'} reported by teachers. This is not independently verified student progression.`,
       },
     }
   },

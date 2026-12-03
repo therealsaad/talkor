@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Activity, BarChart3, Bell, BookOpen, Bot, CalendarDays, ChevronLeft, ClipboardCheck, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck, UserRoundCog, BrainCircuit, Megaphone, FileText, ClipboardList, Target } from 'lucide-react'
+import { Activity, BarChart3, Bell, BookOpen, Bot, BrainCircuit, CalendarCheck, CalendarDays, ChevronLeft, ClipboardCheck, ClipboardList, FileText, GraduationCap, Layers3, LayoutDashboard, Library, LogOut, Megaphone, Menu, MonitorPlay, Search, Settings, ShieldCheck, Sparkles, Target, UserCheck, UserRoundCog, Users, X } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { TalkoraLogo } from '@/components/brand/talkora-logo'
 import { educatorAIService, type EducatorAIResponse } from '@/services/educator-ai-service'
@@ -26,6 +26,7 @@ const navItems: NavItem[] = [
   { href: '/school/academic-planner', label: 'Academic Planner', icon: CalendarDays, adminOnly: true },
   { href: '/school/classroom-allocation', label: 'Teacher & Classroom Allocation', icon: UserRoundCog, adminOnly: true },
   { href: '/school/curriculum-monitoring', label: 'Curriculum Monitoring', icon: ClipboardCheck, adminOnly: true },
+  { href: '/school/attendance-monitoring', label: 'Attendance Monitoring', icon: CalendarCheck, adminOnly: true },
   { href: '/school/reports', label: 'Learning Progress', teacherLabel: 'Learning Progress', icon: BarChart3 },
   { href: '/school/assessment-monitoring', label: 'Assessment Monitoring', icon: ClipboardCheck, adminOnly: true },
   { href: '/school/learning-intelligence', label: 'Learning Intelligence', icon: BrainCircuit, adminOnly: true },
@@ -85,6 +86,10 @@ export function SchoolShell({
         { href: '/school/teacher-dashboard', label: 'Overview', icon: LayoutDashboard },
         { href: '/school/students', label: 'My Students', icon: Users },
         { href: '/school/teacher-dashboard#classes', label: 'My Classes', icon: GraduationCap },
+        { href: '/school/teaching-planner', label: 'Teaching Planner', icon: CalendarDays },
+        { href: '/school/classroom-studio', label: 'Teaching Studio', icon: MonitorPlay },
+        { href: '/school/resource-library', label: 'Resource Library', icon: Library },
+        { href: '/school/classroom-attendance', label: 'Classroom Attendance', icon: CalendarCheck },
         { href: '/school/reports', label: 'Learning Progress', icon: BarChart3 },
         { href: '/school/assignments', label: 'Assignments & Homework', icon: FileText },
         { href: '/school/assessments', label: 'Assessments & Tests', icon: ClipboardList },

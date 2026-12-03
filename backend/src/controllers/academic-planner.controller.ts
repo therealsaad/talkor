@@ -3,6 +3,7 @@ import { AcademicPlannerService } from '../services/academic-planner.service'
 import { ok } from '../utils/ApiResponse'
 import { ApiError } from '../utils/ApiError'
 import { catchAsync } from '../utils/catchAsync'
+import type { AcademicEventCategory, AcademicEventStatus } from '../models/AcademicEvent'
 
 function identity(req: Request) {
   if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
@@ -10,6 +11,16 @@ function identity(req: Request) {
 }
 
 export const AcademicPlannerController = {
+  exportEvents: catchAsync(async (req: Request, res: Response) => {
+    const { schoolId } = identity(req)
+    const csv = await AcademicPlannerService.exportEventsCsv(schoolId, req.query as {
+      from?: string; to?: string; category?: AcademicEventCategory
+      status?: AcademicEventStatus; periodId?: string
+    })
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', 'attachment; filename="talkora-academic-schedule.csv"')
+    res.send(`\uFEFF${csv}`)
+  }),
   listPeriods: catchAsync(async (req: Request, res: Response) => {
     const { schoolId } = identity(req)
     res.setHeader('Cache-Control', 'private, no-store')

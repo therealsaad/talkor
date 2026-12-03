@@ -17,6 +17,7 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
     pathname.startsWith('/school/academic-planner') ||
     pathname.startsWith('/school/classroom-allocation') ||
     pathname.startsWith('/school/curriculum-monitoring') ||
+    pathname.startsWith('/school/attendance-monitoring') ||
     pathname.startsWith('/school/assessment-monitoring') ||
     pathname.startsWith('/school/learning-intelligence') ||
     pathname.startsWith('/school/learning-plan-monitoring') ||
@@ -25,6 +26,10 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
     pathname.endsWith('/edit')
   )
   const adminOnTeacherOnlyRoute = role === 'SCHOOL_ADMIN' && (
+    pathname.startsWith('/school/teaching-planner') ||
+    pathname.startsWith('/school/classroom-studio') ||
+    pathname.startsWith('/school/resource-library') ||
+    pathname.startsWith('/school/classroom-attendance') ||
     pathname.startsWith('/school/assignments') ||
     pathname.startsWith('/school/assessments') ||
     pathname.startsWith('/school/student-learning-insights') ||
@@ -39,6 +44,8 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
     if (status === 'unauthenticated') router.replace('/login/school')
     if (status === 'authenticated' && role === 'STUDENT') router.replace('/student/home')
     if (roleDashboardMismatch && role) router.replace(homeForRole(role))
+    if (status === 'authenticated' && teacherOnAdminOnlyRoute && role) router.replace(homeForRole(role))
+    if (status === 'authenticated' && adminOnTeacherOnlyRoute && role) router.replace(homeForRole(role))
     if (status === 'authenticated' && (teacherOnAdminOnlyRoute || adminOnTeacherOnlyRoute) && role) router.replace(homeForRole(role))
   }, [adminOnTeacherOnlyRoute, role, roleDashboardMismatch, router, status, teacherOnAdminOnlyRoute])
 

@@ -9,6 +9,7 @@ import {
 } from '../schemas/school-admin-modules.schema'
 
 const router = Router()
+router.get('/export.csv', validate(monitoringOverviewSchema), CurriculumMonitoringController.exportCsv)
 router.get('/overview', validate(monitoringOverviewSchema), CurriculumMonitoringController.overview)
 router.get('/classroom', validate(monitoringClassroomSchema), CurriculumMonitoringController.classroomReport)
 router.get('/grades/:grade', validate(monitoringGradeSchema), CurriculumMonitoringController.gradeDetail)
