@@ -17,17 +17,29 @@ async function validateAudience(schoolId: string, audience: Record<string, unkno
   }
   if (audience.type === 'grades') {
     const grades = audience.grades as number[]
-    const count = await Teacher.countDocuments({ schoolId: oid(schoolId), assignedClasses: { $elemMatch: { grade: { $in: grades } } }, status: 'active' })
-    if (!count) throw ApiError.badRequest('No active teachers are assigned to the selected grades')
+    const classNames = audience.classNames as string[]
+    const teachers = await Teacher.find({ schoolId: oid(schoolId), status: 'active' })
+      .select('assignedClasses assignedGrade assignedClassName').lean()
+    const assignments = teachers.flatMap((teacher) => [
+      ...teacher.assignedClasses.map((item) => `${item.grade}:${item.className}`),
+      ...(teacher.assignedGrade !== undefined ? [`${teacher.assignedGrade}:${teacher.assignedClassName || ''}`] : []),
+    ])
+    const requested = grades.flatMap((grade) =>
+      classNames.length ? classNames.map((className) => `${grade}:${className}`) : [`${grade}:`])
+    if (requested.some((target) => !assignments.some((assignment) =>
+      target.endsWith(':') ? assignment.startsWith(target) : assignment === target))) {
+      throw ApiError.badRequest('One or more selected grade/class targets have no active teacher')
+    }
   }
   if (audience.type === 'classrooms') {
     const ids = audience.classroomIds as string[]
-    const count = await Teacher.countDocuments({
-      schoolId: oid(schoolId),
-      assignedClasses: { $elemMatch: { classId: { $in: ids.map(oid) } } },
-      status: 'active',
-    })
-    if (!count) throw ApiError.badRequest('No active teachers are assigned to the selected classrooms')
+    const teachers = await Teacher.find({ schoolId: oid(schoolId), status: 'active' })
+      .select('assignedClasses').lean()
+    const assignedClassIds = new Set(teachers.flatMap((teacher) =>
+      teacher.assignedClasses.map((item) => String(item.classId))))
+    if (ids.some((id) => !assignedClassIds.has(String(oid(id))))) {
+      throw ApiError.badRequest('One or more selected classrooms have no active teacher')
+    }
   }
 }
 
@@ -42,6 +54,12 @@ function convertsAudience(audience: Record<string, unknown>): IAnnouncementAudie
 }
 
 export const AnnouncementService = {
+  async teacherOptions(schoolId: string) {
+    const teachers = await Teacher.find({ schoolId: oid(schoolId), status: 'active' })
+      .select('_id name').sort({ name: 1 }).lean()
+    return teachers.map((teacher) => ({ id: teacher._id.toString(), name: teacher.name }))
+  },
+
   async summary(schoolId: string) {
     const rows = await Announcement.aggregate([
       { $match: { schoolId: oid(schoolId) } },
@@ -76,10 +94,16 @@ export const AnnouncementService = {
     const requestedStatus = body.status as 'draft' | 'scheduled' | 'published'
     const publishAt = body.publishAt ? new Date(String(body.publishAt)) : new Date()
     if (!Number.isFinite(publishAt.getTime())) throw ApiError.badRequest('Publication date is invalid')
-    if (body.expiresAt && new Date(String(body.expiresAt)) <= publishAt) throw ApiError.badRequest('Expiry must be later than publication')
-    let status = requestedStatus
-    if (status === 'scheduled' && publishAt <= new Date()) status = 'published'
-    if (status === 'published') status = 'published'
+    const expiresAt = body.expiresAt ? new Date(String(body.expiresAt)) : undefined
+    if (expiresAt && (!Number.isFinite(expiresAt.getTime()) || expiresAt <= publishAt)) {
+      throw ApiError.badRequest('Expiry must be later than publication')
+    }
+    if (requestedStatus === 'scheduled' && publishAt <= new Date()) {
+      throw ApiError.badRequest('Scheduled publication must be in the future')
+    }
+    if (requestedStatus === 'published' && publishAt > new Date()) {
+      throw ApiError.badRequest('Use scheduled status for a future publication')
+    }
     const row = await Announcement.create({
       schoolId: oid(schoolId),
       title: body.title,
@@ -87,9 +111,9 @@ export const AnnouncementService = {
       category: body.category,
       priority: body.priority,
       audience: convertsAudience(body.audience as Record<string, unknown>),
-      status,
+      status: requestedStatus,
       publishAt,
-      expiresAt: body.expiresAt ? new Date(String(body.expiresAt)) : undefined,
+      expiresAt,
       createdBy: oid(userId),
       updatedBy: oid(userId),
     })
@@ -105,9 +129,19 @@ export const AnnouncementService = {
       if (body[key] !== undefined) (row as unknown as Record<string, unknown>)[key] = body[key]
     }
     if (body.audience) row.audience = convertsAudience(body.audience as Record<string, unknown>)
-    if (body.publishAt) row.publishAt = new Date(String(body.publishAt))
-    if (body.expiresAt) row.expiresAt = new Date(String(body.expiresAt))
-    if (body.status) row.status = body.status as 'draft' | 'scheduled' | 'published'
+    const publishAt = body.publishAt ? new Date(String(body.publishAt)) : row.publishAt
+    const expiresAt = body.expiresAt ? new Date(String(body.expiresAt)) : row.expiresAt
+    if (!Number.isFinite(publishAt.getTime())) throw ApiError.badRequest('Publication date is invalid')
+    if (expiresAt && (!Number.isFinite(expiresAt.getTime()) || expiresAt <= publishAt)) {
+      throw ApiError.badRequest('Expiry must be later than publication')
+    }
+    const status = (body.status || row.status) as 'draft' | 'scheduled'
+    if (status === 'scheduled' && publishAt <= new Date()) {
+      throw ApiError.badRequest('Scheduled publication must be in the future')
+    }
+    row.publishAt = publishAt
+    row.expiresAt = expiresAt
+    row.status = status
     row.updatedBy = oid(userId)
     await row.save()
     return row
@@ -136,6 +170,18 @@ export const AnnouncementService = {
     const teacher = await Teacher.findOne({ _id: oid(teacherId), schoolId: oid(schoolId), status: 'active' }).lean()
     if (!teacher) throw ApiError.forbidden('Teacher account is not active in this school')
     const now = new Date()
+    const gradeAudienceTargets = teacher.assignedClasses.map((item) => ({
+      'audience.type': 'grades',
+      'audience.grades': item.grade,
+      $or: [{ 'audience.classNames': { $size: 0 } }, { 'audience.classNames': item.className }],
+    }))
+    if (teacher.assignedGrade !== undefined) {
+      gradeAudienceTargets.push({
+        'audience.type': 'grades',
+        'audience.grades': teacher.assignedGrade,
+        $or: [{ 'audience.classNames': { $size: 0 } }, { 'audience.classNames': teacher.assignedClassName || '' }],
+      })
+    }
     const rows = await Announcement.find({
       schoolId: oid(schoolId),
       $or: [{ status: 'published' }, { status: 'scheduled', publishAt: { $lte: now } }],
@@ -145,7 +191,7 @@ export const AnnouncementService = {
         { $or: [
           { 'audience.type': 'all_teachers' },
           { 'audience.type': 'selected_teachers', 'audience.teacherIds': teacher._id },
-          { 'audience.type': 'grades', 'audience.grades': { $in: teacher.assignedClasses.map((item) => item.grade) } },
+          ...gradeAudienceTargets,
           { 'audience.type': 'classrooms', 'audience.classroomIds': { $in: teacher.assignedClasses.map((item) => item.classId) } },
         ] },
       ],

@@ -25,8 +25,11 @@ import levelMapRoutes from './level-map.routes'
 import kgTeacherRoutes from './kg-teacher.routes'
 import schoolEvaluationRoutes from './school-evaluation.routes'
 import schoolLearningIntelligenceRoutes from './school-learning-intelligence.routes'
+import schoolLearningPlanMonitoringRoutes from './school-learning-plan-monitoring.routes'
 import schoolAnnouncementsRoutes from './school-announcements.routes'
 import teacherAnnouncementsRoutes from './teacher-announcements.routes'
+import teacherEvaluationRoutes from './teacher-evaluation.routes'
+import personalizedLearningPlanRoutes from './personalized-learning-plan.routes'
 
 const router = Router()
 
@@ -59,7 +62,10 @@ router.use('/educator/ai', educatorAIRoutes)
 router.use('/educator-ai', educatorAIRoutes) // Backward compatibility for educator dashboard clients already using this URL.
 router.use('/school/evaluation', schoolEvaluationRoutes)
 router.use('/school/learning-intelligence', schoolLearningIntelligenceRoutes)
+router.use('/school/learning-plan-monitoring', schoolLearningPlanMonitoringRoutes)
 router.use('/school/announcements', schoolAnnouncementsRoutes)
 router.use('/teacher/announcements', teacherAnnouncementsRoutes)
+router.use('/teacher/personalized-learning-plans', personalizedLearningPlanRoutes)
+router.use('/teacher', teacherEvaluationRoutes)
 
 export default router

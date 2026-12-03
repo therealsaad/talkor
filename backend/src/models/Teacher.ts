@@ -15,7 +15,7 @@ export interface ITeacher extends Document {
     className: string
     sectionName?: string
   }>
-  passwordHash: string
+  passwordHash?: string
   role: 'TEACHER'
   status: 'pending' | 'active' | 'suspended'
   teacherScope: 'SCHOOL' | 'KG_A'
@@ -47,7 +47,11 @@ const teacherSchema = new Schema<ITeacher>(
       }],
       default: [],
     },
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: {
+      type: String,
+      required: function (this: ITeacher) { return this.status !== 'pending' },
+      select: false,
+    },
     role: { type: String, enum: ['TEACHER'], default: 'TEACHER' },
     status: { type: String, enum: ['pending', 'active', 'suspended'], default: 'active' },
     teacherScope: { type: String, enum: ['SCHOOL', 'KG_A'], default: 'SCHOOL' },
