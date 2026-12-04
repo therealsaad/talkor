@@ -18,6 +18,18 @@ test('Students screen preserves existing server filter and live paginated data f
   assert.match(component, /setPage\(\(value\) => value - 1\)/)
 })
 
+test('Class-specific roster keeps the requested grade locked and labels the class context', () => {
+  assert.match(page, /initialGradeFilter=\{Number\.isInteger\(grade\)[\s\S]*?grade : undefined\}/)
+  assert.match(component, /const gradeFilterLocked = initialGradeFilter !== undefined/)
+  assert.match(component, /grade: gradeFilter,[\s\S]*?className: gradeFilter === 0 \? 'KG-A' : undefined/)
+  assert.match(component, /schoolService\.listTeachers\(\{ grade: initialGradeFilter \}\)/)
+  assert.match(component, /<ClassManagementInsights key=\{gradeFilter\} grade=\{gradeFilter\} \/>/)
+  assert.match(component, /school-students__class-context/)
+  assert.match(component, /ACTIVE CLASS/)
+  assert.match(component, /disabled=\{gradeFilterLocked\}/)
+  assert.match(component, /grade: initialGradeFilter \?\? grade/)
+})
+
 test('student status filters and summary counts use live server data', () => {
   assert.match(component, /status: statusFilter \|\| undefined/)
   assert.match(component, /aria-label="Filter by student status"/)
@@ -26,7 +38,16 @@ test('student status filters and summary counts use live server data', () => {
   assert.match(component, /setStatusFilter\(nextStatus === 'active' \|\| nextStatus === 'inactive' \? nextStatus : ''\)/)
   assert.match(component, /function clearFilters\(\)[\s\S]*?setStatusFilter\(''\)[\s\S]*?setPage\(1\)/)
   assert.match(schoolService, /status\?: 'active' \| 'inactive'/)
-  assert.match(schoolService, /if \(params\?\.status\) query\.set\('status', params\.status\)/)
+  assert.match(schoolService, /if \(params\?\.status\) \{\s*query\.set\('status', params\.status\)\s*\}/)
+})
+
+test('student sorting uses the existing server sort query while retaining grade filtering', () => {
+  assert.match(component, /sort: sortOrder/)
+  assert.match(component, /aria-label="Sort students by"/)
+  assert.match(component, /setSortOrder\(nextSortOrder\)/)
+  assert.match(schoolService, /sort\?: StudentListSort/)
+  assert.match(schoolService, /query\.set\('sort', params\.sort\)/)
+  assert.match(component, /grade: gradeFilter,[\s\S]*?sort: sortOrder/)
 })
 
 test('student report, edit, PIN, and role-gated pilot actions remain wired', () => {
@@ -64,4 +85,10 @@ test('students presentation follows the Classes visual system and remains respon
   assert.match(styles, /overflow-x: auto/)
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
   assert.match(component, /scope="col"/)
+  assert.match(component, /aria-labelledby="student-edit-title"/)
+  assert.match(styles, /\.school-student-enrollment-form/)
+  assert.match(styles, /\.school-student-credential-dialog/)
+  assert.match(styles, /student-hero-drift/)
+  assert.match(styles, /student-dialog-enter/)
+  assert.match(styles, /\.school-student-sort-filter/)
 })

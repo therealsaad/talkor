@@ -3,6 +3,7 @@ import { catchAsync } from '../utils/catchAsync'
 import { ok } from '../utils/ApiResponse'
 import { Teacher } from '../models/Teacher'
 import { CurriculumClass } from '../models/CurriculumClass'
+import { KGClassAssignment } from '../models/KGClassAssignment'
 import { hashPassword } from '../utils/password'
 import { ApiError } from '../utils/ApiError'
 import { Types } from 'mongoose'
@@ -127,19 +128,56 @@ export const TeacherController = {
 
   list: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select('name email contactNumber assignedClasses assignedClassId assignedGrade assignedClassName status teacherScope createdAt')
-    ok(res, teachers.map((teacher) => ({
+    let grade: number | undefined
+    if (req.query.grade !== undefined) {
+      if (typeof req.query.grade !== 'string' || !req.query.grade.trim()) {
+        throw ApiError.badRequest('grade must be 0–10')
+      }
+      grade = Number(req.query.grade)
+      if (!Number.isInteger(grade) || grade < 0 || grade > 10) {
+        throw ApiError.badRequest('grade must be 0–10')
+      }
+    }
+
+    const selection = 'name email contactNumber assignedClasses assignedClassId assignedGrade assignedClassName status teacherScope createdAt'
+    if (grade === 0) {
+      const assignment = await KGClassAssignment.findOne({
+        schoolId: req.auth.schoolId,
+        grade: 0,
+        className: 'KG-A',
+      }).select('primaryTeacherId').lean()
+      const teacher = assignment?.primaryTeacherId
+        ? await Teacher.findOne({ _id: assignment.primaryTeacherId, schoolId: req.auth.schoolId }).select(selection)
+        : null
+      ok(res, teacher ? [{
+        id: teacher._id.toString(),
+        name: teacher.name,
+        email: teacher.email,
+        contactNumber: teacher.contactNumber,
+        assignedClasses: [{ grade: 0, className: 'KG-A' }],
+        status: teacher.status,
+        teacherScope: teacher.teacherScope,
+        createdAt: teacher.createdAt,
+      }] : [])
+      return
+    }
+
+    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select(selection)
+    const rows = teachers.map((teacher) => {
+      const assignments = publicAssignments(teacher)
+      return {
       id: teacher._id.toString(),
       name: teacher.name,
       email: teacher.email,
       contactNumber: teacher.contactNumber,
-      assignedClasses: publicAssignments(teacher),
-      ...legacyAssignmentFields(teacher),
-      assignedGrade: publicAssignedGrade(teacher),
+      assignedClasses: grade === undefined ? assignments : assignments.filter((assignment) => assignment.grade === grade),
       status: teacher.status,
       teacherScope: teacher.teacherScope,
       createdAt: teacher.createdAt,
-    })))
+      }
+    }).filter((teacher) => grade === undefined ||
+      (teacher.teacherScope !== 'KG_A' && teacher.assignedClasses?.length))
+    ok(res, rows)
   }),
 
   update: catchAsync(async (req: Request, res: Response) => {

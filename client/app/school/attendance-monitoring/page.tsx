@@ -6,6 +6,8 @@ import { SchoolShell } from '@/components/school/school-shell'
 import { PortalDialog } from '@/components/portal/portal-dialog'
 import {
   schoolService,
+  type SchoolAttendanceFilterOptions,
+  type SchoolAttendanceQuery,
   type SchoolAttendanceOverview,
   type SchoolAttendanceSessionDetail,
   type SchoolStudentAttendanceHistory,
@@ -34,12 +36,7 @@ function rangeFor(preset: RangePreset) {
 }
 
 export default function SchoolAttendanceMonitoringPage() {
-  const [filters, setFilters] = useState<{
-    periods: Array<{ id: string; label: string; academicYear: string; startDate: string; endDate: string; status: 'active' | 'archived' }>
-    classes: Array<{ id: string; grade: number; name: string }>
-    sections: Array<{ grade: number; className: string }>
-    teachers: Array<{ id: string; name: string }>
-  } | null>(null)
+  const [filters, setFilters] = useState<SchoolAttendanceFilterOptions | null>(null)
   const [overview, setOverview] = useState<SchoolAttendanceOverview | null>(null)
   const [preset, setPreset] = useState<RangePreset>('month')
   const [range, setRange] = useState(() => rangeFor('month'))
@@ -57,6 +54,21 @@ export default function SchoolAttendanceMonitoringPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
+  const attendanceQuery = useMemo<SchoolAttendanceQuery>(() => ({
+    ...(range.from ? { from: range.from } : {}),
+    ...(range.to ? { to: range.to } : {}),
+    ...(academicPeriodId ? { academicPeriodId } : {}),
+    ...(grade ? { grade: Number(grade) } : {}),
+    ...(classId ? { classId } : {}),
+    ...(sectionName ? { sectionName } : {}),
+    ...(teacherId ? { teacherId } : {}),
+    ...(sessionStatus === 'draft' || sessionStatus === 'finalized' ? { sessionStatus } : {}),
+    ...(attendanceStatus === 'unmarked' || attendanceStatus === 'present' ||
+      attendanceStatus === 'absent' || attendanceStatus === 'late' || attendanceStatus === 'excused'
+      ? { attendanceStatus }
+      : {}),
+  }), [academicPeriodId, attendanceStatus, classId, grade, range, sectionName, sessionStatus, teacherId])
+
   useEffect(() => {
     let active = true
     void schoolService.getAttendanceFilters()
@@ -69,23 +81,13 @@ export default function SchoolAttendanceMonitoringPage() {
     setLoading(true)
     setError('')
     try {
-      setOverview(await schoolService.getSchoolAttendanceOverview({
-        ...(range.from ? { from: range.from } : {}),
-        ...(range.to ? { to: range.to } : {}),
-        ...(academicPeriodId ? { academicPeriodId } : {}),
-        ...(grade ? { grade: Number(grade) } : {}),
-        ...(classId ? { classId } : {}),
-        ...(sectionName ? { sectionName } : {}),
-        ...(teacherId ? { teacherId } : {}),
-        ...(sessionStatus ? { sessionStatus } : {}),
-        ...(attendanceStatus ? { attendanceStatus } : {}),
-      }))
+      setOverview(await schoolService.getSchoolAttendanceOverview(attendanceQuery))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'School attendance could not be loaded.')
     } finally {
       setLoading(false)
     }
-  }, [academicPeriodId, attendanceStatus, classId, grade, range, sectionName, sessionStatus, teacherId])
+  }, [attendanceQuery])
 
   useEffect(() => { void refresh() }, [refresh])
 
@@ -136,17 +138,16 @@ export default function SchoolAttendanceMonitoringPage() {
         <section className={styles.panel}>
           <div className={styles.panelHeading}>
             <div><h2><CalendarCheck size={19} /> School attendance overview</h2><p>Finalized records drive totals and analytics. Draft sessions remain pending and are excluded from the attendance rate.</p></div>
-            <button type="button" className={styles.buttonSecondary} onClick={() => void schoolService.downloadSchoolAttendanceCsv({
-              ...(range.from ? { from: range.from } : {}),
-              ...(range.to ? { to: range.to } : {}),
-              ...(academicPeriodId ? { academicPeriodId } : {}),
-              ...(grade ? { grade: Number(grade) } : {}),
-              ...(classId ? { classId } : {}),
-              ...(sectionName ? { sectionName } : {}),
-              ...(teacherId ? { teacherId } : {}),
-              ...(sessionStatus ? { sessionStatus } : {}),
-              ...(attendanceStatus ? { attendanceStatus } : {}),
-            })}><Download size={15} /> Export CSV</button>
+            <button
+              type="button"
+              className={styles.buttonSecondary}
+              onClick={() => {
+                setError('')
+                void schoolService.downloadSchoolAttendanceCsv(attendanceQuery).catch((reason: unknown) => {
+                  setError(reason instanceof Error ? reason.message : 'School attendance could not be exported.')
+                })
+              }}
+            ><Download size={15} /> Export CSV</button>
           </div>
 
           <div className={styles.filters}>

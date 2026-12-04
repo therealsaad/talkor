@@ -24,6 +24,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { gradeLabel } from '@/lib/grade-label'
 import { MetricCard } from '@/components/portal/metric-card'
 import { StatusBadge } from '@/components/portal/status-badge'
+import { UpcomingEventsPanel } from '@/components/school/upcoming-events-panel'
 
 export default function SchoolDashboardPage() {
   const { session, role } = useAuth()
@@ -678,31 +679,9 @@ export default function SchoolDashboardPage() {
         )}
       </section>
       {!isTeacher ? (
-        <section
-          aria-labelledby="school-admin-tools-heading"
-          style={{
-            marginTop: 24,
-            padding: 24,
-            background: '#ffffff',
-            border: '1px solid #dbeafe',
-            borderRadius: 18,
-            boxShadow: '0 8px 26px rgba(15, 23, 42, .05)',
-          }}
-        >
-          <div style={{ marginBottom: 16 }}>
-            <h3 id="school-admin-tools-heading" style={{ margin: 0, color: '#0f172a', fontSize: 17, fontWeight: 800 }}>
-              School planning tools
-            </h3>
-            <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: 13 }}>
-              Plan school events, allocate active teachers to real grade groups, and review curriculum and verified progress.
-            </p>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
-            <AdminTool href="/school/academic-planner" icon={<CalendarDays size={18} />} title="Academic Planner" description="Events, terms, and instructional milestones" />
-            <AdminTool href="/school/classroom-allocation" icon={<UserRoundCog size={18} />} title="Teacher & Classroom Allocation" description="Manage grade and section assignments" />
-            <AdminTool href="/school/curriculum-monitoring" icon={<ClipboardCheck size={18} />} title="Curriculum Monitoring" description="Review curriculum state and verified progress" />
-          </div>
-        </section>
+        <div style={{ marginTop: 24 }}>
+          <UpcomingEventsPanel compact />
+        </div>
       ) : null}
       </div>
     </SchoolShell>
