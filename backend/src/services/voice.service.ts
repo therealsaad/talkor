@@ -6,6 +6,7 @@ import { getVoiceProvider } from '../providers/voice'
 import { getPronunciationProvider } from '../providers/pronunciation'
 import { ApiError } from '../utils/ApiError'
 import { Types } from 'mongoose'
+import { env } from '../config/env'
 import { Activity } from '../models/Activity'
 import { ProgressService } from './progress.service'
 import { ActivityAttempt } from '../models/ActivityAttempt'
@@ -457,18 +458,25 @@ export const VoiceService = {
     options: { studentId?: string; purpose?: VoicePurpose; language?: string; activityId?: string;
       teacherSessionId?: string; schoolId?: string; authVisitHash?: string } = {},
   ) {
+    // Real voice rehearsals are opt-in, authenticated and limited to the
+    // existing disposable, allowlisted Class 2 draft. Never publish or award XP.
+    const localVoiceEnabled = process.env.NODE_ENV === 'development' &&
+      process.env.CLASS2_LOCAL_REAL_VOICE === 'true'
     if (options.teacherSessionId) {
       if (!options.studentId || !options.schoolId || !options.authVisitHash ||
           !Types.ObjectId.isValid(options.teacherSessionId)) throw ApiError.badRequest('Invalid teacher audio scope')
       const session = await VoiceSession.findOne({ _id: options.teacherSessionId, studentId: options.studentId })
       const ai = session?.aiResponse as { activityComplete?: boolean; conversation?: { id?: string } } | undefined
-      if (!session?.activityId || session.status !== 'completed' || !ai?.activityComplete || !ai.conversation?.id || !session.transcript) {
-        throw ApiError.conflict('No completed First Day teacher turn to play')
+      if (!session?.activityId || session.status !== 'completed' || !ai?.conversation?.id || !session.transcript) {
+        throw ApiError.conflict('No completed teacher turn to play')
       }
       const access = await CurriculumAccessService.assertActivity(options.studentId, String(session.activityId))
       const class2 = access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) === true
-      if ((class2 ? access.isClass2DraftAcceptance : !/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '')) ||
+      const draftVoice = class2 && access.isClass2DraftAcceptance && localVoiceEnabled &&
+        session.metadata?.class2DraftAcceptance === true
+      if ((class2 ? access.isClass2DraftAcceptance && !draftVoice : !/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '')) ||
           (options.activityId && options.activityId !== String(session.activityId))) throw ApiError.forbidden()
+      if (!draftVoice && !ai.activityComplete) throw ApiError.conflict('No completed First Day teacher turn to play')
       // The saved turn, rather than client-provided text/language, is spoken.
       const text = teacherFeedbackText(session.aiResponse)
       const language = ['en-IN', 'hi-IN', 'mr-IN'].includes(String(session.metadata?.detectedLanguage))
@@ -510,6 +518,25 @@ export const VoiceService = {
         ? access.activity.content.audioKey.trim()
         : ''
       const class2FixedNarration = access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) === true
+      if (class2FixedNarration && access.isClass2DraftAcceptance && localVoiceEnabled) {
+        const contract = access.class2DraftContract
+        const index = contract?.activities.findIndex(item => item.key === access.activity.activityKey) ?? -1
+        const item = index >= 0 ? contract?.activities[index] : undefined
+        // Authoritative draft script only: no arbitrary browser text or learner data.
+        const fixed = item && [index === 0 ? contract?.chapterIntroduction : undefined,
+          item.teachingIntroduction, item.listeningInput, item.prompt].filter(Boolean).join(' ')
+        const url = new URL(env.aiServiceUrl)
+        if (!fixed || !sameNarration(text, fixed) || url.protocol !== 'http:' ||
+            url.hostname !== '127.0.0.1' || url.port !== '8001' || env.ttsVoiceId !== 'priya') {
+          throw ApiError.forbidden()
+        }
+        const audio = await new PythonVoiceProvider().synthesizeStream(fixed)
+        if (audio.metadata?.['x-talkora-voice-id'] !== 'priya') {
+          await audio.body.cancel()
+          throw ApiError.provider('CLASS2_PRIYA_VOICE_NOT_VERIFIED')
+        }
+        return audio
+      }
       if (class2FixedNarration &&
           (access.isClass2DraftAcceptance || access.activity.metadata?.narrationReviewStatus !== 'approved' ||
             access.activity.metadata?.reviewedNarrationText !== text ||
