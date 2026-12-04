@@ -165,8 +165,8 @@ test('late binary audio 401 cannot invalidate a different student session', asyn
 })
 
 test('other direct-fetch callers bind unauthorized responses to the initiating token', () => {
-  assert.match(read('../../services/school-service.ts'), /handleUnauthorizedResponse\(response\.status, token\)/)
-  assert.match(read('../../components/school/report-csv-download.tsx'), /handleUnauthorizedResponse\(response\.status, token\)/)
+  assert.match(read('../../services/school-service.ts'), /handleUnauthorizedResponse\(\s*response\.status\s*,\s*token\s*,?\s*\)/)
+  assert.match(read('../../components/school/report-csv-download.tsx'), /handleUnauthorizedResponse\(\s*response\.status\s*,\s*token\s*,?\s*\)/)
   const kgLesson = read('../../features/lessons/grades/kg/level-01/LevelExperience.tsx')
   assert.match(kgLesson, /if \(getStoredToken\(\) !== sessionToken\) return/)
   assert.match(kgLesson, /handleUnauthorizedResponse\(401, sessionToken\)/)

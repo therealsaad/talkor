@@ -101,7 +101,15 @@ export function SchoolShell({
         { href: '/school/teacher-dashboard', label: 'Overview', icon: LayoutDashboard },
         { href: '/school/students', label: 'My Students', icon: Users },
         { href: '/school/teacher-dashboard#classes', label: 'My Classes', icon: GraduationCap },
+        { href: '/school/teaching-planner', label: 'Teaching Planner', icon: CalendarDays },
+        { href: '/school/classroom-studio', label: 'Teaching Studio', icon: MonitorPlay },
+        { href: '/school/resource-library', label: 'Resource Library', icon: Library },
+        { href: '/school/classroom-attendance', label: 'Classroom Attendance', icon: CalendarCheck },
         { href: '/school/reports', label: 'Learning Progress', icon: BarChart3 },
+        { href: '/school/assignments', label: 'Assignments & Homework', icon: FileText },
+        { href: '/school/assessments', label: 'Assessments & Tests', icon: ClipboardList },
+        { href: '/school/student-learning-insights', label: 'Student Learning Insights', icon: BrainCircuit },
+        { href: '/school/personalized-learning-plans', label: 'Personalized Learning Plans', icon: Target },
         { href: '/school/teacher-dashboard#activities', label: 'Activities', icon: Activity },
         { href: '/school/teacher-dashboard#notifications', label: 'Notifications', icon: Bell },
         { href: '/school/settings', label: 'Profile', icon: Settings },
@@ -109,7 +117,7 @@ export function SchoolShell({
     : navItems
 
   return (
-    <div className={`educator-shell ${menu ? 'menu-open' : ''}`}>
+    <div className={`educator-shell ${isTeacher ? 'educator-shell--teacher' : 'educator-shell--school'} ${menu ? 'menu-open' : ''}`}>
       <aside className="educator-sidebar">
         <div className="educator-logo">
           <TalkoraLogo className="talkora-logo--educator" priority />
@@ -246,6 +254,10 @@ export function SchoolShell({
           <button className="educator-menu" onClick={() => setMenu(true)} aria-label="Open navigation">
             <Menu />
           </button>
+          <div className="educator-page-context" aria-label="Current page">
+            <strong>{title}</strong>
+            <span>{school}</span>
+          </div>
           <Link className="educator-search" href="/school/students">
             <Search />
             <span>Search enrolled students…</span>

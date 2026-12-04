@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 const read=(file)=>readFile(new URL(file,import.meta.url),'utf8')
-const login=await read('../../app/login/student/page.tsx')
+const login=await read('../../app/page.tsx')
+const studentLoginRoute=await read('../../app/login/student/page.tsx')
 const loginRedirect=await read('../../components/auth/auth-provider.tsx')
 const loginLayout=await read('../../app/login/layout.tsx')
 const resume=await read('../../app/student/continue/page.tsx')
@@ -30,12 +31,14 @@ const level3Integration=await read('../../../backend/tests/integration/kgLevel3P
 
 test('KG PIN login resumes server progress and the five-level student garden shows the approved pilot levels',()=>{
  assert.match(login,/await loginStudentByPin\(pin\)/)
+ assert.match(studentLoginRoute,/await loginStudentByPin\(pin\)/)
+ assert.match(studentLoginRoute,/maxLength=\{5\}/)
  assert.match(loginLayout,/student\?\.grade === 0/)
  assert.match(loginLayout,/nextKGStudentRoute\(\)/)
  assert.match(loginLayout,/router\.replace\(destination\)/)
- assert.doesNotMatch(login,/router\.replace/)
+ assert.match(login,/router\.replace\('\/student\/continue'\)/)
  assert.doesNotMatch(login,/router\.replace\('\/student\/kg\/map'\)/)
- assert.match(loginRedirect,/role === 'STUDENT' \? '\/student\/continue'/)
+ assert.match(loginRedirect,/case 'STUDENT':\s*return '\/student\/continue'/)
  assert.match(resume,/student\?\.grade === 0/)
  assert.match(resume,/nextKGStudentRoute\(\)/)
  assert.match(entryDestination,/state\.nextIncompleteLevel/)

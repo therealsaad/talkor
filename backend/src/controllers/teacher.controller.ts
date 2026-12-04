@@ -74,6 +74,24 @@ function publicAssignments(teacher: InstanceType<typeof Teacher>) {
   return []
 }
 
+function legacyAssignmentFields(teacher: InstanceType<typeof Teacher>) {
+  const primary = publicAssignments(teacher)[0]
+  return primary ? {
+    assignedClassId: primary.classId,
+    assignedGrade: primary.grade,
+    assignedClassName: primary.className,
+  } : {}
+}
+
+function publicAssignedGrade(teacher: InstanceType<typeof Teacher>) {
+  const grades = new Set(
+    publicAssignments(teacher)
+      .map((assignment) => assignment.grade)
+      .filter((grade): grade is number => grade !== undefined),
+  )
+  return grades.size === 1 ? [...grades][0] : undefined
+}
+
 export const TeacherController = {
   invite: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
@@ -103,6 +121,8 @@ export const TeacherController = {
       email: teacher.email,
       contactNumber: teacher.contactNumber,
       assignedClasses: publicAssignments(teacher),
+      ...legacyAssignmentFields(teacher),
+      assignedGrade: publicAssignedGrade(teacher),
     }, 201)
   }),
 
@@ -185,6 +205,8 @@ export const TeacherController = {
       email: teacher.email,
       contactNumber: teacher.contactNumber,
       assignedClasses: publicAssignments(teacher),
+      ...legacyAssignmentFields(teacher),
+      assignedGrade: publicAssignedGrade(teacher),
       status: teacher.status,
       createdAt: teacher.createdAt,
     })

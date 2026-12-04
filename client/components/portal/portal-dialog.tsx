@@ -1,4 +1,4 @@
-import React, { useEffect, type ReactNode } from 'react'
+import React, { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 interface PortalDialogProps {
@@ -18,22 +18,63 @@ export function PortalDialog({
   children,
   maxWidth = 540,
 }: PortalDialogProps) {
+  const titleId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
   useEffect(() => {
     if (!isOpen) return
+    previousFocusRef.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null
+    const focusableElements = () => Array.from(
+      dialogRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ) || [],
+    ).filter((element) => element.getAttribute('aria-hidden') !== 'true')
+
+    const firstFocusable = focusableElements()[0]
+    ;(firstFocusable || dialogRef.current)?.focus()
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        onCloseRef.current()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const focusable = focusableElements()
+      if (!focusable.length) {
+        e.preventDefault()
+        dialogRef.current?.focus()
+        return
+      }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      const previousFocus = previousFocusRef.current
+      if (previousFocus?.isConnected) previousFocus.focus()
+    }
+  }, [isOpen])
 
   if (!isOpen) return null
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="portal-dialog-title"
       style={{
         position: 'fixed',
         inset: 0,
@@ -50,6 +91,11 @@ export function PortalDialog({
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         style={{
           width: '100%',
           maxWidth,
@@ -75,7 +121,7 @@ export function PortalDialog({
           }}
         >
           <div>
-            <h2 id="portal-dialog-title" style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>
+            <h2 id={titleId} style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>
               {title}
             </h2>
             {subtitle ? (
