@@ -6,6 +6,8 @@ import { VoiceService } from '../../src/services/voice.service'
 import { VoiceSession } from '../../src/models/VoiceSession'
 import { CurriculumAccessService } from '../../src/services/curriculum-access.service'
 import { ProgressService } from '../../src/services/progress.service'
+import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
+import { S3Service } from '../../src/services/S3Service'
 import { issueLessonAudioReceipt } from '../../src/services/lesson-audio-receipt'
 
 const studentId = 'c20000000000000000000001', activityId = 'c20000000000000000000003', sessionId = 'c20000000000000000000004'
@@ -31,4 +33,65 @@ test('unreviewed draft receipt cannot award real progress', async () => {
   ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({ activity: { activityKey: 'class2-l01-v1-independent-feeling' }, isClass2DraftAcceptance: true })
   await expect(VoiceService.acknowledgeTeacherAudio(studentId, sessionId, issueLessonAudioReceipt(scope), visit)).rejects.toBeTruthy()
   expect(ProgressService.submitAttempt).not.toHaveBeenCalled()
+})
+
+describe('Class 2 reviewed narration and live voice routing', () => {
+  const key = 'class-02/level-01/v1/welcome.wav'
+  const options = { studentId, activityId, purpose: 'LESSON' as const }
+  const approvedAccess = (audioKey = key, draft = false) => ({
+    activity: { activityKey: 'class2-l01-v1-welcome-feeling',
+      content: { audioKey },
+      metadata: { narrationReviewStatus: 'approved', reviewedNarrationText: text } },
+    isClass2DraftAcceptance: draft,
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  test('reviewed fixed narration uses its immutable Priya/S3 clip, not Azure', async () => {
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue(approvedAccess())
+    const s3 = jest.spyOn(S3Service, 'getAudio').mockResolvedValue(Buffer.from('audio-fixture'))
+    const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockRejectedValue(new Error('Unexpected provider call'))
+    await expect(VoiceService.streamSynthesize(text, options)).resolves.toMatchObject({
+      provider: 'ai4bharat-s3', contentType: 'audio/wav',
+    })
+    expect(s3).toHaveBeenCalledWith(key)
+    expect(azure).not.toHaveBeenCalled()
+  })
+
+  test('missing Priya clip cannot fall back to paid Azure narration', async () => {
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue(approvedAccess())
+    jest.spyOn(S3Service, 'getAudio').mockResolvedValue(null)
+    const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockRejectedValue(new Error('Unexpected provider call'))
+    await expect(VoiceService.streamSynthesize(text, options)).rejects.toBeTruthy()
+    expect(azure).not.toHaveBeenCalled()
+  })
+
+  test('a different grade or draft cannot use the fixed audio route', async () => {
+    const s3 = jest.spyOn(S3Service, 'getAudio').mockResolvedValue(null)
+    const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockRejectedValue(new Error('Unexpected provider call'))
+    for (const access of [approvedAccess('class-01/level-01/v1/welcome.wav'), approvedAccess(key, true)]) {
+      ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue(access)
+      await expect(VoiceService.streamSynthesize(text, options)).rejects.toBeTruthy()
+    }
+    expect(s3).not.toHaveBeenCalled()
+    expect(azure).not.toHaveBeenCalled()
+  })
+
+  test('live authorized Class 2 feedback uses Azure, not fixed narration', async () => {
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue(approvedAccess())
+    const s3 = jest.spyOn(S3Service, 'getAudio').mockResolvedValue(null)
+    const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockResolvedValue({
+      provider: 'azure', contentType: 'audio/mpeg',
+      body: new ReadableStream<Uint8Array>({ start(controller) { controller.close() } }),
+    })
+    await expect(VoiceService.streamSynthesize(text, { ...options, purpose: 'CONVERSATION', language: 'mr-IN' })).resolves.toMatchObject({ provider: 'azure' })
+    expect(azure).toHaveBeenCalledWith(text, { conversation: true, class1Lesson: true, language: 'mr-IN' })
+    expect(s3).not.toHaveBeenCalled()
+  })
+
+  test('draft feedback cannot trigger Azure through the dynamic route', async () => {
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue(approvedAccess(key, true))
+    const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockRejectedValue(new Error('Unexpected provider call'))
+    await expect(VoiceService.streamSynthesize(text, { ...options, purpose: 'CONVERSATION' })).rejects.toBeTruthy()
+    expect(azure).not.toHaveBeenCalled()
+  })
 })
