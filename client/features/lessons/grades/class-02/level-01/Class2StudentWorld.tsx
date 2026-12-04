@@ -17,7 +17,6 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
   const [failedBackground, setFailedBackground] = useState('')
   const [typedAnswer, setTypedAnswer] = useState('')
   const [inputLanguage, setInputLanguage] = useState<'en-IN' | 'hi-IN' | 'mr-IN'>('en-IN')
-  const [localSpeechStatus, setLocalSpeechStatus] = useState('')
   const sceneryRef = useRef<HTMLDivElement>(null)
   const teacherRef = useRef<HTMLDivElement>(null)
   const lessonRef = useRef<HTMLDivElement>(null)
@@ -38,27 +37,6 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
   const showModelSentence = !independentActivity || hasAttemptedIndependentResponse
   const busy = props.isProcessing || props.isJulieSpeaking
   const canSpeak = props.teacherReady && !busy && !props.isCompleted && props.audioEnabled !== false && !props.needsAudioGesture
-  const speakLocally = () => {
-    if (!props.localDraftAcceptance || typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setLocalSpeechStatus('Local speech is unavailable; Miss Julie’s words remain visible.')
-      return
-    }
-    const voice = window.speechSynthesis.getVoices().find(item =>
-      item.localService && item.lang.toLowerCase() === inputLanguage.toLowerCase(),
-    )
-    if (!voice) {
-      setLocalSpeechStatus(`No installed ${inputLanguage} voice is available; read Miss Julie’s words above.`)
-      return
-    }
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(props.julieMessage || props.canonicalPrompt || props.activity.prompt)
-    utterance.lang = inputLanguage
-    utterance.voice = voice
-    utterance.onerror = () => setLocalSpeechStatus('Local speech could not play; Miss Julie’s words remain visible.')
-    utterance.onend = () => setLocalSpeechStatus('')
-    setLocalSpeechStatus('Miss Julie is speaking with an installed device voice.')
-    window.speechSynthesis.speak(utterance)
-  }
 
   useEffect(() => {
     const scenery = sceneryRef.current
@@ -114,7 +92,7 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
     </div>
     <footer className={styles.controls}>
       <p role="status" aria-live="polite">{props.statusText || (props.isRecording ? 'Listening to you' : 'Listen to Miss Julie, then take your turn.')}</p>
-      {props.localDraftAcceptance && <form onSubmit={(event) => {
+      {props.localDraftAcceptance && !props.audioEnabled && <form onSubmit={(event) => {
         event.preventDefault()
         const answer = typedAnswer.trim()
         if (!answer || props.isProcessing || props.isCompleted) return
@@ -135,11 +113,9 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
         <input id="class2-local-answer" aria-label="Type your answer" value={typedAnswer} onChange={(event) => setTypedAnswer(event.target.value)} maxLength={500} disabled={props.isProcessing || props.isCompleted} />
         <button type="submit" disabled={!typedAnswer.trim() || props.isProcessing || props.isCompleted}>Send answer</button>
       </form>}
-      {localSpeechStatus && <p role="status" aria-live="polite">{localSpeechStatus}</p>}
+      {props.localDraftAcceptance && !props.audioEnabled && <p role="status">Offline text-only rehearsal. Priya and Azure voice are not enabled.</p>}
       <div className={styles.buttons}>
-        {props.localDraftAcceptance
-          ? <button type="button" onClick={speakLocally} disabled={busy}><Volume2 aria-hidden="true" />Hear Miss Julie (device voice)</button>
-          : <>
+        {(!props.localDraftAcceptance || props.audioEnabled) && <>
             {props.needsAudioGesture && <button type="button" onClick={props.onEnableAudio}>Enable sound</button>}
             <button type="button" onClick={props.onReplayJulie} disabled={props.isRecording || props.isProcessing || props.isJulieSpeaking}><Volume2 aria-hidden="true" />Listen again</button>
             {props.isRecording
