@@ -410,7 +410,13 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     speakingTurnIds.current.add(turn.id)
     lastSpokenTurnIdRef.current = turn.id
     try {
-      if ((!audioEnabled && experienceId === 'g01-l01') || (!audioEnabled && experienceId === 'g02-l01' && !localDraftAcceptance)) {
+      if (!audioEnabled && experienceId === 'g01-l01') {
+        setAudioBlocked(true)
+        setFeedback('Teacher audio is required for this voice-first lesson. Please enable sound.')
+        setExperience('recoverable_error')
+        return false
+      }
+      if (!audioEnabled && experienceId === 'g02-l01' && !localDraftAcceptance) {
         setAudioBlocked(true)
         setFeedback('Teacher audio is required for this voice-first lesson. Please enable sound.')
         setExperience('recoverable_error')
