@@ -527,11 +527,11 @@ export const VoiceService = {
           item.teachingIntroduction, item.listeningInput, item.prompt].filter(Boolean).join(' ')
         const url = new URL(env.aiServiceUrl)
         if (!fixed || !sameNarration(text, fixed) || url.protocol !== 'http:' ||
-            url.hostname !== '127.0.0.1' || url.port !== '8001' || env.ttsVoiceId !== 'priya') {
+            url.hostname !== '127.0.0.1' || url.port !== '8001' || env.ttsVoiceId !== 'talkora-priya-v7-female-teacher') {
           throw ApiError.forbidden()
         }
         const audio = await new PythonVoiceProvider().synthesizeStream(fixed)
-        if (audio.metadata?.['x-talkora-voice-id'] !== 'priya') {
+        if (audio.metadata?.['x-talkora-voice-id'] !== env.ttsVoiceId) {
           await audio.body.cancel()
           throw ApiError.provider('CLASS2_PRIYA_VOICE_NOT_VERIFIED')
         }
