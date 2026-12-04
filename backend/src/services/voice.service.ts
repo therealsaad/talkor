@@ -544,7 +544,11 @@ export const VoiceService = {
               metadata: { 'X-Talkora-Cache': 'STATIC-HIT' },
             }
           } catch (error) {
-            logger.warn('Static lesson audio lookup failed', { activityId: options.activityId })
+            if (class2FixedNarration) {
+              logger.warn('Class 2 reviewed fixed audio lookup failed', { activityId: options.activityId })
+            } else {
+              logger.warn('Static lesson audio lookup failed; using dynamic voice fallback', { activityId: options.activityId })
+            }
           }
           // Reviewed Class 2 fixed narration must use its immutable Priya clip.
           // A missing clip must not silently become a different voice or paid call.
