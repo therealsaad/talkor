@@ -51,3 +51,15 @@ test('canonical scene uses all twelve activity-specific pictures and never expos
   assert.match(css, /orientation:portrait/)
   assert.match(css, /voiceBars/)
 })
+
+test('published Class 2 uses the existing grade-authorized package and reviewed audio before the shared microphone loop', () => {
+  const service = read('../../backend/src/services/student-lesson-fast.service.ts')
+  const engine = read('../components/lessons/lesson-experience.tsx')
+  assert.match(service, /const class2Contract = resolveClass2StudentContract\(/)
+  assert.match(service, /experienceId: class2Contract \? 'g02-l01'/)
+  assert.match(service, /class2Homework: class2Contract.homework/)
+  assert.match(service, /class2Contract \? \{ settings: omitClass2LessonContract\(lesson.settings\)/)
+  assert.match(engine, /const initialLine = reviewedClass2Line \|\|/)
+  assert.match(engine, /spokenTurnIds.current.has\(currentTeacherTurnRef.current.id\)/)
+  assert.match(engine, /spokenTurnIds.current.add\(lastTurn.id\)/)
+})
