@@ -499,13 +499,22 @@ export default function AcademicPlannerPage() {
               <p>Calendar records and curriculum targets are stored for this school and remain separate from learner progress evidence.</p>
             </div>
             <div className={styles.actions}>
-              <button type="button" className={styles.buttonSecondary} onClick={() => void schoolService.downloadAcademicScheduleCsv({
-                from: eventsFrom,
-                to: eventsTo,
-                ...(categoryFilter ? { category: categoryFilter as AcademicEventCategory } : {}),
-                ...(statusFilter ? { status: statusFilter as AcademicEventStatus } : {}),
-                ...(periodFilter ? { periodId: periodFilter } : {}),
-              })}><Download size={15} /> Export CSV</button>
+              <button
+                type="button"
+                className={styles.buttonSecondary}
+                onClick={() => {
+                  setError('')
+                  void schoolService.downloadAcademicScheduleCsv({
+                    from: eventsFrom,
+                    to: eventsTo,
+                    ...(categoryFilter ? { category: categoryFilter as AcademicEventCategory } : {}),
+                    ...(statusFilter ? { status: statusFilter as AcademicEventStatus } : {}),
+                    ...(periodFilter ? { periodId: periodFilter } : {}),
+                  }).catch((reason: unknown) => {
+                    setError(reason instanceof Error ? reason.message : 'The academic schedule could not be exported.')
+                  })
+                }}
+              ><Download size={15} /> Export CSV</button>
               <button type="button" className={styles.button} disabled={saving || (activeTab === 'milestones' && !gradeOptions.length)} onClick={() => activeTab === 'milestones' ? beginCreateMilestone() : beginCreateEvent()}>
                 <Plus size={16} /> {activeTab === 'milestones' ? 'Add milestone' : 'Add event'}
               </button>

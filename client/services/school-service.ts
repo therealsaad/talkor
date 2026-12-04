@@ -46,6 +46,139 @@ export interface TeacherListItem {
   createdAt: string
 }
 
+export interface KGRosterStudent {
+  id: string
+  fullName: string
+  rollNumber: string
+  status: 'active' | 'inactive'
+  createdAt: string
+  className: string | null
+  teacherId: string | null
+  teacherName: string | null
+  assignedToPrimaryTeacher: boolean
+}
+
+export type KGInvalidRosterRecord = KGRosterStudent & {
+  reason: string
+}
+
+export interface KGClassAdminView {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentStatus: 'pending_confirmation' | 'assigned' | 'teacher_unavailable'
+  assignmentRevision: number
+  primaryTeacher: { id: string; name: string; email: string; status: 'pending' | 'active' | 'suspended' } | null
+  teachers: Array<{
+    id: string
+    name: string
+    email: string
+    status: 'pending' | 'active' | 'suspended'
+    scope: 'KG_A'
+    createdAt: string
+  }>
+  students: KGRosterStudent[]
+  studentCount: number
+  synchronizedStudentCount: number
+  invalidRecords: KGInvalidRosterRecord[]
+  invalidRecordCount: number
+  migrationRecovery: {
+    targetTeacherId: string
+    reassignAssignedStudents: boolean
+    plannedCount: number
+    completedCount: number
+    pendingCount: number
+    startedAt: string
+  } | null
+  history: Array<{
+    id: string
+    action:
+      | 'kg_teacher_invited'
+      | 'kg_teacher_activated'
+      | 'kg_class_teacher_changed'
+      | 'kg_student_auto_assigned'
+      | 'kg_student_assignment_migrated'
+    actorId: string
+    teacherId: string | null
+    previousTeacherId: string | null
+    studentId: string | null
+    createdAt: string
+  }>
+}
+
+export interface KGARosterMigrationPreview {
+  class: { grade: 0; className: 'KG-A' }
+  assignmentRevision: number
+  currentTeacherId: string | null
+  targetTeacherId: string
+  reassignAssignedStudents: boolean
+  totalStudents: number
+  alreadyAssignedCount: number
+  unassignedCount: number
+  assignedElsewhereCount: number
+  invalidRecordCount: number
+  plannedCount: number
+  students: KGRosterStudent[]
+  plannedStudents: KGRosterStudent[]
+  assignedElsewhereStudents: KGRosterStudent[]
+  invalidRecords: KGInvalidRosterRecord[]
+  previewToken: string
+}
+
+export interface KGTeacherDashboard {
+  class: { grade: 0; className: 'KG-A' }
+  totalStudents: number
+  newlyAddedStudents: number
+  activeStudents: number
+  unreadNotifications: number
+  students: Array<{
+    id: string
+    fullName: string
+    rollNumber: string
+    status: 'active' | 'inactive'
+    createdAt: string
+    levels: Array<{
+      level: number
+      totalActivities: number
+      currentIndex: number | null
+      status: 'no_record' | 'completed' | 'in_progress' | 'not_started'
+      completedAt: string | null
+    }>
+    attemptCounts: Array<{
+      level: number
+      total: number
+      correct: number
+      incorrect: number
+      unclear: number
+      supported: number
+    }>
+    attempts: Array<{
+      level: number | 'curriculum'
+      letter: string | null
+      outcome: 'correct' | 'incorrect' | 'unclear' | 'supported'
+      attemptedAt: string
+    }>
+    lastLearningActivityAt: string | null
+    rewards: {
+      stars: number
+      xp: number
+      awarded: Array<{ level: number; awardedAt: string }>
+    } | null
+  }>
+  notifications: Array<{
+    studentId: string
+    studentName: string
+    rollNumber: string
+    createdAt: string
+    readAt: string | null
+    href: string
+  }>
+}
+
+export type KGTeacherStudentProfile = KGTeacherDashboard['students'][number] & {
+  grade: number
+  className: string | null
+  lastLoginAt: string | null
+}
+
 export type KGStudentRecord = KGRosterStudent
 export type KGInvalidRecord = KGInvalidRosterRecord
 
@@ -255,8 +388,8 @@ export const schoolService = {
   async getKGTeacherDashboard(): Promise<KGTeacherDashboard> {
     return apiClient<KGTeacherDashboard>('/kg-teacher/dashboard')
   },
-  async getKGTeacherStudent(studentId: string): Promise<KGTeacherDashboard['students'][number]> {
-    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}`)
+  async getKGTeacherStudent(studentId: string): Promise<KGTeacherStudentProfile> {
+    return apiClient<KGTeacherStudentProfile>(`/kg-teacher/students/${encodeURIComponent(studentId)}`)
   },
   async markKGNotificationRead(studentId: string): Promise<{ read: boolean }> {
     return apiClient(`/kg-teacher/notifications/${encodeURIComponent(studentId)}/read`, { method: 'PATCH' })
@@ -280,7 +413,6 @@ export const schoolService = {
     page?: number
     limit?: number
     sort?: StudentListSort
-    status?: 'active' | 'inactive'
   }): Promise<{
     students: StudentListItem[]
     total: number
@@ -634,6 +766,66 @@ export const schoolService = {
   async getCurriculumLevelDetail(levelId: string, className?: string, periodId?: string): Promise<CurriculumLevelDetail> {
     return apiClient(`/schools/curriculum-monitoring/levels/${encodeURIComponent(levelId)}${queryString({ className, periodId })}`)
   },
+
+  async downloadAcademicScheduleCsv(params: {
+    from?: string
+    to?: string
+    category?: AcademicEventCategory
+    status?: AcademicEventStatus
+    periodId?: string
+  } = {}): Promise<void> {
+    return downloadCsvFile(
+      `/schools/academic-planner/events/export.csv${queryString(params)}`,
+      'talkora-academic-schedule.csv',
+    )
+  },
+
+  async downloadClassroomAllocationCsv(): Promise<void> {
+    return downloadCsvFile('/schools/classroom-allocation/export.csv', 'talkora-teacher-classroom-allocation.csv')
+  },
+
+  async downloadCurriculumMonitoringCsv(params: {
+    grade?: number
+    className?: string
+    periodId?: string
+  } = {}): Promise<void> {
+    return downloadCsvFile(
+      `/schools/curriculum-monitoring/export.csv${queryString(params)}`,
+      'talkora-curriculum-monitoring.csv',
+    )
+  },
+
+  async getAttendanceFilters(): Promise<SchoolAttendanceFilterOptions> {
+    return apiClient<SchoolAttendanceFilterOptions>('/schools/attendance-monitoring/filters')
+  },
+
+  async getSchoolAttendanceOverview(params: SchoolAttendanceQuery = {}): Promise<SchoolAttendanceOverview> {
+    return apiClient<SchoolAttendanceOverview>(
+      `/schools/attendance-monitoring/overview${queryString(params)}`,
+    )
+  },
+
+  async getSchoolAttendanceSession(id: string): Promise<SchoolAttendanceSessionDetail> {
+    return apiClient<SchoolAttendanceSessionDetail>(
+      `/schools/attendance-monitoring/sessions/${encodeURIComponent(id)}`,
+    )
+  },
+
+  async getSchoolAttendanceStudent(
+    studentId: string,
+    params: Pick<SchoolAttendanceQuery, 'from' | 'to'> = {},
+  ): Promise<SchoolStudentAttendanceHistory> {
+    return apiClient<SchoolStudentAttendanceHistory>(
+      `/schools/attendance-monitoring/students/${encodeURIComponent(studentId)}${queryString(params)}`,
+    )
+  },
+
+  async downloadSchoolAttendanceCsv(params: SchoolAttendanceQuery = {}): Promise<void> {
+    return downloadCsvFile(
+      `/schools/attendance-monitoring/export.csv${queryString(params)}`,
+      'talkora-school-attendance.csv',
+    )
+  },
 }
 
 /* ==========================================
@@ -935,6 +1127,54 @@ function toQuery(
   return qs ? `?${qs}` : ''
 }
 
+function queryString(params: object): string {
+  const query = new URLSearchParams()
+  const entries: Array<[string, unknown]> = Object.entries(params)
+  for (const [key, value] of entries) {
+    if ((typeof value === 'string' && value !== '') || typeof value === 'number') {
+      query.set(key, String(value))
+    }
+  }
+  const suffix = query.toString()
+  return suffix ? `?${suffix}` : ''
+}
+
+function attachmentFilename(disposition: string | null): string | undefined {
+  if (!disposition) return undefined
+
+  const extended = disposition.match(/filename\*\s*=\s*([^;]+)/i)?.[1]?.trim().replace(/^"|"$/g, '')
+  if (extended) {
+    const encoded = extended.replace(/^UTF-8''/i, '')
+    try {
+      return decodeURIComponent(encoded) || undefined
+    } catch {
+      return encoded || undefined
+    }
+  }
+
+  const filename = disposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  const value = (filename?.[1] || filename?.[2])?.trim()
+  return value ? value.split(/[\\/]/).pop() : undefined
+}
+
+async function downloadCsvFile(endpoint: string, fallbackFilename: string): Promise<void> {
+  let filename = fallbackFilename
+  let contentType = 'text/csv;charset=utf-8'
+  const blob = await apiClientBlob(endpoint, {}, (headers) => {
+    filename = attachmentFilename(headers.get('content-disposition')) || fallbackFilename
+    contentType = headers.get('content-type') || contentType
+  })
+
+  const url = URL.createObjectURL(new Blob([blob], { type: contentType }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+}
+
 export type AcademicPeriodInput = {
   label: string
   academicYear: string
@@ -1182,6 +1422,32 @@ export type SchoolAttendanceSummary = {
   attendanceRate: number | null
 }
 
+export type SchoolAttendanceQuery = {
+  from?: string
+  to?: string
+  academicPeriodId?: string
+  grade?: number
+  classId?: string
+  sectionName?: string
+  teacherId?: string
+  sessionStatus?: 'draft' | 'finalized'
+  attendanceStatus?: 'unmarked' | 'present' | 'absent' | 'late' | 'excused'
+}
+
+export interface SchoolAttendanceFilterOptions {
+  periods: Array<{
+    id: string
+    label: string
+    academicYear: string
+    startDate: string
+    endDate: string
+    status: 'active' | 'archived'
+  }>
+  classes: Array<{ id: string; grade: number; name: string }>
+  sections: Array<{ grade: number; className: string }>
+  teachers: Array<{ id: string; name: string }>
+}
+
 export type SchoolAttendanceSessionSummary = {
   id: string
   classId: string
@@ -1201,7 +1467,7 @@ export type SchoolAttendanceSessionSummary = {
 }
 
 export type SchoolAttendanceOverview = {
-  filters: Record<string, string | number | undefined>
+  filters: SchoolAttendanceQuery
   totals: SchoolAttendanceSummary & {
     finalizedSessions: number
     pendingSessions: number

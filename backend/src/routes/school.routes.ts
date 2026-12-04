@@ -4,6 +4,10 @@ import { authenticate, requireRole } from '../middleware/auth'
 import { authLimiter } from '../middleware/rateLimit'
 import { validate } from '../middleware/validate'
 import { assignKGTeacherSchema, kgRosterMigrationPreviewSchema } from '../schemas/kg-teacher.schema'
+import academicPlannerRoutes from './academic-planner.routes'
+import classroomAllocationRoutes from './classroom-allocation.routes'
+import curriculumMonitoringRoutes from './curriculum-monitoring.routes'
+import schoolAttendanceMonitoringRoutes from './school-attendance-monitoring.routes'
 import schoolEventsRoutes from './school-events.routes'
 
 const router = Router()

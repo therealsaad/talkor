@@ -96,11 +96,20 @@ export default function CurriculumMonitoringPage() {
               <p>Curriculum lifecycle, planned targets, teacher delivery tracking, and verified learner progress are presented as separate evidence sources.</p>
             </div>
             <div className={styles.actions}>
-              <button type="button" className={styles.buttonSecondary} onClick={() => void schoolService.downloadCurriculumMonitoringCsv({
-                ...(selectedGrade ? { grade: Number(selectedGrade) } : {}),
-                ...(selectedClassName ? { className: selectedClassName } : {}),
-                ...(selectedPeriodId ? { periodId: selectedPeriodId } : {}),
-              })}><Download size={15} /> Export CSV</button>
+              <button
+                type="button"
+                className={styles.buttonSecondary}
+                onClick={() => {
+                  setError('')
+                  void schoolService.downloadCurriculumMonitoringCsv({
+                    ...(selectedGrade ? { grade: Number(selectedGrade) } : {}),
+                    ...(selectedClassName ? { className: selectedClassName } : {}),
+                    ...(selectedPeriodId ? { periodId: selectedPeriodId } : {}),
+                  }).catch((reason: unknown) => {
+                    setError(reason instanceof Error ? reason.message : 'Curriculum monitoring could not be exported.')
+                  })
+                }}
+              ><Download size={15} /> Export CSV</button>
               <button type="button" className={styles.buttonSecondary} onClick={() => void refresh()} disabled={loading}>Refresh</button>
             </div>
           </div>

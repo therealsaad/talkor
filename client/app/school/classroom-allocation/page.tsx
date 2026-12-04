@@ -123,7 +123,16 @@ export default function ClassroomAllocationPage() {
           <div className={styles.metric}><span className={styles.metricLabel}>Unallocated active teachers</span><strong className={styles.metricValue}>{loading ? '…' : unallocatedTeacherCount}</strong></div>
           <div className={styles.metric}><span className={styles.metricLabel}>Grade / section assignments</span><strong className={styles.metricValue}>{loading ? '…' : allocatedCount}</strong></div>
           <div className={styles.metric}><span className={styles.metricLabel}>Supported grade groups</span><strong className={styles.metricValue}>{loading ? '…' : data?.classes.length ?? 0}</strong></div>
-          <button type="button" className={styles.buttonSecondary} onClick={() => void schoolService.downloadClassroomAllocationCsv()}><Download size={15} /> Export allocation CSV</button>
+          <button
+            type="button"
+            className={styles.buttonSecondary}
+            onClick={() => {
+              setError('')
+              void schoolService.downloadClassroomAllocationCsv().catch((reason: unknown) => {
+                setError(reason instanceof Error ? reason.message : 'Classroom allocation could not be exported.')
+              })
+            }}
+          ><Download size={15} /> Export allocation CSV</button>
         </section>
 
         <section className={styles.panel}>
