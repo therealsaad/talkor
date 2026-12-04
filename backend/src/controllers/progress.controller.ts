@@ -26,6 +26,36 @@ export const ProgressController = {
     res.setHeader('Cache-Control', 'private, no-store')
     ok(res, await AdaptiveFeedbackService.forStudent(req.auth.id, req.auth.schoolId))
   }),
+  getClass1Volumes: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
+    res.setHeader('Cache-Control', 'private, no-store')
+    ok(res, await ProgressService.getClass1Volumes(req.auth.id, req.auth.schoolId))
+  }),
+  getClass1Volume: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
+    res.setHeader('Cache-Control', 'private, no-store')
+    ok(res, await ProgressService.getClass1Volume(req.auth.id, req.auth.schoolId, req.params.volumeId))
+  }),
+  completeClass1VolumeVideo: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
+    res.setHeader('Cache-Control', 'private, no-store')
+    ok(res, await ProgressService.completeClass1VolumeVideo(req.auth.id, req.auth.schoolId, req.params.volumeId))
+  }),
+  submitClass1VolumeAttempt: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
+    const { answer, startedAt, hintsUsed, idempotencyKey } = req.body
+    res.setHeader('Cache-Control', 'private, no-store')
+    ok(res, await ProgressService.submitClass1VolumeAttempt({
+      studentId: req.auth.id,
+      schoolId: req.auth.schoolId,
+      volumeId: req.params.volumeId,
+      activityId: req.params.activityId,
+      answer,
+      startedAt: new Date(startedAt),
+      hintsUsed,
+      idempotencyKey,
+    }))
+  }),
   getHomePractice: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const unitKey = await resolveHomePracticeKey(req.auth.id, req.params.unitKey)

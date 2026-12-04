@@ -21,9 +21,12 @@ import {
 
 import {
   Progress,
+  IClass1VolumeProgress,
   IProgress,
   ILevelProgress,
 } from '../models/Progress'
+import { CurriculumClass } from '../models/CurriculumClass'
+import { Student } from '../models/Student'
 
 import {
   LearningEvent,
@@ -58,6 +61,14 @@ import {
 import {
   areRequiredActivitiesComplete,
 } from './progress-completion'
+import {
+  findClass1Volume,
+  getPublishedClass1Volumes,
+  toStudentActivity,
+} from '../curriculum/class1/volumes/registry'
+import type {
+  Class1VolumeDefinition,
+} from '../curriculum/class1/volumes/types'
 
 /* =========================================================
    HELPERS
@@ -73,6 +84,170 @@ function normalize(
       /\s+/g,
       ' ',
     )
+}
+
+function normalizeClass1VolumeAnswer(value: string): string {
+  return normalize(value).replace(/[.,!?;:]/g, '').trim()
+}
+
+const CLASS1_VOLUME_CURRICULUM_VERSION = 'class1-volume-track-v1'
+
+function class1VolumeSummary(
+  definition: Class1VolumeDefinition,
+  progress: IClass1VolumeProgress,
+) {
+  const attempts = progress.attempts || []
+  const correctAttempts = attempts.filter((attempt) => attempt.correct).length
+
+  return {
+    id: definition.id,
+    order: definition.order,
+    title: definition.title,
+    description: definition.description,
+    status: progress.status,
+    activityCount: definition.activities.filter((activity) => activity.required !== false).length,
+    completedActivityCount: progress.completedActivityIds.length,
+    completedActivityIds: [...progress.completedActivityIds],
+    attemptCount: attempts.length,
+    accuracy: attempts.length ? Math.round((correctAttempts / attempts.length) * 100) : 0,
+    totalTimeMs: attempts.reduce((total, attempt) => total + attempt.timeTakenMs, 0),
+    videoCompletedAt: progress.videoCompletedAt || null,
+    unlockedAt: progress.unlockedAt || null,
+    completedAt: progress.completedAt || null,
+  }
+}
+
+function class1VolumeProgressFor(
+  progress: IProgress,
+  volumeId: string,
+): IClass1VolumeProgress {
+  const entry = progress.class1Volumes.find((volume) => volume.volumeId === volumeId)
+  if (!entry) throw ApiError.internal('Class 1 volume progress could not be initialized.')
+  return entry
+}
+
+async function ensureClass1VolumeProgress(
+  studentId: string,
+  schoolId: string,
+): Promise<IProgress> {
+  const student = await Student.findOne({
+    _id: studentId,
+    schoolId,
+    status: 'active',
+    grade: 1,
+  }).select('_id').lean()
+  if (!student) {
+    throw ApiError.curriculumAccess('Published Class 1 volumes are available to active Class 1 students only.')
+  }
+
+  const curriculumClass = await CurriculumClass.findOne({ grade: 1 }).select('_id').lean()
+  if (!curriculumClass) throw ApiError.businessRule('Class 1 progress is not configured for this school.')
+
+  let progress = await Progress.findOneAndUpdate(
+    { studentId, classId: curriculumClass._id },
+    {
+      $setOnInsert: {
+        studentId,
+        classId: curriculumClass._id,
+        curriculumVersion: CLASS1_VOLUME_CURRICULUM_VERSION,
+        levels: [],
+        class1Volumes: [],
+        xp: 0,
+        stars: 0,
+        streak: 0,
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  )
+  if (!progress) throw ApiError.internal('Class 1 volume progress could not be loaded.')
+  const progressId = progress._id
+
+  const volumes = getPublishedClass1Volumes()
+  for (const volume of volumes) {
+    const initialStatus: IClass1VolumeProgress['status'] = volume.prerequisiteVolumeId ? 'locked' : 'unlocked'
+    await Progress.updateOne(
+      { _id: progressId, 'class1Volumes.volumeId': { $ne: volume.id } },
+      {
+        $push: {
+          class1Volumes: {
+            volumeId: volume.id,
+            status: initialStatus,
+            completedActivityIds: [],
+            attempts: [],
+            ...(initialStatus === 'unlocked' ? { unlockedAt: new Date() } : {}),
+          },
+        },
+      },
+    )
+  }
+
+  const currentProgress = await Progress.findById(progressId)
+  if (!currentProgress) throw ApiError.internal('Class 1 volume progress could not be reloaded.')
+
+  for (const volume of volumes) {
+    const volumeProgress = class1VolumeProgressFor(currentProgress, volume.id)
+    const requiredActivityIds = volume.activities
+      .filter((activity) => activity.required !== false)
+      .map((activity) => activity.id)
+    const allRequiredActivitiesComplete = requiredActivityIds.length > 0 &&
+      requiredActivityIds.every((activityId) => volumeProgress.completedActivityIds.includes(activityId))
+    if (volumeProgress.status === 'completed' ||
+        !volumeProgress.videoCompletedAt ||
+        !allRequiredActivitiesComplete) {
+      continue
+    }
+
+    await Progress.updateOne(
+      {
+        _id: progressId,
+        class1Volumes: {
+          $elemMatch: {
+            volumeId: volume.id,
+            status: { $in: ['unlocked', 'in-progress'] },
+            videoCompletedAt: { $exists: true },
+            completedActivityIds: { $all: requiredActivityIds },
+          },
+        },
+      },
+      {
+        $set: {
+          'class1Volumes.$[volume].status': 'completed',
+          'class1Volumes.$[volume].completedAt': new Date(),
+        },
+      },
+      { arrayFilters: [{ 'volume.volumeId': volume.id, 'volume.status': { $ne: 'completed' } }] },
+    )
+  }
+
+  for (const volume of volumes) {
+    if (!volume.prerequisiteVolumeId) continue
+    await Progress.updateOne(
+      {
+        _id: progressId,
+        class1Volumes: {
+          $elemMatch: {
+            volumeId: volume.prerequisiteVolumeId,
+            status: 'completed',
+          },
+        },
+      },
+      {
+        $set: {
+          'class1Volumes.$[volume].status': 'unlocked',
+          'class1Volumes.$[volume].unlockedAt': new Date(),
+        },
+      },
+      {
+        arrayFilters: [
+          { 'volume.volumeId': volume.id, 'volume.status': 'locked' },
+        ],
+      },
+    )
+  }
+
+  const reloadedProgress = await Progress.findById(progressId)
+  if (!reloadedProgress) throw ApiError.internal('Class 1 volume progress could not be reloaded.')
+  return reloadedProgress
 }
 
 /* =========================================================
@@ -728,6 +903,201 @@ export const ProgressService = {
       studentId,
       classId,
     )
+  },
+
+  async getClass1Volumes(studentId: string, schoolId: string) {
+    const progress = await ensureClass1VolumeProgress(studentId, schoolId)
+    return getPublishedClass1Volumes().map((volume) =>
+      class1VolumeSummary(volume, class1VolumeProgressFor(progress, volume.id)),
+    )
+  },
+
+  async getClass1Volume(studentId: string, schoolId: string, volumeId: string) {
+    const volume = findClass1Volume(volumeId)
+    if (!volume) throw ApiError.notFound('Class 1 volume not found.')
+
+    const progress = await ensureClass1VolumeProgress(studentId, schoolId)
+    const volumeProgress = class1VolumeProgressFor(progress, volume.id)
+    if (volumeProgress.status === 'locked') {
+      throw ApiError.unitLocked('Finish the previous volume before starting this one.')
+    }
+
+    return {
+      ...class1VolumeSummary(volume, volumeProgress),
+      video: volume.video,
+      learningObjectives: [...volume.learningObjectives],
+      activities: volume.activities.map((activity) => toStudentActivity(volume, activity)),
+    }
+  },
+
+  async completeClass1VolumeVideo(studentId: string, schoolId: string, volumeId: string) {
+    const volume = findClass1Volume(volumeId)
+    if (!volume) throw ApiError.notFound('Class 1 volume not found.')
+
+    const progress = await ensureClass1VolumeProgress(studentId, schoolId)
+    const volumeProgress = class1VolumeProgressFor(progress, volume.id)
+    if (volumeProgress.status === 'locked') {
+      throw ApiError.unitLocked('Finish the previous volume before starting this one.')
+    }
+    if (!volumeProgress.videoCompletedAt) {
+      await Progress.updateOne(
+        { _id: progress._id, 'class1Volumes.volumeId': volume.id },
+        {
+          $set: {
+            'class1Volumes.$[volume].videoCompletedAt': new Date(),
+          },
+        },
+        { arrayFilters: [{ 'volume.volumeId': volume.id }] },
+      )
+    }
+
+    return this.getClass1Volume(studentId, schoolId, volume.id)
+  },
+
+  async submitClass1VolumeAttempt(input: {
+    studentId: string
+    schoolId: string
+    volumeId: string
+    activityId: string
+    answer: string
+    startedAt: Date
+    hintsUsed: number
+    idempotencyKey: string
+  }) {
+    const volume = findClass1Volume(input.volumeId)
+    if (!volume) throw ApiError.notFound('Class 1 volume not found.')
+    const activity = volume.activities.find((item) => item.id === input.activityId)
+    if (!activity) throw ApiError.notFound('Class 1 volume activity not found.')
+
+    const progress = await ensureClass1VolumeProgress(input.studentId, input.schoolId)
+    const volumeProgress = class1VolumeProgressFor(progress, volume.id)
+    if (volumeProgress.status === 'locked') {
+      throw ApiError.unitLocked('Finish the previous volume before starting this one.')
+    }
+    if (!volumeProgress.videoCompletedAt) {
+      throw ApiError.businessRule('Watch the lesson video before starting the activities.')
+    }
+
+    const existingAttempt = volumeProgress.attempts.find(
+      (attempt) => attempt.idempotencyKey === input.idempotencyKey,
+    )
+    if (existingAttempt) {
+      if (existingAttempt.activityId !== activity.id) {
+        throw ApiError.conflict('This attempt key was already used for a different activity.')
+      }
+      return {
+        attempt: existingAttempt,
+        progress: class1VolumeSummary(volume, volumeProgress),
+        alreadyProcessed: true,
+        xpAwarded: 0,
+        score: existingAttempt.score,
+      }
+    }
+
+    const submittedAt = new Date()
+    const timeTakenMs = Math.max(300, submittedAt.getTime() - input.startedAt.getTime())
+    const normalizedAnswer = normalizeClass1VolumeAnswer(input.answer)
+    const correct = activity.type === 'MCQ'
+      ? normalizedAnswer === normalizeClass1VolumeAnswer(activity.answer)
+      : activity.acceptedAnswers.some((answer) => normalizeClass1VolumeAnswer(answer) === normalizedAnswer)
+    const attemptNumber = volumeProgress.attempts.filter(
+      (attempt) => attempt.activityId === activity.id,
+    ).length + 1
+    const score = computeScore({
+      correct,
+      attemptNumber,
+      timeTakenMs,
+      expectedSeconds: activity.expectedSeconds,
+      hintsUsed: input.hintsUsed,
+    })
+    const attempt = {
+      activityId: activity.id,
+      idempotencyKey: input.idempotencyKey,
+      answer: input.answer,
+      normalizedAnswer,
+      correct,
+      score,
+      attemptNumber,
+      startedAt: input.startedAt,
+      submittedAt,
+      timeTakenMs,
+      hintsUsed: input.hintsUsed,
+      feedback: correct ? 'Great work! You got it.' : 'Not quite. Listen, then try again.',
+    }
+
+    const completedIds = new Set(volumeProgress.completedActivityIds)
+    if (correct) completedIds.add(activity.id)
+    const requiredActivityIds = volume.activities
+      .filter((item) => item.required !== false)
+      .map((item) => item.id)
+    const completesVolume = volumeProgress.videoCompletedAt !== undefined &&
+      requiredActivityIds.length > 0 &&
+      requiredActivityIds.every((id) => completedIds.has(id))
+    const nextStatus: IClass1VolumeProgress['status'] =
+      volumeProgress.status === 'completed' || completesVolume
+        ? 'completed'
+        : 'in-progress'
+    const update = {
+      $push: {
+        'class1Volumes.$[volume].attempts': attempt,
+      },
+      $set: {
+        'class1Volumes.$[volume].status': nextStatus,
+        ...(completesVolume && !volumeProgress.completedAt
+          ? { 'class1Volumes.$[volume].completedAt': submittedAt }
+          : {}),
+      },
+      ...(correct
+        ? { $addToSet: { 'class1Volumes.$[volume].completedActivityIds': activity.id } }
+        : {}),
+    }
+    const result = await Progress.updateOne(
+      {
+        _id: progress._id,
+        class1Volumes: {
+          $elemMatch: {
+            volumeId: volume.id,
+            status: { $in: ['unlocked', 'in-progress', 'completed'] },
+            'attempts.idempotencyKey': { $ne: input.idempotencyKey },
+          },
+        },
+      },
+      update,
+      { arrayFilters: [{ 'volume.volumeId': volume.id }] },
+    )
+
+    if (result.matchedCount === 0) {
+      const currentProgress = await ensureClass1VolumeProgress(input.studentId, input.schoolId)
+      const currentVolumeProgress = class1VolumeProgressFor(currentProgress, volume.id)
+      const duplicate = currentVolumeProgress.attempts.find(
+        (savedAttempt) => savedAttempt.idempotencyKey === input.idempotencyKey,
+      )
+      if (duplicate) {
+        return {
+          attempt: duplicate,
+          progress: class1VolumeSummary(volume, currentVolumeProgress),
+          alreadyProcessed: true,
+          xpAwarded: 0,
+          score: duplicate.score,
+        }
+      }
+      throw ApiError.conflict('The activity attempt could not be recorded. Please try again.')
+    }
+
+    const updatedProgress = await ensureClass1VolumeProgress(input.studentId, input.schoolId)
+    const updatedVolumeProgress = class1VolumeProgressFor(updatedProgress, volume.id)
+    const savedAttempt = updatedVolumeProgress.attempts.find(
+      (saved) => saved.idempotencyKey === input.idempotencyKey,
+    )
+    if (!savedAttempt) throw ApiError.internal('The saved activity attempt could not be loaded.')
+
+    return {
+      attempt: savedAttempt,
+      progress: class1VolumeSummary(volume, updatedVolumeProgress),
+      alreadyProcessed: false,
+      xpAwarded: 0,
+      score: savedAttempt.score,
+    }
   },
 
   /* =======================================================
