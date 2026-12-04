@@ -21,3 +21,13 @@ test('canonical Class 2 lesson route renders the immersive student world and con
   assert.match(curriculum, /class2Homework\?: string\[\]/)
   assert.match(curriculum, /localDraftAcceptance\?: boolean/)
 })
+
+test('Class 2 never uses device speech; explicit local real voice reuses the authenticated lesson engine', () => {
+  const world = read('../features/lessons/grades/class-02/level-01/Class2StudentWorld.tsx')
+  const engine = read('../components/lessons/lesson-experience.tsx')
+  assert.doesNotMatch(world, /speechSynthesis|SpeechSynthesisUtterance/)
+  assert.match(world, /localDraftAcceptance && !props.audioEnabled && <form/)
+  assert.match(engine, /NEXT_PUBLIC_CLASS2_LOCAL_REAL_VOICE === 'true'/)
+  assert.match(engine, /localRealVoice \|\| \(\(/)
+  assert.match(engine, /const receiptRequired = firstDayV3 \|\| experienceId === 'g02-l01' && !localDraftAcceptance/)
+})
