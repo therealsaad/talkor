@@ -239,8 +239,8 @@ function LearningProgressReportsContent() {
     }
     Promise.all([
       schoolService.getLearningProgressOverview(filters),
-      schoolService.getAnalytics().catch(() => null),
-      schoolService.getWeakestSkills().catch(() => []),
+      schoolService.getAnalytics({ grade: selectedGrade }).catch(() => null),
+      schoolService.getWeakestSkills({ grade: selectedGrade }).catch(() => []),
     ])
       .then(([ov, analytics, skills]) => {
         if (!active) return

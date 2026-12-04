@@ -99,6 +99,138 @@
     width: 3px
 }
 
+.educator-nav-group {
+    display: grid;
+    gap: 3px
+}
+
+.educator-nav-group__toggle {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 11px;
+    color: #aebbd3;
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 12px;
+    text-align: left;
+    width: 100%
+}
+
+.educator-nav-group__toggle:hover,
+.educator-nav-group__toggle.active {
+    background: rgba(255, 255, 255, .1);
+    color: #fff
+}
+
+.educator-nav-group__toggle>svg:first-child {
+    height: 18px
+}
+
+.educator-nav-group__toggle>span {
+    flex: 1
+}
+
+.educator-nav-group__toggle>svg:last-child {
+    height: 14px;
+    transition: transform 160ms ease
+}
+
+.educator-nav-group__toggle>svg:last-child.is-open {
+    transform: rotate(180deg)
+}
+
+.educator-nav-group__links {
+    border-left: 1px solid rgba(255, 255, 255, .14);
+    display: grid;
+    gap: 2px;
+    margin: 0 0 4px 20px;
+    padding-left: 10px
+}
+
+.educator-sidebar nav .educator-nav-group__links a {
+    border-radius: 8px;
+    color: #aebbd3;
+    font-size: 11px;
+    font-weight: 700;
+    min-height: 35px;
+    padding: 8px 10px
+}
+
+.educator-sidebar nav .educator-nav-group__links a:hover,
+.educator-sidebar nav .educator-nav-group__links a.active {
+    background: rgba(255, 255, 255, .08);
+    color: #fff
+}
+
+.educator-nav-subgroup {
+    display: grid;
+    gap: 2px
+}
+
+.educator-nav-subgroup__toggle {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    color: #aebbd3;
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    gap: 8px;
+    min-height: 35px;
+    padding: 8px 10px;
+    text-align: left;
+    width: 100%
+}
+
+.educator-nav-subgroup__toggle:hover,
+.educator-nav-subgroup__toggle.active {
+    background: rgba(255, 255, 255, .08);
+    color: #fff
+}
+
+.educator-nav-subgroup__toggle>span {
+    flex: 1
+}
+
+.educator-nav-subgroup__toggle>svg:last-child {
+    height: 13px;
+    transition: transform 160ms ease
+}
+
+.educator-nav-subgroup__toggle>svg:last-child.is-open {
+    transform: rotate(180deg)
+}
+
+.educator-nav-subgroup__links {
+    border-left: 1px solid rgba(255, 255, 255, .14);
+    display: grid;
+    gap: 2px;
+    margin: 0 0 4px 12px;
+    padding-left: 8px
+}
+
+.educator-sidebar nav .educator-nav-subgroup__links a {
+    min-height: 32px;
+    padding: 7px 9px
+}
+
+.educator-nav-group__toggle:focus-visible,
+.educator-nav-group__links a:focus-visible,
+.educator-nav-subgroup__toggle:focus-visible,
+.educator-nav-subgroup__links a:focus-visible {
+    outline: 2px solid var(--ed-yellow);
+    outline-offset: 2px
+}
+
 .educator-ai-launch {
     align-items: center;
     background: linear-gradient(135deg, #7254ce, #4a78d3);
@@ -579,6 +711,13 @@
 
     .educator-page-head {
         flex-wrap: wrap
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    .educator-nav-group__toggle>svg:last-child,
+    .educator-nav-subgroup__toggle>svg:last-child {
+        transition: none
     }
 }
 

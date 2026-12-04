@@ -9,8 +9,14 @@ import { Level } from '../models/Level'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { KGAlphabetProgress } from '../models/KGAlphabetProgress'
 import { KGAlphabetAttempt } from '../models/KGAlphabetAttempt'
+import { KGLevel2Attempt } from '../models/KGLevel2Attempt'
+import { KGContinuationAttempt } from '../models/KGContinuationAttempt'
+import { KGClassAssignment } from '../models/KGClassAssignment'
+import { KGLevel2Progress } from '../models/KGLevel2Progress'
+import { KGContinuationProgress } from '../models/KGContinuationProgress'
 import { ApiError } from '../utils/ApiError'
 import { Lesson } from '../models/Lesson'
+import { continuationLesson } from '../kg/student-continuation-catalog'
 import { teacherStudentFilter } from './teacher-student-access.service'
 import {
   LEARNING_PROGRESS_METRIC_DEFINITIONS,
@@ -100,7 +106,9 @@ async function loadRoster(scope: LearningProgressScope, filters: LearningProgres
       : { schoolId: oid(scope.schoolId) },
     { status: 'active' },
   ]
-  if (filters.grade !== undefined) conditions.push({ grade: filters.grade })
+  if (filters.grade === 0) conditions.push({ grade: 0, className: 'KG-A' })
+  else if (filters.grade !== undefined) conditions.push({ grade: filters.grade })
+  else conditions.push({ $or: [{ grade: { $ne: 0 } }, { grade: 0, className: 'KG-A' }] })
   if (filters.className) conditions.push({ className: filters.className })
   if (filters.search) {
     conditions.push({ $or: [
@@ -193,22 +201,76 @@ async function levelActivityStudentIds(studentIds: Types.ObjectId[], levelId: Ty
   return ids
 }
 
-async function kgVerifiedCompletions(studentIds: Types.ObjectId[], from?: Date, to?: Date) {
-  if (!studentIds.length) return [] as Array<{ studentId: Types.ObjectId; completedAt: Date }>
-  const match: Record<string, unknown> = {
-    studentId: { $in: studentIds },
-    currentIndex: 8,
-    completedAt: { $exists: true, $ne: null },
+async function kgVerifiedCompletions(
+  schoolId: string,
+  studentIds: Types.ObjectId[],
+  from?: Date,
+  to?: Date,
+) {
+  type Completion = {
+    studentId: Types.ObjectId
+    completedAt: Date
+    levelId: string
+    levelNumber: number
+    levelTitle: string
+    source: 'kg_alphabet' | 'kg_level2' | 'kg_continuation'
   }
-  if (from || to) {
-    const completedAt: Record<string, Date> = {}
-    if (from) completedAt.$gte = from
-    if (to) completedAt.$lte = to
-    match.completedAt = { ...completedAt, $exists: true, $ne: null }
+  if (!studentIds.length) return [] as Completion[]
+  const completedAt: Record<string, unknown> = { $exists: true, $ne: null }
+  if (from) completedAt.$gte = from
+  if (to) completedAt.$lte = to
+  const [level1Rows, level2Rows, continuationRows] = await Promise.all([
+    KGAlphabetProgress.find({
+      schoolId: oid(schoolId), studentId: { $in: studentIds }, currentIndex: 8, completedAt,
+    }).select('studentId completedAt').lean(),
+    KGLevel2Progress.find({
+      schoolId: oid(schoolId), studentId: { $in: studentIds }, currentIndex: 6, completedAt,
+    }).select('studentId completedAt').lean(),
+    KGContinuationProgress.find({
+      schoolId: oid(schoolId), studentId: { $in: studentIds }, completedAt,
+    }).select('studentId level currentIndex completedAt').lean(),
+  ])
+  return [
+    ...level1Rows.map((row) => ({
+      studentId: row.studentId, completedAt: row.completedAt!, levelId: 'kg-alphabet-l1',
+      levelNumber: 1, levelTitle: 'KG Alphabet Level 1', source: 'kg_alphabet' as const,
+    })),
+    ...level2Rows.map((row) => ({
+      studentId: row.studentId, completedAt: row.completedAt!, levelId: 'kg-level2-l2',
+      levelNumber: 2, levelTitle: 'KG Level 2', source: 'kg_level2' as const,
+    })),
+    ...continuationRows
+      .filter((row) => row.currentIndex === continuationLesson(row.level as 3 | 4 | 5).letters.length)
+      .map((row) => ({
+        studentId: row.studentId, completedAt: row.completedAt!, levelId: `kg-continuation-l${row.level}`,
+        levelNumber: row.level, levelTitle: `KG Level ${row.level}`, source: 'kg_continuation' as const,
+      })),
+  ]
+}
+
+async function teacherCountForGrade(schoolId: string, grade: number | undefined) {
+  if (grade === undefined) return Teacher.countDocuments({ schoolId: oid(schoolId), status: 'active' })
+  if (grade === 0) {
+    const assignment = await KGClassAssignment.findOne({
+      schoolId: oid(schoolId), grade: 0, className: 'KG-A',
+    }).select('primaryTeacherId').lean()
+    if (!assignment?.primaryTeacherId) return 0
+    return Teacher.countDocuments({
+      _id: assignment.primaryTeacherId,
+      schoolId: oid(schoolId),
+      status: 'active',
+      teacherScope: 'KG_A',
+    })
   }
-  return KGAlphabetProgress.find(match).select('studentId completedAt').lean() as Promise<
-    Array<{ studentId: Types.ObjectId; completedAt: Date }>
-  >
+  const teachers = await Teacher.find({ schoolId: oid(schoolId), status: 'active' })
+    .select('assignedClasses assignedGrade teacherScope').lean()
+  return teachers.filter((teacher) => {
+    if (teacher.teacherScope === 'KG_A') return false
+    const assignments = teacher.assignedClasses?.length
+      ? teacher.assignedClasses
+      : teacher.assignedGrade === undefined ? [] : [{ grade: teacher.assignedGrade }]
+    return assignments.some((assignment) => assignment.grade === grade)
+  }).length
 }
 
 export const LearningProgressService = {
@@ -217,9 +279,7 @@ export const LearningProgressService = {
   async overview(scope: LearningProgressScope, filters: LearningProgressFilters = {}) {
     const roster = await loadRoster(scope, filters)
     const studentIds = roster.map((s) => s._id)
-    const teacherCount = scope.teacherId
-      ? 1
-      : await Teacher.countDocuments({ schoolId: oid(scope.schoolId), status: 'active' })
+    const teacherCount = scope.teacherId ? 1 : await teacherCountForGrade(scope.schoolId, filters.grade)
 
     if (!studentIds.length) {
       return {
@@ -251,9 +311,10 @@ export const LearningProgressService = {
     if (filters.to) dateMatch.$lte = filters.to
     const hasDate = Object.keys(dateMatch).length > 0
 
-    const [completions, kgCompletions, attemptStats, kgAttemptStats, inProgressRows] = await Promise.all([
+    const [completions, kgCompletions, attemptStats, kgAttemptStats, kgLevel2AttemptStats, kgContinuationAttemptStats, inProgressRows] = await Promise.all([
       verifiedCompletions(studentIds, filters.from, filters.to),
       kgVerifiedCompletions(
+        scope.schoolId,
         roster.filter((s) => s.grade === 0).map((s) => s._id),
         filters.from,
         filters.to,
@@ -276,6 +337,7 @@ export const LearningProgressService = {
       KGAlphabetAttempt.aggregate([
         {
           $match: {
+            schoolId: oid(scope.schoolId),
             studentId: { $in: roster.filter((s) => s.grade === 0).map((s) => s._id) },
             ...(hasDate ? { createdAt: dateMatch } : {}),
           },
@@ -287,6 +349,14 @@ export const LearningProgressService = {
             totalTimeMs: { $sum: '$timeSpentMs' },
           },
         },
+      ]).allowDiskUse(true),
+      KGLevel2Attempt.aggregate([
+        { $match: { schoolId: oid(scope.schoolId), studentId: { $in: roster.filter((s) => s.grade === 0).map((s) => s._id) }, ...(hasDate ? { createdAt: dateMatch } : {}) } },
+        { $group: { _id: null, students: { $addToSet: '$studentId' } } },
+      ]).allowDiskUse(true),
+      KGContinuationAttempt.aggregate([
+        { $match: { schoolId: oid(scope.schoolId), studentId: { $in: roster.filter((s) => s.grade === 0).map((s) => s._id) }, ...(hasDate ? { createdAt: dateMatch } : {}) } },
+        { $group: { _id: null, students: { $addToSet: '$studentId' } } },
       ]).allowDiskUse(true),
       Progress.aggregate([
         { $match: { studentId: { $in: studentIds } } },
@@ -301,17 +371,14 @@ export const LearningProgressService = {
 
     // Unique verified completions: curriculum pairs + KG L1 only when that student has no curriculum completion yet counted in period.
     const curriculumPairs = new Set(completions.map((c) => `${c.studentId}:${c.levelId}`))
-    let uniqueVerified = curriculumPairs.size
-    for (const row of kgCompletions) {
-      const sid = String(row.studentId)
-      // Synthetic key for KG L1 — only add if student has zero curriculum completions in this result set.
-      const hasCurriculum = [...curriculumPairs].some((key) => key.startsWith(`${sid}:`))
-      if (!hasCurriculum) uniqueVerified += 1
-    }
+    const kgCompletionPairs = new Set(kgCompletions.map((row) => `${row.studentId}:${row.levelId}`))
+    const uniqueVerified = curriculumPairs.size + kgCompletionPairs.size
 
     const activityStudents = new Set<string>()
     for (const id of attemptStats[0]?.students || []) activityStudents.add(String(id))
     for (const id of kgAttemptStats[0]?.students || []) activityStudents.add(String(id))
+    for (const id of kgLevel2AttemptStats[0]?.students || []) activityStudents.add(String(id))
+    for (const id of kgContinuationAttemptStats[0]?.students || []) activityStudents.add(String(id))
 
     // In progress = Progress status in-progress, OR activity without any verified completion yet.
     const studentsInProgressSet = new Set(inProgressRows.map((row) => String(row._id)))
@@ -364,12 +431,12 @@ export const LearningProgressService = {
           rollNumber: student?.rollNumber || '',
           grade: 0,
           className: student?.className || null,
-          levelId: 'kg-alphabet-l1',
-          levelNumber: 1,
-          levelTitle: 'KG Alphabet (A–D)',
+          levelId: c.levelId,
+          levelNumber: c.levelNumber,
+          levelTitle: c.levelTitle,
           completedAt: c.completedAt ? new Date(c.completedAt).toISOString() : null,
           totalTimeMs: null as number | null,
-          source: 'kg_alphabet' as const,
+          source: c.source,
         }
       }),
     ]
@@ -391,9 +458,10 @@ export const LearningProgressService = {
         ...kgInGrade.map((c) => String(c.studentId)),
       ])
       const withActivity = [...groupIds].filter((id) => activityStudents.has(id)).length
-      const uniqueCompletions =
-        new Set(completedInGrade.map((c) => `${c.studentId}:${c.levelId}`)).size +
-        kgInGrade.filter((c) => !completedInGrade.some((x) => String(x.studentId) === String(c.studentId))).length
+      const uniqueCompletions = new Set([
+        ...completedInGrade.map((c) => `${c.studentId}:${c.levelId}`),
+        ...kgInGrade.map((c) => `${c.studentId}:${c.levelId}`),
+      ]).size
       // Same definition as overview: Progress in-progress ∪ activity without verified completion.
       const inProgressInGrade = [...groupIds].filter((id) => {
         if (studentsCompleted.has(id)) return false
@@ -438,6 +506,104 @@ export const LearningProgressService = {
       recentCompletions,
       gradeBreakdown,
     }
+  },
+
+  async classActivities(scope: LearningProgressScope, grade?: number) {
+    if (grade !== undefined && (!Number.isInteger(grade) || grade < 0 || grade > 10)) {
+      throw ApiError.badRequest('grade must be 0–10')
+    }
+    const conditions: Record<string, unknown>[] = [
+      scope.teacherId
+        ? await teacherStudentFilter(scope.schoolId, scope.teacherId)
+        : { schoolId: oid(scope.schoolId) },
+    ]
+    if (grade !== undefined) {
+      conditions.push(grade === 0 ? { grade: 0, className: 'KG-A' } : { grade })
+    } else {
+      conditions.push({ $or: [{ grade: { $ne: 0 } }, { grade: 0, className: 'KG-A' }] })
+    }
+    const roster = await Student.find({ $and: conditions })
+      .select('_id fullName grade className').lean()
+    const studentIds = roster.map((student) => student._id)
+    if (!studentIds.length) return []
+
+    const kgStudentIds = roster.filter((student) => student.grade === 0).map((student) => student._id)
+    const [curriculumAttempts, alphabetAttempts, level2Attempts, continuationAttempts] = await Promise.all([
+      ActivityAttempt.find({ studentId: { $in: studentIds } })
+        .sort({ createdAt: -1, _id: -1 }).limit(40)
+        .select('studentId activityId levelId correct createdAt').lean(),
+      kgStudentIds.length ? KGAlphabetAttempt.find({
+        schoolId: oid(scope.schoolId), studentId: { $in: kgStudentIds },
+      }).sort({ createdAt: -1, _id: -1 }).limit(40).select('studentId level letter outcome createdAt').lean() : [],
+      kgStudentIds.length ? KGLevel2Attempt.find({
+        schoolId: oid(scope.schoolId), studentId: { $in: kgStudentIds },
+      }).sort({ createdAt: -1, _id: -1 }).limit(40).select('studentId index letter outcome createdAt').lean() : [],
+      kgStudentIds.length ? KGContinuationAttempt.find({
+        schoolId: oid(scope.schoolId), studentId: { $in: kgStudentIds },
+      }).sort({ createdAt: -1, _id: -1 }).limit(40).select('studentId level index letter outcome createdAt').lean() : [],
+    ])
+
+    const activityIds = [...new Set(curriculumAttempts.map((attempt) => String(attempt.activityId)))]
+    const levelIds = [...new Set(curriculumAttempts.map((attempt) => String(attempt.levelId)))]
+    const [activities, levels] = await Promise.all([
+      activityIds.length ? Activity.find({ _id: { $in: activityIds } }).select('title').lean() : [],
+      levelIds.length ? Level.find({ _id: { $in: levelIds } }).select('title number').lean() : [],
+    ])
+    const rosterById = new Map(roster.map((student) => [String(student._id), student]))
+    const activityTitles = new Map(activities.map((activity) => [String(activity._id), activity.title]))
+    const levelTitles = new Map(levels.map((level) => [String(level._id), level.title]))
+    const rows = [
+      ...curriculumAttempts.map((attempt) => {
+        const student = rosterById.get(String(attempt.studentId))
+        return {
+          id: String(attempt._id), grade: student?.grade ?? null, className: student?.className ?? null,
+          studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
+          activityTitle: activityTitles.get(String(attempt.activityId)) || 'Learning activity',
+          levelTitle: levelTitles.get(String(attempt.levelId)) || 'Level',
+          outcome: attempt.correct ? 'correct' : 'incorrect',
+          source: 'curriculum',
+          createdAt: attempt.createdAt.toISOString(),
+        }
+      }),
+      ...alphabetAttempts.map((attempt) => {
+        const student = rosterById.get(String(attempt.studentId))
+        return {
+          id: String(attempt._id), grade: 0, className: student?.className ?? null,
+          studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
+          activityTitle: `Letter ${attempt.letter}`,
+          levelTitle: `KG Level ${attempt.level}`,
+          outcome: attempt.outcome,
+          source: 'kg_alphabet',
+          createdAt: attempt.createdAt.toISOString(),
+        }
+      }),
+      ...level2Attempts.map((attempt) => {
+        const student = rosterById.get(String(attempt.studentId))
+        return {
+          id: String(attempt._id), grade: 0, className: student?.className ?? null,
+          studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
+          activityTitle: `Letter ${attempt.letter}`,
+          levelTitle: 'KG Level 2',
+          outcome: attempt.outcome,
+          source: 'kg_level2',
+          createdAt: attempt.createdAt.toISOString(),
+        }
+      }),
+      ...continuationAttempts.map((attempt) => {
+        const student = rosterById.get(String(attempt.studentId))
+        return {
+          id: String(attempt._id), grade: 0, className: student?.className ?? null,
+          studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
+          activityTitle: `Letter ${attempt.letter}`,
+          levelTitle: `KG Level ${attempt.level}`,
+          outcome: attempt.outcome,
+          source: 'kg_continuation',
+          createdAt: attempt.createdAt.toISOString(),
+        }
+      }),
+    ]
+    rows.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    return rows.slice(0, 30)
   },
 
   async levelsForGrade(scope: LearningProgressScope, grade: number) {

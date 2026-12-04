@@ -12,8 +12,11 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
   const { status, role } = useAuth()
   const isEducator = role === 'SCHOOL_ADMIN' || role === 'TEACHER'
   const teacherOnAdminOnlyRoute = role === 'TEACHER' && (
+    pathname === '/school/classes' ||
+    pathname.startsWith('/school/calendar') ||
     pathname.startsWith('/school/teachers') ||
     pathname.startsWith('/school/kg-management') ||
+    pathname.startsWith('/school/class-2-dashboard') ||
     pathname.startsWith('/school/students/new') ||
     pathname.endsWith('/edit')
   )

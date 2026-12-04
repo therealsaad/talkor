@@ -85,6 +85,16 @@ export interface StudentDetail extends StudentListItem {
   aiRecommendation?: string
 }
 
+export type StudentListSort =
+  | 'fullName'
+  | '-fullName'
+  | 'grade'
+  | '-grade'
+  | 'rollNumber'
+  | '-rollNumber'
+  | 'createdAt'
+  | '-createdAt'
+
 export interface SchoolOverview {
   school?: {
     id: string
@@ -99,6 +109,16 @@ export interface SchoolOverview {
   averageProgress: number
   totalLearningMinutes: number
   totalXp?: number
+}
+
+export interface ClassRosterSummary {
+  totalStudents: number
+  classes: Array<{
+    grade: number
+    totalStudents: number
+    activeStudents: number
+    inactiveStudents: number
+  }>
 }
 
 export interface AnalyticsOverview {
@@ -127,30 +147,32 @@ export interface AnalyticsOverview {
   }>
 }
 
+export interface ClassActivityItem {
+  id: string
+  grade: number | null
+  className: string | null
+  studentId: string
+  studentName: string
+  activityTitle: string
+  levelTitle: string
+  outcome: 'correct' | 'incorrect' | 'unclear' | 'supported'
+  source: 'curriculum' | 'kg_alphabet' | 'kg_level2' | 'kg_continuation'
+  createdAt: string
+}
+
 /* ==========================================
    SCHOOL SERVICE - EXISTING API METHODS
    ========================================== */
 
 export const schoolService = {
-  async listTeachers(): Promise<
-    Array<{
-      id: string
-      name: string
-      email: string
-      status: 'active' | 'suspended'
-      createdAt: string
-    }>
-  > {
+  async listTeachers(params?: { grade?: number }): Promise<TeacherListItem[]> {
+    const query = params?.grade === undefined ? '' : `?grade=${encodeURIComponent(String(params.grade))}`
     const teachers = await apiClient<
-      Array<{
+      Array<Omit<TeacherListItem, 'id'> & {
         id?: string
         _id?: string
-        name: string
-        email: string
-        status: 'active' | 'suspended'
-        createdAt: string
       }>
-    >('/teachers')
+    >(`/teachers${query}`)
 
     return teachers.map((teacher) => ({
       ...teacher,
@@ -175,6 +197,9 @@ export const schoolService = {
 
   async getOverview(): Promise<SchoolOverview> {
     return apiClient<SchoolOverview>('/schools/overview')
+  },
+  async getClassRosterSummary(): Promise<ClassRosterSummary> {
+    return apiClient<ClassRosterSummary>('/schools/classes/summary')
   },
   async getKGClass(): Promise<KGClassAdminView> {
     return apiClient<KGClassAdminView>('/schools/kg-a-class')
@@ -231,6 +256,7 @@ export const schoolService = {
     status?: 'active' | 'inactive'
     page?: number
     limit?: number
+    sort?: StudentListSort
     status?: 'active' | 'inactive'
   }): Promise<{
     students: StudentListItem[]
@@ -242,6 +268,10 @@ export const schoolService = {
 
     if (params?.status) {
       query.set('status', params.status)
+    }
+
+    if (params?.sort) {
+      query.set('sort', params.sort)
     }
 
     if (params?.grade !== undefined) {
@@ -371,14 +401,21 @@ export const schoolService = {
      ANALYTICS
      ========================================== */
 
-  async getAnalytics(): Promise<AnalyticsOverview> {
+  async getAnalytics(params?: { grade?: number }): Promise<AnalyticsOverview> {
+    const query = params?.grade === undefined ? '' : `?grade=${encodeURIComponent(String(params.grade))}`
     return apiClient<AnalyticsOverview>(
-      '/analytics/overview'
+      `/analytics/overview${query}`
     )
   },
 
-  async getWeakestSkills(): Promise<any> {
-    return apiClient('/analytics/weakest-skills')
+  async getClassActivities(grade?: number): Promise<ClassActivityItem[]> {
+    const query = grade === undefined ? '' : `?grade=${encodeURIComponent(String(grade))}`
+    return apiClient<ClassActivityItem[]>(`/schools/classes/activities${query}`)
+  },
+
+  async getWeakestSkills(params?: { grade?: number }): Promise<any> {
+    const query = params?.grade === undefined ? '' : `?grade=${encodeURIComponent(String(params.grade))}`
+    return apiClient(`/analytics/weakest-skills${query}`)
   },
 
   /* ==========================================
@@ -512,7 +549,7 @@ export type LearningProgressOverview = {
     levelTitle: string
     completedAt: string | null
     totalTimeMs: number | null
-    source: 'progress' | 'kg_alphabet'
+    source: 'progress' | 'kg_alphabet' | 'kg_level2' | 'kg_continuation'
   }>
 
   gradeBreakdown: Array<{
@@ -702,7 +739,7 @@ recordedLessons?: Array<{
     totalTimeMs: number | null
     attemptCount: number
     curriculumVersion: string
-    source: 'progress' | 'kg_alphabet'
+    source: 'progress' | 'kg_alphabet' | 'kg_level2' | 'kg_continuation'
   }>
 }
 

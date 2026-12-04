@@ -1,9 +1,9 @@
 'use client'
 import type { FormEvent, ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
-import { Activity, BarChart3, Bell, BookOpen, Bot, ChevronLeft, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck } from 'lucide-react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Activity, BarChart3, Bell, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, Sparkles, Users, X, Layers3, ShieldCheck, UserCheck } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { TalkoraLogo } from '@/components/brand/talkora-logo'
 import { educatorAIService, type EducatorAIResponse } from '@/services/educator-ai-service'
@@ -22,8 +22,8 @@ const navItems: NavItem[] = [
   { href: '/school/classes', label: 'Classes', teacherLabel: 'My Classes', icon: GraduationCap },
   { href: '/school/curriculum', label: 'Curriculum Explorer', icon: Layers3 },
   { href: '/school/teachers', label: 'Teachers', icon: BookOpen, adminOnly: true },
-  { href: '/school/kg-management', label: 'KG-A Teacher', icon: UserCheck, adminOnly: true },
   { href: '/school/reports', label: 'Learning Progress', teacherLabel: 'Learning Progress', icon: BarChart3 },
+  { href: '/school/calendar', label: 'Academic Calendar', icon: CalendarDays, adminOnly: true },
   { href: '/school/settings', label: 'Settings', teacherLabel: 'My Account', icon: Settings },
 ]
 
@@ -39,9 +39,22 @@ export function SchoolShell({
   workspaceClassName?: string
 }) {
   const path = usePathname()
+  const searchParams = useSearchParams()
+  const studentGradeParam = searchParams.get('grade')
+  const selectedRosterGrade = studentGradeParam !== null && /^\d+$/.test(studentGradeParam)
+    ? Number(studentGradeParam)
+    : undefined
+  const classRosterRoute = path === '/school/students' && selectedRosterGrade !== undefined && selectedRosterGrade <= 10
   const router = useRouter()
   const { session, logout } = useAuth()
   const [menu, setMenu] = useState(false)
+  const [classesOpen, setClassesOpen] = useState(
+    path.startsWith('/school/classes') ||
+    path.startsWith('/school/class-2-dashboard') ||
+    path.startsWith('/school/kg-management') ||
+    path === '/school/students' ||
+    classRosterRoute,
+  )
   const [ai, setAi] = useState(false)
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState<EducatorAIResponse | null>(null)
@@ -52,6 +65,16 @@ export function SchoolShell({
   const name = session?.user?.name || (isTeacher ? 'Teacher' : 'School Administrator')
   const school = session?.school?.name || 'Talkora School'
   const roleLabel = isTeacher ? 'Teacher' : 'School Admin'
+  const kgActive = path.startsWith('/school/kg-management')
+  const classesActive =
+    path.startsWith('/school/classes') ||
+    path.startsWith('/school/class-2-dashboard') ||
+    kgActive ||
+    classRosterRoute
+
+  useEffect(() => {
+    if (classesActive) setClassesOpen(true)
+  }, [path, classesActive])
 
   async function askAssistant(message: string) {
     if (!message.trim() || assistantBusy) return
@@ -120,16 +143,60 @@ export function SchoolShell({
           {visibleNav.map((item) => {
             const Icon = item.icon
             const label = isTeacher && 'teacherLabel' in item && item.teacherLabel ? item.teacherLabel : item.label
-            
-const active =
-  path.startsWith(item.href) ||
-  (
-    item.href === '/school/curriculum' &&
-    (
-      path.startsWith('/school/lesson-tracker') ||
-      path.startsWith('/school/kg-preview')
-    )
-  )
+
+            if (!isTeacher && item.href === '/school/classes') {
+              return (
+                <div className={`educator-nav-group${classesActive ? ' active' : ''}`} key={item.href}>
+                  <button
+                    className={`educator-nav-group__toggle${classesActive ? ' active' : ''}`}
+                    type="button"
+                    aria-expanded={classesOpen}
+                    aria-controls="educator-class-links"
+                    onClick={() => setClassesOpen((open) => !open)}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                    <ChevronDown className={classesOpen ? 'is-open' : ''} />
+                  </button>
+                  {classesOpen ? (
+                    <div className="educator-nav-group__links" id="educator-class-links">
+                      <Link href="/school/classes" className={path.startsWith('/school/classes') ? 'active' : ''} onClick={() => setMenu(false)}>
+                        All classes
+                      </Link>
+                      <Link href="/school/kg-management" className={kgActive ? 'active' : ''} onClick={() => setMenu(false)}>
+                        KG
+                      </Link>
+                      <Link href="/school/students?grade=1" className={classRosterRoute && selectedRosterGrade === 1 ? 'active' : ''} onClick={() => setMenu(false)}>
+                        Class 1
+                      </Link>
+                      <Link href="/school/class-2-dashboard" className={path.startsWith('/school/class-2-dashboard') || (classRosterRoute && selectedRosterGrade === 2) ? 'active' : ''} onClick={() => setMenu(false)}>
+                        Class 2
+                      </Link>
+                      {Array.from({ length: 8 }, (_, index) => index + 3).map((grade) => (
+                        <Link
+                          href={`/school/students?grade=${grade}`}
+                          className={classRosterRoute && selectedRosterGrade === grade ? 'active' : ''}
+                          onClick={() => setMenu(false)}
+                          key={grade}
+                        >
+                          Class {grade}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            }
+
+            const active =
+              path.startsWith(item.href) ||
+              (
+                item.href === '/school/curriculum' &&
+                (
+                  path.startsWith('/school/lesson-tracker') ||
+                  path.startsWith('/school/kg-preview')
+                )
+              )
 
             return (
               <Link

@@ -4,13 +4,17 @@ import { authenticate, requireRole } from '../middleware/auth'
 import { authLimiter } from '../middleware/rateLimit'
 import { validate } from '../middleware/validate'
 import { assignKGTeacherSchema, kgRosterMigrationPreviewSchema } from '../schemas/kg-teacher.schema'
+import schoolEventsRoutes from './school-events.routes'
 
 const router = Router()
 
 // Public: bootstrapping a new school account (in production this would likely be gated further, e.g. an admin invite).
 router.post('/register', authLimiter, SchoolController.register)
+router.use('/events', schoolEventsRoutes)
 
 router.get('/overview', authenticate, requireRole('SCHOOL_ADMIN', 'TEACHER'), SchoolController.overview)
+router.get('/classes/summary', authenticate, requireRole('SCHOOL_ADMIN'), SchoolController.classRosterSummary)
+router.get('/classes/activities', authenticate, requireRole('SCHOOL_ADMIN', 'TEACHER'), SchoolController.classActivities)
 router.get('/kg-a-class', authenticate, requireRole('SCHOOL_ADMIN'), SchoolController.kgAClass)
 router.get(
   '/kg-a-class/roster-migration/preview',

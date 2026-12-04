@@ -21,6 +21,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { gradeLabel } from '@/lib/grade-label'
 import { MetricCard } from '@/components/portal/metric-card'
 import { StatusBadge } from '@/components/portal/status-badge'
+import { UpcomingEventsPanel } from '@/components/school/upcoming-events-panel'
 
 export default function SchoolDashboardPage() {
   const { session, role } = useAuth()
@@ -674,6 +675,11 @@ export default function SchoolDashboardPage() {
           </p>
         )}
       </section>
+      {!isTeacher ? (
+        <div style={{ marginTop: 24 }}>
+          <UpcomingEventsPanel compact />
+        </div>
+      ) : null}
       </div>
     </SchoolShell>
   )
