@@ -163,7 +163,9 @@ test('all Class 1–10 levels strictly need verified published preceding level',
   assert.match(fastService, /blockedMessage:/)
   assert.match(resume, /if \(current\.blocked\) throw new Error/)
   assert.doesNotMatch(fastService, /levelProgress\.status = 'unlocked'/)
-  assert.match(lessonExperience, /if \(voicePlayed && experienceId !== 'g01-l01'\) router\.replace\('\/student\/continue'\)/)
+  // Class 1 and Class 2 have their own homework flow; a local draft must never auto-advance.
+  assert.match(lessonExperience, /if \(voicePlayed && experienceId !== 'g01-l01' && experienceId !== 'g02-l01' && !localDraftAcceptance\) router\.replace\('\/student\/continue'\)/)
+  assert.match(lessonExperience, /experienceId === 'g02-l01' \? <Class2Homework/)
   assert.match(lessonExperience, /For your speaking homework, \$\{homeworkMessage\.replace/)
   assert.match(lessonExperience, /if \(experienceId !== 'g01-l01' \|\| !homeworkSaved \|\| experience !== 'lesson_complete'\) return/)
   assert.match(curriculum, /status: recorded \|\| 'locked'/)
