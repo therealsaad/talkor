@@ -28,3 +28,5 @@ Thumbs.db
 # temp
 tmp/
 .temp/
+
+artifacts/class2-local-runtime/

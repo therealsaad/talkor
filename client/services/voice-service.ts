@@ -385,6 +385,7 @@ async submitTranscript(
     durationMs?: number,
     _source?: string,
     mode: 'fast' | 'accurate' = 'fast',
+    sessionId?: string,
   ): Promise<VoiceTranscription> {
     if (!audio.size) throw new Error('The recording is empty. Please try again.')
     markLabSpeechActivity()
@@ -401,6 +402,7 @@ async submitTranscript(
     form.append('audio', audio, `student-speech.${extension}`)
     if (Number.isFinite(durationMs)) form.append('durationMs', String(Math.round(durationMs!)))
     form.append('mode', mode)
+    if (sessionId) form.append('sessionId', sessionId)
 
     const token = getStoredToken()
     let response: Response
@@ -829,7 +831,7 @@ async submitTranscript(
 
         if (!response.ok) throw await createVoiceError(response)
         if (teacherSessionId) {
-          teacherReceipt = response.headers.get('X-Class1-Feedback-Receipt') || ''
+          teacherReceipt = response.headers.get('X-Lesson-Audio-Receipt') || response.headers.get('X-Class1-Feedback-Receipt') || ''
           if (!/^v1\.[0-9]+\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(teacherReceipt)) throw new Error('Teacher audio playback receipt is missing.')
         }
 

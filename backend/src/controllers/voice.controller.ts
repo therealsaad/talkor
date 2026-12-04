@@ -84,6 +84,7 @@ export const VoiceController = {
         mimeType: file.mimetype,
         durationMs: Number.isFinite(durationMs) ? durationMs : undefined,
         mode,
+        sessionId: upload.voiceFields?.sessionId,
       }, req.auth.id))
       return
     }

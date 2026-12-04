@@ -41,7 +41,7 @@ jobs:
         run: node --test tests/ui/classroom-preview-production-gate.test.mjs
         working-directory: client
       - name: Verify shared staff curriculum explorer and student boundaries
-        run: node --test tests/curriculum-explorer.test.mjs tests/lesson-registry.test.mjs tests/frontend-safety-contract.test.mjs tests/ui/school-curriculum-map-page.test.mjs
+        run: node --test tests/curriculum-explorer.test.mjs tests/lesson-registry.test.mjs tests/frontend-safety-contract.test.mjs tests/ui/school-curriculum-map-page.test.mjs tests/class2-student-integration.test.mjs
         working-directory: client
       - name: Verify staff login, filters, coverage and student restrictions in real Chromium
         run: node --test tests/staff-explorer.browser.test.mjs
@@ -317,7 +317,7 @@ jobs:
         run: pnpm exec jest --runInBand tests/unit/firstDayEvidence.test.ts
         working-directory: backend
       - name: Verify server-side First Day voice acknowledgment and no premature progress
-        run: pnpm exec jest --runInBand tests/unit/class1AudioAck.test.ts
+        run: pnpm exec jest --runInBand tests/unit/class1AudioAck.test.ts tests/unit/class2AudioAck.test.ts tests/unit/lessonAudioReceipt.test.ts
         working-directory: backend
       - name: Verify audio stream, Azure payload and audio-format regression tests
         run: pnpm exec jest --runInBand tests/voice-response-stream.test.ts tests/class1-azure-audio.test.ts tests/voice-audio-format.test.ts
