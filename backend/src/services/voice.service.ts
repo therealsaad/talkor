@@ -509,9 +509,11 @@ export const VoiceService = {
       const key = typeof access.activity.content?.audioKey === 'string'
         ? access.activity.content.audioKey.trim()
         : ''
-      if (access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) &&
-          (access.activity.metadata?.narrationReviewStatus !== 'approved' ||
-            access.activity.metadata?.reviewedNarrationText !== text || !APPROVED_LESSON_AUDIO_KEY.test(key))) {
+      const class2FixedNarration = access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) === true
+      if (class2FixedNarration &&
+          (access.isClass2DraftAcceptance || access.activity.metadata?.narrationReviewStatus !== 'approved' ||
+            access.activity.metadata?.reviewedNarrationText !== text ||
+            !key.startsWith('class-02/level-01/') || !APPROVED_LESSON_AUDIO_KEY.test(key))) {
         throw ApiError.provider('CLASS2_REVIEWED_FIXED_NARRATION_REQUIRED')
       }
       if (APPROVED_LESSON_AUDIO_KEY.test(key)) {
@@ -542,8 +544,11 @@ export const VoiceService = {
               metadata: { 'X-Talkora-Cache': 'STATIC-HIT' },
             }
           } catch (error) {
-            logger.warn('Static lesson audio lookup failed; using dynamic voice fallback', { activityId: options.activityId, error })
+            logger.warn('Static lesson audio lookup failed', { activityId: options.activityId })
           }
+          // Reviewed Class 2 fixed narration must use its immutable Priya clip.
+          // A missing clip must not silently become a different voice or paid call.
+          if (class2FixedNarration) throw ApiError.provider('CLASS2_REVIEWED_FIXED_AUDIO_MISSING')
         }
       }
     }
@@ -561,12 +566,14 @@ export const VoiceService = {
     // for the v4 poem's *intro and every practice recitation* (LESSON purpose).
     // A generic Groq/Python voice fallback could read a completely different
     // cached word instead of the two poem lines on the child's screen.
-    const currentClass1Activity = options.studentId && options.activityId
-      ? (await CurriculumAccessService.assertActivity(options.studentId, options.activityId)).activity
+    const currentVoiceAccess = options.studentId && options.activityId
+      ? await CurriculumAccessService.assertActivity(options.studentId, options.activityId)
       : null
+    const currentClass1Activity = currentVoiceAccess?.activity ?? null
     const isClass1Lesson = Boolean(currentClass1Activity?.activityKey?.startsWith('class1-l01-'))
     const isFirstDayPoem = Boolean(currentClass1Activity?.activityKey?.startsWith('class1-l01-v4-poem-'))
     if (currentClass1Activity?.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX)) {
+      if (currentVoiceAccess?.isClass2DraftAcceptance) throw ApiError.forbidden()
       // All live Class 2 feedback uses Azure. Reviewed fixed narration may
       // use the existing private S3 contract above; no cross-provider fallback.
       const azure = await tryStream(new AzureVoiceProvider(), text, { conversation: true, class1Lesson: true, language: options.language })
