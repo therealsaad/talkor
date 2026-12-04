@@ -6,6 +6,8 @@ import { VoiceService } from '../../src/services/voice.service'
 import { VoiceSession } from '../../src/models/VoiceSession'
 import { CurriculumAccessService } from '../../src/services/curriculum-access.service'
 import { ProgressService } from '../../src/services/progress.service'
+import { PythonVoiceProvider } from '../../src/providers/voice/PythonVoiceProvider'
+import { env } from '../../src/config/env'
 import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
 import { S3Service } from '../../src/services/S3Service'
 import { issueLessonAudioReceipt } from '../../src/services/lesson-audio-receipt'
@@ -93,5 +95,46 @@ describe('Class 2 reviewed narration and live voice routing', () => {
     const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockRejectedValue(new Error('Unexpected provider call'))
     await expect(VoiceService.streamSynthesize(text, { ...options, purpose: 'CONVERSATION' })).rejects.toBeTruthy()
     expect(azure).not.toHaveBeenCalled()
+  })
+})
+
+describe('isolated Class 2 voice rehearsal', () => {
+  const originalFlag = process.env.CLASS2_LOCAL_REAL_VOICE
+  const originalEnv = process.env.NODE_ENV
+  const originalUrl = env.aiServiceUrl
+  const originalVoice = env.ttsVoiceId
+  beforeEach(() => {
+    process.env.NODE_ENV = 'development'
+    process.env.CLASS2_LOCAL_REAL_VOICE = 'true'
+    env.aiServiceUrl = 'http://127.0.0.1:8001'
+    env.ttsVoiceId = 'talkora-priya-v7-female-teacher'
+  })
+  afterEach(() => {
+    if (originalFlag === undefined) delete process.env.CLASS2_LOCAL_REAL_VOICE
+    else process.env.CLASS2_LOCAL_REAL_VOICE = originalFlag
+    if (originalEnv === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = originalEnv
+    env.aiServiceUrl = originalUrl
+    env.ttsVoiceId = originalVoice
+    jest.restoreAllMocks()
+  })
+  test('only exact authorized draft narration can use the local verified Priya voice', async () => {
+    const key = 'class2-l01-v1-welcome-feeling'
+    const fixed = 'Welcome. How are you?'
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({
+      activity: { activityKey: key },
+      isClass2DraftAcceptance: true,
+      class2DraftContract: { chapterIntroduction: 'Welcome.', activities: [{ key, prompt: 'How are you?' }] },
+    })
+    const priya = jest.spyOn(PythonVoiceProvider.prototype, 'synthesizeStream').mockResolvedValue({
+      provider: 'python-priya', contentType: 'audio/wav',
+      body: new ReadableStream<Uint8Array>({ start(controller) { controller.close() } }),
+      metadata: { 'x-talkora-voice-id': env.ttsVoiceId },
+    })
+    const options = { studentId, activityId, purpose: 'LESSON' as const }
+    await expect(VoiceService.streamSynthesize('Unbound text', options)).rejects.toBeTruthy()
+    expect(priya).not.toHaveBeenCalled()
+    await expect(VoiceService.streamSynthesize(fixed, options)).resolves.toMatchObject({ provider: 'python-priya' })
+    expect(priya).toHaveBeenCalledWith(fixed)
   })
 })
