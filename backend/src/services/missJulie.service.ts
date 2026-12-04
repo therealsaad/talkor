@@ -20,6 +20,10 @@ import { scaffoldFirstDayPractice } from './first-day-practice-scaffold'
 import { observeGentlePoem, gentlePoemTeacherResponse, observeGentlePoemFinale, gentlePoemFinaleResponse } from './gentle-first-day-poem'
 import { logger } from '../utils/logger'
 import type { AIStructuredResponse } from '../types'
+import { CurriculumAccessService } from './curriculum-access.service'
+import { assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
+import { buildClass2DeterministicResponse } from './class2-deterministic-teaching'
+import { validateTeacherResponseForSynthesis } from './grade-teaching-profile'
 
 function detectedConcepts(message: string): string[] {
   const text = message.toLowerCase()
@@ -197,6 +201,10 @@ export const MissJulieService = {
       inputMode?: 'OPTION' | 'MIC' | 'TEXT'
       currentTarget?: string
       preferredExplanationLanguage?: 'English' | 'Hindi' | 'Marathi'
+      deterministicResponse?: AIStructuredResponse
+      class2DraftAcceptance?: boolean
+      class2DraftPracticeOnly?: boolean
+      class2EvidenceKind?: string
     },
   ) {
     // An ID-only resume inherits the saved curriculum scope before any context
@@ -223,6 +231,26 @@ export const MissJulieService = {
     })
 
     const activity = input.activityId ? await Activity.findById(input.activityId).lean() : null
+    const isClass2Teaching = activity?.activityKey?.startsWith('class2-l01-v1-') === true
+    if (isClass2Teaching) {
+      const access = await CurriculumAccessService.assertActivity(studentId, input.activityId!)
+      const contract = access.isClass2DraftAcceptance ? access.class2DraftContract : assertApprovedClass2VoiceActivity({
+        studentGrade: access.studentGrade, classGrade: access.classGrade, levelNumber: access.level.number,
+        activityKey: activity!.activityKey, lessonSettings: access.lesson.settings, activityType: activity!.type,
+        aiEnabled: activity!.aiEnabled, conversationMode: activity!.metadata?.conversationMode,
+      })
+      if (!contract) throw ApiError.activityUnavailable('Class 2 contract unavailable')
+      const authored = contract.activities.find(item => item.key === activity!.activityKey)!
+      studentContext.julieProfile = { ...studentContext.julieProfile,
+        introduction: authored.teachingIntroduction || authored.listeningInput || contract.chapterIntroduction,
+        englishModel: authored.expectedAnswers[0], hint: authored.multilingualHints.en || '',
+        hindi: authored.multilingualHints.hi || '', marathi: authored.multilingualHints.mr || '',
+        evidence: authored.evidence.join(', '), lessonBoundary: 'Class 2 Holidays Are Over only; no assessment authority' }
+      input = { ...input, class2DraftAcceptance: access.isClass2DraftAcceptance,
+        deterministicResponse: buildClass2DeterministicResponse({ contract, activityKey: activity!.activityKey!,
+          transcript: input.message, language: studentContext.preferredExplanationLanguage === 'Hindi' ? 'Hindi'
+            : studentContext.preferredExplanationLanguage === 'Marathi' ? 'Marathi' : 'English' }) }
+    }
     // Legacy activity-only conversations predate a saved lessonId. The activity
     // has just passed authorization and intro enforcement through buildContext.
     if (input.conversationId && activity && !input.lessonId)
@@ -287,6 +315,11 @@ export const MissJulieService = {
     const priorRetry = existingConversation?.retryState?.waiting
       ? existingConversation.retryState
       : undefined
+    if (isClass2Teaching && input.deterministicResponse) {
+      // Retry levels advance without granting evidence for help or repetition.
+      const attempt = Math.min(2, priorRetry?.attempt || 0)
+      input.deterministicResponse.hintLevel = attempt + 1
+    }
     // Each short word is evidence for the current authorized two-line pair.
     // Only two DISTINCT microphone turns can complete it with support;
     // the original full-pair matcher still determines independent mastery.
@@ -338,9 +371,9 @@ export const MissJulieService = {
       (nextTurn >= maxTurns && (!isFirstDayScene ||
         (demonstratedRequiredSkills && turnSkills.includes('first_day_english_attempt')))),
     )
-    const finalLessonTurn = Boolean(
-      lessonConversation && (independentLessonTurn || gentleSupportComplete),
-    )
+    const finalLessonTurn = isClass2Teaching
+      ? Boolean(lessonConversation && (input.class2EvidenceKind || input.class2DraftPracticeOnly))
+      : Boolean(lessonConversation && (independentLessonTurn || gentleSupportComplete))
 
     const freeTalkConversation = !input.lessonId && !input.activityId && (!existingConversation || existingConversation.mode === 'FREE_TALK')
     const finalFreeTalkTurn = freeTalkConversation && nextTurn >= 5
@@ -372,7 +405,18 @@ export const MissJulieService = {
         openai: 'gpt-4o-mini' }), grade: studentContext.grade, levelId: studentContext.levelId })
     const aiTimer = createTurnTimer()
     let aiOutcome: 'success' | 'failure' = 'success'
-    if (guidedResponse) {
+    if (isClass2Teaching && input.deterministicResponse) {
+      response = input.deterministicResponse
+      if (process.env.CLASS2_LOCAL_QWEN_ENABLED === 'true' || !input.class2DraftAcceptance) {
+        try {
+          const generated = await aiTimer.time('llm', () => aiProvider.generate(studentContext))
+          if (validateTeacherResponseForSynthesis(generated, 2)) {
+            // Only language is adaptive. Node owns every learning decision.
+            response = { ...response, message: generated.message, followUpQuestion: generated.followUpQuestion || null, teachingSource: 'AI' }
+          }
+        } catch { aiOutcome = 'failure'; /* Keep the authored teaching fallback; never invent success. */ }
+      }
+    } else if (guidedResponse) {
       response = guidedResponse
     } else if (poemKey === 'poem-full' && isFirstDayScene &&
       !turnSkills.includes('first_day_english_attempt')) {
@@ -524,8 +568,8 @@ export const MissJulieService = {
             originalUtterance: '',
           },
           masteryStatus,
-          status: completed && !isFirstDayScene ? 'COMPLETED' : 'ACTIVE',
-          ...(completed && !isFirstDayScene ? { completedAt: new Date() } : {}),
+          status: completed && !isFirstDayScene && (!isClass2Teaching || input.class2DraftAcceptance) ? 'COMPLETED' : 'ACTIVE',
+          ...(completed && !isFirstDayScene && (!isClass2Teaching || input.class2DraftAcceptance) ? { completedAt: new Date() } : {}),
           ...(freeTalkSummary ? { summary: freeTalkSummary } : {}),
         },
       },
@@ -533,7 +577,7 @@ export const MissJulieService = {
     )
 
     // Complete lesson activity attempt if applicable
-    if (completed && !isFirstDayScene && activity && input.activityId && input.lessonId) {
+    if (completed && !isFirstDayScene && !isClass2Teaching && !input.class2DraftAcceptance && activity && input.activityId && input.lessonId) {
       const score = masteryStatus === 'MASTERED' ? 90 : masteryStatus === 'COMPLETED_WITH_SUPPORT' ? 75 : 55
       await ProgressService.submitAttempt({
         studentId,
@@ -547,16 +591,18 @@ export const MissJulieService = {
     }
 
     // Persist personal and learning memories
-    await MemoryService.persistVerifiedPersonalFacts({
-      studentId,
-      transcript: input.message,
-      inputMode: input.inputMode || 'TEXT',
-      activityId: input.activityId,
-      conversationId: conversation._id.toString(),
-      turn: nextTurn,
-    })
+    if (!input.class2DraftAcceptance) {
+      await MemoryService.persistVerifiedPersonalFacts({
+        studentId,
+        transcript: input.message,
+        inputMode: input.inputMode || 'TEXT',
+        activityId: input.activityId,
+        conversationId: conversation._id.toString(),
+        turn: nextTurn,
+      })
+    }
 
-    if (skillEvidence.length > 0) {
+    if (!input.class2DraftAcceptance && skillEvidence.length > 0) {
       await MemoryService.persistLearningEvidence({
         studentId,
         activityId: input.activityId,
@@ -566,7 +612,7 @@ export const MissJulieService = {
     }
 
     // Apply Qwen-suggested memories if valid
-    if (response.memoryUpdates && response.memoryUpdates.length > 0) {
+    if (!input.class2DraftAcceptance && response.memoryUpdates && response.memoryUpdates.length > 0) {
       await MemoryService.applyMemorySuggestions({
         studentId,
         suggestions: response.memoryUpdates,
@@ -578,7 +624,7 @@ export const MissJulieService = {
     }
 
     // Record mistakes if Qwen detected language mistakes
-    if (response.correction?.needed && response.correction.original) {
+    if (!input.class2DraftAcceptance && response.correction?.needed && response.correction.original) {
       await MistakeService.recordMistake(studentId, {
         skill: response.correction.explanation || response.teachingAction || 'grammar',
         expected: response.correction.corrected || '',
@@ -587,7 +633,7 @@ export const MissJulieService = {
         lessonId: input.lessonId,
         type: 'conversation',
       })
-    } else if (response.corrections && response.corrections.length > 0) {
+    } else if (!input.class2DraftAcceptance && response.corrections && response.corrections.length > 0) {
       await MistakeService.recordMistake(studentId, {
         skill: 'grammar_or_pronunciation',
         expected: response.corrections[0] || '',

@@ -18,8 +18,15 @@ import {
 } from './teaching-flow'
 import { JulieAvatar } from './JulieAvatar'
 import styles from './explorer.module.css'
+import dynamic from 'next/dynamic'
 
-export function TeachingPreview({
+const Class2StaffPreview = dynamic(() => import('@/features/lessons/grades/class-02/level-01/ImmersiveClass2Preview'))
+
+export function TeachingPreview(props: { plan: ExplorerPlan; initialSample?: string; onNext: (id: string) => void }) {
+  return props.plan.config.id === 'g02-l01' ? <Class2StaffPreview /> : <GenericTeachingPreview {...props} />
+}
+
+function GenericTeachingPreview({
   plan,
   initialSample,
   onNext,

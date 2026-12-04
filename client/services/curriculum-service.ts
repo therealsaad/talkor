@@ -643,6 +643,9 @@ function hasDemoData(): boolean {
 export interface FastLessonPackage {
   grade: number
   experienceId?: string
+  class2ChapterIntroduction?: string
+  class2Homework?: string[]
+  localDraftAcceptance?: boolean
   curriculumClass: CurriculumClass
   level: LevelItem
   lesson: LessonItem

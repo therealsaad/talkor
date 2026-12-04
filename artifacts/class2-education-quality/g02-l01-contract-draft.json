@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "grade": 2,
+  "lessonKey": "g02-l01",
+  "reviewStatus": "draft",
+  "source": {
+    "status": "unverified",
+    "book": "English Balbharati, Grade Two (English Medium)",
+    "edition": "First Edition 2026",
+    "chapter": "Unit 1, 1.1 Holidays are Over",
+    "pageStart": 1,
+    "pageEnd": 1,
+    "reviewedByRole": null,
+    "reviewedAt": null
+  },
+  "chapterIntroduction": "The holidays are over, and a new school day is beginning. Let us listen, discover five words, and talk about school.",
+  "objectives": [
+    "Understand that after the holidays the new school day begins.",
+    "Recognise and explain the five page-one words: holiday, glad, uniform, class teacher, everything.",
+    "Listen to one short spoken line and answer a question about it.",
+    "Build one sentence with the frame I brought ___.",
+    "Guided speaking: answer What new thing did you bring? using I brought ___.",
+    "Independent speaking: say one original sentence about how school feels today with no model offered first.",
+    "Homework: share one holiday sentence and the five new words at home."
+  ],
+  "scenes": [
+    {
+      "key": "holiday-trail",
+      "title": "Holiday Memory Trail",
+      "instructions": "Miss Julie welcomes the child and asks how they feel today. One question at a time, no mood scoring.",
+      "visual": "/lessons/class-02/level-01/backgrounds/holiday-trail.webp",
+      "vocabulary": ["holiday", "glad"]
+    },
+    {
+      "key": "school-gate",
+      "title": "School Gate",
+      "instructions": "Show the open gate and the blue blazer. Model I am going to school, then ask where we are going.",
+      "visual": "/lessons/class-02/level-01/backgrounds/school-gate.webp",
+      "vocabulary": ["school", "uniform"]
+    },
+    {
+      "key": "word-grove",
+      "title": "Word Discovery Grove",
+      "instructions": "Introduce and explain all five page-one words with one picture cue per word. Do not rely on narration alone.",
+      "visual": "/lessons/class-02/level-01/backgrounds/word-grove.webp",
+      "vocabulary": ["holiday", "glad", "uniform", "class teacher", "everything"]
+    },
+    {
+      "key": "listening-meadow",
+      "title": "Listening Meadow",
+      "instructions": "Play one short spoken line before asking any comprehension question. Replay once on request.",
+      "visual": "/lessons/class-02/level-01/backgrounds/listening-meadow.webp",
+      "vocabulary": ["bag", "blue"]
+    },
+    {
+      "key": "story-bridge",
+      "title": "Story Bridge",
+      "instructions": "Practise the I brought ___ frame, then invite one original sentence with no model first.",
+      "visual": "/lessons/class-02/level-01/backgrounds/story-bridge.webp",
+      "vocabulary": ["I brought", "school"]
+    },
+    {
+      "key": "home-garden",
+      "title": "Home Garden",
+      "instructions": "Close warmly and give the two-part homework: one holiday sentence and the five new words.",
+      "visual": "/lessons/class-02/level-01/backgrounds/home-garden.webp",
+      "vocabulary": ["holiday", "glad", "uniform", "class teacher", "everything"]
+    }
+  ],
+  "activities": [
+    {
+      "key": "class2-l01-v1-welcome-feeling",
+      "objectiveIndexes": [0],
+      "sceneKey": "holiday-trail",
+      "teachingBeatId": "welcome",
+      "type": "SPEAKING",
+      "prompt": "How are you today?",
+      "expectedAnswers": ["I am happy.", "I am good.", "I feel excited."],
+      "followUpQuestion": "Can you say I feel happy today?",
+      "acceptableVariations": ["I feel fine.", "I am okay.", "Happy.", "Good."],
+      "multilingualHints": { "en": "You can name one feeling.", "hi": "आप कैसे हैं?", "mr": "तुम्ही कसे आहात?" },
+      "progressiveCorrection": ["Choose a feeling: happy, calm or excited.", "Start with I feel.", "Say: I feel happy today."],
+      "evidence": ["TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-vocab-holiday",
+      "objectiveIndexes": [1],
+      "sceneKey": "word-grove",
+      "teachingBeatId": "holiday-memory",
+      "type": "COMPREHENSION",
+      "teachingIntroduction": "A holiday is a day when school is closed.",
+      "prompt": "Which word means days when we do not go to school?",
+      "expectedAnswers": ["holiday"],
+      "acceptableVariations": ["A holiday."],
+      "multilingualHints": { "en": "It is the title word.", "hi": "छुट्टी का अर्थ है स्कूल बंद रहने के दिन।", "mr": "सुट्टी म्हणजे शाळा बंद असलेले दिवस." },
+      "progressiveCorrection": ["Look at the holiday sun picture.", "Say the word slowly.", "The word is holiday."],
+      "evidence": ["TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-vocab-glad",
+      "objectiveIndexes": [1],
+      "sceneKey": "word-grove",
+      "teachingBeatId": "vocabulary-discovery",
+      "type": "COMPREHENSION",
+      "teachingIntroduction": "Glad means happy.",
+      "prompt": "Which word means happy?",
+      "expectedAnswers": ["glad"],
+      "acceptableVariations": ["I am glad."],
+      "multilingualHints": { "en": "It is a happy feeling word.", "hi": "खुश होना।", "mr": "आनंदी असणे." },
+      "progressiveCorrection": ["Look at the glad face.", "It starts with g.", "The word is glad."],
+      "evidence": ["TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-vocab-uniform",
+      "objectiveIndexes": [1],
+      "sceneKey": "word-grove",
+      "teachingBeatId": "vocabulary-discovery",
+      "type": "COMPREHENSION",
+      "teachingIntroduction": "A uniform is the clothes we wear to school.",
+      "prompt": "What do we call the clothes we wear to school?",
+      "expectedAnswers": ["uniform"],
+      "acceptableVariations": ["My uniform.", "School uniform."],
+      "multilingualHints": { "en": "It is the school outfit.", "hi": "स्कूल में पहने जाने वाले कपड़े।", "mr": "शाळेत घालायचे कपडे." },
+      "progressiveCorrection": ["Look at the school clothes.", "It starts with u.", "The word is uniform."],
+      "evidence": ["TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-vocab-class-teacher",
+      "objectiveIndexes": [1],
+      "sceneKey": "word-grove",
+      "teachingBeatId": "vocabulary-discovery",
+      "type": "COMPREHENSION",
+      "teachingIntroduction": "A class teacher teaches our class.",
+      "prompt": "Who teaches our class?",
+      "expectedAnswers": ["class teacher"],
+      "acceptableVariations": ["The class teacher.", "Our teacher."],
+      "multilingualHints": { "en": "Two words: class and teacher.", "hi": "कक्षा शिक्षक।", "mr": "वर्गशिक्षक." },
+      "progressiveCorrection": ["Look at the teacher picture.", "Say class.", "Say: class teacher."],
+      "evidence": ["TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-vocab-everything",
+      "objectiveIndexes": [1],
+      "sceneKey": "word-grove",
+      "teachingBeatId": "vocabulary-discovery",
+      "type": "COMPREHENSION",
+      "teachingIntroduction": "Everything means all the things.",
+      "prompt": "Which word means all the things?",
+      "expectedAnswers": ["everything"],
+      "acceptableVariations": ["All things.", "Every thing."],
+      "multilingualHints": { "en": "It means all of it.", "hi": "सभी चीज़ें।", "mr": "सर्व गोष्टी." },
+      "progressiveCorrection": ["Look at the full basket.", "It starts with every.", "The word is everything."],
+      "evidence": ["TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-listening-bag",
+      "objectiveIndexes": [2],
+      "sceneKey": "listening-meadow",
+      "teachingBeatId": "guided-listening",
+      "type": "LISTENING",
+      "listeningInput": "A new bag is ready for school.",
+      "prompt": "What is ready for school?",
+      "expectedAnswers": ["My new bag.", "The bag.", "A new bag."],
+      "acceptableVariations": ["Bag.", "The school bag."],
+      "multilingualHints": { "en": "Listen for the thing that carries books.", "hi": "किताबें ले जाने वाली वस्तु सुनें।", "mr": "पुस्तके नेणारी वस्तू ऐका." },
+      "progressiveCorrection": ["I named something to carry books.", "It starts with b.", "The answer is my new bag."],
+      "evidence": ["LISTENED_TO_PROMPT", "TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-listening-blazer-colour",
+      "objectiveIndexes": [2],
+      "sceneKey": "listening-meadow",
+      "teachingBeatId": "chapter-explanation",
+      "type": "LISTENING",
+      "listeningInput": "A blue blazer is ready for school.",
+      "prompt": "What colour is the blazer in the story?",
+      "expectedAnswers": ["Blue.", "The blazer is blue."],
+      "acceptableVariations": ["It is blue."],
+      "multilingualHints": { "en": "Listen for the colour word.", "hi": "ब्लेज़र का रंग सुनें।", "mr": "ब्लेझरचा रंग ऐका." },
+      "progressiveCorrection": ["The colour is like the sky.", "It starts with b.", "The blazer is blue."],
+      "evidence": ["LISTENED_TO_PROMPT", "TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-chapter-school-return",
+      "objectiveIndexes": [0, 2],
+      "sceneKey": "school-gate",
+      "teachingBeatId": "return-to-school",
+      "type": "COMPREHENSION",
+      "prompt": "Which word means the clothes we wear to school, and what was ready in our listening line?",
+      "expectedAnswers": ["Uniform; the new bag was ready.", "School clothes are a uniform, and the bag was ready.", "Uniform and a new bag."],
+      "acceptableVariations": ["The uniform and the bag.", "Uniform; bag."],
+      "multilingualHints": { "en": "Think about the school gate.", "hi": "छुट्टियों के बाद हम स्कूल वापस जाते हैं।", "mr": "सुट्टीनंतर आपण शाळेत परत जातो." },
+      "progressiveCorrection": ["Think of a word that names school clothes.", "Remember the thing that was ready in the spoken line.", "You may share one thing you remember, or skip."],
+      "evidence": ["LISTENED_TO_PROMPT", "TRANSCRIPT_MATCH"]
+    },
+    {
+      "key": "class2-l01-v1-sentence-frame-brought",
+      "objectiveIndexes": [3],
+      "sceneKey": "story-bridge",
+      "teachingBeatId": "guided-speaking",
+      "type": "SPEAKING",
+      "teachingIntroduction": "Put one school thing after the words I brought.",
+      "prompt": "Make one sentence with: I brought ___.",
+      "expectedAnswers": ["I brought a new bag.", "I brought new books.", "I brought my uniform.", "I brought new shoes."],
+      "followUpQuestion": "Can you make one more sentence with I brought?",
+      "acceptableVariations": ["I brought a bag.", "I brought books.", "I brought shoes."],
+      "multilingualHints": { "en": "Put one school thing after I brought.", "hi": "“I brought…” से वाक्य बनाएँ।", "mr": "“I brought…” ने वाक्य बनवा." },
+      "progressiveCorrection": ["Choose one school thing.", "Start with I brought.", "Say: I brought a new bag."],
+      "evidence": ["TRANSCRIPT_MATCH", "SUPPORTED_RESPONSE"]
+    },
+    {
+      "key": "class2-l01-v1-guided-speaking-brought",
+      "objectiveIndexes": [4],
+      "sceneKey": "story-bridge",
+      "teachingBeatId": "adaptive-help",
+      "type": "SPEAKING",
+      "teachingIntroduction": "Choose one school thing and use the frame I brought.",
+      "prompt": "What new thing did you bring on your first day of school?",
+      "expectedAnswers": ["I brought a new bag.", "I brought new books.", "I brought my uniform.", "I brought new shoes."],
+      "followUpQuestion": "Who gave it to you?",
+      "acceptableVariations": ["My new bag.", "New books.", "I have a new uniform."],
+      "multilingualHints": { "en": "Choose one thing and say I brought.", "hi": "एक वस्तु चुनें और “I brought…” से कहें।", "mr": "एक वस्तू निवडा आणि “I brought…” असे म्हणा." },
+      "progressiveCorrection": ["Think of a school thing you brought.", "Start with I brought.", "Say: I brought a new bag."],
+      "evidence": ["TRANSCRIPT_MATCH", "SUPPORTED_RESPONSE"]
+    },
+    {
+      "key": "class2-l01-v1-independent-feeling",
+      "objectiveIndexes": [5],
+      "sceneKey": "story-bridge",
+      "teachingBeatId": "comprehension-check",
+      "type": "SPEAKING",
+      "prompt": "Tell me one sentence about how you feel about school today. No model first.",
+      "expectedAnswers": ["I feel happy.", "I am excited.", "I feel glad to be back."],
+      "followUpQuestion": "Why do you feel that way?",
+      "acceptableVariations": ["I feel okay.", "I am happy at school.", "I like school.", "I feel a little shy."],
+      "multilingualHints": { "en": "Your own sentence is welcome.", "hi": "अपना एक वाक्य बोलें।", "mr": "तुमचे एक वाक्य बोला." },
+      "progressiveCorrection": ["Use I feel and one feeling word.", "There is no single right answer.", "Say: I feel happy."],
+      "evidence": ["INDEPENDENT_ENGLISH_RESPONSE"]
+    }
+  ],
+  "homework": [
+    "Tell someone at home one thing you did in your holiday, using I ______.",
+    "Say the five new words to a family member: holiday, glad, uniform, class teacher, everything.",
+    "Bring one new thing you used for school and name it in English next class."
+  ],
+  "audioReferences": [],
+  "animationReferences": []
+}

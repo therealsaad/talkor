@@ -16,6 +16,7 @@ import { voiceService, type VoiceAIResponse, type VoicePriority } from '@/servic
 import { useMissJulieVoice } from '@/hooks/use-miss-julie-voice'
 import { LessonHud } from '@/components/student/lesson/lesson-hud'
 import { LatencyReportButton } from '@/components/latency-report-button'
+import { Class2Homework } from '@/features/lessons/grades/class-02/level-01/Class2Homework'
 import { LessonWorld, TalkoraWorldLoader } from '@/components/student/lesson/lesson-world'
 import type { ActivityResponsePhase } from '@/components/student/lesson/activity-response'
 import { resolveStageLabel, resolveWorldForLevel } from '@/components/student/worlds/world-config'
@@ -102,9 +103,12 @@ export interface LessonExperienceProps {
   studentName?: string
   introVideoKey?: string
   class1IntroVideoUrl?: string
+  chapterIntroduction?: string
+  localDraftAcceptance?: boolean
   experienceId?: string
   backgroundSrc?: string
   completionMessage?: string
+  class2Homework?: string[]
   homeworkMessage?: string
   onLessonComplete?: (xpEarned: number) => void
   completedActivityIds?: string[]
@@ -138,15 +142,17 @@ type HistoryTurn = { id: string; role: 'teacher' | 'student'; text: string }
 
 import { ImmersiveLessonStage } from '@/components/student/lesson/immersive-lesson-stage'
 
-export function LessonExperience({ activities, levelTitle = 'Favourite Fair', syllabusName = 'My Favourite Things', levelNumber = 1, avatarType = 'BOY', studentName = 'Explorer', onLessonComplete, completedActivityIds = [], introVideoKey, class1IntroVideoUrl, experienceId, backgroundSrc, completionMessage, homeworkMessage }: LessonExperienceProps) {
+export function LessonExperience({ activities, levelTitle = 'Favourite Fair', syllabusName = 'My Favourite Things', levelNumber = 1, avatarType = 'BOY', studentName = 'Explorer', onLessonComplete, completedActivityIds = [], introVideoKey, class1IntroVideoUrl, chapterIntroduction, localDraftAcceptance = false, experienceId, backgroundSrc, completionMessage, homeworkMessage, class2Homework }: LessonExperienceProps) {
   const router = useRouter()
   const skippedPictureActivityCount = activities.filter((item) => typeof item.content?.pilotUnavailableMessage === 'string').length
   const playableActivities = activities.filter((item) => typeof item.content?.pilotUnavailableMessage !== 'string')
+  const draftRehearsalFinished = localDraftAcceptance && playableActivities.length > 0 &&
+    playableActivities.every(item => completedActivityIds.includes(item.id))
   const [index, setIndex] = useState(() => firstUnfinishedActivity(
     playableActivities.map((item) => item.id),
     new Set(completedActivityIds),
   ))
-  const [experience, setExperience] = useState<ExperienceState>('entering')
+  const [experience, setExperience] = useState<ExperienceState>(() => draftRehearsalFinished ? 'lesson_complete' : 'entering')
   const [selected, setSelected] = useState('')
   const [transcript, setTranscript] = useState('')
   const [teacherText, setTeacherText] = useState('')
@@ -216,7 +222,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const initialLine = personalizeLessonText(
     isWarmup && warmupPrompts[0]
       ? warmupQuestion(warmupPrompts[0].label)
-      : resolveActivityTeacherLine(activity, studentName),
+      : experienceId === 'g02-l01' && index === 0 && chapterIntroduction
+        ? `${chapterIntroduction} ${resolveActivityTeacherLine(activity, studentName)}`
+        : resolveActivityTeacherLine(activity, studentName),
     studentName,
   )
   const dialogue = personalizeLessonText(teacherText || initialLine, studentName)
@@ -230,7 +238,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     'SENTENCE_BUILDER', 'SPEAKING', 'OPEN_CONVERSATION',
     'FOLLOW_UP_CONVERSATION', 'FINAL_CONVERSATION', 'CONVERSATION',
   ].includes(String(activity?.type).toUpperCase())
-  const hasMic = !voiceChoiceMode && !isModelDialogue && activity?.stage !== 'REWARD' &&
+  const hasMic = !localDraftAcceptance && !voiceChoiceMode && !isModelDialogue && activity?.stage !== 'REWARD' &&
     activity?.metadata?.micDisabled !== true && Boolean(
       isVoicePractice || activity?.voiceEnabled || activity?.allowMic || activity?.metadata?.micMode ||
       ['SPEAK', 'INTERACT', 'FOLLOW_UP', 'REASONS', 'FINAL_TALK', 'FINAL_CHALLENGE', 'PRACTICE_ZONE'].includes(String(activity?.stage)),
@@ -238,16 +246,17 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const wantsMic = hasMic || voiceChoiceMode
   const isConversation = Boolean(activity && isOpenLessonConversation(activity))
   // A picture or MCQ prompt must be spoken too: young readers cannot rely on text.
-  const audioEnabled = activity?.metadata?.voiceDisabled !== true && (voiceChoiceMode || shouldUseLessonVoice(activity || {}))
+  const audioEnabled = !localDraftAcceptance && (experienceId === 'g02-l01' ||
+    activity?.metadata?.voiceDisabled !== true && (voiceChoiceMode || shouldUseLessonVoice(activity || {})))
 
   useEffect(() => {
-    if (introState !== 'done') return
+    if (introState !== 'done' || draftRehearsalFinished) return
     const reveal = window.setTimeout(() => setExperience('waiting_for_student'), 300)
     return () => window.clearTimeout(reveal)
-  }, [introState])
+  }, [introState, draftRehearsalFinished])
 
   useEffect(() => {
-    if (introState !== 'done' || !activity || experience === 'entering') return
+    if (introState !== 'done' || !activity || experience === 'entering' || draftRehearsalFinished) return
     playbackGeneration.current += 1
     julie.stop()
     setSelected('')
@@ -274,7 +283,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
-          if (/^class1-l01-v(?:3|4)-/.test(activity.activityKey || '')) {
+          if (/^class1-l01-v(?:3|4)-/.test(activity.activityKey || '') || experienceId === 'g02-l01' && !localDraftAcceptance) {
             // A previous Qwen final reply may be pending after a browser reload
             // or failed Azure playback. Restore that exact turn before asking
             // a new question so students don't get trapped by completed state.
@@ -300,13 +309,13 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
             text: initialLine,
             emotion: index === 0 ? 'greeting' : 'teaching',
             intent: 'ask',
-            requiresStudentResponse: wantsMic,
+            requiresStudentResponse: wantsMic || localDraftAcceptance,
             retryRequired: false,
             hintLevel: 0,
             activityComplete: false,
             staticAudioActivityId: activity.id,
             voicePriority: 'LESSON',
-          }, wantsMic ? 'waiting_for_student' : 'transitioning')
+          }, wantsMic || localDraftAcceptance ? 'waiting_for_student' : 'transitioning')
         } catch (error) {
           if (stopped) return
           setFeedback(error instanceof Error ? error.message : 'Miss Julie could not restore that turn.')
@@ -361,7 +370,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       xpAwarded: result?.conversation?.complete ? 0 : baseTurn?.xpAwarded,
       evidence: result?.conversation?.skillEvidence ?? baseTurn?.evidence,
       memoryUpdates: result?.conversation ? [] : baseTurn?.memoryUpdates,
-      staticAudioActivityId: experienceId === 'g01-l01' ? activity?.id : undefined,
+      staticAudioActivityId: experienceId === 'g01-l01' || experienceId === 'g02-l01' ? activity?.id : undefined,
       voiceLanguage: baseTurn?.voiceLanguage,
       teacherAudioSessionId: baseTurn?.teacherAudioSessionId,
       voicePriority:
@@ -394,7 +403,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     speakingTurnIds.current.add(turn.id)
     lastSpokenTurnIdRef.current = turn.id
     try {
-      if (!audioEnabled && experienceId === 'g01-l01') {
+      if (!audioEnabled && (experienceId === 'g01-l01' || experienceId === 'g02-l01' && !localDraftAcceptance)) {
         setAudioBlocked(true)
         setFeedback('Teacher audio is required for this voice-first lesson. Please enable sound.')
         setExperience('recoverable_error')
@@ -716,8 +725,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           // Only Class 1 uses Sarvam's existing detected-language metadata.
           // Other grades keep their original transcript-only contract. This
           // does NOT make a second STT request or classify language by script.
-          const voiceResult = experienceId === 'g01-l01'
-            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN')
+          const voiceResult = experienceId === 'g01-l01' || experienceId === 'g02-l01'
+            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined)
             : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined }
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
@@ -969,7 +978,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   // Reward screen lasts briefly, then the server selects the next unlocked
   // lesson; if the grade has no more published activities, it opens home.
   useEffect(() => {
-    if (experience !== 'lesson_complete' || (experienceId === 'g01-l01' && !homeworkSaved) || julie.isSpeaking || julie.state === 'loading') return
+    if (experience !== 'lesson_complete' || experienceId === 'g02-l01' || (experienceId === 'g01-l01' && !homeworkSaved) || julie.isSpeaking || julie.state === 'loading') return
     const timer = window.setTimeout(() => router.replace('/student/continue'), 6500)
     return () => window.clearTimeout(timer)
   }, [experience, experienceId, homeworkSaved, julie.isSpeaking, julie.state, router])
@@ -1008,7 +1017,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         modelSentence: ai?.modelSentence || ai?.correction?.corrected || undefined,
         voiceLanguage: detectedLanguage,
         activityComplete: complete,
-        teacherAudioSessionId: /^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') && complete ? id : undefined,
+        teacherAudioSessionId: (/^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') || experienceId === 'g02-l01' && !localDraftAcceptance) && complete ? id : undefined,
       })
 
       setTeacherText(normalizedTurn.text)
@@ -1028,17 +1037,18 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         setPoemRecitalChunk(0)
       }
       const firstDayV3 = /^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') === true
-      if (!firstDayV3) setActivityComplete(complete)
+      const receiptRequired = firstDayV3 || experienceId === 'g02-l01' && !localDraftAcceptance
+      if (!receiptRequired) setActivityComplete(complete)
       setPose(poseFromAi(ai, retryRequired, complete))
       setRetryAttempt(ai?.conversation?.retryState?.attempt || 0)
       setStudentTurn((current) => current ? { ...current, status: retryRequired ? 'retry' : 'accepted' } : current)
       setExperience('julie_text_ready')
       const additions = ai?.conversation?.skillEvidence || []
       if (additions.length) setEvidence((current) => uniqueEvidence([...current, ...additions]))
-      if (firstDayV3 && complete) pendingTeacherAck.current = id
+      if (receiptRequired && complete) pendingTeacherAck.current = id
       const spoken = await commitTeacherTurn(normalizedTurn,
-        firstDayV3 && complete ? 'julie_text_ready' : complete ? 'activity_complete' : retryRequired ? 'retry_required' : 'waiting_for_student', telemetryTurnId)
-      if (firstDayV3 && complete && spoken) {
+        receiptRequired && complete ? 'julie_text_ready' : complete ? 'activity_complete' : retryRequired ? 'retry_required' : 'waiting_for_student', telemetryTurnId)
+      if (receiptRequired && complete && spoken) {
         const acknowledged = await acknowledgeFirstDayTeacherAudio()
         if (acknowledged && telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'ackDone')
       }
@@ -1049,7 +1059,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     }
   }
 
-  async function choose(value: string, source: 'choice' | 'typed' = 'choice') {
+  async function choose(value: string, source: 'choice' | 'typed' = 'choice', detectedLanguage?: 'en-IN' | 'hi-IN' | 'mr-IN') {
     if (!activity || activityComplete || experience === 'julie_thinking' || isWarmupActivity(activity)) return
     if (recorder.current?.state === 'recording') {
       ignoreRecordingResult.current = true
@@ -1092,7 +1102,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         lessonId: activity.lessonId, activityId: activity.id,
         expectedPhrase: isConversation ? undefined : (expectedPhrase || activity.target || undefined),
       })
-      await submit(value, session._id, source === 'typed' ? 'TEXT' : 'OPTION')
+      await submit(value, session._id, source === 'typed' ? 'TEXT' : 'OPTION', detectedLanguage)
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Could not submit. Please try again.')
       setExperience('recoverable_error')
@@ -1129,7 +1139,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         // Only after the final Miss Julie audio resolves from onended may we
         // request the next server-authorized published lesson. Class 1 waits
         // until its separate spoken homework is saved too.
-        if (voicePlayed && experienceId !== 'g01-l01') router.replace('/student/continue')
+        if (voicePlayed && experienceId !== 'g01-l01' && experienceId !== 'g02-l01' && !localDraftAcceptance) router.replace('/student/continue')
       })
       return
     }
@@ -1177,6 +1187,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
             <ImmersiveLessonStage
               activity={activity}
               experienceId={experienceId}
+              localDraftAcceptance={localDraftAcceptance}
               canonicalPrompt={initialLine}
               index={index}
               totalActivities={playableActivities.length}
@@ -1199,7 +1210,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
               isRecording={responsePhase === 'listening_mic'}
               // Show the teacher preparing immediately, including the Azure
               // audio fetch. No separate filler TTS or extra model round trip.
-              isProcessing={responsePhase === 'evaluating' || Boolean(class1WaitCue && !julie.isSpeaking)}
+              isProcessing={responsePhase === 'evaluating' || Boolean(class1WaitCue && !julie.isSpeaking) ||
+                localDraftAcceptance && !['waiting_for_student', 'retry_required', 'recoverable_error', 'activity_complete'].includes(experience)}
               teacherReady={experience === 'transitioning' && !julie.isSpeaking && julie.state !== 'loading' && currentTeacherTurnRef.current?.id === `teacher-${activity.id}-intro`}
               requiresVoiceResponse={hasMic}
               spokenWarmupAnswer={spokenWarmupAnswer}
@@ -1216,7 +1228,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
               onStopMic={stopMic}
               onReplayJulie={() => void replayCurrentTeacherTurn()}
               onSelectChoice={(val: string) => void choose(val, 'choice')}
-              onSubmitText={(text: string) => void choose(text, 'typed')}
+              onSubmitText={(text, language) => void choose(text, 'typed', language)}
               onAdvance={advance}
               onSpeakText={async (text, key) => {
                 if (!audioEnabled || !text.trim()) return
@@ -1248,7 +1260,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
               }}
             />
           </main>
-        ) : (
+        ) : experienceId === 'g02-l01' ? <Class2Homework tasks={class2Homework || []} localDraftAcceptance={localDraftAcceptance} /> : (
           <RewardScene studentName={studentName} syllabusName={syllabusName} xp={xp} evidence={reflection} homeworkMessage={homeworkMessage} homeworkSaved={homeworkSaved} class1Homework={experienceId === 'g01-l01' ? {
             lessonId: activity.lessonId,
             activityId: activity.id,

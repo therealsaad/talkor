@@ -32,13 +32,17 @@ function poseForState(state: JulieVisualState): keyof typeof talkoraAssets.julie
 export function MissJulieCharacter({
   state = 'teaching',
   isSpeaking = false,
+  poseSrcOverride,
+  animationSrcOverride,
 }: {
   state?: JulieVisualState
   isSpeaking?: boolean
+  poseSrcOverride?: string
+  animationSrcOverride?: string | null
 }) {
   const reducedMotion = useReducedMotion()
   const poseKey = isSpeaking ? 'speaking' : poseForState(state)
-  const pose = talkoraAssets.julie[poseKey] || talkoraAssets.julie.standing
+  const pose = poseSrcOverride || talkoraAssets.julie[poseKey] || talkoraAssets.julie.standing
   const animationName = isSpeaking || state === 'speaking'
     ? 'speaking'
     : state === 'celebrating' || state === 'proud'
@@ -54,7 +58,9 @@ export function MissJulieCharacter({
               : 'idle'
   const animationSrc = reducedMotion
     ? null
-    : `/miss-julie-animations/transparent/${animationName}.webm`
+    : animationSrcOverride === undefined
+      ? `/miss-julie-animations/transparent/${animationName}.webm`
+      : animationSrcOverride
   const [animationReady, setAnimationReady] = useState(false)
   const chipLabel = isSpeaking ? 'Speaking' : state === 'listening' ? 'Listening to you'
     : state === 'thinking' ? 'Thinking…'

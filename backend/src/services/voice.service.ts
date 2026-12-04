@@ -18,7 +18,12 @@ import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { PythonVoiceProvider } from '../providers/voice/PythonVoiceProvider'
 import { S3Service } from './S3Service'
 import { class1SupportFromSarvam } from '../providers/ai/class1-stt-language'
+import { CLASS2_L01_ACTIVITY_PREFIX, assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
+import { class2ExplanationLanguage } from './grade-teaching-profile'
+import { buildClass2DeterministicResponse, class2EvidenceKindForTranscript } from './class2-deterministic-teaching'
+import type { Class2LessonContract } from '../schemas/class2-lesson.schema'
 import { issueClass1FeedbackReceipt, verifyClass1FeedbackReceipt, type Class1AudioVisit } from './class1-feedback-receipt'
+import { issueLessonAudioReceipt, verifyLessonAudioReceipt } from './lesson-audio-receipt'
 import class1VoiceManifest from '../scripts/class1-level1-ai4bharat-lines.json'
 import firstDayVoices from '../scripts/class1-first-day-voice-v3.json'
 
@@ -164,8 +169,28 @@ export const VoiceService = {
       // and explicitly allowlisted KG pilot drafts. Re-fetching and requiring
       // global "active" status here incorrectly rejected every valid KG draft.
       const access = await CurriculumAccessService.assertActivity(studentId, input.activityId)
-      const expectedStatus = access.isKGPilot || access.isClass1Demo ? 'draft' : 'active'
+      const expectedStatus = access.isKGPilot || access.isClass1Demo || access.isClass2DraftAcceptance ? 'draft' : 'active'
       if (access.activity.status !== expectedStatus) throw ApiError.notFound('Activity not found')
+      const accessLessonId = access.lesson?._id == null ? undefined : String(access.lesson._id)
+      if (input.lessonId && accessLessonId && input.lessonId !== accessLessonId) throw ApiError.curriculumAccess()
+      if (access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX)) {
+        if (!access.lesson || !accessLessonId) throw ApiError.curriculumAccess()
+        if (access.isClass2DraftAcceptance) {
+          if (!access.class2DraftContract) throw ApiError.activityUnavailable('The local Class 2 draft contract is unavailable')
+        } else {
+          assertApprovedClass2VoiceActivity({
+            studentGrade: access.studentGrade,
+            classGrade: access.classGrade,
+            levelNumber: access.level.number,
+            activityKey: access.activity.activityKey,
+            lessonSettings: access.lesson.settings,
+            activityType: access.activity.type,
+            aiEnabled: access.activity.aiEnabled,
+            conversationMode: access.activity.metadata?.conversationMode,
+          })
+        }
+        input.lessonId = accessLessonId
+      }
       // A Class 1 student may speak with an accent, but must not pick their
       // own marking target through an API payload. Use the lesson's server
       // target for controlled speech, keeping open conversations flexible.
@@ -189,6 +214,7 @@ export const VoiceService = {
   async submitTranscript(studentId: string, sessionId: string, input: {
     transcript: string
     expected?: string
+    inputMode?: 'MIC' | 'TEXT' | 'OPTION'
     detectedLanguage?: 'en-IN' | 'hi-IN' | 'mr-IN'
   }) {
     const session = await VoiceSession.findOne({ _id: sessionId, studentId })
@@ -203,8 +229,38 @@ export const VoiceService = {
     if (session.status !== 'active') throw ApiError.conflict('Voice session is no longer active')
 
     const activity = session.activityId ? await Activity.findById(session.activityId).select('target prompt type aiEnabled activityKey metadata lessonId') : null
+    let isAuthorizedClass2TeachingTurn = false
+    let class2Contract: Class2LessonContract | undefined
+    let class2DraftAcceptance = false
+    if (activity?.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX)) {
+      const access = await CurriculumAccessService.assertActivity(studentId, String(session.activityId))
+      class2DraftAcceptance = access.isClass2DraftAcceptance
+      class2Contract = class2DraftAcceptance
+        ? access.class2DraftContract
+        : assertApprovedClass2VoiceActivity({
+          studentGrade: access.studentGrade,
+          classGrade: access.classGrade,
+          levelNumber: access.level.number,
+          activityKey: access.activity.activityKey,
+          lessonSettings: access.lesson.settings,
+          activityType: access.activity.type,
+          aiEnabled: access.activity.aiEnabled,
+          conversationMode: access.activity.metadata?.conversationMode,
+        })
+      if (!class2Contract) throw ApiError.activityUnavailable('The local Class 2 draft contract is unavailable')
+      isAuthorizedClass2TeachingTurn = true
+    }
     const sessionExpected = typeof session.metadata?.expectedPhrase === 'string' ? session.metadata.expectedPhrase : undefined
     const conversationMode = activity?.metadata?.conversationMode === 'OPEN' || activity?.type === 'CONVERSATION'
+    const inputMode = input.inputMode || 'MIC'
+    if (isAuthorizedClass2TeachingTurn && inputMode === 'MIC') {
+      if (session.metadata?.recognizedTranscript !== input.transcript.trim() ||
+          !(class2DraftAcceptance ? ['sarvam', 'python-faster-whisper'] : ['sarvam']).includes(String(session.metadata?.recognitionProvider))) {
+        throw ApiError.conflict('Record your answer in this voice session before submitting it')
+      }
+      input.detectedLanguage = ['en-IN', 'hi-IN', 'mr-IN'].includes(String(session.metadata?.recognitionLanguage))
+        ? session.metadata?.recognitionLanguage as 'en-IN' | 'hi-IN' | 'mr-IN' : 'en-IN'
+    }
     // The code comes from Sarvam's single existing STT request. A missing or
     // ambiguous code leaves explicit spoken requests and conversation history
     // in charge. Only canonical Class 1 demo tutoring uses this preference.
@@ -213,7 +269,9 @@ export const VoiceService = {
     if (!conversationMode && !expected) throw ApiError.badRequest('This voice activity has no pronunciation target')
     let evaluation
     if (conversationMode) {
-      evaluation = evaluateOpenResponse(input.transcript)
+      evaluation = isAuthorizedClass2TeachingTurn
+        ? { score: 0, feedback: 'Speech was transcribed for teaching context. Pronunciation and independent English mastery were not scored.', correctWords: [], wrongWords: [], missingWords: [], extraWords: [], wordOrderMatched: false, sentenceSimilarity: 0, isAcousticPronunciationScore: false as const }
+        : evaluateOpenResponse(input.transcript)
     } else {
       const pronunciationProvider = getPronunciationProvider()
       const result = await pronunciationProvider.evaluate({ word: expected as string, transcript: input.transcript })
@@ -241,7 +299,7 @@ export const VoiceService = {
     const priorSuccessfulAttempt = session.activityId
       ? await ActivityAttempt.exists({ studentId, activityId: session.activityId, correct: true })
       : null
-    if (session.activityId && evaluation && !priorSuccessfulAttempt && !(conversationMode && activity?.aiEnabled)) {
+    if (!class2DraftAcceptance && session.activityId && evaluation && !priorSuccessfulAttempt && !(conversationMode && activity?.aiEnabled)) {
       progressResult = await ProgressService.submitAttempt({
         studentId,
         activityId: session.activityId.toString(),
@@ -253,24 +311,52 @@ export const VoiceService = {
       })
     }
 
+    const class2EvidenceKind = class2Contract && activity?.activityKey
+      ? class2EvidenceKindForTranscript(class2Contract, activity.activityKey, input.transcript, inputMode)
+      : undefined
+    // Local typed rehearsal can traverse the draft, but cannot establish spoken
+    // independence or create a scored attempt. Keep this separate from evidence.
+    const class2DraftPracticeOnly = class2DraftAcceptance && inputMode === 'TEXT' &&
+      activity?.activityKey === 'class2-l01-v1-independent-feeling' &&
+      /\b(?:I feel|I am|school is)\b/i.test(input.transcript) &&
+      /\b(?:happy|glad|excited|nervous|sad|fun|good|lovely|great|fine)\b/i.test(input.transcript)
+    const deterministicResponse = class2Contract && activity?.activityKey
+      ? buildClass2DeterministicResponse({
+        contract: class2Contract,
+        activityKey: activity.activityKey,
+        transcript: input.transcript,
+        language: class2ExplanationLanguage(input.detectedLanguage),
+      })
+      : undefined
     const aiResponse = activity?.aiEnabled && conversationMode
       ? await MissJulieService.converse(studentId, {
           message: input.transcript,
           lessonId: (session.lessonId || activity.lessonId)?.toString(),
           activityId: activity._id.toString(),
           context: conversationMode ? 'speaking' : 'pronunciation',
-          inputMode: 'MIC',
+          inputMode,
           currentTarget: expected || activity.prompt || undefined,
-          preferredExplanationLanguage: class1Language,
+          preferredExplanationLanguage: isAuthorizedClass2TeachingTurn
+            ? class2ExplanationLanguage(input.detectedLanguage)
+            : class1Language,
+          ...(class2EvidenceKind ? { class2EvidenceKind } : {}),
+          ...(class2DraftAcceptance ? { deterministicResponse, class2DraftAcceptance, class2DraftPracticeOnly } : {}),
         })
       : undefined
 
     session.aiResponse = aiResponse
-    if (/^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '')) {
+    if (/^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') || isAuthorizedClass2TeachingTurn) {
       session.metadata = { ...(session.metadata || {}), detectedLanguage: input.detectedLanguage || 'en-IN' }
+      if (isAuthorizedClass2TeachingTurn) {
+        session.metadata.class2DraftAcceptance = class2DraftAcceptance
+        session.metadata.class2DraftPracticeOnly = class2DraftPracticeOnly
+        session.metadata.responseKind = aiResponse?.teachingSource === 'DETERMINISTIC' ? 'deterministic' : 'ai-generated'
+        if (class2EvidenceKind) session.metadata.class2EvidenceKind = class2EvidenceKind
+        else delete session.metadata.class2EvidenceKind
+      }
       session.markModified('metadata')
     }
-    session.xpAwarded = progressResult?.xpAwarded ?? 0
+    session.xpAwarded = class2DraftAcceptance ? 0 : progressResult?.xpAwarded ?? 0
     session.conversationMode = conversationMode ? 'OPEN' : 'CONTROLLED'
     session.status = 'completed'
     await session.save()
@@ -281,7 +367,8 @@ export const VoiceService = {
   async pendingTeacherAudio(studentId: string, activityId: string) {
     if (!Types.ObjectId.isValid(activityId)) throw ApiError.badRequest('Invalid activity ID')
     const access = await CurriculumAccessService.assertActivity(studentId, activityId)
-    if (!/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '')) throw ApiError.forbidden()
+    if (!/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '') &&
+        !(access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) && !access.isClass2DraftAcceptance)) throw ApiError.forbidden()
     const session = await VoiceSession.findOne({
       studentId, activityId, status: 'completed',
       'aiResponse.activityComplete': true,
@@ -304,7 +391,8 @@ export const VoiceService = {
       throw ApiError.conflict('No completed First Day teacher turn to acknowledge')
     }
     const access = await CurriculumAccessService.assertActivity(studentId, session.activityId.toString())
-    if (!/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '')) throw ApiError.forbidden()
+    const class2 = access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) === true
+    if (class2 ? access.isClass2DraftAcceptance : !/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '')) throw ApiError.forbidden()
     const ai = session.aiResponse as {
       activityComplete?: boolean
       conversation?: { id?: string; masteryStatus?: string }
@@ -313,11 +401,18 @@ export const VoiceService = {
       throw ApiError.conflict('This scene still needs an English speaking attempt')
     }
     const text = teacherFeedbackText(session.aiResponse)
-    if (!visit || !verifyClass1FeedbackReceipt(feedbackReceipt, {
+    const validReceipt = visit && (class2 ? verifyLessonAudioReceipt(feedbackReceipt, {
+      grade: 2, studentId, sessionId, activityId: String(session.activityId), text, ...visit,
+    }) : verifyClass1FeedbackReceipt(feedbackReceipt, {
       studentId, sessionId, activityId: String(session.activityId), text, ...visit,
-    })) throw ApiError.conflict('Listen to the complete teacher audio before continuing')
+    }))
+    if (!validReceipt) throw ApiError.conflict('Listen to the complete teacher audio before continuing')
+    if (class2 && !['TRANSCRIPT_MATCH', 'INDEPENDENT_ENGLISH_RESPONSE'].includes(String(session.metadata?.class2EvidenceKind))) {
+      throw ApiError.conflict('This activity still needs learning evidence')
+    }
     if (session.metadata?.teacherAudioAcknowledgedAt) return { complete: true, acknowledged: true }
-    const score = ai.conversation.masteryStatus === 'MASTERED' ? 90 : 75
+    const score = class2 ? session.metadata?.class2EvidenceKind === 'INDEPENDENT_ENGLISH_RESPONSE' ? 90 : 75
+      : ai.conversation.masteryStatus === 'MASTERED' ? 90 : 75
     await ProgressService.submitAttempt({
       studentId,
       activityId: session.activityId.toString(),
@@ -325,7 +420,7 @@ export const VoiceService = {
       startedAt: session.startedAt,
       hintsUsed: 0,
       idempotencyKey: `conversation:${ai.conversation.id}`,
-      evaluation: { score, feedback: 'First Day learning attempt recorded after teacher audio ended.' },
+      evaluation: { score, feedback: class2 ? 'Class 2 transcript evidence recorded after teacher audio ended; this is not a pronunciation score.' : 'First Day learning attempt recorded after teacher audio ended.' },
     })
     await Conversation.updateOne(
       { _id: ai.conversation.id, studentId, activityId: session.activityId, status: 'ACTIVE' },
@@ -371,7 +466,8 @@ export const VoiceService = {
         throw ApiError.conflict('No completed First Day teacher turn to play')
       }
       const access = await CurriculumAccessService.assertActivity(options.studentId, String(session.activityId))
-      if (!/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '') ||
+      const class2 = access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) === true
+      if ((class2 ? access.isClass2DraftAcceptance : !/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '')) ||
           (options.activityId && options.activityId !== String(session.activityId))) throw ApiError.forbidden()
       // The saved turn, rather than client-provided text/language, is spoken.
       const text = teacherFeedbackText(session.aiResponse)
@@ -394,11 +490,12 @@ export const VoiceService = {
         }
       } finally { reader.releaseLock() }
       if (bytes < 256 || !/^audio\/(mpeg|wav|x-wav|ogg)$/.test(stream.contentType)) throw ApiError.provider('Teacher audio is unavailable')
-      const receipt = issueClass1FeedbackReceipt({ studentId: options.studentId,
+      const receiptScope = { studentId: options.studentId,
         schoolId: options.schoolId, authVisitHash: options.authVisitHash,
-        sessionId: options.teacherSessionId, activityId: String(session.activityId), text })
+        sessionId: options.teacherSessionId, activityId: String(session.activityId), text }
+      const receipt = class2 ? issueLessonAudioReceipt({ ...receiptScope, grade: 2 }) : issueClass1FeedbackReceipt(receiptScope)
       return { ...stream, body: streamFromBuffer(Buffer.concat(chunks)), metadata: {
-        ...stream.metadata, 'X-Class1-Feedback-Receipt': receipt,
+        ...stream.metadata, [class2 ? 'X-Lesson-Audio-Receipt' : 'X-Class1-Feedback-Receipt']: receipt,
       } }
     }
     const purpose = options.purpose ?? 'LESSON'
@@ -412,6 +509,11 @@ export const VoiceService = {
       const key = typeof access.activity.content?.audioKey === 'string'
         ? access.activity.content.audioKey.trim()
         : ''
+      if (access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX) &&
+          (access.activity.metadata?.narrationReviewStatus !== 'approved' ||
+            access.activity.metadata?.reviewedNarrationText !== text || !APPROVED_LESSON_AUDIO_KEY.test(key))) {
+        throw ApiError.provider('CLASS2_REVIEWED_FIXED_NARRATION_REQUIRED')
+      }
       if (APPROVED_LESSON_AUDIO_KEY.test(key)) {
         const class1Text = CLASS1_STATIC_LINES.get(key)
         if (key.startsWith('class-01/level-01/')) {
@@ -464,6 +566,13 @@ export const VoiceService = {
       : null
     const isClass1Lesson = Boolean(currentClass1Activity?.activityKey?.startsWith('class1-l01-'))
     const isFirstDayPoem = Boolean(currentClass1Activity?.activityKey?.startsWith('class1-l01-v4-poem-'))
+    if (currentClass1Activity?.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX)) {
+      // All live Class 2 feedback uses Azure. Reviewed fixed narration may
+      // use the existing private S3 contract above; no cross-provider fallback.
+      const azure = await tryStream(new AzureVoiceProvider(), text, { conversation: true, class1Lesson: true, language: options.language })
+      if (!azure) throw ApiError.provider('CLASS2_AZURE_DYNAMIC_VOICE_UNAVAILABLE')
+      return azure
+    }
     const dynamicFirstDay = isClass1Lesson &&
       (purpose === 'CONVERSATION' || purpose === 'FEEDBACK' || isFirstDayPoem)
     if (dynamicFirstDay) {
@@ -498,12 +607,26 @@ export const VoiceService = {
   },
 
   async transcribeAudio(
-    input: { audioBase64: string; mimeType?: string; durationMs?: number; mode?: 'fast' | 'accurate' },
+    input: { audioBase64: string; mimeType?: string; durationMs?: number; mode?: 'fast' | 'accurate'; sessionId?: string },
     studentId?: string,
   ) {
     if (studentId) {
       await CurriculumAccessService.context(studentId)
     }
-    return getSpeechProvider().transcribe(input)
+    const session = input.sessionId && studentId
+      ? await VoiceSession.findOne({ _id: input.sessionId, studentId, status: 'active' }) : null
+    if (input.sessionId && !session) throw ApiError.conflict('This recording session is no longer active')
+    if (session?.activityId) await CurriculumAccessService.assertActivity(studentId!, String(session.activityId))
+    const provider = getSpeechProvider()
+    const result = await provider.transcribe(input)
+    if (session && result.available && result.transcript?.trim()) {
+      const language = (result as { languageCode?: string }).languageCode
+      const saved = await VoiceSession.updateOne({ _id: session._id, studentId, status: 'active' }, { $set: {
+        'metadata.recognizedTranscript': result.transcript.trim(), 'metadata.recognitionProvider': provider.name,
+        'metadata.recognitionLanguage': language || 'en-IN',
+      } })
+      if (!saved.matchedCount) throw ApiError.conflict('The recording was cancelled. Please record again.')
+    }
+    return result
   },
 }

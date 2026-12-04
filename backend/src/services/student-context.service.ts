@@ -88,6 +88,9 @@ export const StudentContextService = {
         if (student.grade === 1 && level.number === 1 && String(level.classId) === String(klass?._id)) {
           canonicalLevelId = 'g01-l01'
         }
+        if (student.grade === 2 && level.number === 1 && lesson.settings?.experienceId === 'g02-l01' && String(level.classId) === String(klass?._id)) {
+          canonicalLevelId = 'g02-l01'
+        }
         unitNumber = level.unitNumber || level.number
         learningObjectives = level.learningObjectives || []
       }

@@ -79,7 +79,7 @@ export interface HomePracticeReflection {
   hasAudio: boolean
 }
 
-export type HomePracticeUnitSlug = 'favourites' | 'class1-first-day'
+export type HomePracticeUnitSlug = 'favourites' | 'class1-first-day' | 'class2-holidays'
 
 function homePracticePath(unit: HomePracticeUnitSlug) {
   return `/progress/home-practice/${unit}`

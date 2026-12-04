@@ -40,6 +40,7 @@ export const missJulieMessageSchema = z.object({
 
 export const aiStructuredResponseSchema = z.object({
   message: z.string(),
+  teachingSource: z.enum(['DETERMINISTIC', 'AI']).optional(),
   emotion: z.enum([
     'greeting',
     'welcome',

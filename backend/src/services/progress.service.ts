@@ -841,6 +841,11 @@ export const ProgressService = {
       input.studentId,
       input.activityId,
     )
+    if (activityAccess.isClass2DraftAcceptance) throw ApiError.forbidden('Unreviewed Class 2 rehearsal cannot award progress, marks or XP')
+    if (activityAccess.activity.activityKey?.startsWith('class2-l01-v1-') &&
+        (!input.evaluation || !input.idempotencyKey?.startsWith('conversation:'))) {
+      throw ApiError.forbidden('Class 2 learning is assessed through the authenticated voice and playback flow')
+    }
 
     const activity =
       await Activity.findById(
