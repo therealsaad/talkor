@@ -22,7 +22,8 @@ import { logger } from '../utils/logger'
 import type { AIStructuredResponse } from '../types'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
-import { buildClass2DeterministicResponse } from './class2-deterministic-teaching'
+import type { Class2LessonContract } from '../schemas/class2-lesson.schema'
+import { buildClass2DeterministicResponse, type Class2EvidenceKind } from './class2-deterministic-teaching'
 import { validateTeacherResponseForSynthesis } from './grade-teaching-profile'
 
 function detectedConcepts(message: string): string[] {
@@ -232,6 +233,7 @@ export const MissJulieService = {
 
     const activity = input.activityId ? await Activity.findById(input.activityId).lean() : null
     const isClass2Teaching = activity?.activityKey?.startsWith('class2-l01-v1-') === true
+    let class2TeachingContract: Class2LessonContract | undefined
     if (isClass2Teaching) {
       const access = await CurriculumAccessService.assertActivity(studentId, input.activityId!)
       const contract = access.isClass2DraftAcceptance ? access.class2DraftContract : assertApprovedClass2VoiceActivity({
@@ -240,16 +242,14 @@ export const MissJulieService = {
         aiEnabled: activity!.aiEnabled, conversationMode: activity!.metadata?.conversationMode,
       })
       if (!contract) throw ApiError.activityUnavailable('Class 2 contract unavailable')
+      class2TeachingContract = contract
       const authored = contract.activities.find(item => item.key === activity!.activityKey)!
       studentContext.julieProfile = { ...studentContext.julieProfile,
         introduction: authored.teachingIntroduction || authored.listeningInput || contract.chapterIntroduction,
         englishModel: authored.expectedAnswers[0], hint: authored.multilingualHints.en || '',
         hindi: authored.multilingualHints.hi || '', marathi: authored.multilingualHints.mr || '',
         evidence: authored.evidence.join(', '), lessonBoundary: 'Class 2 Holidays Are Over only; no assessment authority' }
-      input = { ...input, class2DraftAcceptance: access.isClass2DraftAcceptance,
-        deterministicResponse: buildClass2DeterministicResponse({ contract, activityKey: activity!.activityKey!,
-          transcript: input.message, language: studentContext.preferredExplanationLanguage === 'Hindi' ? 'Hindi'
-            : studentContext.preferredExplanationLanguage === 'Marathi' ? 'Marathi' : 'English' }) }
+      input = { ...input, class2DraftAcceptance: access.isClass2DraftAcceptance }
     }
     // Legacy activity-only conversations predate a saved lessonId. The activity
     // has just passed authorization and intro enforcement through buildContext.
@@ -315,10 +315,16 @@ export const MissJulieService = {
     const priorRetry = existingConversation?.retryState?.waiting
       ? existingConversation.retryState
       : undefined
-    if (isClass2Teaching && input.deterministicResponse) {
-      // Retry levels advance without granting evidence for help or repetition.
-      const attempt = Math.min(2, priorRetry?.attempt || 0)
-      input.deterministicResponse.hintLevel = attempt + 1
+    if (class2TeachingContract && activity?.activityKey) {
+      // Rebuild the actual authored hint at the saved attempt, not just its label.
+      input.deterministicResponse = buildClass2DeterministicResponse({
+        contract: class2TeachingContract, activityKey: activity.activityKey, transcript: input.message,
+        language: studentContext.preferredExplanationLanguage === 'Hindi' ? 'Hindi'
+          : studentContext.preferredExplanationLanguage === 'Marathi' ? 'Marathi' : 'English',
+        attempt: priorRetry?.attempt || 0,
+        verifiedEvidence: input.class2EvidenceKind as Class2EvidenceKind | undefined,
+        practiceOnly: input.class2DraftAcceptance && input.class2DraftPracticeOnly,
+      })
     }
     // Each short word is evidence for the current authorized two-line pair.
     // Only two DISTINCT microphone turns can complete it with support;
@@ -407,7 +413,11 @@ export const MissJulieService = {
     let aiOutcome: 'success' | 'failure' = 'success'
     if (isClass2Teaching && input.deterministicResponse) {
       response = input.deterministicResponse
-      if (process.env.CLASS2_LOCAL_QWEN_ENABLED === 'true' || !input.class2DraftAcceptance) {
+      // Correct/verified answers never wait for a model or get replaced with
+      // a contradictory correction. Use adaptive language only for the first
+      // unresolved turn; subsequent retries use the progressive authored hint.
+      if (response.shouldRetry && !finalTurn && !priorRetry &&
+          (process.env.CLASS2_LOCAL_QWEN_ENABLED === 'true' || !input.class2DraftAcceptance)) {
         try {
           const generated = await aiTimer.time('llm', () => aiProvider.generate(studentContext))
           if (validateTeacherResponseForSynthesis(generated, 2)) {

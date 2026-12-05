@@ -45,3 +45,38 @@ it('recognizes a Hindi concept and models its English word without awarding inde
   expect(response?.activityComplete).toBe(false)
   expect(response?.xpAwarded).toBe(0)
 })
+
+it('changes the actual spoken hint as retry attempts increase and caps it at the authored last hint', () => {
+  const activity = contract.activities.find(a => a.key === 'class2-l01-v1-vocab-glad')!
+  const input = { contract, activityKey: activity.key, transcript: 'not sure', language: 'English' as const }
+  for (const attempt of [0, 1, 2, 5]) {
+    const reply = buildClass2DeterministicResponse({ ...input, attempt })!
+    const index = Math.min(attempt, activity.progressiveCorrection.length - 1)
+    expect(reply.message).toContain(activity.progressiveCorrection[index])
+    expect(reply.hintLevel).toBe(index + 1)
+    expect(reply.shouldRetry).toBe(true)
+    expect(reply.activityComplete).toBe(false)
+  }
+})
+
+it('acknowledges verified independent speech rather than requesting an incorrect retry', () => {
+  const activityKey = 'class2-l01-v1-independent-feeling'
+  const transcript = 'I feel excited at school today.'
+  const verifiedEvidence = class2EvidenceKindForTranscript(contract, activityKey, transcript, 'MIC')
+  const reply = buildClass2DeterministicResponse({ contract, activityKey, transcript, language: 'English', verifiedEvidence })
+  expect(reply).toMatchObject({ teachingAction: 'ACKNOWLEDGE', shouldRetry: false, hintLevel: 0, xpAwarded: 0, activityComplete: false })
+  expect(reply?.message).not.toContain('Try')
+})
+
+it('does not tell a child who answered correctly to repeat a correction hint', () => {
+  const reply = buildClass2DeterministicResponse({ contract, activityKey: 'class2-l01-v1-vocab-glad', transcript: 'glad', language: 'English', attempt: 2 })
+  expect(reply).toMatchObject({ teachingAction: 'ACKNOWLEDGE', shouldRetry: false, hintLevel: 0 })
+  expect(reply?.message).toContain('Glad means happy.')
+  expect(reply?.message).not.toContain('The word is glad.')
+})
+
+it('does not confuse Devanagari vowel marks when acknowledging meaning', () => {
+  const input = { contract, activityKey: 'class2-l01-v1-vocab-holiday', language: 'Hindi' as const }
+  expect(buildClass2DeterministicResponse({ ...input, transcript: 'छुट्टी' })?.message).toContain('understand')
+  expect(buildClass2DeterministicResponse({ ...input, transcript: 'छटट' })?.message).not.toContain('understand')
+})
