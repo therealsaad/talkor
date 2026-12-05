@@ -9,6 +9,7 @@ import type { ImmersiveLessonStageProps } from '@/components/student/lesson/imme
 import { draftLessonFlow } from './activities'
 import { class2TeachingScenes } from './scene-catalog'
 import { class2AnimationClip } from './class2-animation-assets'
+import { Class2SceneProp } from './Class2SceneProp'
 import styles from './class2-student-world.module.css'
 
 /** Presentation only. ActivityEngine owns teaching, microphone, receipts and progression. */
@@ -31,11 +32,13 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
       : beat?.animation === 'thinking' ? 'thinking'
         : beat?.animation === 'explaining' ? 'teaching'
           : beat?.animation === 'celebrating' ? 'celebrating' : 'modeling'
-  const state = props.isRecording ? 'listening' : props.isProcessing ? 'thinking' : props.isJulieSpeaking ? 'speaking'
-    : props.feedback ? 'encouraging' : beatState || props.julieState
+  const state = props.isRecording ? 'listening' : props.isJulieSpeaking ? 'speaking' : props.isProcessing ? 'thinking'
+    : props.isCompleted ? (props.localDraftAcceptance ? 'encouraging' : 'celebrating')
+      : props.isRetry ? 'gentle-correction' : props.teacherReady ? 'teaching' : beatState
   const clip = class2AnimationClip(state, 'right')
   const showModelSentence = !independentActivity || hasAttemptedIndependentResponse
   const busy = props.isProcessing || props.isJulieSpeaking
+  const voicePhase = props.isRecording ? 'listening' : props.isJulieSpeaking ? 'speaking' : props.isProcessing ? 'thinking' : props.isCompleted ? 'complete' : 'ready'
   const canSpeak = props.teacherReady && !busy && !props.isCompleted && props.audioEnabled !== false && !props.needsAudioGesture
 
   useEffect(() => {
@@ -52,8 +55,8 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
       const offset = scene.entranceAnimation === 'arrive-from-left' ? -22
         : scene.entranceAnimation === 'arrive-from-right' ? 22 : 0
       const timeline = gsap.timeline()
-      timeline.fromTo(scenery, { autoAlpha: .65, x: offset * .35 }, { autoAlpha: 1, x: 0, duration: .48, ease: 'power2.out' })
-      timeline.fromTo(teacher, { autoAlpha: 0, x: offset, y: 8, scale: .98 }, {
+      timeline.fromTo(scenery, { autoAlpha: .72, scale: 1.025, x: offset * .25 }, { autoAlpha: 1, scale: 1, x: 0, duration: .72, ease: 'power2.out' })
+      timeline.fromTo(teacher, { autoAlpha: .2, x: offset * .35, y: 5, scale: .98 }, {
         autoAlpha: 1, x: 0, y: 0, scale: 1, duration: .58, ease: 'power2.out',
       }, '-=.25')
       timeline.fromTo(lesson, { autoAlpha: .75, y: 10 }, { autoAlpha: 1, y: 0, duration: .32, ease: 'power1.out' }, '-=.28')
@@ -72,14 +75,25 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
   if (!beat || !environment || !scene) return <section role="alert" className={styles.unavailable}>
     <h1>Miss Julie is preparing this activity</h1><p>Please ask your teacher to check this lesson.</p>
   </section>
-  return <section className={styles.world} aria-label="Holidays Are Over learning adventure" data-class2-student-world data-activity-key={props.activity.activityKey}>
+  return <section className={styles.world} aria-label="Holidays Are Over learning adventure" data-class2-student-world data-activity-key={props.activity.activityKey} data-voice-phase={voicePhase}>
     <div ref={sceneryRef} className={styles.scenery} key={environment.id} aria-hidden="true">
       {failedBackground !== environment.background && <img src={environment.background} alt="" decoding="async" onError={() => setFailedBackground(environment.background)} />}
     </div>
-    <header className={styles.header}><span>Holidays Are Over</span><span>Step {props.index + 1} of {props.totalActivities}</span></header>
+    <header className={styles.header}>
+      <span>Holidays Are Over</span>
+      <div className={styles.journey}><span>Step {props.index + 1} of {props.totalActivities}</span>
+        <div className={styles.journeyTrack} role="progressbar" aria-label="Lesson position" aria-valuemin={1} aria-valuemax={props.totalActivities} aria-valuenow={props.index + 1}>
+          {Array.from({ length: props.totalActivities }, (_, index) => <i key={index} data-position={index < props.index ? 'past' : index === props.index ? 'current' : 'future'} />)}
+        </div>
+      </div>
+    </header>
     <div className={styles.stage}>
-      <div ref={teacherRef} className={styles.teacher} data-gesture={scene.gesture}>
-        <MissJulieCharacter state={state} isSpeaking={props.isJulieSpeaking} animationSrcOverride={clip?.src} poseSrcOverride={clip?.pose} />
+      <div className={styles.visual}>
+        <div className={styles.sceneLight} aria-hidden="true"/>
+        <div ref={teacherRef} className={styles.teacher} data-gesture={scene.gesture}>
+          <MissJulieCharacter state={state} isSpeaking={props.isJulieSpeaking} animationSrcOverride={clip?.src} poseSrcOverride={clip?.pose} />
+        </div>
+        <Class2SceneProp key={props.activity.id} activityKey={props.activity.activityKey || ''} cue={scene.objectAnimation} disabled={busy || props.isRecording || props.isCompleted} speaking={props.isJulieSpeaking} />
       </div>
       <div ref={lessonRef} className={styles.lesson}>
         <p className={styles.chapter}>Class 2 · {beat.phase}</p>
@@ -91,7 +105,10 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
       </div>
     </div>
     <footer className={styles.controls}>
-      <p role="status" aria-live="polite">{props.statusText || (props.isRecording ? 'Listening to you' : 'Listen to Miss Julie, then take your turn.')}</p>
+      <div className={styles.voiceStatus}>
+        <span className={styles.voiceIndicator} aria-hidden="true"><i/><i/><i/><i/><i/></span>
+        <p role="status" aria-live="polite">{props.statusText || (props.isRecording ? 'Listening to you' : 'Listen to Miss Julie, then take your turn.')}</p>
+      </div>
       {props.localDraftAcceptance && !props.audioEnabled && <form onSubmit={(event) => {
         event.preventDefault()
         const answer = typedAnswer.trim()

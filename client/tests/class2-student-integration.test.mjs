@@ -31,3 +31,35 @@ test('Class 2 never uses device speech; explicit local real voice reuses the aut
   assert.match(engine, /localRealVoice \|\| \(\(/)
   assert.match(engine, /const receiptRequired = firstDayV3 \|\| experienceId === 'g02-l01' && !localDraftAcceptance/)
 })
+
+test('canonical scene uses all twelve activity-specific pictures and never exposes listening answers', () => {
+  const world = read('../features/lessons/grades/class-02/level-01/Class2StudentWorld.tsx')
+  const props = read('../features/lessons/grades/class-02/level-01/Class2SceneProp.tsx')
+  const css = read('../features/lessons/grades/class-02/level-01/class2-student-world.module.css')
+  const contract = JSON.parse(read('../../artifacts/class2-education-quality/g02-l01-contract-draft.json'))
+  const keys = [...props.matchAll(/'(class2-l01-v1-[^']+)': \{/g)].map(match => match[1])
+  assert.deepEqual(keys.sort(), contract.activities.map(activity => activity.key).sort())
+  for (const activity of contract.activities.filter(activity => activity.type === 'LISTENING')) {
+    assert.ok(props.includes(`'${activity.key}': { kind: 'sound', label: 'Listen carefully', interactive: false }`))
+  }
+  assert.match(props, /independent-feeling': \{ kind: 'postcard',[^\n]+interactive: false/)
+  assert.doesNotMatch(props, /voiceService|progressService|submitAttempt|onAdvance|onSubmitText/)
+  assert.match(world, /<Class2SceneProp key=\{props.activity.id\}/)
+  assert.match(world, /props.isRecording \? 'listening' : props.isJulieSpeaking \? 'speaking' : props.isProcessing \? 'thinking'/)
+  assert.match(world, /props.isCompleted \? \(props.localDraftAcceptance \? 'encouraging' : 'celebrating'\)/)
+  assert.match(css, /prefers-reduced-motion:reduce/)
+  assert.match(css, /orientation:portrait/)
+  assert.match(css, /voiceBars/)
+})
+
+test('published Class 2 uses the existing grade-authorized package and reviewed audio before the shared microphone loop', () => {
+  const service = read('../../backend/src/services/student-lesson-fast.service.ts')
+  const engine = read('../components/lessons/lesson-experience.tsx')
+  assert.match(service, /const class2Contract = resolveClass2StudentContract\(/)
+  assert.match(service, /experienceId: class2Contract \? 'g02-l01'/)
+  assert.match(service, /class2Homework: class2Contract.homework/)
+  assert.match(service, /class2Contract \? \{ settings: omitClass2LessonContract\(lesson.settings\)/)
+  assert.match(engine, /const initialLine = reviewedClass2Line \|\|/)
+  assert.match(engine, /spokenTurnIds.current.has\(currentTeacherTurnRef.current.id\)/)
+  assert.match(engine, /spokenTurnIds.current.add\(lastTurn.id\)/)
+})

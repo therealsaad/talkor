@@ -6,6 +6,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { CURRICULUM_STATIC_AUDIO_MANIFEST, KG_AUDIO_VERSION } from '../kg/alphabet-content'
 import { S3Service } from '../services/S3Service'
+import { buildClass2NarrationManifest, CLASS2_NARRATION_VOICE, CLASS2_NARRATION_VERSION } from './class2-narration-manifest'
 
 const execFile = promisify(execFileCallback)
 const SERVICE_DEFAULT = 'http://127.0.0.1:8001'
@@ -24,7 +25,10 @@ const SAMPLE_ID = 'word-apple'
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024
 const MAX_CLIP_SECONDS = 18
 
-type ManifestLine = (typeof CURRICULUM_STATIC_AUDIO_MANIFEST)[number]
+type ManifestLine = {
+  id: string; text: string; kind: 'curriculum_static' | 'dynamic_tts'; activityIds: string[];
+  scope: 'activity' | 'level' | 'feedback'; output: string; s3Key: string; voicePreset: string;
+}
 type StoredClip = ManifestLine & {
   voicePreset: string
   voiceId: string
@@ -90,9 +94,16 @@ function parseFlags(argv: string[]) {
   return { help: false, flags }
 }
 
+type PipelineConfig = {
+  lines: readonly ManifestLine[]; voice: { id: string; label: string; voiceId: string; version: string; language: string };
+  outputRoot: string; sampleId: string; version: string; manifestName: string; maxClipSeconds: number; class2?: boolean;
+}
+function createAudioPipeline(config: PipelineConfig) {
+const { lines: CURRICULUM_STATIC_AUDIO_MANIFEST, voice: VOICE_PRESET, outputRoot: DEFAULT_OUTPUT_ROOT,
+  sampleId: SAMPLE_ID, version: KG_AUDIO_VERSION, manifestName, maxClipSeconds: MAX_CLIP_SECONDS } = config
 function printHelp() {
   console.log([
-    'KG Level 1 Miss Julie voice pipeline',
+    config.class2 ? 'Class 2 Level 1 Miss Julie voice pipeline (shared KG engine)' : 'KG Level 1 Miss Julie voice pipeline',
     '',
     '  npm run kg:audio -- --sample              Generate the static word-apple approval sample (NOT the live say-a prompt).',
     '  npm run kg:audio -- --all                 Generate all static curriculum narration/pronunciation clips.',
@@ -212,6 +223,9 @@ async function ttsBytes(base: URL, text: string): Promise<{ bytes: Buffer; conte
     throw new Error('Local TTS returned successful JSON, but its OpenAPI response schema is empty and no successful JSON audio contract is documented. Refusing to guess an audio field.')
   }
   if (contentType !== 'audio/wav') throw new Error(`Local Priya TTS success contract is audio/wav; received ${contentType || '(missing)'}. Refusing to guess another format.`)
+  if (config.class2 && response.headers.get('x-talkora-voice-id') !== VOICE_PRESET.voiceId) {
+    throw new Error('Class 2 generation requires the verified canonical Priya voice identity from the audio response.')
+  }
   if (bytes.length < 1024 || bytes.length > MAX_AUDIO_BYTES) throw new Error(`Local TTS audio size ${bytes.length} bytes is outside the supported range.`)
   if (sniffAudio(bytes, contentType) !== 'wav') throw new Error('Local Priya TTS declared audio/wav but returned a different audio format.')
   return { bytes, contentType }
@@ -219,7 +233,7 @@ async function ttsBytes(base: URL, text: string): Promise<{ bytes: Buffer; conte
 
 async function writeManifest(folder: string, clips: StoredClip[]) {
   const manifest: LocalManifest = {
-    manifestVersion: `kg-level1-audio-${KG_AUDIO_VERSION}`,
+    manifestVersion: `${manifestName}-${KG_AUDIO_VERSION}`,
     voicePreset: VOICE_PRESET.id,
     voiceId: VOICE_PRESET.voiceId,
     voiceVersion: VOICE_PRESET.version,
@@ -234,7 +248,7 @@ async function writeManifest(folder: string, clips: StoredClip[]) {
 
 async function readManifest(folder: string): Promise<LocalManifest> {
   const parsed = JSON.parse(await readFile(path.join(folder, 'manifest.json'), 'utf8')) as LocalManifest
-  if (parsed.manifestVersion !== `kg-level1-audio-${KG_AUDIO_VERSION}` || parsed.voicePreset !== VOICE_PRESET.id ||
+  if (parsed.manifestVersion !== `${manifestName}-${KG_AUDIO_VERSION}` || parsed.voicePreset !== VOICE_PRESET.id ||
       parsed.voiceId !== VOICE_PRESET.voiceId || parsed.voiceVersion !== VOICE_PRESET.version || parsed.language !== VOICE_PRESET.language) {
     throw new Error('Local manifest voice/version does not match the pinned Miss Julie v1 preset. Refusing to mix voices or overwrite files.')
   }
@@ -249,6 +263,7 @@ async function generate(mode: 'sample' | 'all', resume: boolean, dryRun: boolean
   console.log(`${dryRun ? 'DRY RUN · ' : ''}Mode: ${mode}; clips: ${lines.length}; voice: ${VOICE_PRESET.voiceId}`)
   for (const line of lines) console.log(`  ${line.id}.mp3 | activity=${line.activityIds.join(',') || 'level'} | ${line.s3Key} | ${line.text}`)
   if (dryRun) return
+  if (config.class2 && process.env.NODE_ENV === 'production') throw new Error('Generate authored audio in a developer process, not the running production server.')
 
   await mkdir(folder, { recursive: true })
   const ffmpeg = await findBinary('ffmpeg')
@@ -382,6 +397,14 @@ async function uploadAll(dryRun: boolean) {
   console.log(`${dryRun ? 'DRY RUN · ' : ''}S3 uploads: ${clips.length} audio clips from ${folder}`)
   for (const clip of clips) console.log(`  ${clip.id} · ${clip.bytes} bytes · ${clip.s3Key}`)
   if (dryRun) return
+  if (config.class2) {
+    const manifestBytes = await readFile(path.join(folder, 'manifest.json'))
+    if (process.env.NODE_ENV === 'production' ||
+      process.env.TALKORA_CLASS2_REVIEWED_AUDIO_MANIFEST_SHA256 !== sha256(manifestBytes) ||
+      process.env.TALKORA_CLASS2_S3_WRITE !== 'YES') {
+      throw new Error('Class 2 upload requires human review of all exact recordings, matching manifest SHA-256 and explicit S3 write opt-in.')
+    }
+  }
 
   // Check every destination before the first write. Matching content is safe to skip;
   // any different existing object aborts the batch without overwriting that version.
@@ -440,7 +463,7 @@ async function verifyAll(dryRun: boolean) {
   if (missing.length || mismatched.length) throw new Error('S3 audio verification found missing or mismatched clips.')
 }
 
-export async function runKGLevel1Audio(argv = process.argv.slice(2)) {
+return async function runAudioPipeline(argv: string[]) {
   const { help, flags } = parseFlags(argv)
   if (help) { printHelp(); return }
   const dryRun = flags.has('--dry-run')
@@ -455,9 +478,29 @@ export async function runKGLevel1Audio(argv = process.argv.slice(2)) {
   await verifyAll(dryRun)
 }
 
+}
+
+export async function runKGLevel1Audio(argv = process.argv.slice(2)) {
+  return createAudioPipeline({ lines: CURRICULUM_STATIC_AUDIO_MANIFEST, voice: VOICE_PRESET,
+    outputRoot: DEFAULT_OUTPUT_ROOT, sampleId: SAMPLE_ID, version: KG_AUDIO_VERSION,
+    manifestName: 'kg-level1-audio', maxClipSeconds: MAX_CLIP_SECONDS })(argv)
+}
+
+export async function runClass2Level1Audio(argv: string[]) {
+  const lines = buildClass2NarrationManifest(JSON.parse(await readFile(
+    path.join(ROOT, '..', 'artifacts', 'class2-education-quality', 'g02-l01-contract-draft.json'), 'utf8',
+  )))
+  return createAudioPipeline({ lines, voice: CLASS2_NARRATION_VOICE,
+    outputRoot: path.join(ROOT, 'tmp', 'class2-level1-audio'), sampleId: lines[0].id,
+    version: CLASS2_NARRATION_VERSION, manifestName: 'class2-level1-audio', maxClipSeconds: 30,
+    class2: true })(argv)
+}
+
 if (require.main === module) {
-  runKGLevel1Audio().catch((error) => {
-    console.error(`KG audio pipeline stopped: ${error instanceof Error ? error.message : String(error)}`)
+  const argv = process.argv.slice(2)
+  const task = argv.includes('--class2') ? runClass2Level1Audio(argv.filter(arg => arg !== '--class2')) : runKGLevel1Audio(argv)
+  task.catch((error) => {
+    console.error(`Lesson audio pipeline stopped: ${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 1
   })
 }

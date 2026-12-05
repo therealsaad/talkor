@@ -27,3 +27,65 @@
   .buttons{flex:0 0 auto;gap:6px}
   .buttons button{min-height:40px;padding:6px 12px;font-size:.85rem}
 }
+
+
+/* Canonical student scene composition. The visual cue is part of the environment,
+   not a second answer panel. It does not cover captions or microphone controls. */
+.visual{position:relative;min-width:0;isolation:isolate;align-self:stretch;display:flex;align-items:flex-end;justify-content:center}
+.visual .teacher{width:100%;min-width:0;max-width:100%;position:relative;z-index:1}
+.sceneLight{position:absolute;inset:16% 0 5%;background:radial-gradient(ellipse at 52% 62%,#fff8d85c,transparent 65%);pointer-events:none}
+.sceneProp{position:absolute;z-index:2;right:0;bottom:9%;width:clamp(76px,11vw,156px);aspect-ratio:1;display:grid;place-items:center;border:0;background:transparent;padding:0;filter:drop-shadow(0 6px 6px #16382c35);touch-action:manipulation;color:inherit}
+button.sceneProp{cursor:pointer;border-radius:30%}
+button.sceneProp:disabled{cursor:default}
+button.sceneProp:focus-visible{outline:3px solid #fff7ce;outline-offset:3px;box-shadow:0 0 0 6px #245f56}
+.propArt{display:block;width:100%;transform-origin:50% 90%;animation:propArrive .65s cubic-bezier(.22,.75,.3,1) both}
+.propArt svg{display:block;width:100%;height:auto;overflow:visible}
+.propArt[data-cue="tilt-to-notice"]{animation-name:propTilt}
+.propArt[data-cue="float-to-notice"]{animation-name:propFloat}
+.propArt[data-cue="glow-to-notice"]{animation-name:propGlow}
+.propArt[data-speaking="true"] svg{animation:soundPulse 1.1s ease-in-out infinite}
+@keyframes propArrive{0%{opacity:0;transform:translateY(14px) scale(.88)}65%{opacity:1;transform:translateY(-4px) scale(1.035)}100%{opacity:1;transform:none}}
+@keyframes propTilt{0%{opacity:0;transform:rotate(-9deg) scale(.9)}60%{opacity:1;transform:rotate(4deg)}100%{opacity:1;transform:none}}
+@keyframes propFloat{0%{opacity:0;transform:translateY(14px)}55%{opacity:1;transform:translateY(-6px)}100%{opacity:1;transform:none}}
+@keyframes propGlow{0%{opacity:.5;filter:brightness(1.35);transform:scale(.9)}100%{opacity:1;filter:none;transform:none}}
+@keyframes soundPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+.journey{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
+.journeyTrack{display:flex;gap:4px;align-items:center}
+.journeyTrack i{display:block;width:clamp(5px,.8vw,10px);height:6px;border-radius:6px;background:#d5dfd2}
+.journeyTrack i[data-position="past"]{background:#699c82}
+.journeyTrack i[data-position="current"]{background:#287867;width:clamp(10px,1.5vw,22px)}
+.world .lesson{border:1px solid #fff9ed;background:linear-gradient(145deg,#fffdf5f5,#fff6e0eb);border-radius:28px;padding:clamp(16px,2.8vw,42px);box-shadow:0 12px 38px #24463a25;min-width:0;overflow-wrap:anywhere}
+.voiceStatus{display:flex;align-items:center;gap:10px;min-width:0}
+.voiceIndicator{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;width:44px;height:44px;border-radius:50%;background:#dbece3}
+.voiceIndicator i{display:block;width:3px;height:10px;border-radius:4px;background:#367c69;transform-origin:center}
+.voiceIndicator i:nth-child(2),.voiceIndicator i:nth-child(4){height:18px;animation-delay:.12s}
+.voiceIndicator i:nth-child(3){height:24px;animation-delay:.24s}
+.world[data-voice-phase="speaking"] .voiceIndicator i,.world[data-voice-phase="listening"] .voiceIndicator i{animation:voiceBars .85s ease-in-out infinite alternate}
+.world[data-voice-phase="thinking"] .voiceIndicator i{opacity:.55}
+.world[data-voice-phase="complete"] .voiceIndicator{background:#e6efcd}
+@keyframes voiceBars{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+.world .scenery{transform-origin:50% 50%}
+@media(orientation:portrait){
+ .world .stage{grid-template-columns:1fr;grid-template-rows:minmax(180px,34svh) auto;padding:8px 0;gap:8px}
+ .visual .teacher{height:100%;width:min(75%,330px)}
+ .sceneProp{right:8%;bottom:4%;width:clamp(76px,24vw,122px)}
+ .world .lesson{padding:14px 18px;border-radius:22px}
+ .world .lesson h1{margin:4px 0 8px}
+ .world .caption{font-size:clamp(1rem,4vw,1.2rem);line-height:1.4}
+ .voiceStatus{justify-content:center}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .world .stage{grid-template-columns:minmax(140px,34%) 1fr;align-items:center;gap:10px}
+ .visual{align-self:center}
+ .visual .teacher{height:clamp(112px,40svh,160px)}
+ .sceneProp{width:clamp(56px,9vw,84px);bottom:0;right:0}
+ .world .lesson{padding:8px 12px;border-radius:18px;max-height:100%;overflow:auto}
+ .voiceStatus{gap:5px}
+ .voiceIndicator{width:32px;height:32px}
+ .world .controls{min-height:54px}
+ .world .buttons button{min-height:44px}
+ .journeyTrack{gap:3px}
+}
+@media(prefers-reduced-motion:reduce){
+ .propArt,.propArt svg,.voiceIndicator i{animation:none!important;transform:none!important;opacity:1}
+}

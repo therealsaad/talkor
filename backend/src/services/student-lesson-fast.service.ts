@@ -17,7 +17,7 @@ import {
   CLASS1_FIRST_DAY_POEM_REVISION,
   preferClass1FirstDayLesson,
 } from './class1-demo-access'
-import { omitClass2LessonContract } from './class2-student-lesson-contract'
+import { omitClass2LessonContract, resolveClass2StudentContract } from './class2-student-lesson-contract'
 import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
 import { VoiceSession } from '../models/VoiceSession'
 
@@ -217,10 +217,18 @@ export const StudentLessonFastService = {
       throw ApiError.activityUnavailable('Finish your previous level before opening this lesson')
     }
     if (!activities.length) throw ApiError.activityUnavailable('This lesson has no published activities')
+    const class2Contract = resolveClass2StudentContract({
+      grade: student.grade, levelNumber: level.number,
+      levelStatus: level.status ?? '', levelAvailability: level.availability ?? '',
+      lessonSettings: lesson.settings,
+      activityKeys: activities.map(item => item.activityKey ?? ''),
+    })
     const lessonProgress = levelProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
     return {
       grade: student.grade,
-      experienceId: (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      ...(class2Contract ? { class2ChapterIntroduction: class2Contract.chapterIntroduction,
+        class2Homework: class2Contract.homework } : {}),
       curriculumClass: { id: curriculumClass._id.toString(), grade: student.grade, name: curriculumClass.name, order: curriculumClass.order },
       level: { ...level,
         ...(firstDay ? firstDay.settings?.lessonPlanRevision === CLASS1_FIRST_DAY_POEM_REVISION
@@ -229,7 +237,7 @@ export const StudentLessonFastService = {
           : { title: 'My First Day — School Adventure', place: 'School Garden',
               learningObjectives: ['Speak the First Day school actions in English'] } : {}),
         id: level._id.toString(), classId: level.classId.toString() },
-      lesson: { ...lesson, id: lesson._id.toString(), levelId: level._id.toString() },
+      lesson: { ...lesson, ...(class2Contract ? { settings: omitClass2LessonContract(lesson.settings) } : {}), id: lesson._id.toString(), levelId: level._id.toString() },
       activities: activities.map(item => {
         const presented = isKGPilot ? presentKGPilotActivity(item) : item
         return { ...presented, id: item._id.toString(), lessonId: item.lessonId.toString() }

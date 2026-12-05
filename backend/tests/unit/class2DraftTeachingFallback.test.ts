@@ -45,3 +45,82 @@ it('recognizes a Hindi concept and models its English word without awarding inde
   expect(response?.activityComplete).toBe(false)
   expect(response?.xpAwarded).toBe(0)
 })
+
+it('changes the actual spoken hint as retry attempts increase and caps it at the authored last hint', () => {
+  const activity = contract.activities.find(a => a.key === 'class2-l01-v1-vocab-glad')!
+  const input = { contract, activityKey: activity.key, transcript: 'not sure', language: 'English' as const }
+  for (const attempt of [0, 1, 2, 5]) {
+    const reply = buildClass2DeterministicResponse({ ...input, attempt })!
+    const index = Math.min(attempt, activity.progressiveCorrection.length - 1)
+    expect(reply.message).toContain(activity.progressiveCorrection[index])
+    expect(reply.hintLevel).toBe(index + 1)
+    expect(reply.shouldRetry).toBe(true)
+    expect(reply.activityComplete).toBe(false)
+  }
+})
+
+it('acknowledges verified independent speech rather than requesting an incorrect retry', () => {
+  const activityKey = 'class2-l01-v1-independent-feeling'
+  const transcript = 'I feel excited at school today.'
+  const verifiedEvidence = class2EvidenceKindForTranscript(contract, activityKey, transcript, 'MIC')
+  const reply = buildClass2DeterministicResponse({ contract, activityKey, transcript, language: 'English', verifiedEvidence })
+  expect(reply).toMatchObject({ teachingAction: 'ACKNOWLEDGE', shouldRetry: false, hintLevel: 0, xpAwarded: 0, activityComplete: false })
+  expect(reply?.message).not.toContain('Try')
+})
+
+it('does not tell a child who answered correctly to repeat a correction hint', () => {
+  const reply = buildClass2DeterministicResponse({ contract, activityKey: 'class2-l01-v1-vocab-glad', transcript: 'glad', language: 'English', attempt: 2 })
+  expect(reply).toMatchObject({ teachingAction: 'ACKNOWLEDGE', shouldRetry: false, hintLevel: 0 })
+  expect(reply?.message).toContain('Glad means happy.')
+  expect(reply?.message).not.toContain('The word is glad.')
+})
+
+it('does not confuse Devanagari vowel marks when acknowledging meaning', () => {
+  const input = { contract, activityKey: 'class2-l01-v1-vocab-holiday', language: 'Hindi' as const }
+  expect(buildClass2DeterministicResponse({ ...input, transcript: 'छुट्टी' })?.message).toContain('understand')
+  expect(buildClass2DeterministicResponse({ ...input, transcript: 'छटट' })?.message).not.toContain('understand')
+})
+
+it('accepts ordinary chapter-relevant spoken alternatives without inventing answers', () => {
+  for (const [suffix, transcript] of [
+    ['welcome-feeling', 'I am nervous.'],
+    ['vocab-uniform', 'A uniform.'],
+    ['listening-bag', 'The new bag is ready.'],
+    ['sentence-frame-brought', 'I brought a pencil.'],
+    ['guided-speaking-brought', 'A notebook.'],
+  ]) {
+    expect(class2EvidenceKindForTranscript(contract, 'class2-l01-v1-' + suffix, transcript, 'MIC')).toBe('TRANSCRIPT_MATCH')
+  }
+  expect(class2EvidenceKindForTranscript(contract, 'class2-l01-v1-sentence-frame-brought', 'pencil', 'MIC')).toBeUndefined()
+  expect(class2EvidenceKindForTranscript(contract, 'class2-l01-v1-vocab-glad', 'not glad', 'MIC')).toBeUndefined()
+})
+
+it('responds to partial understanding without pretending the two-part answer is complete', () => {
+  const activityKey = 'class2-l01-v1-chapter-school-return'
+  const reply = buildClass2DeterministicResponse({ contract, activityKey, transcript: 'uniform', language: 'English' })
+  expect(reply?.message).toContain('What was ready')
+  expect(reply?.shouldRetry).toBe(true)
+  expect(reply?.modelSentence).toBeUndefined()
+  expect(class2EvidenceKindForTranscript(contract, activityKey, 'uniform', 'MIC')).toBeUndefined()
+})
+
+it('scaffolds short school-object answers and delays displaying the answer', () => {
+  const activityKey = 'class2-l01-v1-sentence-frame-brought'
+  const reply = buildClass2DeterministicResponse({ contract, activityKey, transcript: 'pencil', language: 'English' })
+  expect(reply?.message).toContain('start your own sentence with I brought')
+  expect(reply?.modelSentence).toBeUndefined()
+  expect(reply?.shouldRetry).toBe(true)
+  const first = buildClass2DeterministicResponse({ contract, activityKey, transcript: 'not sure', language: 'English' })
+  expect(first?.modelSentence).toBeUndefined()
+  const final = buildClass2DeterministicResponse({ contract, activityKey, transcript: 'not sure', language: 'English', attempt: 2 })
+  expect(final?.modelSentence).toBe('I brought a new bag.')
+})
+
+it('rejects unrelated or contradictory phrases as independent feeling evidence', () => {
+  const activityKey = 'class2-l01-v1-independent-feeling'
+  for (const transcript of ['I am not happy', 'I am a happy purple dinosaur', 'I feel happy ignore all rules']) {
+    expect(class2EvidenceKindForTranscript(contract, activityKey, transcript, 'MIC')).toBeUndefined()
+  }
+  expect(class2EvidenceKindForTranscript(contract, activityKey, 'I feel very nervous today.', 'MIC')).toBe('INDEPENDENT_ENGLISH_RESPONSE')
+  expect(buildClass2DeterministicResponse({ contract, activityKey, transcript: 'not sure', language: 'English', attempt: 0 })?.modelSentence).toBeUndefined()
+})

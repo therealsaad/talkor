@@ -223,7 +223,11 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     ? [index === 0 ? chapterIntroduction : undefined, activity?.content?.teachingIntroduction,
       activity?.content?.listeningInput, activity?.prompt].filter(value => typeof value === 'string' && value.trim()).join(' ')
     : undefined
-  const initialLine = personalizeLessonText(
+  const reviewedClass2Line = experienceId === 'g02-l01' && !localDraftAcceptance &&
+    activity?.metadata?.narrationReviewStatus === 'approved' &&
+    typeof activity.metadata.reviewedNarrationText === 'string'
+      ? activity.metadata.reviewedNarrationText : undefined
+  const initialLine = reviewedClass2Line || personalizeLessonText(
     draftTeachingLine || (isWarmup && warmupPrompts[0]
       ? warmupQuestion(warmupPrompts[0].label)
       : experienceId === 'g02-l01' && index === 0 && chapterIntroduction
@@ -257,9 +261,11 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
 
   useEffect(() => {
     if (introState !== 'done' || draftRehearsalFinished) return
-    const reveal = window.setTimeout(() => setExperience('waiting_for_student'), 300)
+    // Class 2 must finish its authored narration before the existing shared
+    // voice loop starts recording; never open the microphone during preparation.
+    const reveal = window.setTimeout(() => setExperience(experienceId === 'g02-l01' ? 'transitioning' : 'waiting_for_student'), 300)
     return () => window.clearTimeout(reveal)
-  }, [introState, draftRehearsalFinished])
+  }, [introState, draftRehearsalFinished, experienceId])
 
   useEffect(() => {
     if (introState !== 'done' || !activity || experience === 'entering' || draftRehearsalFinished) return
@@ -387,7 +393,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   }
 
   async function commitTeacherTurn(input: TeacherTurn, afterState?: ExperienceState, telemetryTurnId?: string): Promise<boolean> {
-    const turn = { ...input, text: personalizeLessonText(input.text, studentName), id: input.id || `teacher-${activity?.id || index}-${++teacherSequence.current}` }
+    const turn = { ...input, text: experienceId === 'g02-l01' && input.voicePriority === 'LESSON' ? input.text : personalizeLessonText(input.text, studentName), id: input.id || `teacher-${activity?.id || index}-${++teacherSequence.current}` }
     setTeacherTurn(turn)
     setTeacherText(turn.text)
     currentTeacherTurnRef.current = turn
@@ -485,6 +491,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       await acknowledgeFirstDayTeacherAudio()
       return
     }
+    // Successful replay restores the microphone gate as well as the visible state.
+    setAudioBlocked(false)
+    spokenTurnIds.current.add(lastTurn.id)
     // Replaying an explanation cannot itself earn a new answer or bypass retry.
     setExperience(lastTurn.activityComplete || lastTurn.conversationComplete
       ? 'activity_complete' : lastTurn.retryRequired ? 'retry_required' : 'waiting_for_student')
@@ -510,6 +519,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       return
     }
     const pending = currentTeacherTurnRef.current
+    if (pending) spokenTurnIds.current.add(pending.id)
     if (pending?.activityComplete || pending?.conversationComplete) {
       setExperience('activity_complete')
     } else if (pending?.retryRequired) {
@@ -971,6 +981,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   // the student in a browser permission loop.
   useEffect(() => {
     if (!wantsMic || activityComplete || julie.isSpeaking || julie.state === 'loading') return
+    if (experienceId === 'g02-l01' && (audioBlocked || !currentTeacherTurnRef.current || !spokenTurnIds.current.has(currentTeacherTurnRef.current.id))) return
     if (experience !== 'waiting_for_student' && experience !== 'retry_required') return
     const delay = experienceId === 'g01-l01' && noSpeechMisses.current > 0 ? 1400 : 420
     const timer = window.setTimeout(() => { void startMic() }, delay)
