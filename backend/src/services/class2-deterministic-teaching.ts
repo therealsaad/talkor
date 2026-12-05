@@ -29,8 +29,7 @@ export function class2EvidenceKindForTranscript(
 
   if (activity.evidence.includes('INDEPENDENT_ENGLISH_RESPONSE')) {
     const hasEnglishAttempt = inputMode === 'MIC' &&
-      /\b(?:I (?:feel|am)|school (?:is|feels))\b/i.test(answer) &&
-      /\b(?:happy|glad|excited|nervous|sad|fun|good|lovely|great|fine|calm)\b/i.test(answer) &&
+      /^(?:(?:i (?:feel|am)|i m|school (?:is|feels)) (?:(?:very|really|a little|quite) )?(?:happy|glad|excited|nervous|sad|fun|good|lovely|great|fine|calm|okay|shy)(?: (?:at school|about school|to be back|today|at school today))?|i (?:like|enjoy) school(?: today)?)$/i.test(normalizeMeaning(answer)) &&
       !class2ExpectedAnswerMatch(contract, activityKey, answer) &&
       !/[\u0900-\u097f]/.test(answer)
     return hasEnglishAttempt ? 'INDEPENDENT_ENGLISH_RESPONSE' : undefined
@@ -74,13 +73,26 @@ export function buildClass2DeterministicResponse(input: {
   const wait = input.language === 'Hindi' ? 'कोई बात नहीं, आराम से बोलो।'
     : input.language === 'Marathi' ? 'हरकत नाही, सावकाश बोल.' : 'Take your time.'
   const correction = activity.progressiveCorrection[hintIndex]
+  const normalized = normalizeMeaning(input.transcript)
+  // Recognize a useful partial answer, but keep the full task open. These
+  // scaffolds never award evidence or manufacture the learner's response.
+  const partial = activity.key.endsWith('-chapter-school-return')
+    ? /^(?:the |my |school )?uniform$/.test(normalized)
+      ? 'You remembered uniform. What was ready in our listening line?'
+      : /^(?:(?:my|the|a) )?(?:new |school )?bag$/.test(normalized)
+        ? 'You remembered the bag. What do we call the clothes we wear to school?'
+        : undefined
+    : activity.key.endsWith('-sentence-frame-brought') &&
+      /^(?:(?:a|my|some|the) )?(?:new )?(?:bag|books?|uniform|shoes|pencils?|notebooks?|bottle|lunch box|eraser|ruler)$/.test(normalized)
+      ? 'That is a school thing. Now start your own sentence with I brought.'
+      : undefined
   const message = (accepted
     ? independent || activity.type === 'SPEAKING'
       ? `${encouraging} Thank you for sharing your answer.`
       : `${encouraging} ${activity.teachingIntroduction || `You remembered ${activity.expectedAnswers[0].replace(/[.!?]+$/, '')}.`}`
     : understood
       ? [hint, `Yes, I understand your meaning. In English, say ${activity.expectedAnswers[0]}.`].filter(Boolean).join(' ')
-      : [wait, input.language !== 'English' && hintIndex === 0 ? hint : null, correction].filter(Boolean).join(' ')
+      : [wait, input.language !== 'English' && hintIndex === 0 ? hint : null, partial || correction].filter(Boolean).join(' ')
   ).slice(0, 240)
   return {
     message,
@@ -91,7 +103,10 @@ export function buildClass2DeterministicResponse(input: {
     memoryUpdates: [],
     xpAwarded: 0,
     teachingAction: accepted ? 'ACKNOWLEDGE' : 'GIVE_HINT',
-    modelSentence: activity.expectedAnswers[0],
+    // A full answer is not a first-stage hint. Do not display a model on
+    // independent work or before the spoken final scaffold has been reached.
+    ...(!accepted && !independent && !partial && hintIndex === activity.progressiveCorrection.length - 1
+      ? { modelSentence: activity.expectedAnswers[0] } : {}),
     activityComplete: false,
     shouldRetry: !accepted,
     hintLevel: accepted ? 0 : hintIndex + 1,
