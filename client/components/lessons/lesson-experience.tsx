@@ -385,10 +385,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       staticAudioActivityId: experienceId === 'g01-l01' || experienceId === 'g02-l01' ? activity?.id : undefined,
       voiceLanguage: baseTurn?.voiceLanguage,
       teacherAudioSessionId: baseTurn?.teacherAudioSessionId,
-      voicePriority:
-        result && (isConversation || Boolean(result.conversation))
-          ? 'CONVERSATION'
-          : 'LESSON',
+      // This function builds a submitted student's response, never fixed narration.
+      voicePriority: result ? 'CONVERSATION' : 'FEEDBACK',
     }
   }
 
@@ -1108,7 +1106,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         setXp((current) => current + (result.xpAwarded || 0))
         setExperience(correct ? 'activity_complete' : 'waiting_for_student')
         // Feedback uses fixed, repeatable text and the existing Azure/S3 backend cache.
-        if (correct) await commitTeacherTurn({ id: `quiz-${activity.id}-success`, text: message, requiresStudentResponse: false, voicePriority: 'LESSON' }, 'activity_complete')
+        if (correct) await commitTeacherTurn({ id: `quiz-${activity.id}-success`, text: message, requiresStudentResponse: false, voicePriority: 'FEEDBACK' }, 'activity_complete')
       } catch (error) {
         setFeedback(error instanceof Error ? error.message : 'Could not check this choice. Try again.')
         setExperience('waiting_for_student')
