@@ -131,9 +131,9 @@ function streamFromBuffer(audio: Buffer): ReadableStream<Uint8Array> {
 }
 
 async function tryStream(
-  provider: { name: string; synthesizeStream?: (text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean }) => Promise<VoiceStreamResult> },
+  provider: { name: string; synthesizeStream?: (text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean; progressive?: boolean; signal?: AbortSignal }) => Promise<VoiceStreamResult> },
   text: string,
-  options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean },
+  options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean; progressive?: boolean; signal?: AbortSignal },
 ): Promise<VoiceStreamResult | null> {
   if (!provider.synthesizeStream) return null
   try {
@@ -457,7 +457,7 @@ export const VoiceService = {
   async streamSynthesize(
     text: string,
     options: { studentId?: string; purpose?: VoicePurpose; language?: string; activityId?: string;
-      teacherSessionId?: string; schoolId?: string; authVisitHash?: string } = {},
+      teacherSessionId?: string; schoolId?: string; authVisitHash?: string; signal?: AbortSignal } = {},
   ) {
     // Real voice rehearsals are opt-in, authenticated and limited to the
     // existing disposable, allowlisted Class 2 draft. Never publish or award XP.
@@ -485,6 +485,7 @@ export const VoiceService = {
       const stream = await new AzureVoiceProvider().synthesizeStream(text, {
         conversation: true, class1Lesson: true, language,
         poemRecitation: access.activity.activityKey?.startsWith('class1-l01-v4-poem-') === true,
+        ...(options.signal ? { signal: options.signal } : {}),
       })
       const reader = stream.body.getReader()
       const chunks: Buffer[] = []
@@ -508,6 +509,9 @@ export const VoiceService = {
       } }
     }
     const purpose = options.purpose ?? 'LESSON'
+    const liveStream = process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' &&
+      (purpose === 'CONVERSATION' || purpose === 'FEEDBACK')
+      ? { progressive: true, ...(options.signal ? { signal: options.signal } : {}) } : {}
 
     // Only serve a Class 1 static clip if its approved script is exactly the
     // requested line. This prevents a child's dynamic teacher feedback being
@@ -608,7 +612,7 @@ export const VoiceService = {
       if (currentVoiceAccess?.isClass2DraftAcceptance) throw ApiError.forbidden()
       // All live Class 2 feedback uses Azure. Reviewed fixed narration may
       // use the existing private S3 contract above; no cross-provider fallback.
-      const azure = await tryStream(new AzureVoiceProvider(), text, { conversation: true, class1Lesson: true, language: options.language })
+      const azure = await tryStream(new AzureVoiceProvider(), text, { conversation: true, class1Lesson: true, language: options.language, ...liveStream })
       if (!azure) throw ApiError.provider('CLASS2_AZURE_DYNAMIC_VOICE_UNAVAILABLE')
       return azure
     }
@@ -617,7 +621,7 @@ export const VoiceService = {
     if (dynamicFirstDay) {
       const azure = await tryStream(new AzureVoiceProvider(), text, {
         conversation: true, class1Lesson: true,
-        language: options.language, poemRecitation: isFirstDayPoem,
+        language: options.language, poemRecitation: isFirstDayPoem, ...liveStream,
       })
       if (!azure) throw ApiError.provider('CLASS1_AZURE_DYNAMIC_VOICE_UNAVAILABLE')
       return azure
@@ -627,7 +631,7 @@ export const VoiceService = {
     // Never route personalized speech into a fixed narration/cache provider.
     if (purpose === 'CONVERSATION' || purpose === 'FEEDBACK') {
       return new AzureVoiceProvider().synthesizeStream(text, {
-        conversation: true, class1Lesson: true, language: options.language,
+        conversation: true, class1Lesson: true, language: options.language, ...liveStream,
       })
     }
 
