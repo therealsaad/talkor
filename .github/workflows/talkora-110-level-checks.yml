@@ -125,7 +125,7 @@ jobs:
         run: node --test tests/ui/class1-voice-runtime-contract.test.mjs
         working-directory: client
       - name: Verify Class 1 signed feedback waits for complete playback and isolates logins
-        run: node --test tests/ui/class1-feedback-receipt.test.mjs tests/ui/teacher-interruption.test.mjs
+        run: node --test tests/ui/class1-feedback-receipt.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-azure-audio.test.mjs
         working-directory: client
       - name: Verify bundled First Day intro staging and mandatory playback gate
         run: node --test tests/ui/class1-bundled-firstday-intro.test.mjs
