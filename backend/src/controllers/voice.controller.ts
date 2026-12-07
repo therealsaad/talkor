@@ -45,11 +45,21 @@ export const VoiceController = {
   synthesize: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const { text, purpose, language, activityId, teacherSessionId } = req.body
-    const stream = await VoiceService.streamSynthesize(text, { studentId: req.auth.id, purpose, language, activityId,
+    const abort = new AbortController()
+    const onClose = () => { if (!res.writableEnded) abort.abort() }
+    res.once('close', onClose)
+    if (res.destroyed) abort.abort()
+    try {
+      const stream = await VoiceService.streamSynthesize(text, { studentId: req.auth.id, purpose, language, activityId,
+        ...(process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' ? { signal: abort.signal } : {}),
       ...(teacherSessionId ? { teacherSessionId, schoolId: req.auth.schoolId,
         authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') } : {}),
     })
-    if (stream) {
+      if (res.destroyed || abort.signal.aborted) {
+        await stream?.body.cancel().catch(() => undefined)
+        return
+      }
+      if (stream) {
       res.status(200)
       res.setHeader('Content-Type', stream.contentType)
       res.setHeader('Cache-Control', 'no-store')
@@ -60,7 +70,16 @@ export const VoiceController = {
       await writeVoiceResponseStream(res, stream)
       return
     }
-    ok(res, await VoiceService.synthesize(text, { purpose }))
+      ok(res, await VoiceService.synthesize(text, { purpose }))
+    } catch (error) {
+      if (res.destroyed || abort.signal.aborted) return
+      // A midstream provider failure must terminate the audio response, not
+      // append JSON or signal successful end-of-playback on partial audio.
+      if (res.headersSent) { res.destroy(); return }
+      throw error
+    } finally {
+      res.off('close', onClose)
+    }
   }),
 
   transcribe: catchAsync(async (req: Request, res: Response) => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { canInterruptTeacher } from '@/lib/teacher-interruption'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { watchVoiceActivity } from '@/lib/voice-activity'
@@ -1172,6 +1173,25 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     window.setTimeout(() => setIndex((value) => value + 1), 320)
   }
 
+  const interruptionScope = {
+    enabled: process.env.NEXT_PUBLIC_TALKORA_TEACHER_INTERRUPT_ENABLED === 'true',
+    wantsMic: hasMic && !activityComplete, protectedFlow: experienceId === 'g02-l01' || localDraftAcceptance ||
+      Boolean(activity?.activityKey?.startsWith('class1-l01-v4-poem-')),
+    pendingAck: Boolean(pendingTeacherAck.current), phase: experience, turn: currentTeacherTurnRef.current,
+  }
+  function interruptTeacherAndListen() {
+    // Recheck the live receipt ref before stopping. Never synthesize a played
+    // event or acknowledge completion from an intentional interruption.
+    if (!canInterruptTeacher({ ...interruptionScope, pendingAck: Boolean(pendingTeacherAck.current),
+      turn: currentTeacherTurnRef.current })) return
+    playbackGeneration.current += 1
+    julie.stop()
+    setAudioBlocked(false)
+    setFeedback('')
+    setPose('listening')
+    setExperience('waiting_for_student')
+  }
+
   const responsePhase: ActivityResponsePhase = experience === 'student_recording' ? 'listening_mic' : ['transcribing', 'student_submitted', 'julie_thinking'].includes(experience) ? 'evaluating' : experience === 'retry_required' || experience === 'recoverable_error' ? 'retry' : experience === 'activity_complete' ? 'correct' : experience === 'lesson_complete' ? 'completed' : isConversation && conversationTurn > 0 ? 'conversation' : 'ready'
   const learnerState = experience === 'student_recording' ? 'speaking' : experience === 'transcribing' || experience === 'student_submitted' || experience === 'julie_thinking' ? 'thinking' : experience === 'activity_complete' ? 'happy' : experience === 'retry_required' || experience === 'recoverable_error' ? 'retry' : julie.isSpeaking ? 'listening' : 'idle'
   const class1WaitCue = experienceId === 'g01-l01' ? class1TurnWaitCue(experience) : null
@@ -1209,6 +1229,10 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         {experience !== 'lesson_complete' ? (
           <main className="talkora-lesson__immersive-stage"
             style={experienceId === 'g01-l01' ? { flex: '1 1 0', minHeight: 0, height: 'auto', overflow: 'hidden', padding: 0 } : undefined}>
+            {canInterruptTeacher(interruptionScope) && <button type="button"
+              className="kg-intro-replay" onClick={interruptTeacherAndListen}>
+              My turn to speak
+            </button>}
             <ImmersiveLessonStage
               activity={activity}
               experienceId={experienceId}

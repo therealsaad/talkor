@@ -125,7 +125,7 @@ jobs:
         run: node --test tests/ui/class1-voice-runtime-contract.test.mjs
         working-directory: client
       - name: Verify Class 1 signed feedback waits for complete playback and isolates logins
-        run: node --test tests/ui/class1-feedback-receipt.test.mjs
+        run: node --test tests/ui/class1-feedback-receipt.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-azure-audio.test.mjs
         working-directory: client
       - name: Verify bundled First Day intro staging and mandatory playback gate
         run: node --test tests/ui/class1-bundled-firstday-intro.test.mjs
@@ -229,7 +229,7 @@ jobs:
         working-directory: backend
       - name: Verify live Azure-only voice, Priya authoring and audio receipt safeguards
         run: |
-          pnpm exec jest --runInBand tests/unit/liveTeacherAzureOnly.test.ts tests/unit/priyaCurriculumManifest.test.ts
+          pnpm exec jest --runInBand tests/unit/liveTeacherAzureOnly.test.ts tests/unit/priyaCurriculumManifest.test.ts tests/unit/sharedGroundedContext.test.ts tests/unit/azureProgressiveAudio.test.ts
           pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'requires generated voice receipt|never substitutes Priya'
         working-directory: backend
       - name: Verify KG1 frozen Qwen feedback survives retries, process crashes, and resumed lab sessions
