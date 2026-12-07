@@ -88,6 +88,28 @@ export class QwenProvider implements AIProvider {
   private groqFallback = new GroqProvider()
 
   async generate(context: MissJulieContext): Promise<AIStructuredResponse> {
+    if (context.grade === 2 && context.levelId === 'g02-l01' && process.env.CLASS2_SHARED_BRAIN_ENABLED === 'true') {
+      // Explicit migration to the existing authenticated 8002 service. Fail
+      // back to authored language in the caller, never direct/cloud inference.
+      const packet = context.class2Context
+      const key = process.env.TALKORA_SERVICE_KEY || env.talkoraServiceKey
+      if (!packet || key.length < 32) throw ApiError.provider('CLASS2_SHARED_BRAIN_CONTEXT_OR_AUTH_REQUIRED')
+      const result = await fetch('http://127.0.0.1:8002/v1/brain/respond', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key },
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({ grade: 2, levelId: 'g02-l01', studentMessage: context.studentMessage.slice(0, 500),
+          preferredExplanationLanguage: context.preferredExplanationLanguage || 'English', class2Context: packet }),
+      })
+      if (!result.ok) throw ApiError.provider('CLASS2_SHARED_BRAIN_UNAVAILABLE')
+      const data = await result.json() as { message?: unknown; activityComplete?: unknown }
+      if (typeof data.message !== 'string' || !data.message.trim() || data.message.length > 240 ||
+          (data.message.match(/[?؟]/g) || []).length > 1 || data.activityComplete !== false) {
+        throw ApiError.provider('CLASS2_SHARED_BRAIN_RESPONSE_REJECTED')
+      }
+      return { message: data.message.trim(), emotion: 'encouraging', responseQuality: 'ADEQUATE',
+        corrections: [], followUpQuestion: null, memoryUpdates: [], xpAwarded: 0, activityComplete: false,
+        shouldRetry: true, hintLevel: 0, detectedSkills: [], remainingSkills: [], teachingSource: 'AI' }
+    }
     if (context.grade === 2 && context.levelId === 'g02-l01' && process.env.CLASS2_LOCAL_QWEN_ENABLED === 'true') {
       // Explicit local-only integration. No cloud fallback, learner identity,
       // assessment fields or publication authority are sent to this model.
