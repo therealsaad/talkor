@@ -7,6 +7,7 @@ import { promisify } from 'node:util'
 import { CURRICULUM_STATIC_AUDIO_MANIFEST, KG_AUDIO_VERSION } from '../kg/alphabet-content'
 import { S3Service } from '../services/S3Service'
 import { buildClass2NarrationManifest, CLASS2_NARRATION_VOICE, CLASS2_NARRATION_VERSION } from './class2-narration-manifest'
+import { buildPriyaCurriculumManifest } from './priya-curriculum-manifest'
 
 const execFile = promisify(execFileCallback)
 const SERVICE_DEFAULT = 'http://127.0.0.1:8001'
@@ -96,7 +97,7 @@ function parseFlags(argv: string[]) {
 
 type PipelineConfig = {
   lines: readonly ManifestLine[]; voice: { id: string; label: string; voiceId: string; version: string; language: string };
-  outputRoot: string; sampleId: string; version: string; manifestName: string; maxClipSeconds: number; class2?: boolean;
+  outputRoot: string; sampleId: string; version: string; manifestName: string; maxClipSeconds: number; class2?: boolean; reviewedPack?: boolean;
 }
 function createAudioPipeline(config: PipelineConfig) {
 const { lines: CURRICULUM_STATIC_AUDIO_MANIFEST, voice: VOICE_PRESET, outputRoot: DEFAULT_OUTPUT_ROOT,
@@ -223,8 +224,8 @@ async function ttsBytes(base: URL, text: string): Promise<{ bytes: Buffer; conte
     throw new Error('Local TTS returned successful JSON, but its OpenAPI response schema is empty and no successful JSON audio contract is documented. Refusing to guess an audio field.')
   }
   if (contentType !== 'audio/wav') throw new Error(`Local Priya TTS success contract is audio/wav; received ${contentType || '(missing)'}. Refusing to guess another format.`)
-  if (config.class2 && response.headers.get('x-talkora-voice-id') !== VOICE_PRESET.voiceId) {
-    throw new Error('Class 2 generation requires the verified canonical Priya voice identity from the audio response.')
+  if ((config.class2 || config.reviewedPack) && response.headers.get('x-talkora-voice-id') !== VOICE_PRESET.voiceId) {
+    throw new Error('Generation requires the verified canonical Priya voice identity from the audio response.')
   }
   if (bytes.length < 1024 || bytes.length > MAX_AUDIO_BYTES) throw new Error(`Local TTS audio size ${bytes.length} bytes is outside the supported range.`)
   if (sniffAudio(bytes, contentType) !== 'wav') throw new Error('Local Priya TTS declared audio/wav but returned a different audio format.')
@@ -263,7 +264,7 @@ async function generate(mode: 'sample' | 'all', resume: boolean, dryRun: boolean
   console.log(`${dryRun ? 'DRY RUN · ' : ''}Mode: ${mode}; clips: ${lines.length}; voice: ${VOICE_PRESET.voiceId}`)
   for (const line of lines) console.log(`  ${line.id}.mp3 | activity=${line.activityIds.join(',') || 'level'} | ${line.s3Key} | ${line.text}`)
   if (dryRun) return
-  if (config.class2 && process.env.NODE_ENV === 'production') throw new Error('Generate authored audio in a developer process, not the running production server.')
+  if ((config.class2 || config.reviewedPack) && process.env.NODE_ENV === 'production') throw new Error('Generate authored audio in a developer process, not the running production server.')
 
   await mkdir(folder, { recursive: true })
   const ffmpeg = await findBinary('ffmpeg')
@@ -406,6 +407,15 @@ async function uploadAll(dryRun: boolean) {
     }
   }
 
+  if (config.reviewedPack) {
+    const manifestBytes = await readFile(path.join(folder, 'manifest.json'))
+    if (process.env.NODE_ENV === 'production' ||
+      process.env.TALKORA_PRIYA_REVIEWED_AUDIO_MANIFEST_SHA256 !== sha256(manifestBytes) ||
+      process.env.TALKORA_PRIYA_S3_WRITE !== 'YES') {
+      throw new Error('Priya upload requires review of the exact generated recordings, manifest SHA-256 and explicit S3 write opt-in.')
+    }
+  }
+
   // Check every destination before the first write. Matching content is safe to skip;
   // any different existing object aborts the batch without overwriting that version.
   const existing = new Map<string, Awaited<ReturnType<typeof S3Service.headAudio>>>()
@@ -496,9 +506,18 @@ export async function runClass2Level1Audio(argv: string[]) {
     class2: true })(argv)
 }
 
+export async function runPriyaCurriculumAudio(manifestPath: string, argv: string[]) {
+  const pack = buildPriyaCurriculumManifest(JSON.parse(await readFile(path.resolve(manifestPath), 'utf8')))
+  return createAudioPipeline({ lines: pack.lines, voice: CLASS2_NARRATION_VOICE,
+    outputRoot: path.join(ROOT, 'tmp', 'priya-curriculum', pack.lessonKey), sampleId: pack.lines[0].id,
+    version: pack.version, manifestName: pack.lessonKey + '-priya', maxClipSeconds: 60, reviewedPack: true })(argv)
+}
+
 if (require.main === module) {
   const argv = process.argv.slice(2)
-  const task = argv.includes('--class2') ? runClass2Level1Audio(argv.filter(arg => arg !== '--class2')) : runKGLevel1Audio(argv)
+  const task = argv[0] === '--manifest' && argv[1]
+    ? runPriyaCurriculumAudio(argv[1], argv.slice(2))
+    : argv.includes('--class2') ? runClass2Level1Audio(argv.filter(arg => arg !== '--class2')) : runKGLevel1Audio(argv)
   task.catch((error) => {
     console.error(`Lesson audio pipeline stopped: ${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 1
