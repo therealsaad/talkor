@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { class2LessonContractSchema } from '../../src/schemas/class2-lesson.schema'
+import { buildClass2GroundedContext } from '../../src/services/class2-grounded-context'
+import { QwenProvider } from '../../src/providers/ai/QwenProvider'
+import type { MissJulieContext } from '../../src/providers/ai/AIProvider'
+
+const contract = class2LessonContractSchema.parse(JSON.parse(readFileSync(
+  resolve(__dirname, '../../../artifacts/class2-education-quality/g02-l01-contract-draft.json'), 'utf8',
+)))
+const packet = buildClass2GroundedContext({ contract, activityKey: 'class2-l01-v1-vocab-glad',
+  attempts: 2, supported: 1, independent: 0 })!
+
+test('projects only authorized current objective and bounded learner state', () => {
+  const activity = contract.activities.find(a => a.key === packet.activityKey)!
+  expect(packet.objectives).toEqual(activity.objectiveIndexes.map(i => contract.objectives[i]))
+  expect(packet.question).toBe(activity.prompt)
+  expect(packet.learner).toEqual({ attempts: 2, supported: 1, independent: 0 })
+  expect(packet.strategy).toBe('RETEACH')
+  expect(packet).not.toHaveProperty('expectedAnswers')
+  expect(buildClass2GroundedContext({ contract, activityKey: 'class2-l01-v1-independent-feeling',
+    attempts: 0, supported: 0, independent: 0 })).toBeUndefined()
+})
+
+test('shared brain sends no identity/history and never accepts model progress', async () => {
+  const saved = global.fetch
+  const enabled = process.env.CLASS2_SHARED_BRAIN_ENABLED
+  const key = process.env.TALKORA_SERVICE_KEY
+  process.env.CLASS2_SHARED_BRAIN_ENABLED = 'true'
+  process.env.TALKORA_SERVICE_KEY = 'test-only-' + 'a'.repeat(32)
+  const mock = jest.fn().mockResolvedValue({ ok: true, json: async () => ({
+    message: 'Glad means happy.', activityComplete: false, xpAwarded: 999, memoryUpdates: ['bad'] }) })
+  global.fetch = mock
+  const context: MissJulieContext = { grade: 2, levelId: 'g02-l01', studentName: 'Private',
+    levelTitle: 'Holidays Are Over', lessonTitle: 'Holidays Are Over', studentMessage: 'खुश',
+    recentMistakes: ['private'], memoryFacts: ['private'], conversationHistory: ['private'],
+    promptContext: 'speaking', preferredExplanationLanguage: 'Hindi', class2Context: packet }
+  try {
+    const response = await new QwenProvider().generate(context)
+    expect(mock.mock.calls[0][0]).toBe('http://127.0.0.1:8002/v1/brain/respond')
+    const sent = JSON.parse(mock.mock.calls[0][1].body)
+    expect(sent.class2Context).toEqual(packet)
+    expect(sent.preferredExplanationLanguage).toBe('Hindi')
+    expect(JSON.stringify(sent)).not.toMatch(/private/i)
+    expect(response).toMatchObject({ xpAwarded: 0, activityComplete: false, memoryUpdates: [] })
+    mock.mockResolvedValueOnce({ ok: false })
+    await expect(new QwenProvider().generate(context)).rejects.toThrow()
+    expect(mock).toHaveBeenCalledTimes(2)
+    await expect(new QwenProvider().generate({ ...context, class2Context: undefined })).rejects.toThrow()
+    expect(mock).toHaveBeenCalledTimes(2)
+  } finally {
+    global.fetch = saved
+    if (enabled === undefined) delete process.env.CLASS2_SHARED_BRAIN_ENABLED; else process.env.CLASS2_SHARED_BRAIN_ENABLED = enabled
+    if (key === undefined) delete process.env.TALKORA_SERVICE_KEY; else process.env.TALKORA_SERVICE_KEY = key
+  }
+})

@@ -23,6 +23,7 @@ import type { AIStructuredResponse } from '../types'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
 import type { Class2LessonContract } from '../schemas/class2-lesson.schema'
+import { buildClass2GroundedContext } from './class2-grounded-context'
 import { buildClass2DeterministicResponse, type Class2EvidenceKind } from './class2-deterministic-teaching'
 import { validateTeacherResponseForSynthesis } from './grade-teaching-profile'
 
@@ -316,6 +317,15 @@ export const MissJulieService = {
       ? existingConversation.retryState
       : undefined
     if (class2TeachingContract && activity?.activityKey) {
+      if (process.env.CLASS2_SHARED_BRAIN_ENABLED === 'true') {
+        const evidence = existingConversation?.skillEvidence || []
+        studentContext.class2Context = buildClass2GroundedContext({
+          contract: class2TeachingContract, activityKey: activity.activityKey,
+          attempts: existingConversation?.turnCount || 0,
+          supported: evidence.filter(item => item.support === 'SUPPORTED').length,
+          independent: evidence.filter(item => item.support === 'INDEPENDENT').length,
+        })
+      }
       // Rebuild the actual authored hint at the saved attempt, not just its label.
       input.deterministicResponse = buildClass2DeterministicResponse({
         contract: class2TeachingContract, activityKey: activity.activityKey, transcript: input.message,
@@ -417,7 +427,8 @@ export const MissJulieService = {
       // a contradictory correction. Use adaptive language only for the first
       // unresolved turn; subsequent retries use the progressive authored hint.
       if (response.shouldRetry && !finalTurn && !priorRetry &&
-          (process.env.CLASS2_LOCAL_QWEN_ENABLED === 'true' || !input.class2DraftAcceptance)) {
+          (process.env.CLASS2_SHARED_BRAIN_ENABLED === 'true' ? Boolean(studentContext.class2Context) :
+            (process.env.CLASS2_LOCAL_QWEN_ENABLED === 'true' || !input.class2DraftAcceptance))) {
         try {
           const generated = await aiTimer.time('llm', () => aiProvider.generate(studentContext))
           if (validateTeacherResponseForSynthesis(generated, 2)) {
