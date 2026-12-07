@@ -60,8 +60,9 @@ function cacheIdentity(level: number, id: string, text: string) {
 /**
  * Only call with server-owned, reviewed KG narration. Never pass student
  * transcripts, AI feedback, student names or request-supplied text here.
- * On an S3 miss or S3 outage, synthesize the approved sentence with Azure.
- * Content-addressed keys prevent stale audio when voice or wording changes.
+ * Legacy Azure S3 objects remain readable. On a miss, an ephemeral fixed
+ * Azure line can preserve existing playback, but MUST NOT create a new S3
+ * recording. All new prerecorded assets are authored through Priya.
  */
 export async function getKGAzureNarrationAudio(input: {
   level: number
@@ -113,25 +114,9 @@ export async function getKGAzureNarrationAudio(input: {
 
     // The provider's KG preset and audio validation remain authoritative.
     const generated = await new AzureVoiceProvider().synthesizeUncached(text)
-    let storedInS3 = false
-    if (s3Configured()) {
-      try {
-        await S3Service.putAudio(key, generated.audio, generated.contentType, {
-          source: 'azure',
-          profile: 'kg-v1',
-        }, '*')
-        storedInS3 = true
-      } catch (error) {
-        // A concurrent worker can win an If-None-Match race (412).
-        // Neither S3 upload failures nor a race should mute the lesson.
-        const status = (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode
-        if (status === 412) storedInS3 = true
-        else logger.warn('KG Azure narration S3 write failed; serving live audio', {
-          level, id, reason: error instanceof Error ? error.name : 'UnknownS3Error',
-        })
-      }
-    }
-    const value = { ...generated, storedInS3 }
+    // Never persist new Azure narration. Existing objects are immutable;
+    // only the reviewed Priya authoring pipeline may add recordings.
+    const value = { ...generated, storedInS3: false }
     store(key, value)
     return { ...value, source: 'azure' }
   })()

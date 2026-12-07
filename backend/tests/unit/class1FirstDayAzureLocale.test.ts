@@ -3,10 +3,10 @@ import path from 'node:path'
 import { chooseTalkoraBilingualVoice } from '../../src/providers/voice/class1-voice-language'
 import manifest from '../../src/scripts/class1-first-day-voice-v3.json'
 
-describe('One-time Class 1 First Day Azure prompts', () => {
+describe('Legacy First Day recordings and live Azure locale routing', () => {
   const lines = manifest.lines.filter(x => x.language !== 'en-IN')
 
-  it('ships exactly ten Hindi and ten Marathi S3-ready MP3 cues', () => {
+  it('retains the identities of ten Hindi and ten Marathi legacy MP3 cues', () => {
     expect(lines.filter(x => x.language === 'hi-IN')).toHaveLength(10)
     expect(lines.filter(x => x.language === 'mr-IN')).toHaveLength(10)
     for (const line of lines) {
@@ -45,13 +45,19 @@ describe('One-time Class 1 First Day Azure prompts', () => {
       .toEqual({ voice: 'en-IN-NeerjaNeural', locale: 'en-IN' })
   })
 
-  it('passes manifest language to Azure, rather than guessing from script text', () => {
+  it('blocks new non-Priya prerecorded generation and uploads while preserving live locale routing', () => {
     const generator = readFileSync(
       path.resolve(__dirname, '../../src/scripts/generate-class1-first-day-voices.ts'),
       'utf8',
     )
-    expect(generator).toMatch(/class1Lesson:\s*true,\s*language:\s*line\.language/)
-    expect(generator).toContain("TALKORA_FIRST_DAY_PAID_BATCH")
-    expect(generator).toContain("TALKORA_FIRST_DAY_GENERATE")
+    expect(generator).not.toContain('AzureVoiceProvider')
+    expect(generator).not.toContain('TALKORA_FIRST_DAY_PAID_BATCH')
+    expect(generator).toContain("selected.some(line => line.language !== 'en-IN' || line.source !== 'python-8001')")
+    expect(generator.indexOf('selected.some')).toBeLessThan(generator.indexOf('await fs.mkdir'))
+    expect(generator).toContain('const bytes = await pythonVoice(line)')
+    expect(generator).toContain('TALKORA_FIRST_DAY_GENERATE')
+    const uploader = readFileSync(path.resolve(__dirname, '../../src/scripts/upload-class1-first-day-voices.ts'), 'utf8')
+    expect(uploader).toContain("line.source !== 'python-8001' || line.language !== 'en-IN'")
+    expect(uploader.indexOf("line.source !== 'python-8001'")).toBeLessThan(uploader.indexOf('await S3Service.putAudio'))
   })
 })
