@@ -54,3 +54,25 @@ test('shared brain sends no identity/history and never accepts model progress', 
     if (key === undefined) delete process.env.TALKORA_SERVICE_KEY; else process.env.TALKORA_SERVICE_KEY = key
   }
 })
+
+test('only a verified approved contract projects book edition and printed-page scope', () => {
+  expect(packet.sourceIdentity).toBeUndefined()
+  // Synthetic assertions for this unit test only; not curriculum approval.
+  const reviewed = { ...contract, reviewStatus: 'approved' as const,
+    source: { ...contract.source, status: 'verified' as const,
+      book: 'Synthetic English book', edition: 'test-only', chapter: '1.1',
+      pageStart: 1, pageEnd: 2, reviewedByRole: 'teacher' as const,
+      reviewedAt: '2026-01-01T00:00:00Z' } }
+  const input = { contract: reviewed, activityKey: packet.activityKey, attempts: 1,
+    supported: 0, independent: 0 }
+  expect(buildClass2GroundedContext(input)?.sourceIdentity).toEqual({
+    book: 'Synthetic English book', edition: 'test-only', chapter: '1.1',
+    printedPageStart: 1, printedPageEnd: 2,
+  })
+  expect(buildClass2GroundedContext({ ...input, contract: { ...reviewed,
+    source: { ...reviewed.source, pageEnd: null } } })?.sourceIdentity).toBeUndefined()
+  expect(buildClass2GroundedContext({ ...input, contract: { ...reviewed,
+    source: { ...reviewed.source, pageStart: 3 } } })?.sourceIdentity).toBeUndefined()
+  expect(buildClass2GroundedContext({ ...input, contract: { ...reviewed,
+    reviewStatus: 'draft' } })?.sourceIdentity).toBeUndefined()
+})

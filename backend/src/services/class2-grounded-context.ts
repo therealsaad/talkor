@@ -9,6 +9,8 @@ export interface Class2GroundedContext {
   reviewStatus: Class2LessonContract['reviewStatus']
   sourceStatus: Class2LessonContract['source']['status']
   sourceChapter: string | null
+  /** Exact reviewed source scope; omitted for old/unreviewed lesson packets. */
+  sourceIdentity?: { book: string; edition: string; chapter: string; printedPageStart: number; printedPageEnd: number }
   objectives: string[]
   introduction: string | null
   listeningInput: string | null
@@ -33,10 +35,17 @@ export function buildClass2GroundedContext(input: {
   if (!activity || activity.evidence.includes('INDEPENDENT_ENGLISH_RESPONSE')) return undefined
   const objectives = activity.objectiveIndexes.map(index => contract.objectives[index]).filter(Boolean)
   if (objectives.length !== activity.objectiveIndexes.length || !objectives.length) return undefined
+  const source = contract.source
+  const sourceIdentity = contract.reviewStatus === 'approved' && source.status === 'verified' &&
+    source.book && source.edition && source.chapter && source.pageStart !== null && source.pageEnd !== null &&
+    source.pageStart <= source.pageEnd && source.pageEnd <= 500
+    ? { book: source.book, edition: source.edition, chapter: source.chapter,
+        printedPageStart: source.pageStart, printedPageEnd: source.pageEnd } : undefined
   return {
     version: 1, grade: 2, lessonKey: 'g02-l01', activityKey: activity.key,
     reviewStatus: contract.reviewStatus, sourceStatus: contract.source.status,
     sourceChapter: contract.source.chapter,
+    ...(sourceIdentity ? { sourceIdentity } : {}),
     objectives, introduction: activity.teachingIntroduction || null,
     listeningInput: activity.listeningInput || null, question: activity.prompt,
     hints: activity.multilingualHints,
