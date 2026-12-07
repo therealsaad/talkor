@@ -10,6 +10,7 @@ import { ApiError } from '../utils/ApiError'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { MemoryService } from './memory.service'
 import { learningRecallGuidance } from './learning-recall'
+import { projectSharedGroundedContext } from './shared-grounded-context'
 import { assertFirstDayIntro } from './class1-intro-eligibility'
 import { buildLessonTeachingContext, selectLessonSupport } from './lesson-teaching-context'
 
@@ -242,6 +243,18 @@ export const StudentContextService = {
       }
     }
 
+    const sharedContext = process.env.TALKORA_SHARED_BRAIN_ENABLED === 'true' && access && lesson && level && activity &&
+      !access.isKGPilot && !access.isClass1Demo && !access.isClass2DraftAcceptance
+      ? projectSharedGroundedContext({ grade: student.grade, levelNumber: level.number,
+          classMatches: String(level.classId) === String(klass?._id),
+          levelStatus: level.status, availability: level.availability, lessonStatus: lesson.status,
+          activityStatus: activity.status, activityKey: activity.activityKey, revision: activity.curriculumVersion,
+          aiEnabled: activity.aiEnabled, activityType: activity.type, stage: activity.stage,
+          conversationMode: activity.metadata?.conversationMode,
+          teacherQuestion: activity.teacherPrompt || activity.prompt,
+          metadata: activity.metadata?.sharedTeachingContext, learningRecall })
+      : undefined
+
     return {
       studentName: student.fullName.split(' ')[0],
       grade: student.grade,
@@ -253,6 +266,7 @@ export const StudentContextService = {
       sceneKey,
       activityTarget,
       teachingContext,
+      ...(sharedContext ? { sharedContext } : {}),
       recentMistakes: recentMistakes.map(
         (m) => `${m.skill}: expected "${m.expected}", said "${m.actual}"`,
       ),

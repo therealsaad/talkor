@@ -2,6 +2,7 @@ import { AIStructuredResponse } from '../../types'
 import type { LessonTeachingContext } from '../../services/lesson-teaching-context'
 import type { Class2GroundedContext } from '../../services/class2-grounded-context'
 import type { LearningRecall } from '../../services/learning-recall'
+import type { SharedGroundedContext } from '../../services/shared-grounded-context'
 
 export interface MissJulieContext {
   studentName: string
@@ -41,6 +42,7 @@ export interface MissJulieContext {
   /** Bounded projection of authorized curriculum + current-activity support. */
   teachingContext?: LessonTeachingContext
   class2Context?: Class2GroundedContext
+  sharedContext?: SharedGroundedContext
 }
 
 export function unitTeachingGuidance(

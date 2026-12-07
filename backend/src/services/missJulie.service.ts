@@ -24,6 +24,7 @@ import { CurriculumAccessService } from './curriculum-access.service'
 import { assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
 import type { Class2LessonContract } from '../schemas/class2-lesson.schema'
 import { buildClass2GroundedContext } from './class2-grounded-context'
+import { generateSharedSupport, supportResponse } from '../providers/ai/shared-grounded-coach'
 import { buildClass2DeterministicResponse, type Class2EvidenceKind } from './class2-deterministic-teaching'
 import { validateTeacherResponseForSynthesis } from './grade-teaching-profile'
 
@@ -437,6 +438,19 @@ export const MissJulieService = {
             response = { ...response, message: generated.message, followUpQuestion: generated.followUpQuestion || null, teachingSource: 'AI' }
           }
         } catch { aiOutcome = 'failure'; /* Keep the authored teaching fallback; never invent success. */ }
+      }
+    } else if (studentContext.sharedContext && !finalTurn && lessonConversation && !isFirstDayScene && !isClass2Teaching) {
+      // The explicitly reviewed support-only packet can adjust wording; it
+      // cannot replace any existing assessment or final-turn decisions.
+      const packet = studentContext.sharedContext
+      try {
+        response = await aiTimer.time('llm', () => generateSharedSupport(studentContext))
+      } catch {
+        aiOutcome = 'failure'
+        const language = studentContext.preferredExplanationLanguage
+        const hint = language === 'Hindi' || language === 'hi' ? packet.hints.hi :
+          language === 'Marathi' || language === 'mr' ? packet.hints.mr : packet.hints.en
+        response = supportResponse(hint || packet.hints.en || packet.introduction || packet.question.slice(0, 240), 'DETERMINISTIC')
       }
     } else if (guidedResponse) {
       response = guidedResponse

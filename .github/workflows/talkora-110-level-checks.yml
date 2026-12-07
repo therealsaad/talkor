@@ -229,7 +229,7 @@ jobs:
         working-directory: backend
       - name: Verify live Azure-only voice, Priya authoring and audio receipt safeguards
         run: |
-          pnpm exec jest --runInBand tests/unit/liveTeacherAzureOnly.test.ts tests/unit/priyaCurriculumManifest.test.ts
+          pnpm exec jest --runInBand tests/unit/liveTeacherAzureOnly.test.ts tests/unit/priyaCurriculumManifest.test.ts tests/unit/sharedGroundedContext.test.ts
           pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'requires generated voice receipt|never substitutes Priya'
         working-directory: backend
       - name: Verify KG1 frozen Qwen feedback survives retries, process crashes, and resumed lab sessions
