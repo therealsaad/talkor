@@ -11,7 +11,6 @@ import { isAuthorizedKGAlphabetStudent } from '../services/kg-pilot-access'
 import { KGSpeechService } from '../services/kg-speech.service'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { getKGAzureNarrationAudio } from '../services/kg-azure-narration.service'
-import { PythonVoiceProvider } from '../providers/voice/PythonVoiceProvider'
 import { issueKGFeedbackReceipt, verifyKGFeedbackReceipt } from '../services/kg-feedback-receipt'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { KG_CONTINUATION_LEVELS, isKGContinuationLevel, continuationLesson, getKGContinuationNarration, type KGContinuationLevel } from '../kg/student-continuation-catalog'
@@ -122,17 +121,13 @@ async function voice(res: Response, text: string, receipt?: string, timer?: Turn
     audio = output.audio; contentType = output.contentType; provider = 'azure'
     if (audio.length < 256 || audio.length > 8 * 1024 * 1024) throw Error('Azure response invalid')
   } catch {
-    const output = await new PythonVoiceProvider().synthesize(text)
-    audio = output.audioBase64 ? Buffer.from(output.audioBase64, 'base64') : Buffer.alloc(0)
-    contentType = output.contentType || ''
-    provider = 'python-priya-fallback'
-    if (!output.available) throw ApiError.provider('KG_CONTINUATION_AUDIO_UNAVAILABLE')
+    throw ApiError.provider('KG_CONTINUATION_AUDIO_UNAVAILABLE')
   }
   if (audio.length < 256 || audio.length > 8 * 1024 * 1024 ||
       !/^audio\/[a-z0-9.+-]+(?:\s*;.*)?$/i.test(contentType)) throw ApiError.provider('KG_CONTINUATION_AUDIO_INVALID')
   if (timer) {
     timer.set('tts', Date.now() - voiceStartedAt)
-    timer.note('ttsSource', provider === 'azure' ? 'azure' : 'fallback')
+    timer.note('ttsSource', 'azure')
     res.setHeader('Server-Timing', serverTimingHeader(timer.finish().steps))
   }
   res.setHeader('Content-Type', contentType)

@@ -449,7 +449,8 @@ export const VoiceService = {
   },
 
   async synthesize(text: string, options: { purpose?: VoicePurpose } = {}) {
-    const provider = getVoiceProvider()
+    const provider = options.purpose === 'CONVERSATION' || options.purpose === 'FEEDBACK'
+      ? new AzureVoiceProvider() : getVoiceProvider()
     return provider.synthesize(text)
   },
 
@@ -622,22 +623,24 @@ export const VoiceService = {
       return azure
     }
 
+    // Every live teacher reply uses Azure, regardless of grade or LLM.
+    // Never route personalized speech into a fixed narration/cache provider.
+    if (purpose === 'CONVERSATION' || purpose === 'FEEDBACK') {
+      return new AzureVoiceProvider().synthesizeStream(text, {
+        conversation: true, class1Lesson: true, language: options.language,
+      })
+    }
+
     const azure = azureAlreadyTried ? null : await tryStream(new AzureVoiceProvider(), text, { class1Lesson: isClass1Lesson })
     if (azure) return azure
 
-    const groq = await tryStream(new GroqVoiceProvider(), text, {
-      conversation: purpose === 'CONVERSATION' || purpose === 'FEEDBACK',
-    })
+    const groq = await tryStream(new GroqVoiceProvider(), text)
     if (groq) return groq
 
     const python = await tryStream(new PythonVoiceProvider(), text)
     if (python) return python
 
-    throw ApiError.provider(
-      purpose === 'CONVERSATION' || purpose === 'FEEDBACK'
-        ? 'Miss Julie voice is unavailable. Check Azure Speech, Groq TTS, and the Python voice service.'
-        : 'Lesson voice is unavailable. Check Azure Speech, Groq TTS, and the cached Python voice service.',
-    )
+    throw ApiError.provider('Lesson voice is unavailable. Check Azure Speech, Groq TTS, and the cached Python voice service.')
   },
 
   getProvider() {
