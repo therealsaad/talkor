@@ -9,6 +9,7 @@ import { MissJulieContext } from '../providers/ai/AIProvider'
 import { ApiError } from '../utils/ApiError'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { MemoryService } from './memory.service'
+import { learningRecallGuidance } from './learning-recall'
 import { assertFirstDayIntro } from './class1-intro-eligibility'
 import { buildLessonTeachingContext, selectLessonSupport } from './lesson-teaching-context'
 
@@ -150,12 +151,18 @@ export const StudentContextService = {
 
     // Active unresolved mistakes
     // Parallelize independent reads to reduce conversation turnaround.
-    const [recentMistakes, personalMemories, learningMemories, recentAttempts] = await Promise.all([
+    const [recentMistakes, personalMemories, learningMemories, recentAttempts, learningRecall] = await Promise.all([
       MistakeRecord.find({ studentId, resolved: false }).sort('-lastOccurredAt').limit(5).lean(),
       MemoryService.relevantPersonalFacts(studentId, requiredConcepts.length ? requiredConcepts : ['favourite_sport', 'favourite_food', 'favourite_subject']),
       MemoryService.relevantLearningEvidence(studentId, requiredConcepts),
       ActivityAttempt.find({ studentId, ...(scopedTeaching ? { activityId: activity!._id } : {}) })
         .sort('-createdAt').limit(8).select('score correct hintsUsed').lean(),
+      process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED === 'true' && access && lesson && level &&
+        !access.isClass2DraftAcceptance && lesson.status === 'active' && level.status === 'active'
+        ? MemoryService.scopedLearningRecall({ studentId, classId: String(level.classId),
+            levelId: String(level._id), lessonId: String(lesson._id),
+            ...(activity ? { activityId: String(activity._id) } : {}) }).catch(() => undefined)
+        : Promise.resolve(undefined),
     ])
     // This coaching band is invisible to the child and never changes their grade.
     const average = recentAttempts.length
@@ -250,13 +257,15 @@ export const StudentContextService = {
         (m) => `${m.skill}: expected "${m.expected}", said "${m.actual}"`,
       ),
       memoryFacts,
+      ...(learningRecall ? { learningRecall } : {}),
       learningEvidence: [
+        ...(learningRecall ? [learningRecallGuidance(learningRecall)] : []),
         `Invisible teaching guidance: ${coaching}`,
         ...learningMemories.map((item) => item.fact),
         ...(conversation?.skillEvidence || [])
           .slice(-8)
           .map((item) => `${item.skill}: ${item.support.toLowerCase()}`),
-      ].slice(-8),
+      ].slice(learningRecall ? 0 : -8, learningRecall ? 8 : undefined),
       promptContext: options.promptContext || 'conversation',
       preferredExplanationLanguage: options.preferredExplanationLanguage,
       studentMessage: options.message || '',

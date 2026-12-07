@@ -1,4 +1,5 @@
 import type { Class2LessonContract } from '../schemas/class2-lesson.schema'
+import type { LearningRecall } from './learning-recall'
 
 /** Server-owned projection: no identity, raw history, scores or answer keys. */
 export interface Class2GroundedContext {
@@ -17,6 +18,7 @@ export interface Class2GroundedContext {
   question: string
   hints: { en: string | null; hi: string | null; mr: string | null }
   learner: { attempts: number; supported: number; independent: number }
+  learningRecall?: LearningRecall
   strategy: 'EXPLAIN' | 'GUIDE' | 'RETEACH'
 }
 
@@ -29,6 +31,7 @@ export function buildClass2GroundedContext(input: {
   attempts: number
   supported: number
   independent: number
+  learningRecall?: LearningRecall
 }): Class2GroundedContext | undefined {
   const { contract } = input
   const activity = contract.activities.find(item => item.key === input.activityKey)
@@ -49,6 +52,8 @@ export function buildClass2GroundedContext(input: {
     objectives, introduction: activity.teachingIntroduction || null,
     listeningInput: activity.listeningInput || null, question: activity.prompt,
     hints: activity.multilingualHints,
+    ...(contract.reviewStatus === 'approved' && input.learningRecall?.scope === 'ACTIVITY'
+      ? { learningRecall: input.learningRecall } : {}),
     learner: { attempts: boundedCount(input.attempts), supported: boundedCount(input.supported),
       independent: boundedCount(input.independent) },
     strategy: input.attempts >= 2 ? 'RETEACH' : input.attempts >= 1 ? 'GUIDE' : 'EXPLAIN',

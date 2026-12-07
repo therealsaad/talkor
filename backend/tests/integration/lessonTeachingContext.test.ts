@@ -149,3 +149,23 @@ test('the real provider serializes the DB projection without extra STT/TTS or pu
   expect(sent.currentQuestion).toBe(context.teachingContext?.teacherQuestion)
   expect(sent.allowedVocabulary).toEqual(context.teachingContext?.vocabulary)
 })
+
+test('opt-in historical memory reads only the authorized activity and student across sessions', async () => {
+  const previous = process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED
+  process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED = 'true'
+  try {
+    const f = await fixture()
+    await f.attempt(f.otherStudent, f.activities[0], 1, false)
+    await f.attempt(f.student, f.activities[1], 1, false)
+    expect((await f.build()).learningRecall?.attempts).toBe(0)
+    await f.attempt(f.student, f.activities[0], 1, false)
+    await f.attempt(f.student, f.activities[0], 2, false)
+    const next = await f.build()
+    expect(next.learningRecall).toMatchObject({ attempts: 2, recordedDifficulties: 2, advice: 'MODEL_AGAIN' })
+    expect(next.learningEvidence?.[0]).toContain('Historical practice guidance')
+    expect(JSON.stringify(next.learningRecall)).not.toContain(String(f.student._id))
+  } finally {
+    if (previous === undefined) delete process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED
+    else process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED = previous
+  }
+})
