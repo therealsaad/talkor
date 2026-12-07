@@ -243,7 +243,7 @@ export const StudentContextService = {
       }
     }
 
-    const sharedContext = process.env.TALKORA_SHARED_BRAIN_ENABLED === 'true' && access && lesson && level && activity &&
+    const projectedSharedContext = process.env.TALKORA_SHARED_BRAIN_ENABLED === 'true' && access && lesson && level && activity &&
       !access.isKGPilot && !access.isClass1Demo && !access.isClass2DraftAcceptance
       ? projectSharedGroundedContext({ grade: student.grade, levelNumber: level.number,
           classMatches: String(level.classId) === String(klass?._id),
@@ -254,6 +254,9 @@ export const StudentContextService = {
           teacherQuestion: activity.teacherPrompt || activity.prompt,
           metadata: activity.metadata?.sharedTeachingContext, learningRecall })
       : undefined
+    const sharedContext = projectedSharedContext &&
+      (process.env.TALKORA_SHARED_BRAIN_LEVELS || '').split(',').map(id => id.trim()).includes(projectedSharedContext.lessonKey)
+      ? projectedSharedContext : undefined
 
     return {
       studentName: student.fullName.split(' ')[0],

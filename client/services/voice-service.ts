@@ -644,6 +644,7 @@ async submitTranscript(
           teacherSessionId,
         )
 
+      if (requestId !== this.playbackRequest || abort.signal.aborted) return 'unavailable'
       if (result === 'spoken' && !replay) this.playedTurns.add(turnId)
 
       if (
@@ -1007,6 +1008,7 @@ async submitTranscript(
 
           audio.onerror =
             () => {
+              if (settled || signal.aborted || requestId !== this.playbackRequest) return
               if (
                 audio.src ===
                 objectUrl
@@ -1033,7 +1035,7 @@ async submitTranscript(
           const startPlayback = () => {
             void audio.play()
               .then(() => {
-                if (requestId !== this.playbackRequest || getStoredToken() !== playbackToken) {
+                if (settled || signal.aborted || requestId !== this.playbackRequest || getStoredToken() !== playbackToken) {
                   audio.pause()
                   finish('unavailable')
                   return
@@ -1064,6 +1066,7 @@ async submitTranscript(
                 )
               })
               .catch((error) => {
+                if (settled || signal.aborted || requestId !== this.playbackRequest) return
                 if (
                   audio.src ===
                   objectUrl
