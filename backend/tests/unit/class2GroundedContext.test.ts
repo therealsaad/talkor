@@ -76,3 +76,21 @@ test('only a verified approved contract projects book edition and printed-page s
   expect(buildClass2GroundedContext({ ...input, contract: { ...reviewed,
     reviewStatus: 'draft' } })?.sourceIdentity).toBeUndefined()
 })
+
+test('structured historical recall stays out of drafts and independent checks', () => {
+  const recall = { version: 1 as const, scope: 'ACTIVITY' as const, attempts: 2,
+    recordedDifficulties: 2, attemptsWithHints: 1, supportedObservations: 1,
+    independentObservations: 0, daysSinceAttempt: 8, advice: 'MODEL_AGAIN' as const }
+  const input = { contract, activityKey: packet.activityKey, attempts: 0,
+    supported: 0, independent: 0, learningRecall: recall }
+  expect(buildClass2GroundedContext(input)?.learningRecall).toBeUndefined()
+  const approved = { ...contract, reviewStatus: 'approved' as const, source: {
+    ...contract.source, status: 'verified' as const, reviewedByRole: 'teacher' as const,
+    reviewedAt: '2026-01-01T00:00:00Z',
+  } }
+  expect(buildClass2GroundedContext({ ...input, contract: approved })?.learningRecall).toEqual(recall)
+  expect(buildClass2GroundedContext({ ...input, contract: approved,
+    activityKey: 'class2-l01-v1-independent-feeling' })).toBeUndefined()
+  expect(buildClass2GroundedContext({ ...input, contract: approved,
+    learningRecall: { ...recall, scope: 'LESSON' } })?.learningRecall).toBeUndefined()
+})

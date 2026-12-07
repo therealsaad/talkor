@@ -259,13 +259,15 @@ export const StudentContextService = {
       memoryFacts,
       ...(learningRecall ? { learningRecall } : {}),
       learningEvidence: [
-        ...(learningRecall ? [learningRecallGuidance(learningRecall)] : []),
-        `Invisible teaching guidance: ${coaching}`,
-        ...learningMemories.map((item) => item.fact),
-        ...(conversation?.skillEvidence || [])
-          .slice(-8)
-          .map((item) => `${item.skill}: ${item.support.toLowerCase()}`),
-      ].slice(learningRecall ? 0 : -8, learningRecall ? 8 : undefined),
+        ...(learningRecall && learningRecall.advice !== 'NO_HISTORY' ? [learningRecallGuidance(learningRecall)] : []),
+        ...[
+          `Invisible teaching guidance: ${coaching}`,
+          ...learningMemories.map((item) => item.fact),
+          ...(conversation?.skillEvidence || [])
+            .slice(-8)
+            .map((item) => `${item.skill}: ${item.support.toLowerCase()}`),
+        ].slice(learningRecall && learningRecall.advice !== 'NO_HISTORY' ? -7 : -8),
+      ],
       promptContext: options.promptContext || 'conversation',
       preferredExplanationLanguage: options.preferredExplanationLanguage,
       studentMessage: options.message || '',
