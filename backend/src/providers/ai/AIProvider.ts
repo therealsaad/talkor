@@ -1,6 +1,7 @@
 import { AIStructuredResponse } from '../../types'
 import type { LessonTeachingContext } from '../../services/lesson-teaching-context'
 import type { Class2GroundedContext } from '../../services/class2-grounded-context'
+import type { LearningRecall } from '../../services/learning-recall'
 
 export interface MissJulieContext {
   studentName: string
@@ -17,6 +18,8 @@ export interface MissJulieContext {
   recentMistakes: string[]
   memoryFacts: string[]
   learningEvidence?: string[]
+  /** Optional advisory history, never an assessment decision. */
+  learningRecall?: LearningRecall
   promptContext: string
   studentMessage: string
   /** Optional explicit support language; never used to grade the learner. */

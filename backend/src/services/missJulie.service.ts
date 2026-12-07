@@ -322,6 +322,7 @@ export const MissJulieService = {
         studentContext.class2Context = buildClass2GroundedContext({
           contract: class2TeachingContract, activityKey: activity.activityKey,
           attempts: existingConversation?.turnCount || 0,
+          learningRecall: studentContext.learningRecall,
           supported: evidence.filter(item => item.support === 'SUPPORTED').length,
           independent: evidence.filter(item => item.support === 'INDEPENDENT').length,
         })

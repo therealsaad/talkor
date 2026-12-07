@@ -149,3 +149,34 @@ test('the real provider serializes the DB projection without extra STT/TTS or pu
   expect(sent.currentQuestion).toBe(context.teachingContext?.teacherQuestion)
   expect(sent.allowedVocabulary).toEqual(context.teachingContext?.vocabulary)
 })
+
+test('opt-in historical memory reads only the authorized activity and student across sessions', async () => {
+  const previous = process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED
+  process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED = 'true'
+  try {
+    const f = await fixture()
+    await f.attempt(f.otherStudent, f.activities[0], 1, false)
+    await f.attempt(f.student, f.activities[1], 1, false)
+    expect((await f.build()).learningRecall?.attempts).toBe(0)
+    await f.attempt(f.student, f.activities[0], 1, false)
+    await f.attempt(f.student, f.activities[0], 2, false)
+    const next = await f.build()
+    expect(next.learningRecall).toMatchObject({ attempts: 2, recordedDifficulties: 2, advice: 'MODEL_AGAIN' })
+    expect(next.learningEvidence?.[0]).toContain('Historical practice guidance')
+    expect(JSON.stringify(next.learningRecall)).not.toContain(String(f.student._id))
+    await Conversation.create({ studentId: f.student._id, lessonId: f.lesson._id,
+      activityId: f.activities[0]._id, mode: 'LESSON', status: 'COMPLETED',
+      skillEvidence: [{ skill: 'synthetic-skill', support: 'SUPPORTED', utterance: 'private example', turn: 1 }] })
+    await Conversation.create({ studentId: f.otherStudent._id, lessonId: f.lesson._id,
+      activityId: f.activities[0]._id, mode: 'LESSON', status: 'COMPLETED',
+      skillEvidence: [{ skill: 'synthetic-skill', support: 'INDEPENDENT', utterance: 'other example', turn: 1 }] })
+    const reloaded = await f.build()
+    expect(reloaded.learningRecall).toMatchObject({ supportedObservations: 1, independentObservations: 0 })
+    expect(JSON.stringify(reloaded.learningRecall)).not.toContain('private example')
+    const lessonContext = await StudentContextService.buildContext(String(f.student._id), { lessonId: String(f.lesson._id) })
+    expect(lessonContext.learningRecall).toMatchObject({ scope: 'LESSON', attempts: 3 })
+  } finally {
+    if (previous === undefined) delete process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED
+    else process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED = previous
+  }
+})
