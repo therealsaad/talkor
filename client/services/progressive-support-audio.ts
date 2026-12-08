@@ -84,7 +84,8 @@ export async function playSupportStream(input: {
     window.dispatchEvent(new CustomEvent(VISEME_EVENT, { detail: { id } }))
   }
   const tick = () => {
-    if (input.signal.aborted || !input.isCurrent() || !speaking) { publish(null); return }
+    if (!input.isCurrent()) return
+    if (input.signal.aborted || !speaking) { publish(null); return }
     publish(input.audio.paused || input.audio.seeking || input.audio.readyState < 2
       ? null : visemeAt(events, input.audio.currentTime * 1000))
     raf = requestAnimationFrame(tick)
