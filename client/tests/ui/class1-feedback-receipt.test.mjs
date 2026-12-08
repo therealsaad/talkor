@@ -28,6 +28,7 @@ function harness() {
     Event, URL: { createObjectURL: () => 'blob:fixture', revokeObjectURL() {} },
     fetch: (url, options) => new Promise((resolve, reject) => requests.push({ url, options, resolve, reject })),
     require: id => {
+      if (id === './progressive-support-audio') return { supportsSupportStream: () => false, playSupportStream: () => { throw Error('Signed final audio must not use support streaming') } }
       if (id === './silent-audio-unlock') return { createSilentUnlockWav: () => new Blob() }
       if (id === '@/lib/api-client') return {
         getStoredToken: () => token, getApiUrl: path => path,
