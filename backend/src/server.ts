@@ -1,4 +1,5 @@
 import { createApp } from './app'
+import { attachRealtimeStt } from './services/realtime-stt.service'
 import { connectDatabase, gracefulShutdown } from './config/db'
 import { env } from './config/env'
 import { logger } from './utils/logger'
@@ -22,7 +23,9 @@ async function main() {
         .catch((err) => logger.warn('KG feedback audio prewarm failed', { err: err instanceof Error ? err.message : err }))
     }
   })
+  const closeRealtimeStt = attachRealtimeStt(server)
   const cleanup = async (signal: string) => {
+    closeRealtimeStt()
     server.close(() => {
       logger.info('HTTP server closed')
     })
