@@ -124,7 +124,8 @@ export class AzureSpeechPool {
     const slot = [...this.slots].find(s => s.configId === configId && !s.busy && s.connected) ??
       [...this.slots].find(s => s.configId === configId && !s.busy) ?? this.create(settings)
     if (!slot || slot.closed) return null
-    const reused = slot.connected
+    const preconnected = slot.connected
+    const reused = slot.uses > 0
     slot.busy = true
     if (slot.connected) clearTimeout(slot.timer)
     const started = Date.now()
@@ -164,7 +165,7 @@ export class AzureSpeechPool {
       })
       if (!result || slot.closed || signal?.aborted) return null
       slot.uses++
-      logger.info('Azure SDK synthesis completed', { reused, firstAudioMs, durationMs: Date.now() - started, bytes: result.length })
+      logger.info('Azure SDK synthesis completed', { reused, preconnected, firstAudioMs, durationMs: Date.now() - started, bytes: result.length })
       return result
     } finally {
       signal?.removeEventListener('abort', cancel)
