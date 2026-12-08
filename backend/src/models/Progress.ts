@@ -19,12 +19,42 @@ export interface ILevelProgress {
   completedAt?: Date
 }
 
+export interface IClass1VolumeAttempt {
+  activityId: string
+  idempotencyKey: string
+  answer: string
+  normalizedAnswer: string
+  correct: boolean
+  score: number
+  attemptNumber: number
+  startedAt: Date
+  submittedAt: Date
+  timeTakenMs: number
+  hintsUsed: number
+  feedback: string
+}
+
+export interface IClass1VolumeProgress {
+  volumeId: string
+  status: 'locked' | 'unlocked' | 'in-progress' | 'completed'
+  completedActivityIds: string[]
+  contentVersion?: string
+  completedActivityIdsByVersion?: Array<{ contentVersion: string; completedActivityIds: string[] }>
+  attempts: IClass1VolumeAttempt[]
+  videoCompletedAt?: Date
+  videoPlaybackTicketHash?: string
+  videoPlaybackStartedAt?: Date
+  unlockedAt?: Date
+  completedAt?: Date
+}
+
 export interface IProgress extends Document {
   _id: Types.ObjectId
   studentId: Types.ObjectId
   classId: Types.ObjectId
   curriculumVersion: string
   levels: ILevelProgress[]
+  class1Volumes: IClass1VolumeProgress[]
   xp: number
   stars: number
   streak: number
@@ -58,12 +88,52 @@ const levelProgressSchema = new Schema<ILevelProgress>(
   { _id: false },
 )
 
+const class1VolumeAttemptSchema = new Schema<IClass1VolumeAttempt>(
+  {
+    activityId: { type: String, required: true },
+    idempotencyKey: { type: String, required: true },
+    answer: { type: String, required: true },
+    normalizedAnswer: { type: String, required: true },
+    correct: { type: Boolean, required: true },
+    score: { type: Number, required: true, min: 0, max: 100 },
+    attemptNumber: { type: Number, required: true, min: 1 },
+    startedAt: { type: Date, required: true },
+    submittedAt: { type: Date, required: true },
+    timeTakenMs: { type: Number, required: true, min: 0 },
+    hintsUsed: { type: Number, required: true, min: 0 },
+    feedback: { type: String, required: true },
+  },
+  { _id: false },
+)
+
+const class1VolumeProgressSchema = new Schema<IClass1VolumeProgress>(
+  {
+    volumeId: { type: String, required: true },
+    status: { type: String, enum: ['locked', 'unlocked', 'in-progress', 'completed'], required: true },
+    completedActivityIds: { type: [String], default: [] },
+    contentVersion: { type: String },
+    completedActivityIdsByVersion: { type: [{
+      contentVersion: { type: String, required: true },
+      completedActivityIds: { type: [String], default: [] },
+      _id: false,
+    }], default: [] },
+    attempts: { type: [class1VolumeAttemptSchema], default: [] },
+    videoCompletedAt: { type: Date },
+    videoPlaybackTicketHash: { type: String },
+    videoPlaybackStartedAt: { type: Date },
+    unlockedAt: { type: Date },
+    completedAt: { type: Date },
+  },
+  { _id: false },
+)
+
 const progressSchema = new Schema<IProgress>(
   {
     studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true, index: true },
     classId: { type: Schema.Types.ObjectId, ref: 'CurriculumClass', required: true },
     curriculumVersion: { type: String, required: true, default: 'legacy' },
     levels: [levelProgressSchema],
+    class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
     xp: { type: Number, default: 0 },
     stars: { type: Number, default: 0 },
     streak: { type: Number, default: 0 },

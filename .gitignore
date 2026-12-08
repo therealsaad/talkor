@@ -13,12 +13,6 @@ talkora-kg1-backup-*/
 **/.env.*
 !**/.env.example
 
-# Local backups and Python environments
-talkora-kg1-backup-*/
-.venv/
-**/.venv/
-*.tsbuildinfo
-
 # OS/editor
 .DS_Store
 Thumbs.db
