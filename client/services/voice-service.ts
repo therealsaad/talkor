@@ -153,6 +153,7 @@ export interface VoiceAIResponse {
 
 export interface VoiceSessionData {
   _id: string
+  validatedAudioSessionId?: string
 
   evaluation?: VoiceEvaluationResult
 
@@ -325,11 +326,13 @@ async submitTranscript(
   transcript: string,
   inputMode: 'MIC' | 'TEXT' | 'OPTION',
   detectedLanguage?: VoiceTranscription['languageCode'],
+  validatedAudio = false,
 ): Promise<VoiceSessionData> {
   return apiClient<VoiceSessionData>(
     `/voice/sessions/${sessionId}/transcript`,
     {
       method: 'POST',
+      ...(validatedAudio ? { headers: { 'X-Talkora-Validated-Audio': '1' } } : {}),
 
       body:
         JSON.stringify({
