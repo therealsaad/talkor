@@ -526,6 +526,7 @@ export const VoiceService = {
         contentType: prepared.contentType, metadata: prepared.metadata } : await new AzureVoiceProvider().synthesizeStream(text, {
         conversation: true, class1Lesson: true, language,
         poemRecitation: access.activity.activityKey?.startsWith('class1-l01-v4-poem-') === true,
+        ...(supportVoice ? { persistent: true } : {}),
         ...(options.signal ? { signal: options.signal } : {}),
       })
       const reader = stream.body.getReader()

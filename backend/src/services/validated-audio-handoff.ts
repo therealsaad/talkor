@@ -25,7 +25,7 @@ export class ValidatedAudioHandoff {
   private entries = new Map<string, Entry>()
   constructor(private synthesize: (scope: ValidatedAudioScope, signal: AbortSignal) => Promise<VoiceStreamResult> =
     (scope, signal) => new AzureVoiceProvider().synthesizeStream(scope.text, {
-      conversation: true, class1Lesson: true, language: scope.language, progressive: true, signal,
+      conversation: true, class1Lesson: true, language: scope.language, progressive: true, persistent: true, signal,
     })) {}
 
   /** Only call after the exact teacher turn has been validated and saved. */

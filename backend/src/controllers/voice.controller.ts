@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { catchAsync } from '../utils/catchAsync'
 import { ok } from '../utils/ApiResponse'
 import { VoiceService } from '../services/voice.service'
+import { prewarmAzureSpeech } from '../providers/voice/azure-speech-pool'
 import { LearningEvent } from '../models/LearningEvent'
 import { ApiError } from '../utils/ApiError'
 import { VoiceWarmupService } from '../services/voice-warmup.service'
@@ -14,6 +15,7 @@ export const VoiceController = {
   start: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const session = await VoiceService.startSession(req.auth.id, req.body)
+    prewarmAzureSpeech()
     await LearningEvent.create({ studentId: req.auth.id, type: 'voice_session_started', lessonId: req.body.lessonId, activityId: req.body.activityId })
     ok(res, session, 201)
   }),

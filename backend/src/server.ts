@@ -1,4 +1,5 @@
 import { createApp } from './app'
+import { azureSpeechPool, prewarmAzureSpeech } from './providers/voice/azure-speech-pool'
 import { connectDatabase, gracefulShutdown } from './config/db'
 import { env } from './config/env'
 import { logger } from './utils/logger'
@@ -14,6 +15,7 @@ async function main() {
   const app = createApp()
   const server = app.listen(env.port, () => {
     logger.info(`Talkora backend listening on port ${env.port}`, { nodeEnv: env.nodeEnv })
+    prewarmAzureSpeech()
     // Opt-in: voice every fixed KG feedback line once in the background so a child's first turn is a memory hit.
     // Costs one short Azure request per distinct line at each boot, so it is off unless asked for.
     if (process.env.KG_FEEDBACK_PREWARM === 'true' && env.azureSpeechKey) {
@@ -23,6 +25,7 @@ async function main() {
     }
   })
   const cleanup = async (signal: string) => {
+    azureSpeechPool.close()
     server.close(() => {
       logger.info('HTTP server closed')
     })

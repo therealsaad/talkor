@@ -9,6 +9,7 @@ import { ApiError } from '../utils/ApiError'
 import { LearningEvent } from '../models/LearningEvent'
 import { revokeKGIntroTicketsForStudent } from '../services/kg-student-visit.service'
 import { VoiceWarmupService } from '../services/voice-warmup.service'
+import { prewarmAzureSpeech } from '../providers/voice/azure-speech-pool'
 import { KGTeacherAccountService } from '../services/kg-teacher-account.service'
 import { KGClassAssignment } from '../models/KGClassAssignment'
 
@@ -43,6 +44,7 @@ export const AuthController = {
     }
     ok(res, result)
     void LearningEvent.create({ studentId: result.student.id, type: 'login' }).catch(() => undefined)
+    prewarmAzureSpeech()
     VoiceWarmupService.schedule(result.student.id)
   }),
 
@@ -55,6 +57,7 @@ export const AuthController = {
     ok(res, result)
     void LearningEvent.create({ studentId: result.student.id, type: 'login' }).catch(() => undefined)
     // Warm likely-next audio after the login response is already sent. Login never waits for TTS.
+    prewarmAzureSpeech()
     VoiceWarmupService.schedule(result.student.id)
   }),
 
