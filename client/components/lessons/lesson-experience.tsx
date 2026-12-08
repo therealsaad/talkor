@@ -137,6 +137,7 @@ type TeacherTurn = {
   staticAudioActivityId?: string
   voiceLanguage?: 'en-IN' | 'hi-IN' | 'mr-IN'
   teacherAudioSessionId?: string
+  validatedSupport?: boolean
 }
 type StudentTurn = { id: string; text: string; source: 'microphone' | 'typed' | 'choice'; transcriptConfidence?: number; durationMs?: number; status: 'captured' | 'transcribing' | 'evaluating' | 'accepted' | 'retry' }
 type HistoryTurn = { id: string; role: 'teacher' | 'student'; text: string }
@@ -208,6 +209,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const spokenTurnIds = useRef(new Set<string>())
   const speakingTurnIds = useRef(new Set<string>())
   const pendingTeacherAck = useRef<string | null>(null)
+  const interruptedTurn = useRef<{ id: string; token: string | null } | null>(null)
   const playbackGeneration = useRef(0)
   const lastSpokenTurnIdRef = useRef<string | null>(null)
   const currentTeacherTurnRef = useRef<TeacherTurn | null>(null)
@@ -290,6 +292,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     spokenTurnIds.current.clear()
     speakingTurnIds.current.clear()
     pendingTeacherAck.current = null
+    interruptedTurn.current = null
     setPose(index === 0 ? 'greeting' : 'teaching')
     setExperience('julie_preparing')
     let stopped = false
@@ -386,6 +389,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       staticAudioActivityId: experienceId === 'g01-l01' || experienceId === 'g02-l01' ? activity?.id : undefined,
       voiceLanguage: baseTurn?.voiceLanguage,
       teacherAudioSessionId: baseTurn?.teacherAudioSessionId,
+      validatedSupport: baseTurn?.validatedSupport === true,
       // This function builds a submitted student's response, never fixed narration.
       voicePriority: result ? 'CONVERSATION' : 'FEEDBACK',
     }
@@ -980,10 +984,17 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   // the student in a browser permission loop.
   useEffect(() => {
     if (!wantsMic || activityComplete || julie.isSpeaking || julie.state === 'loading') return
-    if (experienceId === 'g02-l01' && (audioBlocked || !currentTeacherTurnRef.current || !spokenTurnIds.current.has(currentTeacherTurnRef.current.id))) return
+    const currentTurn = currentTeacherTurnRef.current
+    const interrupted = interruptedTurn.current?.id === currentTurn?.id &&
+      interruptedTurn.current?.token === getStoredToken() && currentTurn?.validatedSupport === true
+    if (experienceId === 'g02-l01' && (audioBlocked || !currentTurn || (!interrupted && !spokenTurnIds.current.has(currentTurn.id)))) return
     if (experience !== 'waiting_for_student' && experience !== 'retry_required') return
-    const delay = experienceId === 'g01-l01' && noSpeechMisses.current > 0 ? 1400 : 420
-    const timer = window.setTimeout(() => { void startMic() }, delay)
+    const delay = interrupted ? 0 : experienceId === 'g01-l01' && noSpeechMisses.current > 0 ? 1400 : 420
+    const token = getStoredToken()
+    const generation = playbackGeneration.current
+    const timer = window.setTimeout(() => {
+      if (generation === playbackGeneration.current && token && token === getStoredToken()) void startMic()
+    }, delay)
     return () => window.clearTimeout(timer)
     // startMic closes over the current activity; it is intentionally re-bound.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1019,7 +1030,10 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'teachingStart')
       const validatedAudio = experienceId === 'g02-l01' && audioEnabled &&
         process.env.NEXT_PUBLIC_TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true'
+      const submitToken = getStoredToken()
+      const submitGeneration = playbackGeneration.current
       const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage, validatedAudio)
+      if (submitToken !== getStoredToken() || submitGeneration !== playbackGeneration.current) return
       if (telemetryTurnId) {
         lessonTurnTelemetry.markFor(telemetryTurnId, 'teachingDone')
         lessonTurnTelemetry.markFor(telemetryTurnId, 'apiResponse')
@@ -1042,6 +1056,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         modelSentence: ai?.modelSentence || ai?.correction?.corrected || undefined,
         voiceLanguage: detectedLanguage,
         activityComplete: complete,
+        validatedSupport: validatedAudio && result.validatedAudioSessionId === id && !complete,
         teacherAudioSessionId: (validatedAudio && result.validatedAudioSessionId === id) || localRealVoice || ((/^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') || experienceId === 'g02-l01' && !localDraftAcceptance) && complete) ? id : undefined,
       })
 
@@ -1175,9 +1190,13 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     window.setTimeout(() => setIndex((value) => value + 1), 320)
   }
 
+  const class2InterruptEnabled = experienceId === 'g02-l01' &&
+    process.env.NEXT_PUBLIC_TALKORA_CLASS2_INTERRUPT_ENABLED === 'true' &&
+    currentTeacherTurnRef.current?.validatedSupport === true
   const interruptionScope = {
-    enabled: process.env.NEXT_PUBLIC_TALKORA_TEACHER_INTERRUPT_ENABLED === 'true',
-    wantsMic: hasMic && !activityComplete, protectedFlow: experienceId === 'g02-l01' || localDraftAcceptance ||
+    enabled: class2InterruptEnabled || process.env.NEXT_PUBLIC_TALKORA_TEACHER_INTERRUPT_ENABLED === 'true',
+    validatedSupportEnabled: class2InterruptEnabled,
+    wantsMic: hasMic && !activityComplete, protectedFlow: (experienceId === 'g02-l01' || localDraftAcceptance) && !class2InterruptEnabled ||
       Boolean(activity?.activityKey?.startsWith('class1-l01-v4-poem-')),
     pendingAck: Boolean(pendingTeacherAck.current), phase: experience, turn: currentTeacherTurnRef.current,
   }
@@ -1186,8 +1205,17 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     // event or acknowledge completion from an intentional interruption.
     if (!canInterruptTeacher({ ...interruptionScope, pendingAck: Boolean(pendingTeacherAck.current),
       turn: currentTeacherTurnRef.current })) return
+    const turn = currentTeacherTurnRef.current
+    const token = getStoredToken()
+    if (!turn || !token || interruptedTurn.current?.id === turn.id) return
+    interruptedTurn.current = { id: turn.id, token }
     playbackGeneration.current += 1
     julie.stop()
+    // Cancel the exact support turn on the server as well as aborting playback.
+    // Do not wait for a network round trip before opening the next microphone.
+    if (turn.validatedSupport && turn.teacherAudioSessionId) {
+      void voiceService.cancelSession(turn.teacherAudioSessionId).catch(() => undefined)
+    }
     setAudioBlocked(false)
     setFeedback('')
     setPose('listening')
@@ -1231,7 +1259,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         {experience !== 'lesson_complete' ? (
           <main className="talkora-lesson__immersive-stage"
             style={experienceId === 'g01-l01' ? { flex: '1 1 0', minHeight: 0, height: 'auto', overflow: 'hidden', padding: 0 } : undefined}>
-            {canInterruptTeacher(interruptionScope) && <button type="button"
+            {experienceId !== 'g02-l01' && canInterruptTeacher(interruptionScope) && <button type="button"
               className="kg-intro-replay" onClick={interruptTeacherAndListen}>
               My turn to speak
             </button>}
@@ -1275,6 +1303,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
               xpEarned={xp}
               onReplayFromStart={index > 0 && completedActivityIds.length > 0 ? () => setIndex(0) : undefined}
               poemRecitalChunk={poemRecitalChunk}
+              canInterruptTeacher={experienceId === 'g02-l01' && canInterruptTeacher(interruptionScope)}
+              onInterruptTeacher={interruptTeacherAndListen}
               onStartMic={() => void startMic()}
               onStopMic={stopMic}
               onReplayJulie={() => void replayCurrentTeacherTurn()}
