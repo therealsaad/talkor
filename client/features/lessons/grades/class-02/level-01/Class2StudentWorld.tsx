@@ -137,7 +137,9 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
         {(!props.localDraftAcceptance || props.audioEnabled) && <>
             {props.needsAudioGesture && <button type="button" onClick={props.onEnableAudio}>Enable sound</button>}
             <button type="button" onClick={props.onReplayJulie} disabled={props.isRecording || props.isProcessing || props.isJulieSpeaking}><Volume2 aria-hidden="true" />Listen again</button>
-            {props.isRecording
+            {props.canInterruptTeacher && !props.isRecording
+              ? <button type="button" onClick={props.onInterruptTeacher}><Mic aria-hidden="true" />My turn to speak</button>
+              : props.isRecording
               ? <button type="button" onClick={props.onStopMic}><Square aria-hidden="true" />Finish speaking</button>
               : <button type="button" onClick={props.onStartMic} disabled={!canSpeak}><Mic aria-hidden="true" />My turn</button>}
           </>}
