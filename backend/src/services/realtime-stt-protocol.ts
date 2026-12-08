@@ -1,0 +1,26 @@
+export const MAX_PCM_BYTES = 320_000 // 10 seconds, mono 16kHz signed 16-bit
+export const MAX_FRAME_BYTES = 6_400
+export const MIN_PCM_BYTES = 8_000
+
+export function sarvamRealtimeUrl(language: string, mode: string): string {
+  const lang = ['unknown', '', 'auto'].includes(language) ? 'auto' : language
+  if (!['auto', 'en-IN', 'hi-IN', 'mr-IN'].includes(lang) ||
+      !['codemix', 'transcribe', 'verbatim'].includes(mode)) throw new Error('Unsupported STT settings')
+  const url = new URL('wss://api.sarvam.ai/speech-to-text-realtime/ws')
+  url.search = new URLSearchParams({ model: 'saaras:v4', language_code: lang,
+    mode, stream_type: 'fast', endpointing: 'manual', encoding: 'linear16', sample_rate: '16000' }).toString()
+  return url.toString()
+}
+
+export function validPcmFrame(bytes: number, total: number): boolean {
+  return Number.isInteger(bytes) && bytes > 0 && bytes % 2 === 0 &&
+    bytes <= MAX_FRAME_BYTES && total + bytes <= MAX_PCM_BYTES
+}
+
+export function finalTranscript(event: { event?: unknown; text?: unknown; language?: unknown }) {
+  if (event.event !== 'transcript.final' || typeof event.text !== 'string' ||
+      !event.text.trim() || event.text.trim().length > 500) return null
+  const languageCode = event.language === 'en-IN' || event.language === 'hi-IN' || event.language === 'mr-IN'
+    ? event.language : undefined
+  return { transcript: event.text.trim(), languageCode }
+}
