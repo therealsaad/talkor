@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Maximize2, Pause, Play, RotateCcw, ShieldCheck } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { JulieAvatar } from '@/features/curriculum-explorer/JulieAvatar'
+import { classroomSelectionKey } from '@/lib/classroom-selection'
 import {
   teacherPortalService,
   type TeacherClassroom,
@@ -16,7 +17,9 @@ import styles from '../teacher-portal.module.css'
 
 export default function ClassroomStudioPage() {
   const [classrooms, setClassrooms] = useState<TeacherClassroom[]>([])
+  const [selectedClassroomKey, setSelectedClassroomKey] = useState('')
   const [selectedClassId, setSelectedClassId] = useState('')
+  const [selectedDivision, setSelectedDivision] = useState<'A' | 'B' | 'C' | 'D' | ''>('')
   const [selectedSectionName, setSelectedSectionName] = useState('')
   const [selectedLessonId, setSelectedLessonId] = useState('')
   const [curriculum, setCurriculum] = useState<TeacherCurriculum | null>(null)
@@ -38,6 +41,11 @@ export default function ClassroomStudioPage() {
     const params = new URLSearchParams(window.location.search)
     const requestedClassId = params.get('classId') || ''
     const requestedLessonId = params.get('lessonId') || ''
+    const requestedSectionName = params.get('sectionName') || ''
+    const divisionParam = params.get('division')
+    const requestedDivision = divisionParam === 'A' || divisionParam === 'B' || divisionParam === 'C' || divisionParam === 'D'
+      ? divisionParam
+      : ''
     let active = true
     setLoading(true)
     void Promise.all([
@@ -52,7 +60,20 @@ export default function ClassroomStudioPage() {
       setSessionNotes(current?.notes || '')
       const classId = current?.classId || requestedClassId || assigned[0]?.classId || ''
       setSelectedClassId(classId)
-      setSelectedSectionName(current?.sectionName || assigned.find((classroom) => classroom.classId === classId)?.sectionName || '')
+      const requestedDivisionValue = current?.division || requestedDivision || ''
+      const requestedSection = current?.sectionName || requestedSectionName
+      const selectedClassroom = assigned.find((classroom) =>
+        classroom.classId === classId &&
+        (!requestedDivisionValue || !classroom.division || classroom.division === requestedDivisionValue) &&
+        classroom.sectionName === (requestedSection || null),
+      ) || assigned.find((classroom) =>
+        classroom.classId === classId &&
+        (!requestedDivisionValue || !classroom.division || classroom.division === requestedDivisionValue),
+      )
+      const division = requestedDivisionValue || selectedClassroom?.division || ''
+      setSelectedClassroomKey(selectedClassroom ? classroomSelectionKey(selectedClassroom) : '')
+      setSelectedDivision(division)
+      setSelectedSectionName(selectedClassroom?.sectionName || requestedSection)
       setSelectedLessonId(current?.lessonId || requestedLessonId)
     }).catch((reason) => {
       if (active) setError(reason instanceof Error ? reason.message : 'Your assigned classrooms could not be loaded.')
@@ -67,7 +88,7 @@ export default function ClassroomStudioPage() {
     }
     let active = true
     setError('')
-    void teacherPortalService.getCurriculum(selectedClassId)
+    void teacherPortalService.getCurriculum(selectedClassId, selectedDivision || undefined)
       .then((items) => {
         if (!active) return
         const selected = items[0] || null
@@ -81,7 +102,7 @@ export default function ClassroomStudioPage() {
       })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : 'Published curriculum could not be loaded.') })
     return () => { active = false }
-  }, [selectedClassId])
+  }, [selectedClassId, selectedDivision])
 
   useEffect(() => {
     if (!selectedClassId || !selectedLessonId) {
@@ -89,18 +110,18 @@ export default function ClassroomStudioPage() {
       return
     }
     let active = true
-    void teacherPortalService.getLesson(selectedClassId, selectedLessonId)
+    void teacherPortalService.getLesson(selectedClassId, selectedLessonId, selectedDivision || undefined)
       .then((detail) => { if (active) setLessonDetail(detail) })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : 'The published lesson could not be loaded.') })
     return () => { active = false }
-  }, [selectedClassId, selectedLessonId])
+  }, [selectedClassId, selectedDivision, selectedLessonId])
 
   const activities = lessonDetail?.lesson.activities || []
   const currentActivityId = activeSession?.currentActivityId || previewActivityId
   const currentIndex = activities.findIndex((activity) => activity.id === currentActivityId)
   const visibleIndex = currentIndex >= 0 ? currentIndex : 0
   const currentActivity = activities[visibleIndex]
-  const assignedClassroom = classrooms.find((classroom) => classroom.classId === selectedClassId)
+  const assignedClassroom = classrooms.find((classroom) => classroomSelectionKey(classroom) === selectedClassroomKey)
   const canStart = Boolean(lessonDetail && !activeSession && lessonDetail.lesson.id === selectedLessonId)
 
   async function beginSession() {
@@ -112,6 +133,7 @@ export default function ClassroomStudioPage() {
       const session = await teacherPortalService.startSession({
         classId: selectedClassId,
         ...(selectedSectionName ? { sectionName: selectedSectionName } : {}),
+        ...(selectedDivision ? { division: selectedDivision } : {}),
         lessonId: lessonDetail.lesson.id,
       })
       setSessionNotes(session.notes)
@@ -231,7 +253,7 @@ export default function ClassroomStudioPage() {
 
         {activeSession ? <section className={styles.panel}>
           <div className={styles.panelHeading}>
-            <div><h2>Session in progress</h2><p>{activeSession.grade === 0 ? 'Kindergarten' : `Grade ${activeSession.grade}`} · {activeSession.className}{activeSession.sectionName ? ` · ${activeSession.sectionName}` : ''} · Started {new Date(activeSession.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p></div>
+            <div><h2>Session in progress</h2><p>{activeSession.grade === 0 ? 'Kindergarten' : `Grade ${activeSession.grade}`} · {activeSession.className}{activeSession.division ? ` · Division ${activeSession.division}` : ''}{activeSession.sectionName ? ` · ${activeSession.sectionName}` : ''} · Started {new Date(activeSession.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p></div>
             <div className={styles.actions}>
               <span className={styles.badge}>Resume available</span>
               <button type="button" className={styles.buttonQuiet} onClick={() => void endWithoutReporting()} disabled={saving}>End without report</button>
@@ -248,13 +270,16 @@ export default function ClassroomStudioPage() {
           {!classrooms.length && !loading ? <div className={styles.empty}>No active classroom assignment is available. If you teach KG-A, its primary-teacher assignment must be confirmed by your school administrator.</div> : null}
           <div className={styles.filters}>
             <label className={styles.label}>Assigned class
-              <select className={styles.select} value={selectedClassId} disabled={Boolean(activeSession) || !classrooms.length} onChange={(event) => {
-                const nextClass = classrooms.find((classroom) => classroom.classId === event.target.value)
-                setSelectedClassId(event.target.value)
-                setSelectedSectionName(nextClass?.sectionName || '')
+              <select className={styles.select} value={selectedClassroomKey} disabled={Boolean(activeSession) || !classrooms.length} onChange={(event) => {
+                const nextClassroom = classrooms.find((classroom) => classroomSelectionKey(classroom) === event.target.value)
+                if (!nextClassroom) return
+                setSelectedClassroomKey(classroomSelectionKey(nextClassroom))
+                setSelectedClassId(nextClassroom.classId)
+                setSelectedDivision(nextClassroom.division || '')
+                setSelectedSectionName(nextClassroom.sectionName || '')
                 setSelectedLessonId('')
               }}>
-                {classrooms.map((classroom) => <option key={classroom.classId} value={classroom.classId}>{classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · {classroom.className}{classroom.sectionName ? ` · ${classroom.sectionName}` : ''}</option>)}
+                {classrooms.map((classroom) => <option key={classroomSelectionKey(classroom)} value={classroomSelectionKey(classroom)}>{classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · {classroom.className}{classroom.division ? ` · Division ${classroom.division}` : ''}{classroom.sectionName ? ` · ${classroom.sectionName}` : ''}</option>)}
               </select>
             </label>
             {assignedClassroom?.sectionOptions.length ? <label className={styles.label}>Section

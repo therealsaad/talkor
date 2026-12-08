@@ -4,7 +4,7 @@ import { logger } from '../utils/logger'
 
 let isConnecting = false
 
-export async function connectDatabase(): Promise<typeof mongoose> {
+export async function connectDatabase(options: { autoIndex?: boolean } = {}): Promise<typeof mongoose> {
   mongoose.set('strictQuery', true)
 
   mongoose.connection.on('connected', () => logger.info('MongoDB connected'))
@@ -16,7 +16,7 @@ export async function connectDatabase(): Promise<typeof mongoose> {
 
   try {
     await mongoose.connect(env.mongodbUri, {
-      autoIndex: !env.isProd,
+      autoIndex: options.autoIndex ?? !env.isProd,
       serverSelectionTimeoutMS: 10000,
     })
     return mongoose

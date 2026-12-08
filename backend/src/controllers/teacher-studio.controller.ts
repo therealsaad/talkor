@@ -4,6 +4,8 @@ import { ok } from '../utils/ApiResponse'
 import { ApiError } from '../utils/ApiError'
 import { TeacherStudioService } from '../services/teacher-studio.service'
 import {
+  studioCurriculumQuerySchema,
+  studioLessonQuerySchema,
   studioSessionListQuerySchema,
   updateTeachingSessionNotesSchema,
 } from '../schemas/teacher-portal.schema'
@@ -21,16 +23,24 @@ export const TeacherStudioController = {
 
   curriculum: catchAsync(async (req: Request, res: Response) => {
     const { schoolId, teacherId } = identity(req)
-    ok(res, await TeacherStudioService.curriculum(schoolId, teacherId, String(req.query.classId)))
+    const query = studioCurriculumQuerySchema.shape.query.parse(req.query)
+    ok(res, await TeacherStudioService.curriculum(
+      schoolId,
+      teacherId,
+      query.classId,
+      query.division,
+    ))
   }),
 
   lesson: catchAsync(async (req: Request, res: Response) => {
     const { schoolId, teacherId } = identity(req)
+    const query = studioLessonQuerySchema.shape.query.parse(req.query)
     ok(res, await TeacherStudioService.lesson(
       schoolId,
       teacherId,
-      String(req.query.classId),
+      query.classId,
       req.params.lessonId,
+      query.division,
     ))
   }),
 

@@ -1,4 +1,5 @@
 import { Document, Schema, Types, model } from 'mongoose'
+import type { ClassDivision } from '../constants/class-division'
 
 export type ClassroomAttendanceStatus = 'unmarked' | 'present' | 'absent' | 'late' | 'excused'
 
@@ -19,6 +20,7 @@ export interface IClassroomAttendanceSession extends Document {
   grade: number
   className: string
   sectionName?: string
+  division?: ClassDivision
   attendanceDate: Date
   academicPeriodId?: Types.ObjectId
   teachingSessionId?: Types.ObjectId
@@ -66,6 +68,7 @@ const schema = new Schema<IClassroomAttendanceSession>({
   grade: { type: Number, required: true, min: 0, max: 10 },
   className: { type: String, required: true, trim: true, maxlength: 100 },
   sectionName: { type: String, trim: true, maxlength: 100 },
+  division: { type: String, enum: ['A', 'B', 'C', 'D'] },
   attendanceDate: { type: Date, required: true },
   academicPeriodId: { type: Schema.Types.ObjectId, ref: 'AcademicPeriod' },
   teachingSessionId: { type: Schema.Types.ObjectId, ref: 'TeacherTeachingSession' },
@@ -81,6 +84,7 @@ const schema = new Schema<IClassroomAttendanceSession>({
 
 schema.index({ schoolId: 1, teacherId: 1, attendanceDate: -1, status: 1 })
 schema.index({ schoolId: 1, classId: 1, sectionName: 1, attendanceDate: -1 })
+schema.index({ schoolId: 1, grade: 1, division: 1, attendanceDate: -1, status: 1 })
 schema.index({ schoolId: 1, 'records.studentId': 1, attendanceDate: -1 })
 
 export const ClassroomAttendanceSession = model<IClassroomAttendanceSession>('ClassroomAttendanceSession', schema)

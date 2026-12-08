@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CLASS_DIVISIONS } from '../constants/class-division'
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i)
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
@@ -114,6 +115,7 @@ export const allocationAssignSchema = z.object({
     teacherId: objectId,
     classId: objectId,
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     replaceConflicts: z.boolean().default(false),
   }).strict(),
 })
@@ -122,6 +124,7 @@ export const allocationUnassignSchema = z.object({
     teacherId: objectId,
     classId: objectId,
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
   }).strict(),
 })
 export const monitoringOverviewSchema = z.object({

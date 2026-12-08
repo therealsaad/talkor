@@ -16,6 +16,7 @@ export interface StudentListItem {
   grade: number
   kgAlphabetPilotEnabled?: boolean
   className?: string
+  division?: 'A' | 'B' | 'C' | 'D' | null
   avatar?: string
   avatarType: 'BOY' | 'GIRL'
   status: 'active' | 'inactive'
@@ -37,7 +38,7 @@ export interface TeacherListItem {
   name: string
   email: string
   contactNumber?: string
-  assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string }>
+  assignedClasses?: Array<{ classId?: string; grade?: number; className?: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
   assignedClassId?: string
   assignedGrade?: number
   assignedClassName?: string
@@ -287,6 +288,7 @@ export interface ClassActivityItem {
   id: string
   grade: number | null
   className: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   studentId: string
   studentName: string
   activityTitle: string
@@ -294,6 +296,22 @@ export interface ClassActivityItem {
   outcome: 'correct' | 'incorrect' | 'unclear' | 'supported'
   source: 'curriculum' | 'kg_alphabet' | 'kg_level2' | 'kg_continuation'
   createdAt: string
+}
+
+export type SchoolClassSchedulePlan = {
+  id: string
+  teacherId: string
+  teacherName: string
+  classId: string
+  grade: number
+  className: string
+  sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
+  title: string
+  objective: string
+  plannedAt: string
+  durationMinutes: number
+  status: 'scheduled'
 }
 
 /* ==========================================
@@ -321,7 +339,7 @@ export const schoolService = {
     email: string
     password: string
     contactNumber: string
-    assignedClasses: Array<{ classId: string; sectionName?: string }>
+    assignedClasses: Array<{ classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
   }): Promise<{
     id: string
     name: string
@@ -342,7 +360,7 @@ export const schoolService = {
     id: string,
     data: {
       contactNumber?: string
-      assignedClasses?: Array<{ classId: string; sectionName?: string }>
+      assignedClasses?: Array<{ classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
     },
   ): Promise<TeacherListItem> {
     return apiClient<TeacherListItem>(`/teachers/${encodeURIComponent(id)}`, {
@@ -356,6 +374,14 @@ export const schoolService = {
   },
   async getClassRosterSummary(): Promise<ClassRosterSummary> {
     return apiClient<ClassRosterSummary>('/schools/classes/summary')
+  },
+  async getClassSchedule(params: {
+    grade: number
+    division?: 'A' | 'B' | 'C' | 'D'
+    from?: string
+    to?: string
+  }): Promise<SchoolClassSchedulePlan[]> {
+    return apiClient<SchoolClassSchedulePlan[]>(`/schools/classes/schedule${queryString(params)}`)
   },
   async getKGClass(): Promise<KGClassAdminView> {
     return apiClient<KGClassAdminView>('/schools/kg-a-class')
@@ -408,6 +434,7 @@ export const schoolService = {
   async listStudents(params?: {
     grade?: number
     className?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     search?: string
     status?: 'active' | 'inactive'
     page?: number
@@ -435,6 +462,9 @@ export const schoolService = {
 
     if (params?.className) {
       query.set('className', params.className)
+    }
+    if (params?.division) {
+      query.set('division', params.division)
     }
 
     if (params?.search) {
@@ -485,6 +515,7 @@ export const schoolService = {
     rollNumber: string
     grade: number
     className?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     teacherId?: string
     studentCode?: string
     kgAlphabetPilotEnabled?: boolean
@@ -511,7 +542,8 @@ export const schoolService = {
       rollNumber?: string
       grade?: number
       className?: string
-      teacherId?: string
+      division?: 'A' | 'B' | 'C' | 'D' | null
+      teacherId?: string | null
       status?: 'active' | 'inactive'
       avatarType?: 'BOY' | 'GIRL'
     }
@@ -569,21 +601,30 @@ export const schoolService = {
      ANALYTICS
      ========================================== */
 
-  async getAnalytics(params?: { grade?: number }): Promise<AnalyticsOverview> {
-    const query = params?.grade === undefined ? '' : `?grade=${encodeURIComponent(String(params.grade))}`
+  async getAnalytics(params?: { grade?: number; division?: 'A' | 'B' | 'C' | 'D' }): Promise<AnalyticsOverview> {
+    const queryParams = new URLSearchParams()
+    if (params?.grade !== undefined) queryParams.set('grade', String(params.grade))
+    if (params?.division) queryParams.set('division', params.division)
+    const query = queryParams.toString()
     return apiClient<AnalyticsOverview>(
-      `/analytics/overview${query}`
+      `/analytics/overview${query ? `?${query}` : ''}`
     )
   },
 
-  async getClassActivities(grade?: number): Promise<ClassActivityItem[]> {
-    const query = grade === undefined ? '' : `?grade=${encodeURIComponent(String(grade))}`
-    return apiClient<ClassActivityItem[]>(`/schools/classes/activities${query}`)
+  async getClassActivities(grade?: number, division?: 'A' | 'B' | 'C' | 'D'): Promise<ClassActivityItem[]> {
+    const query = new URLSearchParams()
+    if (grade !== undefined) query.set('grade', String(grade))
+    if (division) query.set('division', division)
+    const suffix = query.toString()
+    return apiClient<ClassActivityItem[]>(`/schools/classes/activities${suffix ? `?${suffix}` : ''}`)
   },
 
-  async getWeakestSkills(params?: { grade?: number }): Promise<any> {
-    const query = params?.grade === undefined ? '' : `?grade=${encodeURIComponent(String(params.grade))}`
-    return apiClient(`/analytics/weakest-skills${query}`)
+  async getWeakestSkills(params?: { grade?: number; division?: 'A' | 'B' | 'C' | 'D' }): Promise<any> {
+    const queryParams = new URLSearchParams()
+    if (params?.grade !== undefined) queryParams.set('grade', String(params.grade))
+    if (params?.division) queryParams.set('division', params.division)
+    const query = queryParams.toString()
+    return apiClient(`/analytics/weakest-skills${query ? `?${query}` : ''}`)
   },
 
   /* ==========================================
@@ -732,7 +773,7 @@ export const schoolService = {
   },
 
   async assignClassroom(input: {
-    teacherId: string; classId: string; sectionName?: string; replaceConflicts?: boolean
+    teacherId: string; classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D'; replaceConflicts?: boolean
   }): Promise<ClassroomAllocationView> {
     return apiClient('/schools/classroom-allocation/assignments', {
       method: 'POST',
@@ -741,7 +782,7 @@ export const schoolService = {
   },
 
   async unassignClassroom(input: {
-    teacherId: string; classId: string; sectionName?: string
+    teacherId: string; classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D'
   }): Promise<ClassroomAllocationView> {
     return apiClient('/schools/classroom-allocation/assignments', {
       method: 'DELETE',
@@ -840,6 +881,7 @@ export type LearningProgressState =
 export type LearningProgressQuery = {
   grade?: number
   className?: string
+  division?: 'A' | 'B' | 'C' | 'D'
   from?: string
   to?: string
   search?: string
@@ -857,6 +899,7 @@ export type LearningProgressOverview = {
   filters: {
     grade: number | null
     className: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     from: string | null
     to: string | null
   }
@@ -880,6 +923,7 @@ export type LearningProgressOverview = {
     rollNumber: string
     grade: number | null
     className: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     levelId: string
     levelNumber: number | null
     levelTitle: string
@@ -934,6 +978,7 @@ export type LearningProgressLevelReport = {
   filters: {
     grade: number | null
     className: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     state: LearningProgressState | null
     from: string | null
     to: string | null
@@ -1096,6 +1141,10 @@ function toQuery(
 
   if (params.className) {
     query.set('className', params.className)
+  }
+
+  if (params.division) {
+    query.set('division', params.division)
   }
 
   if (params.from) {
@@ -1280,6 +1329,7 @@ export type ClassroomAllocationView = {
     sections: Array<{
       grade: number
       className: string | null
+      division: 'A' | 'B' | 'C' | 'D' | null
       studentCount: number
       activeStudentCount: number
     }>
@@ -1287,6 +1337,7 @@ export type ClassroomAllocationView = {
   sections: Array<{
     grade: number
     className: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     studentCount: number
     activeStudentCount: number
   }>
@@ -1301,6 +1352,7 @@ export type ClassroomAllocationView = {
       grade: number
       className: string
       sectionName: string | null
+      division: 'A' | 'B' | 'C' | 'D' | null
     }>
   }>
   history: Array<{
@@ -1314,6 +1366,7 @@ export type ClassroomAllocationView = {
     grade: number | null
     className: string | null
     sectionName: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     operation: 'assigned' | 'unassigned' | 'reassigned'
     createdAt: string
   }>
@@ -1429,6 +1482,7 @@ export type SchoolAttendanceQuery = {
   grade?: number
   classId?: string
   sectionName?: string
+  division?: 'A' | 'B' | 'C' | 'D'
   teacherId?: string
   sessionStatus?: 'draft' | 'finalized'
   attendanceStatus?: 'unmarked' | 'present' | 'absent' | 'late' | 'excused'
@@ -1444,7 +1498,8 @@ export interface SchoolAttendanceFilterOptions {
     status: 'active' | 'archived'
   }>
   classes: Array<{ id: string; grade: number; name: string }>
-  sections: Array<{ grade: number; className: string }>
+  sections: Array<{ grade: number; className: string; division: 'A' | 'B' | 'C' | 'D' | null }>
+  divisions: Array<'A' | 'B' | 'C' | 'D'>
   teachers: Array<{ id: string; name: string }>
 }
 
@@ -1455,6 +1510,7 @@ export type SchoolAttendanceSessionSummary = {
   grade: number
   className: string
   sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   attendanceDate: string
   academicPeriodId: string | null
   teachingSessionId: string | null
@@ -1479,6 +1535,7 @@ export type SchoolAttendanceOverview = {
     grade: number
     className: string
     sectionName: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     teacherNames: string[]
     finalizedSessions: number
     pendingSessions: number
@@ -1506,6 +1563,7 @@ export type SchoolStudentAttendanceHistory = {
     rollNumber: string
     grade: number
     className: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     status: 'active' | 'inactive'
   }
   summary: SchoolAttendanceSummary
@@ -1514,6 +1572,7 @@ export type SchoolStudentAttendanceHistory = {
     attendanceDate: string
     className: string
     sectionName: string | null
+    division: 'A' | 'B' | 'C' | 'D' | null
     status: 'unmarked' | 'present' | 'absent' | 'late' | 'excused'
     note: string
   }>

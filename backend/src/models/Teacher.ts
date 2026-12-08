@@ -1,4 +1,5 @@
 import { Schema, model, Document, Types } from 'mongoose'
+import type { ClassDivision } from '../constants/class-division'
 
 export interface ITeacher extends Document {
   _id: Types.ObjectId
@@ -14,6 +15,7 @@ export interface ITeacher extends Document {
     grade: number
     className: string
     sectionName?: string
+    division?: ClassDivision
   }>
   passwordHash?: string
   role: 'TEACHER'
@@ -43,6 +45,7 @@ const teacherSchema = new Schema<ITeacher>(
         grade: { type: Number, required: true, min: 0, max: 10 },
         className: { type: String, required: true, trim: true, maxlength: 100 },
         sectionName: { type: String, trim: true, maxlength: 50 },
+        division: { type: String, enum: ['A', 'B', 'C', 'D'] },
         _id: false,
       }],
       default: [],

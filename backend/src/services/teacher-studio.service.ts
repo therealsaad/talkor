@@ -18,6 +18,7 @@ function sessionView(session: {
   grade: number
   className: string
   sectionName?: string
+  division?: 'A' | 'B' | 'C' | 'D'
   levelId: Types.ObjectId
   lessonId: Types.ObjectId
   currentActivityId?: Types.ObjectId
@@ -34,6 +35,7 @@ function sessionView(session: {
     grade: session.grade,
     className: session.className,
     sectionName: session.sectionName || null,
+    division: session.division || null,
     levelId: session.levelId.toString(),
     lessonId: session.lessonId.toString(),
     currentActivityId: session.currentActivityId?.toString() || null,
@@ -52,14 +54,14 @@ export const TeacherStudioService = {
     return context.classrooms
   },
 
-  async curriculum(schoolId: string, teacherId: string, classId: string) {
+  async curriculum(schoolId: string, teacherId: string, classId: string, division?: 'A' | 'B' | 'C' | 'D') {
     const context = await getTeacherPortalContext(schoolId, teacherId)
-    return listPublishedCurriculum(context, classId)
+    return listPublishedCurriculum(context, classId, false, division)
   },
 
-  async lesson(schoolId: string, teacherId: string, classId: string, lessonId: string) {
+  async lesson(schoolId: string, teacherId: string, classId: string, lessonId: string, division?: 'A' | 'B' | 'C' | 'D') {
     const context = await getTeacherPortalContext(schoolId, teacherId)
-    return getPublishedLesson(context, classId, lessonId)
+    return getPublishedLesson(context, classId, lessonId, division)
   },
 
   async listSessions(
@@ -84,11 +86,11 @@ export const TeacherStudioService = {
   async startSession(
     schoolId: string,
     teacherId: string,
-    input: { classId: string; sectionName?: string; lessonId: string },
+    input: { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D'; lessonId: string },
   ) {
     const context = await getTeacherPortalContext(schoolId, teacherId)
-    const classroom = await requireAssignedClassroom(context, input.classId, input.sectionName)
-    const lesson = await getPublishedLesson(context, classroom.classId, input.lessonId)
+    const classroom = await requireAssignedClassroom(context, input.classId, input.sectionName, input.division)
+    const lesson = await getPublishedLesson(context, classroom.classId, input.lessonId, classroom.selectedDivision || undefined)
     const existing = await TeacherTeachingSession.findOne({ schoolId, teacherId, status: 'active' })
       .select('_id').lean()
     if (existing) throw ApiError.conflict('Resume or finish your active classroom session before starting another')
@@ -100,6 +102,7 @@ export const TeacherStudioService = {
         grade: classroom.grade,
         className: classroom.className,
         ...(classroom.selectedSectionName ? { sectionName: classroom.selectedSectionName } : {}),
+        ...(classroom.selectedDivision ? { division: classroom.selectedDivision } : {}),
         levelId: lesson.level.id,
         lessonId: lesson.lesson.id,
         ...(lesson.lesson.activities?.[0] ? { currentActivityId: lesson.lesson.activities[0].id } : {}),
@@ -128,6 +131,7 @@ export const TeacherStudioService = {
       await getTeacherPortalContext(schoolId, teacherId),
       session.classId.toString(),
       session.lessonId.toString(),
+      session.division,
     )
     const activity = activityId
       ? lesson.lesson.activities?.find((item) => item.id === activityId)
@@ -142,7 +146,7 @@ export const TeacherStudioService = {
     const context = await getTeacherPortalContext(schoolId, teacherId)
     const session = await TeacherTeachingSession.findOne({ _id: id, schoolId, teacherId, status: 'active' })
     if (!session) throw ApiError.notFound('Active teaching session not found')
-    await requireAssignedClassroom(context, session.classId.toString(), session.sectionName)
+    await requireAssignedClassroom(context, session.classId.toString(), session.sectionName, session.division)
     const completed = await TeacherTeachingSession.findOneAndUpdate(
       { _id: session._id, schoolId, teacherId, status: 'active' },
       { $set: { status: 'completed', reportedCoverage: true, completedAt: new Date() } },
@@ -156,7 +160,7 @@ export const TeacherStudioService = {
     const context = await getTeacherPortalContext(schoolId, teacherId)
     const session = await TeacherTeachingSession.findOne({ _id: id, schoolId, teacherId, status: 'active' })
     if (!session) throw ApiError.notFound('Active teaching session not found')
-    await requireAssignedClassroom(context, session.classId.toString(), session.sectionName)
+    await requireAssignedClassroom(context, session.classId.toString(), session.sectionName, session.division)
     session.notes = notes
     await session.save()
     return sessionView(session)

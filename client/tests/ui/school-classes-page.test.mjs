@@ -1,110 +1,152 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import ts from 'typescript'
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
-const [page, styles, studentPage, insights, insightsStyles, service, shell, layout, schoolRoutes, teacherController, classPreviewPage] = await Promise.all([
+const [page, styles, helperSource, shell, layout, schoolRoutes, teacherController, classPreviewPage, gradeDashboard, gradeRoute, class2Page] = await Promise.all([
   read('../../app/school/classes/page.tsx'),
   read('../../app/school/classes/classes.css'),
-  read('../../app/school/students/student-management-page.tsx'),
-  read('../../components/school/class-management-insights.tsx'),
-  read('../../components/school/class-management-insights.css'),
-  read('../../services/school-service.ts'),
+  read('../../lib/classes-dashboard.ts'),
   read('../../components/school/school-shell.tsx'),
   read('../../app/school/layout.tsx'),
   read('../../../backend/src/routes/school.routes.ts'),
   read('../../../backend/src/controllers/teacher.controller.ts'),
   read('../../app/school/classes/[id]/page.tsx'),
+  read('../../app/school/classes/grade/[grade]/grade-dashboard.tsx'),
+  read('../../app/school/classes/grade/[grade]/page.tsx'),
+  read('../../app/school/class-2-dashboard/page.tsx'),
 ])
+const helperModule = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(helperSource, {
+  compilerOptions: { module: ts.ModuleKind.ES2022 },
+}).outputText).toString('base64')}`)
 
-test('All Classes overview uses live counts, assignments, analytics, and grade-scoped activity APIs', () => {
-  assert.match(page, /curriculumService\.getClasses\(\)/)
-  assert.match(page, /schoolService\.getClassRosterSummary\(\)/)
-  assert.match(page, /schoolService\.getLearningProgressOverview\(\)/)
-  assert.match(page, /schoolService\.getAnalytics\(\)/)
-  assert.match(page, /schoolService\.listTeachers\(\)/)
-  assert.match(page, /schoolService\.listTeachers\(\{ grade: 0 \}\)/)
-  assert.match(page, /getClassActivities\(klass\.grade\)/)
-  assert.match(page, /const CLASS_SELECTOR_GRADES = Array\.from\(\{ length: 11 \}, \(_, grade\) => grade\)/)
-  assert.match(page, /CLASS_SELECTOR_GRADES\.map\(\(grade\)/)
-  assert.match(page, /gradeLabel\(grade\)/)
-  assert.match(page, /selectedGrade === 'all' \|\| klass\.grade === selectedGrade/)
-  assert.match(page, /data\.rosterSummary\.totalStudents/)
-  assert.match(page, /uniqueVerifiedLevelCompletions/)
-  assert.match(page, /avgAccuracy/)
-  assert.match(page, /assignedTeachersFor\(teacher, klass\.grade\)/)
-  assert.match(page, /function classHref\(grade: number\)/)
-  assert.match(page, /grade === 0\) return '\/school\/kg-management'/)
-  assert.match(page, /grade === 2\) return '\/school\/class-2-dashboard'/)
-  assert.match(page, /\/school\/students\?grade=\$\{grade\}/)
-  assert.match(page, /href=\{`\/school\/classes\/\$\{encodeURIComponent\(klass\.id\)\}`\}/)
-  assert.match(classPreviewPage, /CurriculumExplorerPage classId=\{id\}/)
-  assert.doesNotMatch(page, /mockClasses|sampleClasses|fakeClasses|mockStudents|fakeStudents/i)
-})
-
-test('All Classes selector, search, empty/error states, and honest attendance availability are present', () => {
-  assert.match(page, /aria-label="Select class"/)
-  assert.match(page, /option value="all">All Classes/)
-  assert.match(page, /aria-label="Search classes"/)
-  assert.match(page, /selectedGrade === 'all'/)
-  assert.match(page, /No matching classes/)
-  assert.match(page, /data\.classes\.length === 0/)
-  assert.match(page, /role="alert"/)
-  assert.match(page, /Try again/)
-  assert.match(page, /Attendance not tracked/)
-  assert.match(page, /data\.rosterSummary\.classes\.find/)
-  assert.match(page, /Class reports/)
-  assert.match(page, /View class/)
-})
-
-test('Individual roster views lock the selected grade and fetch class-scoped information', () => {
-  assert.match(studentPage, /initialGradeFilter/)
-  assert.match(studentPage, /gradeFilterLocked/)
-  assert.match(studentPage, /schoolService\.listStudents\(\{[\s\S]*?grade: gradeFilter/)
-  assert.match(studentPage, /schoolService\.listTeachers\(\{ grade: initialGradeFilter \}\)/)
-  assert.match(studentPage, /grade: gradeFilter, className: gradeFilter === 0 \? 'KG-A'/)
-  assert.match(studentPage, /<ClassManagementInsights key=\{gradeFilter\} grade=\{gradeFilter\} \/>/)
-  assert.match(studentPage, /grade: initialGradeFilter \?\? editGrade/)
-  assert.match(insights, /getLearningProgressOverview\(\{ grade \}\)/)
-  assert.match(insights, /getAnalytics\(\{ grade \}\)/)
-  assert.match(insights, /listTeachers\(\{ grade \}\)/)
-  assert.match(insights, /getClassActivities\(grade\)/)
-  assert.match(insights, /\/school\/reports\?grade=\$\{grade\}/)
-  assert.match(insights, /Attendance is not available/)
-  assert.match(insightsStyles, /@media \(max-width: 760px\)/)
-  assert.match(insightsStyles, /@media \(max-width: 480px\)/)
-})
-
-test('Classes navigation preserves all existing destinations and highlights the active roster grade', () => {
-  assert.match(shell, /useSearchParams/)
-  assert.match(shell, /href="\/school\/classes"/)
-  assert.match(shell, /href="\/school\/students\?grade=1"/)
-  assert.match(shell, /href="\/school\/class-2-dashboard"/)
-  assert.match(shell, /Array\.from\(\{ length: 8 \}, \(_, index\) => index \+ 3\)/)
-  assert.match(shell, /href=\{`\/school\/students\?grade=\$\{grade\}`\}/)
-  assert.match(shell, /classRosterRoute && selectedRosterGrade === 1/)
-  assert.match(shell, /classRosterRoute && selectedRosterGrade === grade/)
-  assert.match(shell, /classRosterRoute && selectedRosterGrade === 2/)
-  assert.match(shell, /if \(classesActive\) setClassesOpen\(true\)/)
-  assert.match(shell, /kgActive \? 'active' : ''/)
-  assert.equal((shell.match(/href="\/school\/kg-management"/g) || []).length, 1)
-  assert.match(shell, /href="\/school\/kg-management" className=\{kgActive \? 'active' : ''\}[\s\S]*?>\s*KG\s*<\/Link>/)
-  assert.doesNotMatch(shell, /KG Management|educator-nav-subgroup/)
-  assert.doesNotMatch(page, /KG Management/)
+test('principal sidebar has one direct All Classes link and keeps Students and KG separate', () => {
+  assert.equal((shell.match(/href: '\/school\/classes'/g) || []).length, 1)
+  assert.match(shell, /href: '\/school\/classes', label: 'All Classes'/)
+  assert.match(shell, /href: '\/school\/students', label: 'Students'/)
+  assert.match(shell, /href: '\/school\/kg-management', label: 'KG'/)
+  assert.doesNotMatch(shell, /classesOpen|educator-nav-group|educator-nav-subgroup|href="\/school\/class-2-dashboard"|label: 'Class [1-9]|label: 'Division [A-D]/)
+  assert.match(shell, /item\.href === '\/school\/classes' && path\.startsWith\('\/school\/class-2-dashboard'\)/)
   assert.match(layout, /pathname === '\/school\/classes'/)
-  assert.match(schoolRoutes, /router\.get\('\/classes\/summary', authenticate, requireRole\('SCHOOL_ADMIN'\)/)
-  assert.match(schoolRoutes, /router\.get\('\/classes\/activities', authenticate, requireRole\('SCHOOL_ADMIN', 'TEACHER'\)/)
-  assert.match(teacherController, /assignedClasses: grade === undefined \? assignments : assignments\.filter/)
 })
 
-test('All Classes dashboard and responsive navigation honor small viewports and reduced motion', () => {
-  assert.match(styles, /grid-template-columns: repeat\(auto-fit/)
-  assert.match(styles, /@media \(max-width: 640px\)/)
-  assert.match(styles, /@media \(max-width: 380px\)/)
-  assert.match(styles, /\.school-classes__filters label:first-child \{ min-width: 0;/)
-  assert.match(styles, /@media \(max-width: 640px\)[\s\S]*?\.school-classes__filters \{ width: 100%;/)
+test('All Classes shows KG and all ten class cards together with live summaries', () => {
+  assert.match(page, /title="All Classes"/)
+  assert.match(page, /CLASS_GRADES\.map\(\(grade\)/)
+  assert.match(page, /Array\.from\(\{ length: 10 \}, \(_, index\) => index \+ 1\)/)
+  assert.match(page, /11 classrooms · KG through Class 10/)
+  assert.match(page, /Select Class/)
+  assert.match(page, /href="\/school\/kg-management"/)
+  assert.match(page, /schoolService\.getKGClass\(\)/)
+  assert.match(page, /classDirectorySummaryForGrade\(data\.allocation, grade\)/)
+  assert.match(page, /summary\.activeStudentCount/)
+  assert.match(page, /summary\.teachers\.length/)
+  assert.match(page, /classes-dashboard__class-grid/)
+  assert.match(styles, /\.classes-dashboard__class-grid \{ display: grid/)
+  assert.match(styles, /@media \(max-width: 760px\)/)
+  assert.match(styles, /@media \(max-width: 540px\)/)
+  assert.match(styles, /\.classes-dashboard__check-row \{[\s\S]*?flex-direction: column/)
+  assert.doesNotMatch(page, /mockStudents|sampleStudents|fakeStudents/i)
+  assert.doesNotMatch(page, /schoolService\.(?:listStudents|getLearningProgressOverview|listTeachers|getClassActivities|getSchoolAttendanceOverview|getClassSchedule)\(/)
+})
+
+test('class selection is selection-only and routes to the exact existing class dashboard', () => {
+  assert.match(page, /curriculumService\.getClasses\(\)/)
+  assert.match(page, /klass\.grade >= 1 && klass\.grade <= 10/)
+  assert.match(page, /onClick=\{\(\) => chooseClass\(grade\)\}/)
+  assert.match(page, /function chooseClass\(grade: number\)[\s\S]*?setSelectedDivision\(''\)/)
+  assert.match(page, /aria-pressed=\{selected\}/)
+  assert.doesNotMatch(page, /<select/)
+  assert.match(page, /CLASS_DIVISIONS\.map\(\(division\)/)
+  assert.match(page, /divisionSummaryForGrade\(data\.allocation, selectedGrade, division\)/)
+  assert.match(page, /Not configured/)
+  assert.match(page, /aria-pressed=\{selected\}/)
+  assert.match(page, /Check Dashboard/)
+  assert.match(page, /disabled=\{!selectedDivision\}/)
+  assert.match(page, /router\.push\(`\/school\/classes\/grade\/\$\{selectedGrade\}\?division=\$\{selectedDivision\}`\)/)
+  assert.match(page, /Select a different class above at any time; changing class resets the division/)
+  assert.match(page, /Configure class allocations/)
+  assert.match(page, /role="status"/)
+  assert.match(styles, /\.classes-dashboard__division-list button\.is-selected/)
+  assert.match(styles, /\.classes-dashboard__class-grid \.school-class-card\.is-selected/)
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.match(styles, /school-class-card__actions a:focus-visible/)
-  assert.match(service, /async getClassRosterSummary\(\)/)
-  assert.match(service, /async getClassActivities\(grade\?: number\)/)
+  assert.match(gradeRoute, /if \(grade === 2\) redirect\(`\/school\/class-2-dashboard/)
+  assert.match(gradeRoute, /initialDivision=\{division\}/)
+  assert.match(gradeDashboard, /listStudents\(\{ grade, division: division \|\| undefined/)
+  assert.match(gradeDashboard, /<Link className="grade-dashboard__back" href="\/school\/classes"/)
+  assert.match(class2Page, /<Link className="class2-back-link" href="\/school\/classes"/)
+})
+
+test('division choices come from school allocation and stale or unassigned divisions stay unselected', () => {
+  const allocation = {
+    sections: [
+      { grade: 1, division: 'B', activeStudentCount: 2 },
+      { grade: 1, division: 'A', activeStudentCount: 3 },
+      { grade: 1, division: null, activeStudentCount: 4 },
+      { grade: 2, division: 'D', activeStudentCount: 1 },
+    ],
+    teachers: [{
+      id: 'teacher-1',
+      name: 'Teacher One',
+      assignedClasses: [
+        { grade: 1, division: 'C' },
+        { grade: 1, division: 'A' },
+        { grade: 2, division: 'A' },
+      ],
+    }, {
+      id: 'teacher-2',
+      name: 'Teacher Two',
+      assignedClasses: [{ grade: 1, division: null }],
+    }],
+  }
+
+  assert.deepEqual(helperModule.configuredDivisionsForGrade(allocation, 1), ['A', 'B', 'C'])
+  assert.deepEqual(helperModule.classDirectorySummaryForGrade(allocation, 1), {
+    activeStudentCount: 9,
+    configuredDivisions: ['A', 'B', 'C'],
+    teachers: allocation.teachers,
+  })
+  assert.equal(helperModule.divisionSummaryForGrade(allocation, 1, 'A').activeStudentCount, 3)
+  assert.equal(helperModule.divisionSummaryForGrade(allocation, 1, 'A').teachers.length, 2)
+  assert.equal(helperModule.divisionSummaryForGrade(allocation, 1, 'D').activeStudentCount, 0)
+  assert.equal(helperModule.divisionSummaryForGrade(allocation, 1, 'D').teachers.length, 1)
+  assert.deepEqual(helperModule.divisionSummaryForGrade(allocation, 3, 'D'), {
+    activeStudentCount: 0,
+    teachers: [],
+    isConfigured: false,
+  })
+  assert.equal(helperModule.resolveConfiguredDivision('B', ['A', 'B']), 'B')
+  assert.equal(helperModule.resolveConfiguredDivision('D', ['A', 'B']), '')
+  assert.equal(helperModule.unassignedStudentCountForGrade(allocation, 1), 4)
+  assert.equal(helperModule.configuredDivisionsForGrade(allocation, 2).includes('D'), true)
+  assert.doesNotMatch(helperSource, /division:\s*'A'|defaultDivision/)
+})
+
+test('existing class dashboards keep roster and teacher filtering for the selected division', () => {
+  assert.match(gradeDashboard, /listStudents\(\{ grade, division: division \|\| undefined, status: 'active'/)
+  assert.match(gradeDashboard, /getLearningProgressOverview\(\{ grade, division: division \|\| undefined \}\)/)
+  assert.match(gradeDashboard, /listTeachers\(\{ grade \}\)/)
+  assert.match(gradeDashboard, /assignment\.grade === grade && \(!division \|\| !assignment\.division \|\| assignment\.division === division\)/)
+  assert.match(gradeDashboard, /getClassActivities\(grade, division \|\| undefined\)/)
+  assert.match(gradeDashboard, /getClassSchedule\(\{[\s\S]*?grade,[\s\S]*?division: division \|\| undefined/)
+  assert.match(gradeDashboard, /\/school\/reports\?grade=\$\{grade\}\$\{division \? `&division=\$\{division\}` : ''\}/)
+  assert.match(gradeDashboard, /\/school\/students\?grade=\$\{grade\}\$\{division \? `&division=\$\{division\}` : ''\}/)
+  assert.match(class2Page, /loadClass2Students\(division \|\| undefined\)/)
+  assert.match(class2Page, /schoolService\.getLearningProgressOverview\(\{ grade: 2, division: division \|\| undefined \}\)/)
+})
+
+test('student management, teacher preview and existing Class 2 and KG experiences remain protected', () => {
+  assert.match(page, /href="\/school\/kg-management" aria-label="Select KG and open KG Management"/)
+  assert.match(gradeRoute, /if \(grade === 0\) redirect\('\/school\/kg-management'\)/)
+  assert.match(gradeRoute, /if \(grade === 2\) redirect\(`\/school\/class-2-dashboard\$\{division \? `\?division=\$\{division\}` : ''\}`\)/)
+  assert.match(classPreviewPage, /CurriculumExplorerPage classId=\{id\}/)
+  assert.match(layout, /pathname\.startsWith\('\/school\/class-2-dashboard'\)/)
+  assert.match(layout, /const gradeDashboardRoute = \/\^\\\/school\\\/classes\\\/grade\\\/\\d\+\$\/\.test\(pathname\)/)
+  assert.match(layout, /pathname\.startsWith\('\/school\/kg-management'\)/)
+  assert.match(schoolRoutes, /router\.get\('\/classes\/schedule', authenticate, requireRole\('SCHOOL_ADMIN'\)/)
+  assert.match(schoolRoutes, /router\.use\('\/classroom-allocation', authenticate, requireRole\('SCHOOL_ADMIN'\)/)
+  assert.match(schoolRoutes, /router\.use\('\/attendance-monitoring', authenticate, requireRole\('SCHOOL_ADMIN'\)/)
+  assert.match(teacherController, /assignedClasses: grade === undefined \? assignments : assignments\.filter/)
+  assert.match(page, /schoolService\.getClassroomAllocation\(\)/)
 })

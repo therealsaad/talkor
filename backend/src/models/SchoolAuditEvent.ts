@@ -1,4 +1,5 @@
 import { Schema, model, Document, Types } from 'mongoose'
+import type { ClassDivision } from '../constants/class-division'
 
 export type SchoolAuditAction =
   | 'teacher_invited'
@@ -20,6 +21,7 @@ export interface ISchoolAuditEvent extends Document {
   studentId?: Types.ObjectId
   classId?: Types.ObjectId
   sectionName?: string
+  division?: ClassDivision
   operation?: 'assigned' | 'unassigned' | 'reassigned'
   createdAt: Date
 }
@@ -38,6 +40,7 @@ const schema = new Schema<ISchoolAuditEvent>({
   studentId: { type: Schema.Types.ObjectId, ref: 'Student' },
   classId: { type: Schema.Types.ObjectId, ref: 'CurriculumClass' },
   sectionName: { type: String, trim: true, maxlength: 100 },
+  division: { type: String, enum: ['A', 'B', 'C', 'D'] },
   operation: { type: String, enum: ['assigned', 'unassigned', 'reassigned'] },
 }, { timestamps: { createdAt: true, updatedAt: false } })
 

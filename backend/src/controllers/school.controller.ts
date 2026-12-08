@@ -6,8 +6,9 @@ import { AnalyticsService } from '../services/analytics.service'
 import { ApiError } from '../utils/ApiError'
 import { KGClassAssignmentService } from '../services/kg-class-assignment.service'
 import { teacherStudentFilter } from '../services/teacher-student-access.service'
-import { LearningProgressService } from '../services/learning-progress.service'
+import { LearningProgressService, parseLearningProgressQuery } from '../services/learning-progress.service'
 import { ClassManagementService } from '../services/class-management.service'
+import { schoolClassScheduleQuerySchema } from '../schemas/school-class-dashboard.schema'
 
 export const SchoolController = {
   register: catchAsync(async (req: Request, res: Response) => {
@@ -31,20 +32,11 @@ export const SchoolController = {
 
   classActivities: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || !['SCHOOL_ADMIN', 'TEACHER'].includes(req.auth.role)) throw ApiError.forbidden()
-    let grade: number | undefined
-    if (req.query.grade !== undefined) {
-      if (typeof req.query.grade !== 'string' || !req.query.grade.trim()) {
-        throw ApiError.badRequest('grade must be 0–10')
-      }
-      grade = Number(req.query.grade)
-      if (!Number.isInteger(grade) || grade < 0 || grade > 10) {
-        throw ApiError.badRequest('grade must be 0–10')
-      }
-    }
+    const filters = parseLearningProgressQuery(req.query as Record<string, unknown>)
     const result = await LearningProgressService.classActivities({
       schoolId: req.auth.schoolId,
       teacherId: req.auth.role === 'TEACHER' ? req.auth.id : undefined,
-    }, grade)
+    }, filters.grade, filters.division)
     if (req.auth.role === 'TEACHER') await teacherStudentFilter(req.auth.schoolId, req.auth.id)
     ok(res, result)
   }),
@@ -52,6 +44,12 @@ export const SchoolController = {
   classRosterSummary: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
     ok(res, await ClassManagementService.rosterSummary(req.auth.schoolId))
+  }),
+
+  classSchedule: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
+    const filters = schoolClassScheduleQuerySchema.shape.query.parse(req.query)
+    ok(res, await ClassManagementService.schedule(req.auth.schoolId, filters))
   }),
 
   assignKGATeacher: catchAsync(async (req: Request, res: Response) => {

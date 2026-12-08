@@ -7,6 +7,7 @@ export type AttendanceClassroom = {
   grade: number
   className: string
   sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   sectionOptions: string[]
 }
 
@@ -39,6 +40,7 @@ export type AttendanceSession = {
   grade: number
   className: string
   sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   attendanceDate: string
   academicPeriodId: string | null
   teachingSessionId: string | null
@@ -59,6 +61,7 @@ export type AttendanceRoster = {
   grade: number
   className: string
   sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   students: AttendanceStudent[]
   teachingSessions: Array<{ _id: string; status: string; startedAt: string; completedAt: string | null }>
   teachingPlans: Array<{ _id: string; title: string; plannedAt: string; status: string }>
@@ -99,12 +102,13 @@ export const classroomAttendanceService = {
   getClassrooms() {
     return apiClient<AttendanceClassroom[]>('/teacher/classroom-attendance/classrooms')
   },
-  getRoster(classId: string, sectionName?: string) {
-    return apiClient<AttendanceRoster>(`/teacher/classroom-attendance/roster${queryString({ classId, sectionName })}`)
+  getRoster(classId: string, sectionName?: string, division?: 'A' | 'B' | 'C' | 'D' | null) {
+    return apiClient<AttendanceRoster>(`/teacher/classroom-attendance/roster${queryString({ classId, sectionName, division: division || undefined })}`)
   },
   createDraft(input: {
     classId: string
     sectionName?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     attendanceDate: string
     teachingSessionId?: string
     teachingPlanId?: string
@@ -134,6 +138,7 @@ export const classroomAttendanceService = {
   list(filters: {
     classId?: string
     sectionName?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     from?: string
     to?: string
     status?: 'draft' | 'finalized'
@@ -145,7 +150,7 @@ export const classroomAttendanceService = {
       `/teacher/classroom-attendance/sessions${queryString(filters)}`,
     )
   },
-  getAnalytics(filters: { classId?: string; sectionName?: string; from?: string; to?: string } = {}) {
+  getAnalytics(filters: { classId?: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D'; from?: string; to?: string } = {}) {
     return apiClient<AttendanceAnalytics>(`/teacher/classroom-attendance/analytics${queryString(filters)}`)
   },
   async downloadCsv(filters: Record<string, string | undefined>) {

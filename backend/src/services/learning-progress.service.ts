@@ -23,6 +23,7 @@ import {
   completionRatePercent,
   type LearningProgressState,
 } from './learning-progress.metrics'
+import { isClassDivision, type ClassDivision } from '../constants/class-division'
 
 export type LearningProgressScope = {
   schoolId: string
@@ -33,6 +34,7 @@ export type LearningProgressScope = {
 export type LearningProgressFilters = {
   grade?: number
   className?: string
+  division?: ClassDivision
   from?: Date
   to?: Date
   search?: string
@@ -47,6 +49,7 @@ type RosterStudent = {
   rollNumber: string
   grade: number
   className?: string
+  division?: ClassDivision
   teacherId?: Types.ObjectId
 }
 
@@ -75,6 +78,13 @@ export function parseLearningProgressQuery(query: Record<string, unknown>): Lear
   }
   if (typeof query.className === 'string' && query.className.trim()) {
     filters.className = query.className.trim()
+  }
+  if (query.division !== undefined && query.division !== '') {
+    if (!isClassDivision(query.division)) throw ApiError.badRequest('division must be A, B, C, or D')
+    if (filters.grade === undefined || filters.grade === 0) {
+      throw ApiError.badRequest('A division filter requires a grade from 1 to 10')
+    }
+    filters.division = query.division
   }
   if (typeof query.search === 'string' && query.search.trim()) {
     filters.search = query.search.trim().slice(0, 80)
@@ -110,13 +120,14 @@ async function loadRoster(scope: LearningProgressScope, filters: LearningProgres
   else if (filters.grade !== undefined) conditions.push({ grade: filters.grade })
   else conditions.push({ $or: [{ grade: { $ne: 0 } }, { grade: 0, className: 'KG-A' }] })
   if (filters.className) conditions.push({ className: filters.className })
+  if (filters.division) conditions.push({ division: filters.division })
   if (filters.search) {
     conditions.push({ $or: [
       { fullName: { $regex: filters.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
       { rollNumber: { $regex: filters.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
     ] })
   }
-  return Student.find({ $and: conditions }).select('_id fullName rollNumber grade className teacherId').lean() as Promise<RosterStudent[]>
+  return Student.find({ $and: conditions }).select('_id fullName rollNumber grade className division teacherId').lean() as Promise<RosterStudent[]>
 }
 
 /** Flatten verified completions from Progress docs for a set of students. */
@@ -248,7 +259,7 @@ async function kgVerifiedCompletions(
   ]
 }
 
-async function teacherCountForGrade(schoolId: string, grade: number | undefined) {
+async function teacherCountForGrade(schoolId: string, grade: number | undefined, division?: ClassDivision) {
   if (grade === undefined) return Teacher.countDocuments({ schoolId: oid(schoolId), status: 'active' })
   if (grade === 0) {
     const assignment = await KGClassAssignment.findOne({
@@ -266,10 +277,12 @@ async function teacherCountForGrade(schoolId: string, grade: number | undefined)
     .select('assignedClasses assignedGrade teacherScope').lean()
   return teachers.filter((teacher) => {
     if (teacher.teacherScope === 'KG_A') return false
-    const assignments = teacher.assignedClasses?.length
+    const assignments: Array<{ grade: number; division?: ClassDivision }> = teacher.assignedClasses?.length
       ? teacher.assignedClasses
-      : teacher.assignedGrade === undefined ? [] : [{ grade: teacher.assignedGrade }]
-    return assignments.some((assignment) => assignment.grade === grade)
+      : teacher.assignedGrade === undefined ? [] : [{ grade: teacher.assignedGrade, division: undefined }]
+    return assignments.some((assignment) =>
+      assignment.grade === grade && (!division || !assignment.division || assignment.division === division),
+    )
   }).length
 }
 
@@ -279,7 +292,7 @@ export const LearningProgressService = {
   async overview(scope: LearningProgressScope, filters: LearningProgressFilters = {}) {
     const roster = await loadRoster(scope, filters)
     const studentIds = roster.map((s) => s._id)
-    const teacherCount = scope.teacherId ? 1 : await teacherCountForGrade(scope.schoolId, filters.grade)
+    const teacherCount = scope.teacherId ? 1 : await teacherCountForGrade(scope.schoolId, filters.grade, filters.division)
 
     if (!studentIds.length) {
       return {
@@ -287,6 +300,7 @@ export const LearningProgressService = {
         filters: {
           grade: filters.grade ?? null,
           className: filters.className ?? null,
+          division: filters.division ?? null,
           from: filters.from?.toISOString() ?? null,
           to: filters.to?.toISOString() ?? null,
         },
@@ -483,6 +497,7 @@ export const LearningProgressService = {
       filters: {
         grade: filters.grade ?? null,
         className: filters.className ?? null,
+        division: filters.division ?? null,
         from: filters.from?.toISOString() ?? null,
         to: filters.to?.toISOString() ?? null,
       },
@@ -508,9 +523,12 @@ export const LearningProgressService = {
     }
   },
 
-  async classActivities(scope: LearningProgressScope, grade?: number) {
+  async classActivities(scope: LearningProgressScope, grade?: number, division?: ClassDivision) {
     if (grade !== undefined && (!Number.isInteger(grade) || grade < 0 || grade > 10)) {
       throw ApiError.badRequest('grade must be 0–10')
+    }
+    if (division && (!isClassDivision(division) || grade === undefined || grade === 0)) {
+      throw ApiError.badRequest('A division filter requires a grade from 1 to 10')
     }
     const conditions: Record<string, unknown>[] = [
       scope.teacherId
@@ -522,8 +540,9 @@ export const LearningProgressService = {
     } else {
       conditions.push({ $or: [{ grade: { $ne: 0 } }, { grade: 0, className: 'KG-A' }] })
     }
+    if (division) conditions.push({ division })
     const roster = await Student.find({ $and: conditions })
-      .select('_id fullName grade className').lean()
+      .select('_id fullName grade className division').lean()
     const studentIds = roster.map((student) => student._id)
     if (!studentIds.length) return []
 
@@ -556,7 +575,7 @@ export const LearningProgressService = {
       ...curriculumAttempts.map((attempt) => {
         const student = rosterById.get(String(attempt.studentId))
         return {
-          id: String(attempt._id), grade: student?.grade ?? null, className: student?.className ?? null,
+          id: String(attempt._id), grade: student?.grade ?? null, className: student?.className ?? null, division: student?.division ?? null,
           studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
           activityTitle: activityTitles.get(String(attempt.activityId)) || 'Learning activity',
           levelTitle: levelTitles.get(String(attempt.levelId)) || 'Level',
@@ -568,7 +587,7 @@ export const LearningProgressService = {
       ...alphabetAttempts.map((attempt) => {
         const student = rosterById.get(String(attempt.studentId))
         return {
-          id: String(attempt._id), grade: 0, className: student?.className ?? null,
+          id: String(attempt._id), grade: 0, className: student?.className ?? null, division: student?.division ?? null,
           studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
           activityTitle: `Letter ${attempt.letter}`,
           levelTitle: `KG Level ${attempt.level}`,
@@ -580,7 +599,7 @@ export const LearningProgressService = {
       ...level2Attempts.map((attempt) => {
         const student = rosterById.get(String(attempt.studentId))
         return {
-          id: String(attempt._id), grade: 0, className: student?.className ?? null,
+          id: String(attempt._id), grade: 0, className: student?.className ?? null, division: student?.division ?? null,
           studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
           activityTitle: `Letter ${attempt.letter}`,
           levelTitle: 'KG Level 2',
@@ -592,7 +611,7 @@ export const LearningProgressService = {
       ...continuationAttempts.map((attempt) => {
         const student = rosterById.get(String(attempt.studentId))
         return {
-          id: String(attempt._id), grade: 0, className: student?.className ?? null,
+          id: String(attempt._id), grade: 0, className: student?.className ?? null, division: student?.division ?? null,
           studentId: String(attempt.studentId), studentName: student?.fullName ?? '',
           activityTitle: `Letter ${attempt.letter}`,
           levelTitle: `KG Level ${attempt.level}`,
@@ -658,6 +677,7 @@ export const LearningProgressService = {
         filters: {
           grade: rosterFilters.grade,
           className: filters.className ?? null,
+          division: filters.division ?? null,
           state: filters.state ?? null,
           from: filters.from?.toISOString() ?? null,
           to: filters.to?.toISOString() ?? null,
@@ -788,6 +808,7 @@ export const LearningProgressService = {
       filters: {
         grade: rosterFilters.grade,
         className: filters.className ?? null,
+        division: filters.division ?? null,
         state: filters.state ?? null,
         from: filters.from?.toISOString() ?? null,
         to: filters.to?.toISOString() ?? null,

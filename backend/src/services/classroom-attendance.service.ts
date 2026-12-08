@@ -58,6 +58,7 @@ function sessionView(session: InstanceType<typeof ClassroomAttendanceSession>) {
     grade: session.grade,
     className: session.className,
     sectionName: session.sectionName || null,
+    division: session.division || null,
     attendanceDate: session.attendanceDate.toISOString().slice(0, 10),
     academicPeriodId: session.academicPeriodId?.toString() || null,
     teachingSessionId: session.teachingSessionId?.toString() || null,
@@ -90,17 +91,29 @@ async function authorizedContext(schoolId: string, teacherId: string) {
   return getTeacherPortalContext(schoolId, teacherId)
 }
 
-async function authorizedClassroom(context: TeacherPortalContext, classId: string, sectionName?: string) {
-  return requireAssignedClassroom(context, classId, sectionName)
+async function authorizedClassroom(
+  context: TeacherPortalContext,
+  classId: string,
+  sectionName?: string,
+  division?: 'A' | 'B' | 'C' | 'D',
+) {
+  return requireAssignedClassroom(context, classId, sectionName, division)
 }
 
-async function loadRoster(schoolId: string, classroom: TeacherPortalClassroom & { selectedSectionName: string | null }) {
+async function loadRoster(
+  schoolId: string,
+  classroom: TeacherPortalClassroom & {
+    selectedSectionName: string | null
+    selectedDivision: 'A' | 'B' | 'C' | 'D' | null
+  },
+) {
   const query: Record<string, unknown> = {
     schoolId,
     grade: classroom.grade,
     status: 'active',
   }
   if (classroom.selectedSectionName) query.className = classroom.selectedSectionName
+  if (classroom.selectedDivision) query.division = classroom.selectedDivision
   const students = await Student.find(query)
     .select('_id fullName rollNumber')
     .sort({ className: 1, rollNumber: 1, fullName: 1 })
@@ -115,7 +128,10 @@ async function loadRoster(schoolId: string, classroom: TeacherPortalClassroom & 
 async function validateAttendanceLinks(
   schoolId: string,
   teacherId: string,
-  classroom: TeacherPortalClassroom & { selectedSectionName: string | null },
+  classroom: TeacherPortalClassroom & {
+    selectedSectionName: string | null
+    selectedDivision: 'A' | 'B' | 'C' | 'D' | null
+  },
   input: { teachingSessionId?: string; teachingPlanId?: string; academicPeriodId?: string },
 ) {
   let teachingSessionId: Types.ObjectId | undefined
@@ -128,6 +144,7 @@ async function validateAttendanceLinks(
       teacherId,
       classId: classroom.classId,
       ...(classroom.selectedSectionName ? { sectionName: classroom.selectedSectionName } : {}),
+      ...(classroom.selectedDivision ? { division: classroom.selectedDivision } : {}),
     }).select('_id').lean()
     if (!session) throw ApiError.badRequest('Choose a teaching session from this assigned classroom')
     teachingSessionId = session._id
@@ -139,6 +156,7 @@ async function validateAttendanceLinks(
       teacherId,
       classId: classroom.classId,
       ...(classroom.selectedSectionName ? { sectionName: classroom.selectedSectionName } : {}),
+      ...(classroom.selectedDivision ? { division: classroom.selectedDivision } : {}),
     }).select('_id').lean()
     if (!plan) throw ApiError.badRequest('Choose a teaching plan from this assigned classroom')
     teachingPlanId = plan._id
@@ -155,6 +173,7 @@ async function validateAttendanceLinks(
 function attendanceFilters(schoolId: string, filters: {
   classId?: string
   sectionName?: string
+  division?: 'A' | 'B' | 'C' | 'D'
   from?: string
   to?: string
   status?: 'draft' | 'finalized'
@@ -163,6 +182,7 @@ function attendanceFilters(schoolId: string, filters: {
   const query: Record<string, unknown> = { schoolId }
   if (filters.classId) query.classId = filters.classId
   if (filters.sectionName) query.sectionName = filters.sectionName
+  if (filters.division) query.division = filters.division
   if (filters.status) query.status = filters.status
   if (filters.studentId) query['records.studentId'] = filters.studentId
   if (filters.from || filters.to) {
@@ -182,19 +202,27 @@ export const ClassroomAttendanceService = {
       grade: classroom.grade,
       className: classroom.className,
       sectionName: classroom.sectionName,
+      division: classroom.division,
       sectionOptions: classroom.sectionOptions,
     }))
   },
 
-  async roster(schoolId: string, teacherId: string, classId: string, sectionName?: string) {
+  async roster(
+    schoolId: string,
+    teacherId: string,
+    classId: string,
+    sectionName?: string,
+    division?: 'A' | 'B' | 'C' | 'D',
+  ) {
     const context = await authorizedContext(schoolId, teacherId)
-    const classroom = await authorizedClassroom(context, classId, sectionName)
+    const classroom = await authorizedClassroom(context, classId, sectionName, division)
     const eligibleRoster = await loadRoster(schoolId, classroom)
     return {
       classId: classroom.classId,
       grade: classroom.grade,
       className: classroom.className,
       sectionName: classroom.selectedSectionName,
+      division: classroom.selectedDivision,
       students: eligibleRoster.map((student) => ({
         studentId: student.studentId.toString(),
         fullName: student.fullName,
@@ -205,12 +233,14 @@ export const ClassroomAttendanceService = {
         teacherId,
         classId: classroom.classId,
         ...(classroom.selectedSectionName ? { sectionName: classroom.selectedSectionName } : {}),
+        ...(classroom.selectedDivision ? { division: classroom.selectedDivision } : {}),
       }).select('_id levelId lessonId status startedAt completedAt').sort({ startedAt: -1 }).limit(30).lean(),
       teachingPlans: await TeacherTeachingPlan.find({
         schoolId,
         teacherId,
         classId: classroom.classId,
         ...(classroom.selectedSectionName ? { sectionName: classroom.selectedSectionName } : {}),
+        ...(classroom.selectedDivision ? { division: classroom.selectedDivision } : {}),
         status: { $ne: 'cancelled' },
       }).select('_id title plannedAt levelId lessonId status').sort({ plannedAt: -1 }).limit(30).lean(),
     }
@@ -219,6 +249,7 @@ export const ClassroomAttendanceService = {
   async createDraft(schoolId: string, teacherId: string, input: {
     classId: string
     sectionName?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     attendanceDate: string
     teachingSessionId?: string
     teachingPlanId?: string
@@ -226,14 +257,14 @@ export const ClassroomAttendanceService = {
     sessionStartTime?: string
   }) {
     const context = await authorizedContext(schoolId, teacherId)
-    const classroom = await authorizedClassroom(context, input.classId, input.sectionName)
+    const classroom = await authorizedClassroom(context, input.classId, input.sectionName, input.division)
     const links = await validateAttendanceLinks(schoolId, teacherId, classroom, input)
     const attendanceDate = dateAtStart(input.attendanceDate)
     const eligibleRoster = await loadRoster(schoolId, classroom)
     const sectionKey = classroom.selectedSectionName || 'all'
     const sessionKey = links.teachingSessionId
       ? links.teachingSessionId.toString()
-      : `standalone:${input.attendanceDate}:${classroom.classId}:${sectionKey}`
+      : `standalone:${input.attendanceDate}:${classroom.classId}:${classroom.selectedDivision || 'all'}:${sectionKey}`
     const attendanceKey = `${schoolId}:${teacherId}:${sessionKey}`
 
     const existing = await ClassroomAttendanceSession.findOne({ attendanceKey, schoolId, teacherId })
@@ -254,6 +285,7 @@ export const ClassroomAttendanceService = {
         grade: classroom.grade,
         className: classroom.className,
         ...(classroom.selectedSectionName ? { sectionName: classroom.selectedSectionName } : {}),
+        ...(classroom.selectedDivision ? { division: classroom.selectedDivision } : {}),
         attendanceDate,
         ...links,
         ...(input.sessionStartTime ? { sessionStartTime: new Date(input.sessionStartTime) } : {}),
@@ -329,6 +361,7 @@ export const ClassroomAttendanceService = {
   async list(schoolId: string, teacherId: string, filters: {
     classId?: string
     sectionName?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     from?: string
     to?: string
     status?: 'draft' | 'finalized'
@@ -337,7 +370,7 @@ export const ClassroomAttendanceService = {
     limit: number
   }) {
     const context = await authorizedContext(schoolId, teacherId)
-    if (filters.classId) await authorizedClassroom(context, filters.classId, filters.sectionName)
+    if (filters.classId) await authorizedClassroom(context, filters.classId, filters.sectionName, filters.division)
     const query = attendanceFilters(schoolId, filters)
     query.teacherId = teacherId
     const [sessions, total] = await Promise.all([
@@ -355,11 +388,12 @@ export const ClassroomAttendanceService = {
   async analytics(schoolId: string, teacherId: string, filters: {
     classId?: string
     sectionName?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     from?: string
     to?: string
   }) {
     const context = await authorizedContext(schoolId, teacherId)
-    if (filters.classId) await authorizedClassroom(context, filters.classId, filters.sectionName)
+    if (filters.classId) await authorizedClassroom(context, filters.classId, filters.sectionName, filters.division)
     const query = attendanceFilters(schoolId, filters)
     query.teacherId = teacherId
     query.status = 'finalized'
@@ -490,11 +524,12 @@ export const ClassroomAttendanceService = {
     studentId?: string
     classId?: string
     sectionName?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     from?: string
     to?: string
   }) {
     const context = await authorizedContext(schoolId, teacherId)
-    if (filters.classId) await authorizedClassroom(context, filters.classId, filters.sectionName)
+    if (filters.classId) await authorizedClassroom(context, filters.classId, filters.sectionName, filters.division)
     let sessions: InstanceType<typeof ClassroomAttendanceSession>[] = []
     if (filters.id) {
       const session = await ClassroomAttendanceSession.findOne({ _id: filters.id, schoolId, teacherId })

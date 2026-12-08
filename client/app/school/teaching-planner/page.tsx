@@ -5,6 +5,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, Trash2 }
 import Link from 'next/link'
 import { SchoolShell } from '@/components/school/school-shell'
 import { PortalDialog } from '@/components/portal/portal-dialog'
+import { classroomSelectionKey, parseClassroomSelectionKey } from '@/lib/classroom-selection'
 import {
   teacherPortalService,
   type TeacherCalendar,
@@ -15,6 +16,7 @@ import styles from '../teacher-portal.module.css'
 
 type PlanForm = {
   classId: string
+  division: 'A' | 'B' | 'C' | 'D' | ''
   sectionName: string
   levelId: string
   lessonId: string
@@ -49,13 +51,14 @@ function calendarDays(month: Date) {
   })
 }
 
-function defaultPlanForm(classId = ''): PlanForm {
+function defaultPlanForm(classId = '', division: PlanForm['division'] = '', sectionName = ''): PlanForm {
   const nextHour = new Date()
   nextHour.setMinutes(0, 0, 0)
   nextHour.setHours(nextHour.getHours() + 1)
   return {
     classId,
-    sectionName: '',
+    division,
+    sectionName,
     levelId: '',
     lessonId: '',
     periodId: '',
@@ -129,22 +132,33 @@ export default function TeachingPlannerPage() {
     }
     let active = true
     setCurriculumLoading(true)
-    void teacherPortalService.getCurriculum(form.classId)
+    void teacherPortalService.getCurriculum(form.classId, form.division || undefined)
       .then((items) => { if (active) setCurriculum(items[0] || null) })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : 'Published lessons could not be loaded.') })
       .finally(() => { if (active) setCurriculumLoading(false) })
     return () => { active = false }
-  }, [dialogOpen, editing, form.classId])
+  }, [dialogOpen, editing, form.classId, form.division])
 
-  const selectedClassroom = calendar?.classrooms.find((classroom) => classroom.classId === form.classId)
+  const selectedClassroom = calendar?.classrooms.find((classroom) =>
+    classroom.classId === form.classId &&
+      classroom.division === (form.division || null) &&
+      classroom.sectionName === (form.sectionName || null),
+  ) || calendar?.classrooms.find((classroom) =>
+    classroom.classId === form.classId &&
+      classroom.division === (form.division || null) &&
+      !classroom.sectionName,
+  )
   const selectedLevel = curriculum?.levels.find((level) => level.id === form.levelId)
   const selectedDay = new Date(`${selectedDate}T12:00:00`)
   const classroomFilters = (calendar?.classrooms || []).flatMap((classroom) => {
-    const label = `${classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · ${classroom.className}`
-    if (classroom.sectionName) return [{ value: `${classroom.classId}::${classroom.sectionName}`, label: `${label} · ${classroom.sectionName}` }]
+    const label = `${classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · ${classroom.className}${classroom.division ? ` · Division ${classroom.division}` : ''}`
+    if (classroom.sectionName) return [{ value: classroomSelectionKey(classroom), label: `${label} · ${classroom.sectionName}` }]
     return [
-      { value: `${classroom.classId}::`, label: `${label} · All sections` },
-      ...classroom.sectionOptions.map((section) => ({ value: `${classroom.classId}::${section}`, label: `${label} · ${section}` })),
+      { value: classroomSelectionKey({ ...classroom, sectionName: null }), label: `${label} · All sections` },
+      ...classroom.sectionOptions.map((section) => ({
+        value: classroomSelectionKey({ ...classroom, sectionName: section }),
+        label: `${label} · ${section}`,
+      })),
     ]
   })
 
@@ -152,7 +166,12 @@ export default function TeachingPlannerPage() {
     setEditing(null)
     setError('')
     setSuccess('')
-    setForm(defaultPlanForm(calendar?.classrooms[0]?.classId || ''))
+    const firstClassroom = calendar?.classrooms[0]
+    setForm(defaultPlanForm(
+      firstClassroom?.classId || '',
+      firstClassroom?.division || '',
+      firstClassroom?.sectionName || '',
+    ))
     setDialogOpen(true)
   }
 
@@ -191,6 +210,7 @@ export default function TeachingPlannerPage() {
     setSuccess('')
     setForm({
       classId: plan.classId,
+      division: plan.division || '',
       sectionName: plan.sectionName || '',
       levelId: plan.levelId || '',
       lessonId: plan.lessonId || '',
@@ -224,6 +244,7 @@ export default function TeachingPlannerPage() {
       } else {
         await teacherPortalService.createPlan({
           classId: form.classId,
+          ...(form.division ? { division: form.division } : {}),
           ...(form.sectionName ? { sectionName: form.sectionName } : {}),
           ...(form.levelId ? { levelId: form.levelId } : {}),
           ...(form.lessonId ? { lessonId: form.lessonId } : {}),
@@ -272,10 +293,14 @@ export default function TeachingPlannerPage() {
 
   const entriesForDay = (day: Date) => {
     const key = dateKey(day)
-    const [filteredClassId, filteredSectionName] = classFilter.split('::')
+    const classroomFilter = parseClassroomSelectionKey(classFilter)
+    const filteredClassId = classroomFilter?.classId
+    const filteredDivision = classroomFilter?.division || ''
+    const filteredSectionName = classroomFilter?.sectionName || ''
     const plans = (calendar?.plans || []).filter((plan) =>
       dateKey(new Date(plan.plannedAt)) === key &&
       (!classFilter || (plan.classId === filteredClassId &&
+        (plan.division || '') === filteredDivision &&
         (!filteredSectionName || !plan.sectionName || plan.sectionName === filteredSectionName))) &&
       (planStatus === 'all' || plan.status === planStatus),
     )
@@ -283,7 +308,7 @@ export default function TeachingPlannerPage() {
     const events = (calendar?.events || []).filter((event) => {
       if (classFilter) {
         const keyMatches = filteredSectionName
-          ? event.classroomKeys.includes(classFilter)
+          ? event.classroomKeys.includes(`${filteredClassId}::${filteredSectionName}`)
           : event.classroomKeys.some((classroomKey) => classroomKey.startsWith(`${filteredClassId}::`))
         if (!keyMatches) return false
       }
@@ -404,7 +429,7 @@ export default function TeachingPlannerPage() {
                 <div><strong>{entry.kind === 'plan' ? entry.time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : entry.kind === 'event' ? (event?.allDay ? 'All day' : entry.time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : 'Curriculum target'}</strong><div className={styles.statusText}>{entry.kind === 'plan' ? `${plan?.durationMinutes || 0} min` : entry.kind === 'event' ? event?.category : milestone?.sectionName || 'All assigned sections'}</div></div>
                 <div><strong>{entry.title}</strong><p className={styles.muted}>{plan?.objective || event?.description || milestone?.description || `${plan?.className || ''}${plan?.sectionName ? ` · ${plan.sectionName}` : ''}`}</p>{plan ? <span className={styles.badge}>{plan.status}</span> : null}</div>
                 {plan ? <div className={styles.actions}>
-                  {plan.lessonId ? <Link className={styles.buttonQuiet} href={`/school/classroom-studio?classId=${encodeURIComponent(plan.classId)}&lessonId=${encodeURIComponent(plan.lessonId)}`}>Open in Studio</Link> : null}
+                  {plan.lessonId ? <Link className={styles.buttonQuiet} href={`/school/classroom-studio?classId=${encodeURIComponent(plan.classId)}&lessonId=${encodeURIComponent(plan.lessonId)}${plan.division ? `&division=${plan.division}` : ''}`}>Open in Studio</Link> : null}
                   {plan.status === 'draft' || plan.status === 'scheduled' ? <button type="button" className={styles.buttonQuiet} onClick={() => openEdit(plan)} aria-label={`Edit ${plan.title}`}><Pencil size={14} /> Edit</button> : null}
                   {plan.status === 'draft' ? <button type="button" className={styles.buttonDanger} onClick={() => void deleteDraft(plan)} aria-label={`Delete draft ${plan.title}`}><Trash2 size={14} /></button> : null}
                   {plan.status === 'scheduled' ? <button type="button" className={styles.buttonQuiet} onClick={() => void archivePlan(plan)}>Archive</button> : null}
@@ -417,12 +442,23 @@ export default function TeachingPlannerPage() {
 
         <PortalDialog isOpen={dialogOpen} onClose={() => setDialogOpen(false)} title={editing ? 'Edit teaching plan' : 'Create teaching plan'} subtitle="Plans are private to your teacher account; completing a plan does not report lesson delivery." maxWidth={720}>
           <form onSubmit={(event) => void submitPlan(event)} className={styles.page}>
-            {editing ? <div className={styles.info}>Classroom: {editing.className}{editing.sectionName ? ` · ${editing.sectionName}` : ''}</div> : (
+            {editing ? <div className={styles.info}>Classroom: {editing.className}{editing.division ? ` · Division ${editing.division}` : ''}{editing.sectionName ? ` · ${editing.sectionName}` : ''}</div> : (
               <div className={styles.formGrid}>
                 <label className={styles.label}>Assigned class
-                  <select className={styles.select} required value={form.classId} onChange={(event) => setForm((value) => ({ ...value, classId: event.target.value, sectionName: '', levelId: '', lessonId: '' }))}>
+                  <select className={styles.select} required value={selectedClassroom ? classroomSelectionKey(selectedClassroom) : ''} onChange={(event) => {
+                    const classroom = calendar?.classrooms.find((item) => classroomSelectionKey(item) === event.target.value)
+                    if (!classroom) return
+                    setForm((value) => ({
+                      ...value,
+                      classId: classroom.classId,
+                      division: classroom.division || '',
+                      sectionName: classroom.sectionName || '',
+                      levelId: '',
+                      lessonId: '',
+                    }))
+                  }}>
                     <option value="">Choose a class</option>
-                    {(calendar?.classrooms || []).map((classroom) => <option key={classroom.classId} value={classroom.classId}>{classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · {classroom.className}{classroom.sectionName ? ` · ${classroom.sectionName}` : ''}</option>)}
+                    {(calendar?.classrooms || []).map((classroom) => <option key={classroomSelectionKey(classroom)} value={classroomSelectionKey(classroom)}>{classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · {classroom.className}{classroom.division ? ` · Division ${classroom.division}` : ''}{classroom.sectionName ? ` · ${classroom.sectionName}` : ''}</option>)}
                   </select>
                 </label>
                 {selectedClassroom && selectedClassroom.sectionOptions.length > 0 ? <label className={styles.label}>Section

@@ -4,6 +4,7 @@ import { authenticate, requireRole } from '../middleware/auth'
 import { authLimiter } from '../middleware/rateLimit'
 import { validate } from '../middleware/validate'
 import { assignKGTeacherSchema, kgRosterMigrationPreviewSchema } from '../schemas/kg-teacher.schema'
+import { schoolClassScheduleQuerySchema } from '../schemas/school-class-dashboard.schema'
 import academicPlannerRoutes from './academic-planner.routes'
 import classroomAllocationRoutes from './classroom-allocation.routes'
 import curriculumMonitoringRoutes from './curriculum-monitoring.routes'
@@ -18,6 +19,7 @@ router.use('/events', schoolEventsRoutes)
 
 router.get('/overview', authenticate, requireRole('SCHOOL_ADMIN', 'TEACHER'), SchoolController.overview)
 router.get('/classes/summary', authenticate, requireRole('SCHOOL_ADMIN'), SchoolController.classRosterSummary)
+router.get('/classes/schedule', authenticate, requireRole('SCHOOL_ADMIN'), validate(schoolClassScheduleQuerySchema), SchoolController.classSchedule)
 router.get('/classes/activities', authenticate, requireRole('SCHOOL_ADMIN', 'TEACHER'), SchoolController.classActivities)
 router.get('/kg-a-class', authenticate, requireRole('SCHOOL_ADMIN'), SchoolController.kgAClass)
 router.get(
