@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { logger } from '../../utils/logger'
+import { voiceTiming } from '../../services/voice-latency-context'
 
 type Settings = { key: string; region: string; format: string }
 type Result = { reason: number; audioData: ArrayBuffer }
@@ -195,6 +196,7 @@ export class AzureSpeechPool {
       if (!result || slot.closed || signal?.aborted) return null
       slot.uses++
       logger.info('Azure SDK synthesis completed', { reused, preconnected, firstAudioMs, durationMs: Date.now() - started, bytes: result.length })
+      voiceTiming('azureSdk', { reused, preconnected, firstAudioMs, durationMs: Date.now() - started, bytes: result.length, success: true })
       return result
     } finally {
       signal?.removeEventListener('abort', cancel)
