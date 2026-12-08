@@ -89,3 +89,29 @@ button.sceneProp:focus-visible{outline:3px solid #fff7ce;outline-offset:3px;box-
 @media(prefers-reduced-motion:reduce){
  .propArt,.propArt svg,.voiceIndicator i{animation:none!important;transform:none!important;opacity:1}
 }
+
+/* Voice-first adventure: actual runtime state, not a decorative microphone. */
+.header small{display:block;font-size:.72rem;letter-spacing:.08em;color:#426958}
+.world .header{background:#fffdf5e8;box-shadow:0 4px 18px #142d3720;border:1px solid #fff}
+.world .lesson{align-self:center;background:#fffdf5f2;border:2px solid #fff;border-radius:32px 32px 32px 8px}
+.world .controls{position:relative;background:#fffdf5f5;border:1px solid #fff;box-shadow:0 8px 28px #123b3a30;border-radius:28px;flex-wrap:wrap}
+.world .buttons .secondaryAction{background:#fff;color:#245b59;border-color:#c1d9d1;padding:10px 16px}
+.world .buttons .micAction{min-height:64px;border-radius:36px;padding:10px 22px;box-shadow:0 5px 0 #164d3e;transition:transform .18s,background .18s}
+.world .buttons .micAction svg{width:28px;height:28px;flex:none}
+.world .buttons .micAction:not(:disabled):active{transform:translateY(3px);box-shadow:0 2px 0 #164d3e}
+.world[data-voice-phase="ready"] .micAction:not(:disabled){animation:turnInvite 2s ease-in-out 2;background:#087b61;border-color:#087b61}
+.world[data-voice-phase="listening"] .micAction{background:#b94c23;border-color:#b94c23;box-shadow:0 5px 0 #78321b}
+.world[data-voice-phase="listening"] .voiceIndicator{background:#ffe4ce}
+.world[data-voice-phase="listening"] .voiceIndicator i{background:#b94c23}
+.world[data-voice-phase="speaking"] .voiceIndicator{background:#dbe9ff}
+.world[data-voice-phase="speaking"] .voiceIndicator i{background:#285ea1}
+.world[data-voice-phase="thinking"] .voiceIndicator{background:#ece3f7}
+.world[data-voice-phase="thinking"] .voiceIndicator i{animation:thinkPulse 1.1s ease-in-out infinite alternate;background:#69469b}
+.world .micAction:disabled{background:#e6eceb;color:#38504e;border-color:#d1dedd;box-shadow:none;opacity:1}
+.world .typeDock{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-basis:100%;order:3;padding:10px;background:#eaf3f0;border-radius:18px}
+.world .typeDock label{font-size:.85rem;font-weight:700}
+@keyframes turnInvite{0%,100%{box-shadow:0 5px 0 #164d3e,0 0 0 0 #21b18a44}50%{box-shadow:0 5px 0 #164d3e,0 0 0 9px #21b18a00}}
+@keyframes thinkPulse{from{opacity:.35;transform:scaleY(.55)}to{opacity:1;transform:scaleY(1)}}
+@media(orientation:portrait){.world .buttons{justify-content:center}.world .buttons .micAction{order:-1;flex-basis:100%;justify-content:center}.world .typeDock{flex-basis:auto}.world .voiceStatus p{font-size:.9rem}}
+@media(max-height:480px) and (orientation:landscape){.world .controls{flex-wrap:wrap}.world .controls .voiceStatus p{display:block;font-size:.75rem;line-height:1.2}.world .buttons .micAction{min-height:44px;padding:6px 12px}.world .buttons .micAction svg{width:20px;height:20px}.world .typeDock{flex-basis:100%;padding:4px;order:3}.world:has(.typeDock){height:auto;min-height:calc(100svh - 64px)}}
+@media(prefers-reduced-motion:reduce){.world .micAction,.world .voiceIndicator i{animation:none!important;transition:none!important}}
