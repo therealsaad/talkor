@@ -29,7 +29,7 @@ export const VoiceController = {
     if (req.get('X-Talkora-Validated-Audio') === '1' && !res.destroyed) {
       const visit = { schoolId: req.auth.schoolId,
         authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') }
-      const ready = await VoiceService.prepareValidatedTeacherAudio(req.auth.id, session, visit).catch(() => false)
+      const ready = await VoiceService.prepareValidatedTeacherAudio(req.auth.id, session, visit, req.get('X-Talkora-Progressive-Support') === '1').catch(() => false)
       if (ready) {
         res.setHeader('Cache-Control', 'no-store')
         ok(res, { ...session.toObject(), validatedAudioSessionId: String(session._id) })
@@ -65,6 +65,7 @@ export const VoiceController = {
     if (res.destroyed) abort.abort()
     try {
       const stream = await VoiceService.streamSynthesize(text, { studentId: req.auth.id, purpose, language, activityId,
+        ...(req.get('X-Talkora-Progressive-Support') === '1' ? { progressiveSupport: true } : {}),
         ...((process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' || process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true') ? { signal: abort.signal } : {}),
       ...(teacherSessionId ? { teacherSessionId, schoolId: req.auth.schoolId,
         authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') } : {}),
