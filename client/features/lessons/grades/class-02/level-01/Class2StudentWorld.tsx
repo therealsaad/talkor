@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { useReducedMotion } from 'framer-motion'
-import { Mic, Square, Volume2 } from 'lucide-react'
+import { Mic, Square, Volume2, Keyboard, AudioLines, Ellipsis, Check, X } from 'lucide-react'
 import { MissJulieCharacter } from '@/components/student/lesson/miss-julie-character'
 import type { ImmersiveLessonStageProps } from '@/components/student/lesson/immersive-lesson-stage'
 import { draftLessonFlow } from './activities'
@@ -17,6 +17,8 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
   const reducedMotion = useReducedMotion()
   const [failedBackground, setFailedBackground] = useState('')
   const [typedAnswer, setTypedAnswer] = useState('')
+  const [typing, setTyping] = useState(false)
+  const submittedRef = useRef(false)
   const [inputLanguage, setInputLanguage] = useState<'en-IN' | 'hi-IN' | 'mr-IN'>('en-IN')
   const sceneryRef = useRef<HTMLDivElement>(null)
   const teacherRef = useRef<HTMLDivElement>(null)
@@ -38,8 +40,14 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
   const clip = class2AnimationClip(state, 'right')
   const showModelSentence = !independentActivity || hasAttemptedIndependentResponse
   const busy = props.isProcessing || props.isJulieSpeaking
-  const voicePhase = props.isRecording ? 'listening' : props.isJulieSpeaking ? 'speaking' : props.isProcessing ? 'thinking' : props.isCompleted ? 'complete' : 'ready'
+  const voicePhase = props.isRecording ? 'listening' : props.isJulieSpeaking ? 'speaking' : props.isProcessing ? 'thinking' : props.isCompleted ? 'complete' : props.teacherReady && !props.needsAudioGesture ? 'ready' : 'waiting'
   const canSpeak = props.teacherReady && !busy && !props.isCompleted && props.audioEnabled !== false && !props.needsAudioGesture
+
+  const canType = props.teacherReady && !busy && !props.isRecording && !props.isCompleted
+  const phaseLabel = props.isRecording ? 'Speak now — I am listening' : props.isJulieSpeaking ? 'Listen to Miss Julie' : props.isProcessing ? 'Miss Julie is thinking' : props.isCompleted ? 'Ready for the next step' : canSpeak ? 'Your turn — tap to speak' : 'Listen first'
+  const VoiceIcon = props.isRecording ? AudioLines : props.isJulieSpeaking ? Volume2 : props.isProcessing ? Ellipsis : props.isCompleted ? Check : Mic
+  useEffect(() => { setTyping(false); setTypedAnswer(''); submittedRef.current = false }, [props.activity.id])
+  useEffect(() => { if (!canType) submittedRef.current = false }, [canType])
 
   useEffect(() => {
     const scenery = sceneryRef.current
@@ -80,7 +88,7 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
       {failedBackground !== environment.background && <img src={environment.background} alt="" decoding="async" onError={() => setFailedBackground(environment.background)} />}
     </div>
     <header className={styles.header}>
-      <span>Holidays Are Over</span>
+      <span><small>Class 2 · English</small> Holidays Are Over</span>
       <div className={styles.journey}><span>Step {props.index + 1} of {props.totalActivities}</span>
         <div className={styles.journeyTrack} role="progressbar" aria-label="Lesson position" aria-valuemin={1} aria-valuemax={props.totalActivities} aria-valuenow={props.index + 1}>
           {Array.from({ length: props.totalActivities }, (_, index) => <i key={index} data-position={index < props.index ? 'past' : index === props.index ? 'current' : 'future'} />)}
@@ -107,38 +115,39 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
     <footer className={styles.controls}>
       <div className={styles.voiceStatus}>
         <span className={styles.voiceIndicator} aria-hidden="true"><i/><i/><i/><i/><i/></span>
-        <p role="status" aria-live="polite">{props.statusText || (props.isRecording ? 'Listening to you' : 'Listen to Miss Julie, then take your turn.')}</p>
+        <p role="status" aria-live="polite"><strong>{phaseLabel}</strong><br/>{props.statusText}</p>
       </div>
-      {props.localDraftAcceptance && !props.audioEnabled && <form onSubmit={(event) => {
+      {(typing || props.localDraftAcceptance && !props.audioEnabled) && <form className={styles.typeDock} onSubmit={(event) => {
         event.preventDefault()
         const answer = typedAnswer.trim()
-        if (!answer || props.isProcessing || props.isCompleted) return
+        if (!answer || !canType || submittedRef.current) return
+        submittedRef.current = true
         props.onSubmitText(answer, inputLanguage)
         setTypedAnswer('')
-      }} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        setTyping(false)
+      }}>
         <label htmlFor="class2-local-language">Answer language</label>
         <select id="class2-local-language" value={inputLanguage} onChange={(event) => {
-          if (event.target.value === 'en-IN' || event.target.value === 'hi-IN' || event.target.value === 'mr-IN') {
-            setInputLanguage(event.target.value)
-          }
-        }}>
-          <option value="en-IN">English</option>
-          <option value="hi-IN">Hindi</option>
-          <option value="mr-IN">Marathi</option>
+          if (event.target.value === 'en-IN' || event.target.value === 'hi-IN' || event.target.value === 'mr-IN') setInputLanguage(event.target.value)
+        }} disabled={!canType}>
+          <option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="mr-IN">Marathi</option>
         </select>
         <label htmlFor="class2-local-answer">Type your answer</label>
-        <input id="class2-local-answer" aria-label="Type your answer" value={typedAnswer} onChange={(event) => setTypedAnswer(event.target.value)} maxLength={500} disabled={props.isProcessing || props.isCompleted} />
-        <button type="submit" disabled={!typedAnswer.trim() || props.isProcessing || props.isCompleted}>Send answer</button>
+        <input id="class2-local-answer" value={typedAnswer} onChange={(event) => setTypedAnswer(event.target.value)} maxLength={500} disabled={!canType} placeholder="Your answer…" />
+        <button type="submit" disabled={!typedAnswer.trim() || !canType}>Send</button>
+        {typing && <button type="button" onClick={() => setTyping(false)} aria-label="Close keyboard"><X aria-hidden="true" size={18}/></button>}
       </form>}
       {props.localDraftAcceptance && !props.audioEnabled && <p role="status">Offline text-only rehearsal. Priya and Azure voice are not enabled.</p>}
       <div className={styles.buttons}>
         {(!props.localDraftAcceptance || props.audioEnabled) && <>
-            {props.needsAudioGesture && <button type="button" onClick={props.onEnableAudio}>Enable sound</button>}
-            <button type="button" onClick={props.onReplayJulie} disabled={props.isRecording || props.isProcessing || props.isJulieSpeaking}><Volume2 aria-hidden="true" />Listen again</button>
-            {props.isRecording
-              ? <button type="button" onClick={props.onStopMic}><Square aria-hidden="true" />Finish speaking</button>
-              : <button type="button" onClick={props.onStartMic} disabled={!canSpeak}><Mic aria-hidden="true" />My turn</button>}
-          </>}
+          {props.needsAudioGesture && <button type="button" onClick={props.onEnableAudio}>Enable sound</button>}
+          <button className={styles.secondaryAction} type="button" onClick={props.onReplayJulie} disabled={props.isRecording || busy}><Volume2 aria-hidden="true" />Replay</button>
+          <button className={styles.micAction} type="button" aria-label={props.isRecording ? 'Finish speaking' : phaseLabel} onClick={props.isRecording ? props.onStopMic : props.onStartMic} disabled={!props.isRecording && !canSpeak}>
+            {props.isRecording ? <Square aria-hidden="true"/> : <VoiceIcon aria-hidden="true"/>}
+            <span>{props.isRecording ? 'Finish speaking' : phaseLabel}</span>
+          </button>
+          <button className={styles.secondaryAction} type="button" onClick={() => setTyping(v => !v)} disabled={!canType} aria-expanded={typing}><Keyboard aria-hidden="true"/>Type instead</button>
+        </>}
         {props.isCompleted && <button type="button" onClick={props.onAdvance} disabled={busy}>Continue</button>}
       </div>
     </footer>
