@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { adventureArt, Class2AdventureArt } from './Class2AdventureArt'
 import styles from './class2-student-world.module.css'
 
 type PropKind = 'sun' | 'smile' | 'uniform' | 'teacher' | 'basket' | 'sound' | 'school' | 'bag' | 'book' | 'postcard'
@@ -47,7 +48,8 @@ export function Class2SceneProp({ activityKey, cue, disabled, speaking }: {
   const [pulse, setPulse] = useState(0)
   const prop = activityProps[activityKey]
   if (!prop) return null
-  const visual = <span key={pulse} className={styles.propArt} data-cue={cue} data-speaking={speaking && prop.kind === 'sound'}><PropArt kind={prop.kind}/></span>
+  const art = adventureArt[activityKey as keyof typeof adventureArt]
+  const visual = <span key={pulse} className={styles.propArt} data-cue={cue} data-speaking={speaking && prop.kind === 'sound'}>{art ? <Class2AdventureArt kind={art}/> : <PropArt kind={prop.kind}/>}</span>
   // Picture interactions are visual only: they never answer, score, advance, or request audio.
   return prop.interactive
     ? <button type="button" className={styles.sceneProp} aria-label={`Explore picture: ${prop.label}`} disabled={disabled} onClick={() => setPulse(value => value + 1)}>{visual}</button>

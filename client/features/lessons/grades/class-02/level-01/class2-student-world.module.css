@@ -115,3 +115,20 @@ button.sceneProp:focus-visible{outline:3px solid #fff7ce;outline-offset:3px;box-
 @media(orientation:portrait){.world .buttons{justify-content:center}.world .buttons .micAction{order:-1;flex-basis:100%;justify-content:center}.world .typeDock{flex-basis:auto}.world .voiceStatus p{font-size:.9rem}}
 @media(max-height:480px) and (orientation:landscape){.world .controls{flex-wrap:wrap}.world .controls .voiceStatus p{display:block;font-size:.75rem;line-height:1.2}.world .buttons .micAction{min-height:44px;padding:6px 12px}.world .buttons .micAction svg{width:20px;height:20px}.world .typeDock{flex-basis:100%;padding:4px;order:3}.world:has(.typeDock){height:auto;min-height:calc(100svh - 64px)}}
 @media(prefers-reduced-motion:reduce){.world .micAction,.world .voiceIndicator i{animation:none!important;transition:none!important}}
+
+/* Keep the illustration and Julie on separate layers: no baked-in teacher or controls. */
+.world .visual .teacher{width:72%;margin-right:28%;align-self:flex-end}
+.world .sceneProp{width:clamp(112px,17vw,258px);aspect-ratio:320/220;right:-2%;bottom:7%;z-index:2}
+.world .sceneProp .adventureIllustration{width:100%;height:auto;filter:drop-shadow(0 7px 8px #173e4540)}
+.world .sceneProp .artForeground{transform-origin:50% 85%}
+.world .sceneProp:not(:disabled):hover .artForeground{animation:artNotice .55s ease-out}
+.ambientMotion{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.ambientMotion i{position:absolute;border-radius:50%;width:12px;height:12px;background:#fff4be77;opacity:0;animation:ambientDrift 6s ease-in-out 2;left:15%;top:22%}
+.ambientMotion i:nth-child(2){left:70%;top:12%;animation-delay:.9s;width:8px;height:8px}
+.ambientMotion i:nth-child(3){left:82%;top:38%;animation-delay:1.8s;width:14px;height:14px}
+.world[data-voice-phase="listening"] .ambientMotion i,.world[data-voice-phase="thinking"] .ambientMotion i{animation:none;opacity:0}
+@keyframes ambientDrift{0%,100%{opacity:0;transform:translate3d(0,10px,0)}30%{opacity:.65}70%{opacity:.3;transform:translate3d(16px,-18px,0)}}
+@keyframes artNotice{0%,100%{transform:scale(1)}45%{transform:scale(1.035)}}
+@media(orientation:portrait){.world .visual .teacher{width:min(68%,300px);margin-right:32%}.world .sceneProp{right:1%;bottom:5%;width:clamp(112px,39vw,225px)}}
+@media(max-height:480px) and (orientation:landscape){.world .sceneProp{width:clamp(82px,14vw,156px);right:0;bottom:0}.world .visual .teacher{width:70%;margin-right:30%}}
+@media(prefers-reduced-motion:reduce){.ambientMotion i{display:none}.world .sceneProp .artForeground{animation:none!important;transform:none!important}}
