@@ -1,0 +1,9 @@
+# Shared persistent learning recall (KG through Class 10)
+
+Use the existing MongoDB connection and existing ActivityAttempt / Conversation records. No new database, collection, migration or data backfill. MemoryService.scopedLearningRecall reads only the student and authorized lesson/level/class and, for activity turns, the exact activity. The reader is grade-independent. It selects only recent recorded outcomes, hint counts, attempt dates and bounded support observations, never raw transcript or identity for the new projection. Historical observations are not verified mastery. Legacy memory storage and evaluation are unchanged.
+
+The optional TALKORA_SCOPED_LEARNING_MEMORY_ENABLED=true flag enables context assembly after normal authorization, for active lessons/levels, excluding Class 2 draft acceptance. Failed reads do not block the existing lesson. Legacy providers consuming learningEvidence get one fixed advisory instruction. Existing Class 1 scoped support still applies. The Class 2 shared brain receives a structured optional learningRecall only for approved activity turns; deploy compatible AI PR #27 first. No grade or level publication is implied. Class 2–10 runtime coverage beyond existing routes needs separate acceptance.
+
+The seven-day revisit rule is a provisional teaching heuristic, not validated spaced repetition. This slice does not infer past explanations or successful teaching strategies, retrieve cross-lesson concept memories, or change stored learning evidence. These need reviewed objective identifiers and durable teaching-event provenance. No additional personal data is stored. Rollback: turn flag off.
+
+Tests: unit learningRecall and existing lessonTeachingContext integration. CI may skip Mongo-backed integration depending on runner configuration; verify real authorized local database before enabling.

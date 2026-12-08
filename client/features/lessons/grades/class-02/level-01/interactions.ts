@@ -1,21 +1,11 @@
 import type { LevelInteractionConfig } from '../../../types'
+import type { JulieVisualState } from '@/components/student/lesson/miss-julie-character'
 
-export const interactions: LevelInteractionConfig = {
-  "allowedModes": [
-    "picture-choice",
-    "guided-dialogue",
-    "word-builder"
-  ],
-  "requireMicrophone": true,
-  "disableMusicDuringSpeech": true,
-  "allowReplayCompletedLevels": true,
-  "teacherStates": [
-    "idle",
-    "speaking",
-    "listening",
-    "thinking",
-    "pointing",
-    "encouraging",
-    "celebrating"
-  ]
-}
+/** Intentionally non-playable until the backend grants an approved activity scope. */
+export const interactions = {
+  allowedModes: ['picture-choice', 'guided-dialogue'],
+  requireMicrophone: false,
+  disableMusicDuringSpeech: true,
+  allowReplayCompletedLevels: false,
+  teacherStates: ['greeting', 'speaking', 'listening', 'thinking', 'modeling', 'encouraging', 'celebrating'] satisfies JulieVisualState[],
+} as const satisfies LevelInteractionConfig

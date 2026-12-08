@@ -17,6 +17,17 @@ import {
   CLASS1_FIRST_DAY_POEM_REVISION,
   preferClass1FirstDayLesson,
 } from './class1-demo-access'
+import { omitClass2LessonContract, resolveClass2StudentContract } from './class2-student-lesson-contract'
+import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
+import { VoiceSession } from '../models/VoiceSession'
+
+async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
+  const ids = await VoiceSession.distinct('activityId', {
+    studentId: new Types.ObjectId(studentId), lessonId: new Types.ObjectId(lessonId), status: 'completed',
+    'metadata.class2DraftAcceptance': true, 'aiResponse.activityComplete': true,
+  })
+  return ids.map(id => String(id))
+}
 
 /**
  * One grade-authoritative read for the hands-free lab lesson flow.
@@ -25,7 +36,43 @@ import {
  */
 export const StudentLessonFastService = {
   async next(studentId: string) {
-    const { student, curriculumClass, isKGPilot, isClass1Demo } = await CurriculumAccessService.context(studentId)
+    const access = await CurriculumAccessService.context(studentId)
+    const { student, curriculumClass, isKGPilot, isClass1Demo } = access
+    if (access.isClass2DraftAcceptance && access.class2DraftContract) {
+      const level = await Level.findOne({
+        classId: curriculumClass._id,
+        number: 1,
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+        status: 'draft',
+        availability: 'UPCOMING',
+      }).select('_id title').lean()
+      if (!level) throw ApiError.businessRule('The local Class 2 acceptance draft is incomplete.')
+      const lesson = await Lesson.findOne({
+        levelId: level._id,
+        status: 'draft',
+        'settings.class2DraftImport': 'class2-draft-import-v1',
+        'settings.experienceId': 'g02-l01',
+        'settings.studentPlayable': false,
+      }).select('_id').lean()
+      if (!lesson) throw ApiError.businessRule('The local Class 2 acceptance draft is incomplete.')
+      const rehearsed = await class2DraftRehearsedActivities(studentId, lesson._id.toString())
+      const activity = await Activity.findOne({
+        lessonId: lesson._id,
+        _id: { $nin: rehearsed.map(id => new Types.ObjectId(id)) },
+        status: 'draft',
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+        activityKey: { $in: access.class2DraftContract.activities.map(item => item.key) },
+        core: { $ne: false },
+        required: { $ne: false },
+      }).select('_id').sort('order').lean()
+      return {
+        grade: student.grade,
+        lessonId: lesson._id.toString(),
+        unitTitle: level.title,
+        activityId: activity?._id.toString() ?? null,
+        complete: !activity,
+      }
+    }
     const contentStatus = isKGPilot || isClass1Demo ? 'draft' : 'active'
     let hasPlayableActivity = false
     const [progress, units] = await Promise.all([
@@ -93,9 +140,47 @@ export const StudentLessonFastService = {
 
   async lesson(studentId: string, lessonId: string) {
     if (!Types.ObjectId.isValid(lessonId)) throw ApiError.badRequest('Invalid lesson link')
-    const { student, curriculumClass, isKGPilot, isClass1Demo } = await CurriculumAccessService.context(studentId)
+    const access = await CurriculumAccessService.context(studentId)
+    const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     const requested = await CurriculumAccessService.assertLesson(studentId, lessonId)
     const level = requested.level
+    if (access.isClass2DraftAcceptance && access.class2DraftContract) {
+      const activities = await Activity.find({
+        lessonId: requested.lesson._id,
+        status: 'draft',
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+        activityKey: { $in: access.class2DraftContract.activities.map(item => item.key) },
+      }).select('-answer -answerConfig').sort('order').lean()
+      if (activities.length !== access.class2DraftContract.activities.length) {
+        throw ApiError.activityUnavailable('The local Class 2 draft acceptance activities are incomplete')
+      }
+      return {
+        grade: student.grade,
+        experienceId: 'g02-l01',
+        class2ChapterIntroduction: access.class2DraftContract.chapterIntroduction,
+        class2Homework: access.class2DraftContract.homework,
+        localDraftAcceptance: true,
+        curriculumClass: {
+          id: curriculumClass._id.toString(),
+          grade: student.grade,
+          name: curriculumClass.name,
+          order: curriculumClass.order,
+        },
+        level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+        lesson: {
+          ...requested.lesson,
+          settings: omitClass2LessonContract(requested.lesson.settings),
+          id: requested.lesson._id.toString(),
+          levelId: level._id.toString(),
+        },
+        activities: activities.map(item => ({
+          ...item,
+          id: item._id.toString(),
+          lessonId: item.lessonId.toString(),
+        })),
+        completedActivityIds: await class2DraftRehearsedActivities(studentId, lessonId),
+      }
+    }
     // A published URL is not itself permission to skip an unfinished level.
     await ProgressService.assertLevelAccessible(studentId, curriculumClass._id.toString(), level._id.toString())
     // Existing student bookmarks may point to the old v2 ObjectId. Resolve
@@ -132,10 +217,18 @@ export const StudentLessonFastService = {
       throw ApiError.activityUnavailable('Finish your previous level before opening this lesson')
     }
     if (!activities.length) throw ApiError.activityUnavailable('This lesson has no published activities')
+    const class2Contract = resolveClass2StudentContract({
+      grade: student.grade, levelNumber: level.number,
+      levelStatus: level.status ?? '', levelAvailability: level.availability ?? '',
+      lessonSettings: lesson.settings,
+      activityKeys: activities.map(item => item.activityKey ?? ''),
+    })
     const lessonProgress = levelProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
     return {
       grade: student.grade,
-      experienceId: (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      ...(class2Contract ? { class2ChapterIntroduction: class2Contract.chapterIntroduction,
+        class2Homework: class2Contract.homework } : {}),
       curriculumClass: { id: curriculumClass._id.toString(), grade: student.grade, name: curriculumClass.name, order: curriculumClass.order },
       level: { ...level,
         ...(firstDay ? firstDay.settings?.lessonPlanRevision === CLASS1_FIRST_DAY_POEM_REVISION
@@ -144,7 +237,7 @@ export const StudentLessonFastService = {
           : { title: 'My First Day — School Adventure', place: 'School Garden',
               learningObjectives: ['Speak the First Day school actions in English'] } : {}),
         id: level._id.toString(), classId: level.classId.toString() },
-      lesson: { ...lesson, id: lesson._id.toString(), levelId: level._id.toString() },
+      lesson: { ...lesson, ...(class2Contract ? { settings: omitClass2LessonContract(lesson.settings) } : {}), id: lesson._id.toString(), levelId: level._id.toString() },
       activities: activities.map(item => {
         const presented = isKGPilot ? presentKGPilotActivity(item) : item
         return { ...presented, id: item._id.toString(), lessonId: item.lessonId.toString() }

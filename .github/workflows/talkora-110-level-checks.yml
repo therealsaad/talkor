@@ -41,7 +41,7 @@ jobs:
         run: node --test tests/ui/classroom-preview-production-gate.test.mjs
         working-directory: client
       - name: Verify shared staff curriculum explorer and student boundaries
-        run: node --test tests/curriculum-explorer.test.mjs tests/lesson-registry.test.mjs tests/frontend-safety-contract.test.mjs tests/ui/school-curriculum-map-page.test.mjs
+        run: node --test tests/curriculum-explorer.test.mjs tests/lesson-registry.test.mjs tests/frontend-safety-contract.test.mjs tests/ui/school-curriculum-map-page.test.mjs tests/class2-student-integration.test.mjs
         working-directory: client
       - name: Verify staff login, filters, coverage and student restrictions in real Chromium
         run: node --test tests/staff-explorer.browser.test.mjs
@@ -125,7 +125,7 @@ jobs:
         run: node --test tests/ui/class1-voice-runtime-contract.test.mjs
         working-directory: client
       - name: Verify Class 1 signed feedback waits for complete playback and isolates logins
-        run: node --test tests/ui/class1-feedback-receipt.test.mjs
+        run: node --test tests/ui/class1-feedback-receipt.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-azure-audio.test.mjs
         working-directory: client
       - name: Verify bundled First Day intro staging and mandatory playback gate
         run: node --test tests/ui/class1-bundled-firstday-intro.test.mjs
@@ -227,8 +227,10 @@ jobs:
       - name: Verify KG signed audio feedback receipt against session switching and expiration
         run: pnpm exec jest --runInBand tests/unit/kgFeedbackReceipt.test.ts
         working-directory: backend
-      - name: Verify KG1 audio receipt is required before correct-answer progress
-        run: pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'requires generated voice receipt'
+      - name: Verify live Azure-only voice, Priya authoring and audio receipt safeguards
+        run: |
+          pnpm exec jest --runInBand tests/unit/liveTeacherAzureOnly.test.ts tests/unit/priyaCurriculumManifest.test.ts tests/unit/sharedGroundedContext.test.ts tests/unit/azureProgressiveAudio.test.ts
+          pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'requires generated voice receipt|never substitutes Priya'
         working-directory: backend
       - name: Verify KG1 frozen Qwen feedback survives retries, process crashes, and resumed lab sessions
         run: pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'blocks duplicate submission|recovers an orphaned|never overwrites a recovered|resumes only the current unacknowledged|does not resume stale'
@@ -317,7 +319,7 @@ jobs:
         run: pnpm exec jest --runInBand tests/unit/firstDayEvidence.test.ts
         working-directory: backend
       - name: Verify server-side First Day voice acknowledgment and no premature progress
-        run: pnpm exec jest --runInBand tests/unit/class1AudioAck.test.ts
+        run: pnpm exec jest --runInBand tests/unit/class1AudioAck.test.ts tests/unit/class2AudioAck.test.ts tests/unit/lessonAudioReceipt.test.ts tests/unit/class2NarrationManifest.test.ts tests/unit/class2DraftTeachingFallback.test.ts
         working-directory: backend
       - name: Verify audio stream, Azure payload and audio-format regression tests
         run: pnpm exec jest --runInBand tests/voice-response-stream.test.ts tests/class1-azure-audio.test.ts tests/voice-audio-format.test.ts

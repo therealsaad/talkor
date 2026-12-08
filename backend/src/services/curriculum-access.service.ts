@@ -1,4 +1,5 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
+import mongoose from 'mongoose'
 import {
   Student,
 } from '../models/Student'
@@ -37,6 +38,14 @@ import {
   isClass1DemoLevel,
 } from './class1-demo-access'
 import { assertFirstDayIntro } from './class1-intro-eligibility'
+import {
+  isAuthorizedClass2DraftAcceptanceStudent,
+  isClass2DraftAcceptanceLevel,
+  isClass2DraftAcceptanceLesson,
+  parseClass2DraftAcceptanceContract,
+} from './class2-draft-acceptance'
+import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
+import type { Class2LessonContract } from '../schemas/class2-lesson.schema'
 
 /** Controlled, one-student demo; never opens draft Class 1 to the general student population. */
 export { CLASS1_DEMO_VERSION }
@@ -80,11 +89,18 @@ export const CurriculumAccessService = {
       grade: student.grade,
       status: student.status,
     })
+    const class2DraftAllowlisted = isAuthorizedClass2DraftAcceptanceStudent({
+      id: student._id.toString(),
+      grade: student.grade,
+      status: student.status,
+      databaseHost: mongoose.connection.host,
+      databaseName: mongoose.connection.name,
+    })
 
     const curriculumClass =
       await CurriculumClass.findOne({
         grade: student.grade,
-        status: pilotAllowlisted || class1DemoAllowlisted ? { $in: ['active', 'draft'] } : 'active',
+        status: pilotAllowlisted || class1DemoAllowlisted || class2DraftAllowlisted ? { $in: ['active', 'draft'] } : 'active',
       }).lean()
 
     if (!curriculumClass) {
@@ -107,6 +123,41 @@ export const CurriculumAccessService = {
       availability: 'UPCOMING',
     }).select('_id').lean()
     const isClass1Demo = Boolean(demoLevel)
+    const isClass2DraftAcceptance = class2DraftAllowlisted && student.grade === 2
+    let class2DraftContract: Class2LessonContract | undefined
+
+    if (isClass2DraftAcceptance) {
+      const level = await Level.findOne({
+        classId: curriculumClass._id,
+        number: 1,
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+        status: 'draft',
+        availability: 'UPCOMING',
+      }).lean()
+      const lesson = level ? await Lesson.findOne({
+        levelId: level._id,
+        status: 'draft',
+        'settings.class2DraftImport': 'class2-draft-import-v1',
+        'settings.experienceId': 'g02-l01',
+        'settings.studentPlayable': false,
+        'settings.class2LessonContract.reviewStatus': 'draft',
+        'settings.class2LessonContract.source.status': 'unverified',
+      }).lean() : null
+      const activities = lesson ? await Activity.find({
+        lessonId: lesson._id,
+        status: 'draft',
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+      }).select('_id activityKey curriculumVersion status order type content choices').sort('order').lean() : []
+      const contract = level && lesson
+        ? parseClass2DraftAcceptanceContract({ level, lesson, activities })
+        : undefined
+
+      if (!level || !lesson || !contract) {
+        throw ApiError.businessRule('The local Class 2 draft acceptance lesson is incomplete.')
+      }
+      class2DraftContract = contract
+    }
+
     if (demoLevel) {
       const demoLesson = await Lesson.exists({
         levelId: demoLevel._id,
@@ -138,6 +189,8 @@ export const CurriculumAccessService = {
       curriculumClass,
       isKGPilot,
       isClass1Demo,
+      isClass2DraftAcceptance,
+      class2DraftContract,
     }
   },
 
@@ -165,7 +218,7 @@ export const CurriculumAccessService = {
     levelId: string,
   ) {
     const access = await this.context(studentId)
-    const expectedStatus = access.isKGPilot || access.isClass1Demo ? 'draft' : 'active'
+    const expectedStatus = access.isKGPilot || access.isClass1Demo || access.isClass2DraftAcceptance ? 'draft' : 'active'
     const level =
       await Level.findById(
         levelId,
@@ -184,6 +237,8 @@ export const CurriculumAccessService = {
       ? !isKGPilotLevel(level)
       : access.isClass1Demo
         ? !isClass1DemoLevel(level)
+        : access.isClass2DraftAcceptance
+          ? !isClass2DraftAcceptanceLevel(level)
         : level.availability !== 'PUBLISHED') {
       throw ApiError.activityUnavailable(
         'This unit is not published',
@@ -202,7 +257,7 @@ export const CurriculumAccessService = {
     lessonId: string,
   ) {
     const access = await this.context(studentId)
-    const expectedStatus = access.isKGPilot || access.isClass1Demo ? 'draft' : 'active'
+    const expectedStatus = access.isKGPilot || access.isClass1Demo || access.isClass2DraftAcceptance ? 'draft' : 'active'
     const lesson =
       await Lesson.findById(
         lessonId,
@@ -226,12 +281,17 @@ export const CurriculumAccessService = {
     if (access.isClass1Demo && !isClass1DemoLesson(lesson)) {
       throw ApiError.activityUnavailable('This lesson is not part of the approved Class 1 demo')
     }
+    if (access.isClass2DraftAcceptance &&
+      !isClass2DraftAcceptanceLesson(lesson, access.class2DraftContract)) {
+      throw ApiError.activityUnavailable('This lesson is not part of the local Class 2 draft acceptance contract')
+    }
 
     return {
       lesson,
       level,
       isKGPilot: access.isKGPilot,
       isClass1Demo: access.isClass1Demo,
+      isClass2DraftAcceptance: access.isClass2DraftAcceptance,
     }
   },
 
@@ -240,7 +300,7 @@ export const CurriculumAccessService = {
     activityId: string,
   ) {
     const access = await this.context(studentId)
-    const expectedStatus = access.isKGPilot || access.isClass1Demo ? 'draft' : 'active'
+    const expectedStatus = access.isKGPilot || access.isClass1Demo || access.isClass2DraftAcceptance ? 'draft' : 'active'
     const activity =
       await Activity.findById(
         activityId,
@@ -262,6 +322,13 @@ export const CurriculumAccessService = {
     if (access.isClass1Demo && !isClass1DemoActivity(activity)) {
       throw ApiError.activityUnavailable('This activity is not part of the approved Class 1 demo')
     }
+    if (access.isClass2DraftAcceptance &&
+      (
+        activity.curriculumVersion !== CLASS2_DRAFT_CURRICULUM_VERSION ||
+        !access.class2DraftContract?.activities.some(item => item.key === activity.activityKey)
+      )) {
+      throw ApiError.activityUnavailable('This activity is not part of the local Class 2 draft acceptance contract')
+    }
 
     const {
       lesson,
@@ -282,6 +349,10 @@ export const CurriculumAccessService = {
       level,
       isKGPilot: access.isKGPilot,
       isClass1Demo: access.isClass1Demo,
+      isClass2DraftAcceptance: access.isClass2DraftAcceptance,
+      class2DraftContract: access.class2DraftContract,
+      studentGrade: access.student.grade,
+      classGrade: access.curriculumClass.grade,
     }
   },
 }

@@ -889,7 +889,8 @@
 }
 
 .school-student-grade-filter,
-.school-student-status-filter {
+.school-student-status-filter,
+.school-student-sort-filter {
   min-width: 132px;
   border-color: #e0e4ef !important;
   border-radius: 12px !important;
@@ -900,14 +901,16 @@
 }
 
 .school-student-grade-filter.is-filtered,
-.school-student-status-filter.is-filtered {
+.school-student-status-filter.is-filtered,
+.school-student-sort-filter.is-filtered {
   border-color: #c9c0f1 !important;
   background: #f7f5ff !important;
   color: #5949ad;
 }
 
 .school-student-grade-filter:focus-visible,
-.school-student-status-filter:focus-visible {
+.school-student-status-filter:focus-visible,
+.school-student-sort-filter:focus-visible {
   border-color: #aaa0e6 !important;
   box-shadow: 0 0 0 4px rgba(114, 89, 216, .12);
 }
@@ -1406,7 +1409,8 @@
   }
 
   .school-student-grade-filter,
-  .school-student-status-filter {
+  .school-student-status-filter,
+  .school-student-sort-filter {
     width: 100%;
     min-width: 0;
   }
@@ -1463,6 +1467,516 @@
   .school-students *:after {
     animation: none !important;
     scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
+.school-students__intro-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.school-students__intro:after {
+  animation: student-hero-drift 24s ease-in-out infinite alternate;
+}
+
+.school-students__class-context {
+  display: grid;
+  min-width: 132px;
+  justify-items: start;
+  gap: 3px;
+  padding: 11px 14px;
+  border: 1px solid rgba(115, 98, 198, .16);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(246, 243, 255, .92), rgba(237, 248, 255, .9));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 6px 14px rgba(67, 74, 139, .06);
+}
+
+.school-students__class-context span {
+  color: #77709e;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+
+.school-students__class-context strong {
+  color: #3a3970;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+}
+
+.school-students__class-context small {
+  color: #79839a;
+  font-size: 9px;
+}
+
+.school-student-modal-overlay,
+.school-student-credential-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 24px);
+  background: rgba(23, 31, 57, .48);
+  backdrop-filter: blur(7px);
+  animation: student-dialog-fade 180ms ease-out both;
+}
+
+.school-student-modal-overlay {
+  z-index: 100;
+}
+
+.school-student-credential-overlay {
+  z-index: 120;
+  background: rgba(23, 31, 57, .58);
+}
+
+.school-student-enrollment-form,
+.school-student-modal-form,
+.school-student-credential-dialog {
+  width: min(100%, 580px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid rgba(222, 224, 242, .88);
+  border-radius: 22px;
+  background: linear-gradient(155deg, #fff, #fcfcff);
+  box-shadow: 0 26px 70px rgba(18, 27, 55, .24), inset 0 1px 0 rgba(255, 255, 255, .95);
+  animation: student-dialog-enter 240ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.school-student-enrollment-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.school-student-enrollment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #eceef5;
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(114, 89, 216, .1), transparent 18rem),
+    linear-gradient(110deg, #fff, #fafaff);
+}
+
+.school-student-enrollment-header h3,
+.school-student-modal-title,
+.school-student-credential-dialog h3 {
+  margin: 0;
+  color: #202a48;
+  font-size: 19px;
+  font-weight: 790;
+  letter-spacing: -.035em;
+}
+
+.school-student-enrollment-close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e6e8f0;
+  border-radius: 11px;
+  background: #fff;
+  color: #69738a;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+
+.school-student-enrollment-close:hover {
+  transform: rotate(4deg);
+  background: #f7f5ff;
+  color: #5949ad;
+}
+
+.school-student-enrollment-body {
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.school-student-enrollment-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.school-student-enrollment-field,
+.school-student-modal-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: #36415d;
+  font-size: 12px;
+  font-weight: 780;
+}
+
+.school-student-enrollment-field input:not([type="checkbox"]),
+.school-student-enrollment-field select,
+.school-student-modal-field input,
+.school-student-modal-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 9px 11px;
+  border: 1px solid #dfe3ed;
+  border-radius: 11px;
+  outline: 0;
+  background: #fff;
+  color: #29344f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  box-shadow: 0 2px 6px rgba(30, 43, 89, .025);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.school-student-enrollment-field input:focus,
+.school-student-enrollment-field select:focus,
+.school-student-modal-field input:focus,
+.school-student-modal-field select:focus {
+  border-color: #b7acf1;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(114, 89, 216, .12);
+}
+
+.school-student-enrollment-field input:disabled,
+.school-student-enrollment-field select:disabled,
+.school-student-modal-field input:disabled,
+.school-student-modal-field select:disabled {
+  background: #f3f4f8;
+  color: #79839a;
+  cursor: not-allowed;
+}
+
+.school-student-enrollment-full-row {
+  grid-column: 1 / -1;
+}
+
+.school-student-enrollment-field small,
+.school-student-modal-field small {
+  color: #738098;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.school-student-enrollment-field small.is-error,
+.school-student-modal-field small.is-error {
+  color: #a33e44;
+}
+
+.school-student-enrollment-field--pilot {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid #cfe7d9;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #f1faf5, #f7fbff);
+  cursor: pointer;
+}
+
+.school-student-enrollment-field--pilot input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: #3b8c6b;
+}
+
+.school-student-enrollment-field--pilot > span {
+  display: grid;
+  gap: 4px;
+}
+
+.school-student-enrollment-field--pilot strong {
+  color: #35684f;
+  font-size: 12px;
+}
+
+.school-student-enrollment-notice,
+.school-student-enrollment-full-row[role="status"],
+.school-student-modal-form p[role="status"] {
+  padding: 12px 14px;
+  border: 1px solid #e4e0f3;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #f8f6ff, #f3f8ff);
+  color: #5c5a79;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.school-student-enrollment-notice.is-published {
+  border-color: #cfe7d9;
+  background: #f2faf5;
+  color: #38664f;
+}
+
+.school-student-enrollment-notice a,
+.school-student-modal-form p[role="status"] a {
+  color: #5545ad;
+  font-weight: 800;
+  text-underline-offset: 2px;
+}
+
+.school-student-enrollment-error {
+  padding: 11px 13px;
+  border: 1px solid #f0d0d0;
+  border-radius: 11px;
+  background: #fff5f4;
+  color: #983f42;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.school-student-enrollment-actions,
+.school-student-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 15px 24px 20px;
+  border-top: 1px solid #eceef5;
+}
+
+.school-student-enrollment-actions button,
+.school-student-modal-actions button,
+.school-student-credential-actions button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 15px;
+  border: 1px solid #e0e4ee;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #fff, #fafbfe);
+  color: #536078;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 780;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.school-student-enrollment-actions button:hover:not(:disabled),
+.school-student-modal-actions button:hover:not(:disabled),
+.school-student-credential-actions button:hover {
+  transform: translateY(-1px);
+  border-color: #cec7ef;
+  background: #f8f6ff;
+  box-shadow: 0 5px 12px rgba(66, 57, 134, .08);
+}
+
+.school-student-enrollment-actions button[type="submit"],
+.school-student-modal-actions .school-student-modal-save,
+.school-student-credential-done {
+  border-color: transparent;
+  background: linear-gradient(120deg, #7059d4, #546fc8);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(86, 74, 174, .18);
+}
+
+.school-student-enrollment-actions button[type="submit"]:hover:not(:disabled),
+.school-student-modal-actions .school-student-modal-save:hover:not(:disabled),
+.school-student-credential-done:hover {
+  border-color: transparent;
+  background: linear-gradient(120deg, #624dc5, #4964bb);
+}
+
+.school-student-enrollment-actions button:disabled,
+.school-student-modal-actions button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.school-student-modal-form {
+  padding: 25px;
+}
+
+.school-student-modal-title {
+  margin-bottom: 18px;
+}
+
+.school-student-modal-title span {
+  display: block;
+  margin-top: 4px;
+  color: #6d64a2;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.school-student-modal-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.school-student-grade-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.school-student-modal-actions {
+  margin: 22px -25px -25px;
+}
+
+.school-student-credential-dialog {
+  width: min(100%, 450px);
+  padding: 26px;
+}
+
+.school-student-credential-dialog p {
+  margin: 9px 0 17px;
+  color: #707c93;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.school-student-credential-pin {
+  padding: 16px;
+  border: 1px solid #d8d1f4;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #f2efff, #eef7ff);
+  color: #5145a7;
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: .18em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.school-student-credential-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.school-student-modal-overlay :focus-visible,
+.school-student-credential-overlay :focus-visible {
+  outline: 3px solid #c5bafa;
+  outline-offset: 3px;
+}
+
+@keyframes student-hero-drift {
+  from { background-position: 0 0; }
+  to { background-position: 19px 19px; }
+}
+
+@keyframes student-dialog-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes student-dialog-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .school-student-modal-overlay,
+  .school-student-credential-overlay {
+    padding: 12px;
+  }
+
+  .school-student-enrollment-header,
+  .school-student-enrollment-body {
+    padding-right: 17px;
+    padding-left: 17px;
+  }
+
+  .school-student-enrollment-actions {
+    padding: 13px 17px 17px;
+  }
+
+  .school-student-enrollment-form,
+  .school-student-modal-form,
+  .school-student-credential-dialog {
+    border-radius: 18px;
+  }
+
+  .school-student-modal-form {
+    padding: 19px;
+  }
+
+  .school-student-modal-actions {
+    margin: 19px -19px -19px;
+    padding: 13px 19px 17px;
+  }
+
+  .school-student-credential-dialog {
+    padding: 21px;
+  }
+}
+
+@media (max-width: 560px) {
+  .school-students__intro {
+    flex-wrap: wrap;
+  }
+
+  .school-students__class-context {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 9px;
+    width: calc(100% - 55px);
+    margin-left: 55px;
+    padding: 9px 11px;
+  }
+
+  .school-students__class-context span {
+    grid-row: span 2;
+  }
+
+  .school-students__class-context strong {
+    font-size: 13px;
+  }
+
+  .school-students__class-context small {
+    grid-column: 2;
+  }
+
+  .school-student-enrollment-fields,
+  .school-student-grade-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .school-student-enrollment-full-row {
+    grid-column: auto;
+  }
+
+  .school-student-enrollment-actions,
+  .school-student-modal-actions,
+  .school-student-credential-actions {
+    flex-wrap: wrap;
+  }
+
+  .school-student-enrollment-actions button,
+  .school-student-modal-actions button,
+  .school-student-credential-actions button {
+    flex: 1 1 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-students__intro:after,
+  .school-student-modal-overlay,
+  .school-student-credential-overlay,
+  .school-student-enrollment-form,
+  .school-student-modal-form,
+  .school-student-credential-dialog {
+    animation: none !important;
     transition: none !important;
   }
 }

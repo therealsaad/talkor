@@ -9,6 +9,30 @@ import { canCompleteLocalActivity } from '../services/localActivity'
 import { HomePractice, homePracticeUnitKey } from '../models/HomePractice'
 import { Student } from '../models/Student'
 import type { VoiceUploadRequest } from '../middleware/voice-upload'
+import { CurriculumAccessService } from '../services/curriculum-access.service'
+import { Level } from '../models/Level'
+import { Lesson } from '../models/Lesson'
+import { VoiceSession } from '../models/VoiceSession'
+import { ActivityAttempt } from '../models/ActivityAttempt'
+
+async function class2HomePracticeAccess(studentId: string, requireComplete = false) {
+  const context = await CurriculumAccessService.context(studentId)
+  if (context.student.grade !== 2) throw ApiError.forbidden('This assignment belongs to Class 2')
+  const level = await Level.findOne({ classId: context.curriculumClass._id, number: 1 }).select('_id').lean()
+  const lesson = level && await Lesson.findOne({ levelId: level._id, 'settings.experienceId': 'g02-l01' }).select('_id').lean()
+  if (!lesson) throw ApiError.forbidden('This homework is not assigned')
+  await CurriculumAccessService.assertLesson(studentId, String(lesson._id))
+  if (requireComplete) {
+    const activities = await Activity.find({ lessonId: lesson._id, core: { $ne: false }, required: { $ne: false } }).select('_id').lean()
+    const done = context.isClass2DraftAcceptance
+      ? await VoiceSession.distinct('activityId', { studentId, lessonId: lesson._id, status: 'completed',
+        'metadata.class2DraftAcceptance': true, 'aiResponse.activityComplete': true })
+      : await ActivityAttempt.distinct('activityId', { studentId, activityId: { $in: activities.map(a => a._id) }, correct: true })
+    const completed = new Set(done.map(String))
+    if (activities.length !== 12 || activities.some(a => !completed.has(String(a._id)))) throw ApiError.conflict('Finish all twelve learning activities before submitting homework')
+  }
+  return { practiceOnly: context.isClass2DraftAcceptance }
+}
 
 async function resolveHomePracticeKey(studentId: string, rawUnit: unknown) {
   const unitKey = homePracticeUnitKey(rawUnit)
@@ -17,6 +41,7 @@ async function resolveHomePracticeKey(studentId: string, rawUnit: unknown) {
     const student = await Student.findById(studentId).select('grade status').lean()
     if (student?.grade !== 1 || student.status !== 'active') throw ApiError.forbidden('This home-practice assignment is for active Class 1 students')
   }
+  if (unitKey === 'CLASS2_L01_HOLIDAYS') await class2HomePracticeAccess(studentId)
   return unitKey
 }
 
@@ -59,8 +84,8 @@ export const ProgressController = {
   getHomePractice: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const unitKey = await resolveHomePracticeKey(req.auth.id, req.params.unitKey)
-    const submission = await HomePractice.findOne({ studentId: req.auth.id, unitKey }).select('unitKey reflection submittedAt audioSizeBytes').lean()
-    ok(res, submission ? { unitKey: submission.unitKey, reflection: submission.reflection, submittedAt: submission.submittedAt, hasAudio: Boolean(submission.audioSizeBytes) } : null)
+    const submission = await HomePractice.findOne({ studentId: req.auth.id, unitKey }).select('unitKey reflection submittedAt audioSizeBytes practiceOnly').lean()
+    ok(res, submission ? { unitKey: submission.unitKey, reflection: submission.reflection, submittedAt: submission.submittedAt, hasAudio: Boolean(submission.audioSizeBytes), practiceOnly: submission.practiceOnly } : null)
   }),
   getHomePracticeAudio: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
@@ -77,6 +102,7 @@ export const ProgressController = {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const unitKey = await resolveHomePracticeKey(req.auth.id, req.params.unitKey)
     const upload = req as VoiceUploadRequest
+    const class2Access = unitKey === 'CLASS2_L01_HOLIDAYS' ? await class2HomePracticeAccess(req.auth.id, true) : undefined
     const file = upload.voiceFile
     let audioContentType: string | undefined
     if (file) {
@@ -87,11 +113,12 @@ export const ProgressController = {
       }
     }
     const filter = { studentId: req.auth.id, unitKey }
-    if (!file) {
+    if (!file && !class2Access?.practiceOnly) {
       const existing = await HomePractice.findOne(filter).select('audioSizeBytes').lean()
       if (!existing?.audioSizeBytes) throw ApiError.badRequest('An audio recording is required')
     }
     const fields = {
+      ...(class2Access ? { practiceOnly: class2Access.practiceOnly } : {}),
       reflection: req.body.reflection,
       submittedAt: new Date(),
       ...(file ? { audioData: file.buffer, audioContentType, audioSizeBytes: file.size } : {}),
@@ -101,7 +128,7 @@ export const ProgressController = {
       { $set: fields },
       { upsert: true, new: true, runValidators: true },
     ).lean()
-    ok(res, { unitKey: submission!.unitKey, reflection: submission!.reflection, submittedAt: submission!.submittedAt, hasAudio: Boolean(submission!.audioSizeBytes) })
+    ok(res, { unitKey: submission!.unitKey, reflection: submission!.reflection, submittedAt: submission!.submittedAt, hasAudio: Boolean(submission!.audioSizeBytes), practiceOnly: submission!.practiceOnly })
   }),
   completeLocalActivity: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()

@@ -5,14 +5,22 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Activity, ArrowRight, BookOpen, ChevronLeft, ChevronRight, FileText, GraduationCap, KeyRound, Pencil, Plus, RotateCcw, Search, UserCheck, UserX, UsersRound } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
-import { schoolService, type StudentListItem, type TeacherListItem } from '@/services/school-service'
+import { schoolService, type StudentListItem, type StudentListSort, type TeacherListItem } from '@/services/school-service'
 import { AvatarTypePicker } from '@/components/school/avatar-type-picker'
 import { learnerAvatar } from '@/config/talkora-assets'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService } from '@/services/curriculum-service'
+import { ClassManagementInsights } from '@/components/school/class-management-insights'
 import './students.css'
 
 type KgCurriculumCheck = { state: 'idle' | 'checking' | 'published' | 'unpublished' | 'error'; classId?: string }
+const studentSortOrders = new Set<string>([
+  'fullName', '-fullName', 'grade', '-grade', 'rollNumber', '-rollNumber', 'createdAt', '-createdAt',
+])
+
+function isStudentSortOrder(value: string): value is StudentListSort {
+  return studentSortOrders.has(value)
+}
 
 export function StudentManagementPage({ initialAddOpen = false, initialEditStudentId, initialGradeFilter }: { initialAddOpen?: boolean; initialEditStudentId?: string; initialGradeFilter?: number } = {}) {
   const { role } = useAuth()
@@ -24,7 +32,9 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const [search, setSearch] = useState('')
   const [submittedSearch, setSubmittedSearch] = useState('')
   const [gradeFilter, setGradeFilter] = useState<number | undefined>(initialGradeFilter)
+  const gradeFilterLocked = initialGradeFilter !== undefined
   const [statusFilter, setStatusFilter] = useState<'' | 'active' | 'inactive'>('')
+  const [sortOrder, setSortOrder] = useState<StudentListSort>('fullName')
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const pageSize = 20
@@ -36,11 +46,11 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const [isAddOpen, setIsAddOpen] = useState(initialAddOpen)
   const [fullName, setFullName] = useState('')
   const [rollNumber, setRollNumber] = useState('')
-  const [grade, setGrade] = useState(4)
+  const [grade, setGrade] = useState(initialGradeFilter ?? 4)
   const [kgAlphabetPilotEnabled, setKgAlphabetPilotEnabled] = useState(false)
   const [pilotUpdating, setPilotUpdating] = useState<string | null>(null)
   const pilotUpdateInFlight = useRef(false)
-  const [className, setClassName] = useState('4A')
+  const [className, setClassName] = useState(initialGradeFilter === undefined ? '4A' : initialGradeFilter === 0 ? 'KG-A' : '')
   const [avatarType, setAvatarType] = useState<'BOY' | 'GIRL'>('BOY')
   const [teacherId, setTeacherId] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -61,15 +71,24 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   useEffect(() => {
     if (role !== 'SCHOOL_ADMIN') return
     let active = true
-    void schoolService.listTeachers().then((list) => {
+    void schoolService.listTeachers({ grade: initialGradeFilter }).then((list) => {
       if (!active) return
       const available = list.filter((teacher) => teacher.status === 'active' && teacher.teacherScope === 'SCHOOL')
       setTeachers(available)
-      setTeacherId((current) => current || available[0]?.id || '')
+      setTeacherId((current) => available.some((teacher) => teacher.id === current) ? current : available[0]?.id || '')
       setTeacherError('')
     }).catch(() => { if (active) setTeacherError('Teachers could not load. Reload the page before assigning a student.') })
     return () => { active = false }
-  }, [role])
+  }, [role, initialGradeFilter])
+
+  useEffect(() => {
+    setGradeFilter(initialGradeFilter)
+    if (initialGradeFilter !== undefined) {
+      setGrade(initialGradeFilter)
+      setClassName(initialGradeFilter === 0 ? 'KG-A' : '')
+    }
+    setPage(1)
+  }, [initialGradeFilter])
 
   useEffect(() => {
     if (!isAddOpen || grade !== 0) {
@@ -119,7 +138,9 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       const data = await schoolService.listStudents({
         search: submittedSearch || undefined,
         grade: gradeFilter,
+        className: gradeFilter === 0 ? 'KG-A' : undefined,
         status: statusFilter || undefined,
+        sort: sortOrder,
         page,
         limit: pageSize,
       })
@@ -135,14 +156,14 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   useEffect(() => {
     fetchStudents()
-  }, [gradeFilter, page, submittedSearch, statusFilter])
+  }, [gradeFilter, page, submittedSearch, sortOrder, statusFilter])
 
   async function fetchStatistics() {
     setStatisticsLoading(true)
     setStatisticsError('')
     const [active, inactive] = await Promise.allSettled([
-      schoolService.listStudents({ status: 'active', page: 1, limit: 1 }),
-      schoolService.listStudents({ status: 'inactive', page: 1, limit: 1 }),
+      schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, status: 'active', page: 1, limit: 1 }),
+      schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, status: 'inactive', page: 1, limit: 1 }),
     ])
     if (active.status === 'fulfilled') {
       setStudentStats((current) => ({ ...current, active: active.value.total }))
@@ -162,7 +183,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   useEffect(() => {
     void fetchStatistics()
-  }, [])
+  }, [gradeFilter])
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault()
@@ -170,15 +191,16 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
     setSubmittedSearch(search)
   }
 
-  const hasActiveFilters = Boolean(search.trim() || submittedSearch || gradeFilter !== undefined || statusFilter)
+  const hasActiveFilters = Boolean(search.trim() || submittedSearch || gradeFilter !== undefined || statusFilter || sortOrder !== 'fullName')
   const totalProfiles = studentStats.active !== undefined && studentStats.inactive !== undefined
     ? studentStats.active + studentStats.inactive
     : '—'
   function clearFilters() {
     setSearch('')
     setSubmittedSearch('')
-    setGradeFilter(undefined)
+    setGradeFilter(initialGradeFilter)
     setStatusFilter('')
+    setSortOrder('fullName')
     setPage(1)
   }
 
@@ -191,10 +213,10 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       const created = await schoolService.createStudent({
         fullName,
         rollNumber,
-        grade,
-        kgAlphabetPilotEnabled: grade === 0 && kgAlphabetPilotEnabled,
+        grade: initialGradeFilter ?? grade,
+        kgAlphabetPilotEnabled: (initialGradeFilter ?? grade) === 0 && kgAlphabetPilotEnabled,
         className,
-        teacherId: role === 'SCHOOL_ADMIN' && grade !== 0 ? teacherId || undefined : undefined,
+        teacherId: role === 'SCHOOL_ADMIN' && (initialGradeFilter ?? grade) !== 0 ? teacherId || undefined : undefined,
         avatarType,
       })
       setAssignmentWarning(created.assignmentWarning || '')
@@ -220,7 +242,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       await schoolService.updateStudent(editingStudent.id, {
         fullName: editName,
         rollNumber: editRoll,
-        grade: editGrade,
+        grade: initialGradeFilter ?? editGrade,
         className: editClass,
         teacherId: role === 'SCHOOL_ADMIN' && editingStudent.grade !== 0 && editGrade !== 0
           ? editTeacherId || undefined
@@ -280,8 +302,12 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   return (
     <SchoolShell
-      title={role === 'TEACHER' ? 'My Students' : 'Students'}
-      subtitle={role === 'TEACHER' ? 'View the students assigned to your classes and their learning records.' : 'View, enroll, edit, and monitor students across all grades.'}
+      title={role === 'TEACHER'
+        ? 'My Students'
+        : gradeFilter !== undefined ? `${gradeFilter === 0 ? 'KG' : `Class ${gradeFilter}`} Management` : 'Students'}
+      subtitle={gradeFilter !== undefined
+        ? `Manage students and verified learning activity for ${gradeFilter === 0 ? 'KG' : `Class ${gradeFilter}`} only.`
+        : role === 'TEACHER' ? 'View the students assigned to your classes and their learning records.' : 'View, enroll, edit, and monitor students across all grades.'}
     >
       <main className="school-students" aria-label="Student management">
         {assignmentWarning ? <div role="alert" style={{ marginBottom: 16, padding: 14, borderRadius: 12, background: '#fff7ed', color: '#9a3412' }}>
@@ -289,17 +315,30 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         </div> : null}
         <section className="school-students__intro">
           <div className="school-students__intro-icon" aria-hidden="true"><UsersRound size={24} /></div>
-          <div>
+          <div className="school-students__intro-content">
             <span className="school-students__eyebrow">STUDENT DIRECTORY</span>
-            <h2>Students</h2>
-            <p>Manage enrollment, student profiles, and learning access across your school.</p>
+            <h2>{gradeFilter !== undefined ? `${gradeFilter === 0 ? 'KG' : `Class ${gradeFilter}`} Student Directory` : 'Students'}</h2>
+            <p>{gradeFilter !== undefined
+              ? 'This roster and its learning insights are restricted to the selected class.'
+              : 'Manage enrollment, student profiles, and learning access across your school.'}</p>
           </div>
+          {gradeFilter !== undefined ? (
+            <div className="school-students__class-context" aria-label={`Selected class: ${gradeFilter === 0 ? 'KG' : `Class ${gradeFilter}`}`}>
+              <span>ACTIVE CLASS</span>
+              <strong>{gradeFilter === 0 ? 'KG' : `Class ${gradeFilter}`}</strong>
+              <small>Class-scoped roster</small>
+            </div>
+          ) : null}
         </section>
+
+        {gradeFilter !== undefined && role === 'SCHOOL_ADMIN' ? (
+          <ClassManagementInsights key={gradeFilter} grade={gradeFilter} />
+        ) : null}
 
         <section className="school-student-stats" aria-label="Student statistics" aria-busy={statisticsLoading}>
           <article className="school-student-stat school-student-stat--total">
             <span className="school-student-stat__icon" aria-hidden="true"><UsersRound size={19} /></span>
-            <div><small>Total students</small><strong>{statisticsLoading ? '—' : totalProfiles}</strong><span>Across your roster</span></div>
+            <div><small>Total students</small><strong>{statisticsLoading ? '—' : totalProfiles}</strong><span>{gradeFilter !== undefined ? 'In this class' : 'Across your roster'}</span></div>
           </article>
           <article className="school-student-stat school-student-stat--active">
             <span className="school-student-stat__icon" aria-hidden="true"><UserCheck size={19} /></span>
@@ -329,19 +368,25 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                 aria-label="Search by student name or roll number"
               />
             </label>
-            <select
-              className={`school-student-grade-filter${gradeFilter !== undefined ? ' is-filtered' : ''}`}
-              value={gradeFilter ?? ''}
-              onChange={(e) => { setGradeFilter(e.target.value ? Number(e.target.value) : undefined); setPage(1) }}
-              aria-label="Filter by grade"
-            >
-              <option value="">All Grades</option>
-              {Array.from({ length: 11 }, (_, i) => i).map((g) => (
-                <option key={g} value={g}>
-                  {g === 0 ? 'Kindergarten (KG)' : `Class ${g}`}
-                </option>
-              ))}
-            </select>
+            {gradeFilterLocked ? (
+              <span className="school-student-grade-filter is-filtered" aria-label="Class filter locked">
+                {gradeFilter === 0 ? 'Kindergarten (KG)' : `Class ${gradeFilter}`}
+              </span>
+            ) : (
+              <select
+                className={`school-student-grade-filter${gradeFilter !== undefined ? ' is-filtered' : ''}`}
+                value={gradeFilter ?? ''}
+                onChange={(e) => { setGradeFilter(e.target.value ? Number(e.target.value) : undefined); setPage(1) }}
+                aria-label="Filter by grade"
+              >
+                <option value="">All Grades</option>
+                {Array.from({ length: 11 }, (_, i) => i).map((g) => (
+                  <option key={g} value={g}>
+                    {g === 0 ? 'Kindergarten (KG)' : `Class ${g}`}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               className={`school-student-status-filter${statusFilter ? ' is-filtered' : ''}`}
               value={statusFilter}
@@ -355,6 +400,27 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
               <option value="">All statuses</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
+            </select>
+            <select
+              className={`school-student-sort-filter${sortOrder !== 'fullName' ? ' is-filtered' : ''}`}
+              value={sortOrder}
+              onChange={(e) => {
+                const nextSortOrder = e.target.value
+                if (isStudentSortOrder(nextSortOrder)) {
+                  setSortOrder(nextSortOrder)
+                  setPage(1)
+                }
+              }}
+              aria-label="Sort students by"
+            >
+              <option value="fullName">Name (A–Z)</option>
+              <option value="-fullName">Name (Z–A)</option>
+              <option value="grade">Class (low–high)</option>
+              <option value="-grade">Class (high–low)</option>
+              <option value="rollNumber">Roll number (low–high)</option>
+              <option value="-rollNumber">Roll number (high–low)</option>
+              <option value="createdAt">Recently added</option>
+              <option value="-createdAt">Oldest added</option>
             </select>
             <button className="school-student-search-submit" type="submit">
               <Search size={15} aria-hidden="true" /> Search
@@ -373,7 +439,13 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
             {role === 'SCHOOL_ADMIN' ? <button
               className="school-student-enroll-button"
               type="button"
-              onClick={() => setIsAddOpen(true)}
+              onClick={() => {
+                if (gradeFilter !== undefined) {
+                  setGrade(gradeFilter)
+                  setClassName(gradeFilter === 0 ? 'KG-A' : '')
+                }
+                setIsAddOpen(true)
+              }}
             >
               <Plus size={17} aria-hidden="true" /> Enroll student
             </button> : null}
@@ -386,7 +458,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
             <span className="school-student-table-icon" aria-hidden="true"><GraduationCap size={19} /></span>
             <div>
               <strong>{total} {total === 1 ? 'student' : 'students'}</strong>
-              <small>Student directory</small>
+              <small>{gradeFilter === undefined ? 'Student directory' : `${gradeFilter === 0 ? 'KG' : `Class ${gradeFilter}`} student directory`}</small>
             </div>
           </div>
           {students.length > 0 && !loading ? <small className="school-student-page-summary">Showing {students.length} on this page</small> : null}
@@ -532,16 +604,6 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         <div
           className="school-student-modal-overlay"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setIsAddOpen(false) }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-            padding: '20px',
-          }}
         >
           <form
             className="school-student-enrollment-form"
@@ -572,7 +634,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
               <AvatarTypePicker value={avatarType} onChange={setAvatarType} />
 
               <div className="school-student-enrollment-fields">
-                <label className="school-student-enrollment-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+                <label className="school-student-enrollment-field">
                   Full Name
                   <input
                     required
@@ -582,7 +644,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   />
                 </label>
 
-                <label className="school-student-enrollment-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+                <label className="school-student-enrollment-field">
                   Roll Number
                   <input
                     required
@@ -592,10 +654,11 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   />
                 </label>
 
-                <label className="school-student-enrollment-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+                <label className="school-student-enrollment-field">
                   Grade (KG–10)
                   <select
                     value={grade}
+                    disabled={gradeFilterLocked}
                     onChange={(e) => { const nextGrade = Number(e.target.value); setGrade(nextGrade); setClassName(nextGrade === 0 ? 'KG-A' : `${nextGrade}A`) }}
                   >
                     {Array.from({ length: 11 }, (_, i) => i).map((g) => (
@@ -606,7 +669,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   </select>
                 </label>
 
-                <label className="school-student-enrollment-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+                <label className="school-student-enrollment-field">
                   Section / Class Label
                   <input
                     value={className}
@@ -620,20 +683,20 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   {kgCurriculumCheck.state === 'unpublished' ? <>The older KG foundation curriculum is still a draft. The new <strong>ABCD Level 1</strong> is a separate, playable pilot. Enable ABCD access below to test it with this student's PIN. <Link href="/school/kg-preview/level-1">Preview the Level 1 UI</Link>.</> : null}
                   {kgCurriculumCheck.state === 'error' ? <>The old KG curriculum status could not be checked. You can still enroll for the separate ABCD Level 1 pilot using the approval option below. <Link href="/school/kg-preview/level-1">Preview Level 1</Link>.</> : null}
                 </div> : null}
-                {grade === 0 && role === 'SCHOOL_ADMIN' ? <label className="school-student-enrollment-field school-student-enrollment-full-row" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 12, background: '#edf9f3', border: '1px solid #9edcbb', borderRadius: 12, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={kgAlphabetPilotEnabled} onChange={(event) => setKgAlphabetPilotEnabled(event.target.checked)} style={{ marginTop: 4, width: 19, height: 19 }} />
-                  <span><strong>Enable ABCD Level 1 pilot for this KG student</strong><small style={{ display: 'block', fontWeight: 500, marginTop: 4 }}>School-admin approval only. The student can then enter their 5-digit PIN to test the real voice lesson. This does not publish the older KG curriculum.</small></span>
+                {grade === 0 && role === 'SCHOOL_ADMIN' ? <label className="school-student-enrollment-field school-student-enrollment-field--pilot school-student-enrollment-full-row">
+                  <input type="checkbox" checked={kgAlphabetPilotEnabled} onChange={(event) => setKgAlphabetPilotEnabled(event.target.checked)} />
+                  <span><strong>Enable ABCD Level 1 pilot for this KG student</strong><small>School-admin approval only. The student can then enter their 5-digit PIN to test the real voice lesson. This does not publish the older KG curriculum.</small></span>
                 </label> : null}
-                {grade === 0 && role === 'SCHOOL_ADMIN' ? <p className="school-student-enrollment-field school-student-enrollment-full-row" role="status">
+                {grade === 0 && role === 'SCHOOL_ADMIN' ? <p className="school-student-enrollment-full-row school-student-enrollment-note" role="status">
                   This KG-A student will be assigned automatically to the active official KG-A teacher. Manage or migrate KG-A assignments in <Link href="/school/kg-management">KG-A Teacher management</Link>.
                 </p> : null}
-                {role === 'SCHOOL_ADMIN' && grade !== 0 ? <label className="school-student-enrollment-field school-student-enrollment-full-row" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 800, color: '#334155' }}>
+                {role === 'SCHOOL_ADMIN' && grade !== 0 ? <label className="school-student-enrollment-field school-student-enrollment-full-row">
                   Assigned teacher
                   <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} disabled={Boolean(teacherError)}>
                     <option value="">Unassigned</option>
                     {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
                   </select>
-                  <small style={{ color: teacherError ? '#991b1b' : '#64748b', fontWeight: 500 }}>{teacherError || (teachers.length ? 'The assigned teacher can see this student’s progress.' : 'Add a teacher to show this student in a teacher dashboard.')}</small>
+                  <small className={teacherError ? 'is-error' : ''}>{teacherError || (teachers.length ? 'The assigned teacher can see this student’s progress.' : 'Add a teacher to show this student in a teacher dashboard.')}</small>
                 </label> : null}
               </div>
             </div>
@@ -660,63 +723,44 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       {editingStudent && role === 'SCHOOL_ADMIN' && (
         <div
           className="school-student-modal-overlay"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-            padding: '20px',
-          }}
         >
           <form
             className="school-student-modal-form"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="student-edit-title"
             onSubmit={handleUpdateStudent}
-            style={{
-              background: '#ffffff',
-              borderRadius: '20px',
-              padding: '30px',
-              maxWidth: '480px',
-              width: '100%',
-              maxHeight: 'calc(100dvh - 40px)',
-              overflowY: 'auto',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-            }}
           >
-            <h3 style={{ fontSize: '20px', margin: '0 0 16px', color: '#0f172a' }}>Edit Student: {editingStudent.fullName}</h3>
+            <h3 id="student-edit-title" className="school-student-modal-title">Edit Student <span>{editingStudent.fullName}</span></h3>
 
             <AvatarTypePicker value={editAvatarType} onChange={setEditAvatarType} />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+            <div className="school-student-modal-fields">
+              <label className="school-student-modal-field">
                 Full Name
                 <input
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                 />
               </label>
 
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+              <label className="school-student-modal-field">
                 Roll Number
                 <input
                   required
                   value={editRoll}
                   onChange={(e) => setEditRoll(e.target.value)}
-                  style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                 />
               </label>
 
-              <div className="school-student-grade-fields" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+              <div className="school-student-grade-fields">
+                <label className="school-student-modal-field">
                   Grade (KG–10)
                   <select
                     value={editGrade}
+                    disabled={gradeFilterLocked}
                     onChange={(e) => setEditGrade(Number(e.target.value))}
-                    style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                   >
                     {Array.from({ length: 11 }, (_, i) => i).map((g) => (
                       <option key={g} value={g} disabled={g === 0 && role !== 'SCHOOL_ADMIN'}>
@@ -726,39 +770,38 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   </select>
                 </label>
 
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 800, color: '#334155' }}>
+                <label className="school-student-modal-field">
                   Section / Class Label
                   <input
                     value={editClass}
                     onChange={(e) => setEditClass(e.target.value)}
-                    style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                   />
                 </label>
               </div>
-              {role === 'SCHOOL_ADMIN' && editingStudent.grade !== 0 && editGrade !== 0 ? <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 800, color: '#334155' }}>
+              {role === 'SCHOOL_ADMIN' && editingStudent.grade !== 0 && editGrade !== 0 ? <label className="school-student-modal-field">
                 Assigned teacher
-                <select value={editTeacherId} onChange={(e) => setEditTeacherId(e.target.value)} disabled={Boolean(teacherError)} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }}>
+                <select value={editTeacherId} onChange={(e) => setEditTeacherId(e.target.value)} disabled={Boolean(teacherError)}>
                   <option value="">Unassigned</option>
                   {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
                 </select>
-                <small style={{ color: teacherError ? '#991b1b' : '#64748b', fontWeight: 500 }}>{teacherError || 'The assigned teacher can see this student’s progress.'}</small>
+                <small className={teacherError ? 'is-error' : ''}>{teacherError || 'The assigned teacher can see this student’s progress.'}</small>
               </label> : editingStudent.grade === 0 ? <p role="status">
                 KG-A teacher assignments are managed through <Link href="/school/kg-management">KG-A Teacher management</Link> so migration and history are recorded safely.
               </p> : null}
             </div>
 
-            <div className="school-student-modal-actions" style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '24px' }}>
+            <div className="school-student-modal-actions">
               <button
                 type="button"
                 onClick={() => setEditingStudent(null)}
-                style={{ padding: '10px 16px', background: '#f1f5f9', border: 'none', borderRadius: '8px', fontWeight: 800, cursor: 'pointer' }}
+                className="school-student-modal-cancel"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                style={{ padding: '10px 20px', background: '#0f172a', color: '#ffffff', border: 'none', borderRadius: '8px', fontWeight: 900, cursor: 'pointer' }}
+                className="school-student-modal-save"
               >
                 {submitting ? 'Saving...' : 'Save Changes'}
               </button>
@@ -767,14 +810,14 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         </div>
       )}
       {createdCredential && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.62)', display: 'grid', placeItems: 'center', zIndex: 120, padding: 20 }}>
-          <div role="dialog" aria-modal="true" style={{ background: '#fff', borderRadius: 20, padding: 28, maxWidth: 430, width: '100%', boxShadow: '0 24px 60px rgba(0,0,0,.28)' }}>
-            <h3 style={{ margin: '0 0 8px', color: '#0f172a' }}>Student enrolled</h3>
-            <p style={{ color: '#64748b' }}>Share this 5-digit student PIN securely with {createdCredential.name}. It will not be shown in the directory.</p>
-            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 12, padding: 16, textAlign: 'center', fontSize: 24, fontWeight: 900, letterSpacing: 3, color: '#1d4ed8' }}>{createdCredential.code}</div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-              <button type="button" onClick={() => navigator.clipboard.writeText(createdCredential.code)} style={{ padding: '10px 16px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', fontWeight: 800 }}>Copy PIN</button>
-              <button type="button" onClick={() => setCreatedCredential(null)} style={{ padding: '10px 16px', border: 0, borderRadius: 9, background: '#0f172a', color: '#fff', fontWeight: 800 }}>Done</button>
+        <div className="school-student-credential-overlay">
+          <div role="dialog" aria-modal="true" aria-labelledby="student-credential-title" className="school-student-credential-dialog">
+            <h3 id="student-credential-title">Student enrolled</h3>
+            <p>Share this 5-digit student PIN securely with {createdCredential.name}. It will not be shown in the directory.</p>
+            <div className="school-student-credential-pin">{createdCredential.code}</div>
+            <div className="school-student-credential-actions">
+              <button type="button" onClick={() => navigator.clipboard.writeText(createdCredential.code)} className="school-student-credential-copy">Copy PIN</button>
+              <button type="button" onClick={() => setCreatedCredential(null)} className="school-student-credential-done">Done</button>
             </div>
           </div>
         </div>

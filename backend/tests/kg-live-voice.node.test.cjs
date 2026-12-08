@@ -70,6 +70,7 @@ test('Azure KG synthesis is transient: no AudioCacheService read/write, and XML 
     '../../utils/ApiError': { ApiError: { badRequest: (m) => new Error(m), provider: (m) => new Error(m) } },
     '../../utils/logger': { logger: { warn() {} } },
     './class1-voice-language': { chooseTalkoraBilingualVoice: () => ({ voice: 'en-IN-NeerjaNeural', locale: 'en-IN' }) },
+    './azure-audio-stream': { openAzureAudioStream: async () => { throw new Error('KG receipt-bound audio must remain fully buffered') } },
     '../../services/AudioCacheService': { AudioCacheService: { get: async () => { calls.get++; throw Error('should not read persistent cache') }, put: async () => { calls.put++; throw Error('should not write persistent cache') } } },
   })
   try {

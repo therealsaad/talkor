@@ -44,14 +44,36 @@ export const AnalyticsController = {
   }),
   overview: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    const result = await AnalyticsService.analyticsOverview(req.auth.schoolId, req.auth.role === 'TEACHER' ? req.auth.id : undefined)
+    let grade: number | undefined
+    if (req.query.grade !== undefined) {
+      if (typeof req.query.grade !== 'string' || !req.query.grade.trim()) {
+        throw ApiError.badRequest('grade must be 0–10')
+      }
+      grade = Number(req.query.grade)
+      if (!Number.isInteger(grade) || grade < 0 || grade > 10) throw ApiError.badRequest('grade must be 0–10')
+    }
+    const result = await AnalyticsService.analyticsOverview(
+      req.auth.schoolId,
+      req.auth.role === 'TEACHER' ? req.auth.id : undefined,
+      grade,
+    )
     await revalidateTeacher(req)
     ok(res, result)
   }),
 
   weakestSkills: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    const result = await AnalyticsService.weakestSkillsForSchool(req.auth.schoolId, 5, req.auth.role === 'TEACHER' ? req.auth.id : undefined)
+    let grade: number | undefined
+    if (req.query.grade !== undefined) {
+      if (typeof req.query.grade !== 'string' || !req.query.grade.trim()) {
+        throw ApiError.badRequest('grade must be 0–10')
+      }
+      grade = Number(req.query.grade)
+      if (!Number.isInteger(grade) || grade < 0 || grade > 10) throw ApiError.badRequest('grade must be 0–10')
+    }
+    const result = await AnalyticsService.weakestSkillsForSchool(
+      req.auth.schoolId, 5, req.auth.role === 'TEACHER' ? req.auth.id : undefined, grade,
+    )
     await revalidateTeacher(req)
     ok(res, result)
   }),

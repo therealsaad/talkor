@@ -39,6 +39,15 @@ function detectVoiceLanguage(text: string): 'en-IN' | 'hi-IN' {
   return /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN'
 }
 
+/** Reject a live teacher response from the wrong voice before playback. */
+function assertLiveAzureProvider(response: Response, priority: VoicePriority, teacherSession = false): void {
+  if (!teacherSession && priority !== 'CONVERSATION' && priority !== 'FEEDBACK') return
+  const provider = response.headers.get('X-Voice-Provider')
+  if (provider !== 'azure-neerja' && provider !== 'azure') {
+    throw new Error('Miss Julie live voice is unavailable. Please retry Azure speech.')
+  }
+}
+
 function voicePriorityRank(priority: VoicePriority): number {
   switch (priority) {
     case 'CONVERSATION': return 4
@@ -385,6 +394,7 @@ async submitTranscript(
     durationMs?: number,
     _source?: string,
     mode: 'fast' | 'accurate' = 'fast',
+    sessionId?: string,
   ): Promise<VoiceTranscription> {
     if (!audio.size) throw new Error('The recording is empty. Please try again.')
     markLabSpeechActivity()
@@ -401,6 +411,7 @@ async submitTranscript(
     form.append('audio', audio, `student-speech.${extension}`)
     if (Number.isFinite(durationMs)) form.append('durationMs', String(Math.round(durationMs!)))
     form.append('mode', mode)
+    if (sessionId) form.append('sessionId', sessionId)
 
     const token = getStoredToken()
     let response: Response
@@ -499,6 +510,7 @@ async submitTranscript(
       )
     }
 
+    assertLiveAzureProvider(response, priority)
     const contentType =
       response.headers.get(
         'content-type',
@@ -632,6 +644,7 @@ async submitTranscript(
           teacherSessionId,
         )
 
+      if (requestId !== this.playbackRequest || abort.signal.aborted) return 'unavailable'
       if (result === 'spoken' && !replay) this.playedTurns.add(turnId)
 
       if (
@@ -828,8 +841,9 @@ async submitTranscript(
         )
 
         if (!response.ok) throw await createVoiceError(response)
+        assertLiveAzureProvider(response, priority, Boolean(teacherSessionId))
         if (teacherSessionId) {
-          teacherReceipt = response.headers.get('X-Class1-Feedback-Receipt') || ''
+          teacherReceipt = response.headers.get('X-Lesson-Audio-Receipt') || response.headers.get('X-Class1-Feedback-Receipt') || ''
           if (!/^v1\.[0-9]+\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(teacherReceipt)) throw new Error('Teacher audio playback receipt is missing.')
         }
 
@@ -843,6 +857,26 @@ async submitTranscript(
         return 'unavailable'
       }
 
+        if (process.env.NEXT_PUBLIC_TALKORA_PROGRESSIVE_AUDIO_ENABLED === 'true' &&
+            !teacherSessionId && !cacheKey && ['CONVERSATION', 'FEEDBACK'].includes(priority) &&
+            response.body && contentType.split(';')[0].trim() === 'audio/mpeg') {
+          const progressive = await import('./progressive-azure-audio')
+          if (progressive.supportsProgressiveAzure(contentType)) {
+            if (signal.aborted || requestId !== this.playbackRequest || getStoredToken() !== playbackToken) {
+              await response.body.cancel().catch(() => undefined)
+              return 'unavailable'
+            }
+            const audio = this.activeAudio || new Audio()
+            this.activeAudio = audio
+            const isCurrent = () => requestId === this.playbackRequest && getStoredToken() === playbackToken
+            const result = await progressive.playProgressiveAzure({
+              body: response.body, audio, signal, isCurrent,
+              onSpeaking: () => { this.playbackUnlocked = true; listener?.('speaking') },
+            })
+            if (isCurrent() && !signal.aborted && result === 'spoken') listener?.('idle')
+            return result
+          }
+        }
         audioBlob = await response.blob()
 
         if (getStoredToken() !== playbackToken || signal.aborted) return 'unavailable'
@@ -994,6 +1028,7 @@ async submitTranscript(
 
           audio.onerror =
             () => {
+              if (settled || signal.aborted || requestId !== this.playbackRequest) return
               if (
                 audio.src ===
                 objectUrl
@@ -1020,7 +1055,7 @@ async submitTranscript(
           const startPlayback = () => {
             void audio.play()
               .then(() => {
-                if (requestId !== this.playbackRequest || getStoredToken() !== playbackToken) {
+                if (settled || signal.aborted || requestId !== this.playbackRequest || getStoredToken() !== playbackToken) {
                   audio.pause()
                   finish('unavailable')
                   return
@@ -1051,6 +1086,7 @@ async submitTranscript(
                 )
               })
               .catch((error) => {
+                if (settled || signal.aborted || requestId !== this.playbackRequest) return
                 if (
                   audio.src ===
                   objectUrl

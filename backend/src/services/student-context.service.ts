@@ -9,6 +9,8 @@ import { MissJulieContext } from '../providers/ai/AIProvider'
 import { ApiError } from '../utils/ApiError'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { MemoryService } from './memory.service'
+import { learningRecallGuidance } from './learning-recall'
+import { projectSharedGroundedContext } from './shared-grounded-context'
 import { assertFirstDayIntro } from './class1-intro-eligibility'
 import { buildLessonTeachingContext, selectLessonSupport } from './lesson-teaching-context'
 
@@ -88,6 +90,9 @@ export const StudentContextService = {
         if (student.grade === 1 && level.number === 1 && String(level.classId) === String(klass?._id)) {
           canonicalLevelId = 'g01-l01'
         }
+        if (student.grade === 2 && level.number === 1 && lesson.settings?.experienceId === 'g02-l01' && String(level.classId) === String(klass?._id)) {
+          canonicalLevelId = 'g02-l01'
+        }
         unitNumber = level.unitNumber || level.number
         learningObjectives = level.learningObjectives || []
       }
@@ -147,12 +152,18 @@ export const StudentContextService = {
 
     // Active unresolved mistakes
     // Parallelize independent reads to reduce conversation turnaround.
-    const [recentMistakes, personalMemories, learningMemories, recentAttempts] = await Promise.all([
+    const [recentMistakes, personalMemories, learningMemories, recentAttempts, learningRecall] = await Promise.all([
       MistakeRecord.find({ studentId, resolved: false }).sort('-lastOccurredAt').limit(5).lean(),
       MemoryService.relevantPersonalFacts(studentId, requiredConcepts.length ? requiredConcepts : ['favourite_sport', 'favourite_food', 'favourite_subject']),
       MemoryService.relevantLearningEvidence(studentId, requiredConcepts),
       ActivityAttempt.find({ studentId, ...(scopedTeaching ? { activityId: activity!._id } : {}) })
         .sort('-createdAt').limit(8).select('score correct hintsUsed').lean(),
+      process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED === 'true' && access && lesson && level &&
+        !access.isClass2DraftAcceptance && lesson.status === 'active' && level.status === 'active'
+        ? MemoryService.scopedLearningRecall({ studentId, classId: String(level.classId),
+            levelId: String(level._id), lessonId: String(lesson._id),
+            ...(activity ? { activityId: String(activity._id) } : {}) }).catch(() => undefined)
+        : Promise.resolve(undefined),
     ])
     // This coaching band is invisible to the child and never changes their grade.
     const average = recentAttempts.length
@@ -232,6 +243,21 @@ export const StudentContextService = {
       }
     }
 
+    const projectedSharedContext = process.env.TALKORA_SHARED_BRAIN_ENABLED === 'true' && access && lesson && level && activity &&
+      !access.isKGPilot && !access.isClass1Demo && !access.isClass2DraftAcceptance
+      ? projectSharedGroundedContext({ grade: student.grade, levelNumber: level.number,
+          classMatches: String(level.classId) === String(klass?._id),
+          levelStatus: level.status, availability: level.availability, lessonStatus: lesson.status,
+          activityStatus: activity.status, activityKey: activity.activityKey, revision: activity.curriculumVersion,
+          aiEnabled: activity.aiEnabled, activityType: activity.type, stage: activity.stage,
+          conversationMode: activity.metadata?.conversationMode,
+          teacherQuestion: activity.teacherPrompt || activity.prompt,
+          metadata: activity.metadata?.sharedTeachingContext, learningRecall })
+      : undefined
+    const sharedContext = projectedSharedContext &&
+      (process.env.TALKORA_SHARED_BRAIN_LEVELS || '').split(',').map(id => id.trim()).includes(projectedSharedContext.lessonKey)
+      ? projectedSharedContext : undefined
+
     return {
       studentName: student.fullName.split(' ')[0],
       grade: student.grade,
@@ -243,17 +269,22 @@ export const StudentContextService = {
       sceneKey,
       activityTarget,
       teachingContext,
+      ...(sharedContext ? { sharedContext } : {}),
       recentMistakes: recentMistakes.map(
         (m) => `${m.skill}: expected "${m.expected}", said "${m.actual}"`,
       ),
       memoryFacts,
+      ...(learningRecall ? { learningRecall } : {}),
       learningEvidence: [
-        `Invisible teaching guidance: ${coaching}`,
-        ...learningMemories.map((item) => item.fact),
-        ...(conversation?.skillEvidence || [])
-          .slice(-8)
-          .map((item) => `${item.skill}: ${item.support.toLowerCase()}`),
-      ].slice(-8),
+        ...(learningRecall && learningRecall.advice !== 'NO_HISTORY' ? [learningRecallGuidance(learningRecall)] : []),
+        ...[
+          `Invisible teaching guidance: ${coaching}`,
+          ...learningMemories.map((item) => item.fact),
+          ...(conversation?.skillEvidence || [])
+            .slice(-8)
+            .map((item) => `${item.skill}: ${item.support.toLowerCase()}`),
+        ].slice(learningRecall && learningRecall.advice !== 'NO_HISTORY' ? -7 : -8),
+      ],
       promptContext: options.promptContext || 'conversation',
       preferredExplanationLanguage: options.preferredExplanationLanguage,
       studentMessage: options.message || '',

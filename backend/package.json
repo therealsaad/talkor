@@ -20,6 +20,7 @@
     "audit:kg-assets": "tsx src/scripts/audit-kg-picture-assets.ts",
     "curriculum:kg": "tsx src/scripts/kg-curriculum-publisher.ts",
     "kg:audio": "tsx src/scripts/kg-level1-audio.ts",
+    "class2:audio": "tsx src/scripts/kg-level1-audio.ts --class2",
     "kg:audio:manifest": "tsx src/scripts/export-kg-alphabet-lines.ts",
     "kg:audio:upload": "tsx src/scripts/upload-kg-alphabet-audio.ts",
     "kg:audio:verify": "tsx src/scripts/kg-level1-audio.ts --verify",

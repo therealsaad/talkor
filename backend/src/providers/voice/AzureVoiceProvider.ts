@@ -2,6 +2,7 @@ import { ApiError } from '../../utils/ApiError'
 import { chooseTalkoraBilingualVoice } from './class1-voice-language'
 import { logger } from '../../utils/logger'
 import { errorCategory } from '../../utils/error-category'
+import { openAzureAudioStream } from './azure-audio-stream'
 import type { VoiceProvider, VoiceStreamResult, VoiceSynthesisResult } from './VoiceProvider'
 
 function escapeXml(text: string): string {
@@ -38,7 +39,7 @@ export class AzureVoiceProvider implements VoiceProvider {
     }
   }
 
-  private async generate(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false): Promise<Buffer> {
+  private async requestAudio(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal): Promise<Response> {
     const s = this.settings()
     if (!s.key) throw ApiError.provider('Azure Speech is not configured')
     const selected = chooseTalkoraBilingualVoice(text, s.voice, class1Lesson, language)
@@ -75,6 +76,7 @@ export class AzureVoiceProvider implements VoiceProvider {
         : voiceNode(selected.voice, text)
     const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${selected.locale}">${content}</speak>`
 
+    const timeout = AbortSignal.timeout(kindergarten ? Math.max(5000, Math.min(45000, Number(process.env.KG_AZURE_TTS_TIMEOUT_MS || 25000))) : s.timeoutMs)
     let response: Response
     try {
       response = await fetch(url, {
@@ -86,7 +88,7 @@ export class AzureVoiceProvider implements VoiceProvider {
           'User-Agent': 'Talkora',
         },
         body: ssml,
-        signal: AbortSignal.timeout(kindergarten ? Math.max(5000, Math.min(45000, Number(process.env.KG_AZURE_TTS_TIMEOUT_MS || 25000))) : s.timeoutMs),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       })
     } catch (error) {
       logger.warn('Azure TTS request failed', { errorCategory: errorCategory(error) })
@@ -99,6 +101,11 @@ export class AzureVoiceProvider implements VoiceProvider {
       throw ApiError.provider('TTS_GENERATION_FAILED')
     }
 
+    return response
+  }
+
+  private async generate(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal): Promise<Buffer> {
+    const response = await this.requestAudio(text, kindergarten, class1Lesson, language, poemRecitation, signal)
     const audio = Buffer.from(await response.arrayBuffer())
     // A 200 response is not enough: an empty payload produces a silent student
     // screen even though the provider appears healthy in API/network logs.
@@ -140,15 +147,19 @@ export class AzureVoiceProvider implements VoiceProvider {
     }
   }
 
-  async synthesizeStream(text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean }): Promise<VoiceStreamResult> {
+  async synthesizeStream(text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean; progressive?: boolean; signal?: AbortSignal }): Promise<VoiceStreamResult> {
     const normalized = text.trim()
     if (!normalized) throw ApiError.badRequest('text is required')
     if (!this.settings().key) throw ApiError.provider('Azure Speech is not configured')
 
-    const audio = await this.generate(normalized, false, options?.class1Lesson === true, options?.language, options?.poemRecitation === true)
+    const body = options?.progressive && options.conversation
+      ? await openAzureAudioStream(await this.requestAudio(normalized, false, options.class1Lesson === true,
+          options.language, options.poemRecitation === true, options.signal), this.contentType())
+      : streamFromBuffer(await this.generate(normalized, false, options?.class1Lesson === true,
+          options?.language, options?.poemRecitation === true, options?.signal))
 
     return {
-      body: streamFromBuffer(audio),
+      body,
       contentType: this.contentType(),
       provider: this.name,
       metadata: {

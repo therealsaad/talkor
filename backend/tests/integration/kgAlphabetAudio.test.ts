@@ -724,7 +724,7 @@ it('KG1 caches each Qwen teacher reply once and synthesizes the identical Azure 
 })
 
 
-it('uses local Priya for the same saved KG teacher reply if live Azure is unavailable, without auto-advancing', async () => {
+it('never substitutes Priya for saved KG live feedback if Azure is unavailable; retries Azure', async () => {
   const { student, authorization } = await makePilot()
   await approveIntro(authorization)
   const submissionId = 'kg-azure-priya-fallback-1234'
@@ -746,16 +746,19 @@ it('uses local Priya for the same saved KG teacher reply if live Azure is unavai
       provider: 'python-priya',
     })
 
-  const response = await request(app)
+  const audio = () => request(app)
     .get(`/api/kg-alphabet/attempt/${submissionId}/feedback-audio`)
     .set('Authorization', authorization)
     .set('X-KG-Intro-Playback', activePlaybackId)
-    .expect(200)
-
-  expect(response.headers['x-voice-provider']).toBe('python-priya-fallback')
-  expect(response.headers['content-type']).toMatch(/audio\/wav/)
-  expect(priya).toHaveBeenCalledTimes(1)
-  expect(priya).toHaveBeenCalledWith(feedbackText)
+  const failure = await audio().expect(502)
+  expect(failure.headers['x-kg-feedback-receipt']).toBeUndefined()
+  expect(priya).not.toHaveBeenCalled()
+  jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeUncached')
+    .mockResolvedValue({ audio: Buffer.alloc(500, 65), contentType: 'audio/mpeg' })
+  const response = await audio().expect(200)
+  expect(response.headers['x-voice-provider']).toBe('azure')
+  expect(response.headers['x-kg-feedback-receipt']).toMatch(/^v1\./)
+  expect(priya).not.toHaveBeenCalled()
   const progress = await KGAlphabetProgress.findOne({ studentId: student._id })
   expect(progress?.currentIndex).toBe(0)
 })
@@ -994,11 +997,12 @@ it('requires generated voice receipt before ACK; never progresses on unplayed or
   const tts = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeUncached')
     .mockRejectedValueOnce(new Error('Azure offline'))
   const local = jest.spyOn(PythonVoiceProvider.prototype, 'synthesize')
-    .mockRejectedValueOnce(new Error('Priya offline'))
-  await request(app).get(url).set('Authorization', authorization)
-    .set('X-KG-Intro-Playback', activePlaybackId).expect(500)
+    .mockRejectedValueOnce(new Error('Priya must not be called'))
+  const failure = await request(app).get(url).set('Authorization', authorization)
+    .set('X-KG-Intro-Playback', activePlaybackId).expect(502)
+  expect(failure.headers['x-kg-feedback-receipt']).toBeUndefined()
   expect(tts).toHaveBeenCalledTimes(1)
-  expect(local).toHaveBeenCalledTimes(1)
+  expect(local).not.toHaveBeenCalled()
   await protectedAck().expect(409)
   expect((await KGAlphabetProgress.findOne({ studentId: student._id }))?.currentIndex).toBe(0)
 

@@ -71,6 +71,9 @@ export default function StudentLessonPage() {
     levelTitle={lesson.level.place || lesson.level.title}
     syllabusName={lesson.level.title}
     levelNumber={lesson.level.unitNumber ?? lesson.level.number}
+    chapterIntroduction={lesson.experienceId === 'g02-l01' ? lesson.class2ChapterIntroduction : undefined}
+    localDraftAcceptance={lesson.localDraftAcceptance === true}
+    class2Homework={lesson.experienceId === 'g02-l01' ? lesson.class2Homework : undefined}
     avatarType={session.student.avatarType}
     studentName={student?.fullName?.trim() || 'Explorer'}
     completedActivityIds={lesson.completedActivityIds}
@@ -84,8 +87,14 @@ export default function StudentLessonPage() {
         : firstDayV3
         ? 'Wonderful! You learnt about skipping, running, walking, smiling, the school bell, jumping and playing on your first day at school.'
         : `You did it, ${student?.fullName?.trim() || 'Explorer'}! You practised am, an, at, in, is, it, on, and up, then began learning about your first day at school. Your progress is saved.`
+      : lesson.experienceId === 'g02-l01' && lesson.localDraftAcceptance
+      ? 'You explored Holidays Are Over with Miss Julie. Your practice is saved. Let us share these words at home!'
       : undefined}
-    homeworkMessage={lesson.experienceId === 'g01-l01'
+    homeworkMessage={lesson.experienceId === 'g02-l01'
+      ? lesson.class2Homework?.length
+        ? `Homework: ${lesson.class2Homework.join(' ')}`
+        : undefined
+      : lesson.experienceId === 'g01-l01'
       ? firstDayPoem
         ? 'Homework: recite the My First Day poem with actions for someone at home.'
         : firstDayV3

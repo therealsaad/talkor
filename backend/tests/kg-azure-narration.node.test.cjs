@@ -20,7 +20,7 @@ function loadService(dependencies) {
   return target.exports
 }
 
-test('KG narration: Azure on S3 miss, upload once, memory hit, S3 hit after reset, profile-safe key', async () => {
+test('KG legacy narration: Azure miss is transient, existing S3 hit preserved, no new uploads', async () => {
   const keys = ['AWS_REGION', 'AWS_S3_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY',
     'AZURE_SPEECH_VOICE', 'AZURE_VOICE_PROFILE_VERSION']
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
@@ -30,6 +30,7 @@ test('KG narration: Azure on S3 miss, upload once, memory hit, S3 hit after rese
     AZURE_SPEECH_VOICE: 'en-IN-NeerjaNeural', AZURE_VOICE_PROFILE_VERSION: 'kg-test-v1',
   })
   const objects = new Map()
+  let requestedKey
   const counters = { azure: 0, get: 0, put: 0 }
   const svc = loadService({
     'node:crypto': crypto,
@@ -55,7 +56,7 @@ test('KG narration: Azure on S3 miss, upload once, memory hit, S3 hit after rese
     '../utils/logger': { logger: { warn() {} } },
     './S3Service': {
       S3Service: {
-        async getAudio(key) { counters.get++; return objects.get(key) || null },
+        async getAudio(key) { counters.get++; requestedKey = key; return objects.get(key) || null },
         async putAudio(key, audio, contentType, _metadata, ifNoneMatch) {
           counters.put++
           assert.equal(contentType, 'audio/mpeg')
@@ -73,22 +74,24 @@ test('KG narration: Azure on S3 miss, upload once, memory hit, S3 hit after rese
       svc.getKGAzureNarrationAudio(input),
     ])
     assert.equal(first.source, 'azure')
-    assert.equal(first.storedInS3, true)
+    assert.equal(first.storedInS3, false)
     assert.equal(together.audio.length, 400)
-    assert.deepEqual(counters, { azure: 1, get: 1, put: 1 })
+    assert.deepEqual(counters, { azure: 1, get: 1, put: 0 })
     const second = await svc.getKGAzureNarrationAudio(input)
     assert.equal(second.source, 'memory')
-    assert.deepEqual(counters, { azure: 1, get: 1, put: 1 })
+    assert.deepEqual(counters, { azure: 1, get: 1, put: 0 })
 
+    // Seed an already-existing legacy recording, not a new upload.
+    objects.set(requestedKey, Buffer.alloc(400, 0x31))
     svc.clearKGAzureNarrationCache()
     const third = await svc.getKGAzureNarrationAudio(input)
     assert.equal(third.source, 's3')
-    assert.deepEqual(counters, { azure: 1, get: 2, put: 1 })
+    assert.deepEqual(counters, { azure: 1, get: 2, put: 0 })
 
     process.env.AZURE_VOICE_PROFILE_VERSION = 'kg-test-v2'
     await svc.getKGAzureNarrationAudio(input)
-    assert.deepEqual(counters, { azure: 2, get: 3, put: 2 })
-    assert.equal(objects.size, 2)
+    assert.deepEqual(counters, { azure: 2, get: 3, put: 0 })
+    assert.equal(objects.size, 1)
   } finally {
     for (const key of keys) {
       if (previous[key] === undefined) delete process.env[key]

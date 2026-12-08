@@ -12,6 +12,7 @@ export async function writeVoiceResponseStream(res: Response, stream: VoiceStrea
   }
   res.once('close', onDisconnected)
   try {
+    if (res.destroyed) { await reader.cancel().catch(() => undefined); return }
     while (!res.destroyed) {
       const next = await reader.read()
       if (next.done || res.destroyed) break
@@ -24,11 +25,13 @@ export async function writeVoiceResponseStream(res: Response, stream: VoiceStrea
           }
           res.once('drain', done)
           res.once('close', done)
+          if (res.destroyed) done()
         })
       }
     }
     if (!res.destroyed && !res.writableEnded) res.end()
   } finally {
+    if (res.destroyed) await reader.cancel().catch(() => undefined)
     res.off('close', onDisconnected)
     reader.releaseLock()
   }

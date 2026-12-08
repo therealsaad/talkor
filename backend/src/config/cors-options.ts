@@ -14,7 +14,7 @@ export function buildCorsOptions(input: { clientUrl: string; extraClientUrls?: s
     credentials: true,
     // Final Class 1 audio must expose its signed receipt so the browser can
     // acknowledge playback and unlock the next scene across API origins.
-    exposedHeaders: ['X-KG-Feedback-Receipt', 'X-Class1-Feedback-Receipt', 'X-Request-Id'],
+    exposedHeaders: ['X-KG-Feedback-Receipt', 'X-Class1-Feedback-Receipt', 'X-Lesson-Audio-Receipt', 'X-Request-Id', 'X-Voice-Provider'],
     maxAge: PREFLIGHT_MAX_AGE_SECONDS,
   }
 }

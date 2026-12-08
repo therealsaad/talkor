@@ -12,6 +12,7 @@ import { Conversation } from '../../src/models/Conversation'
 import { Progress } from '../../src/models/Progress'
 import { StudentContextService } from '../../src/services/student-context.service'
 import { PythonAIProvider } from '../../src/providers/ai/PythonAIProvider'
+import { generateSharedSupport } from '../../src/providers/ai/shared-grounded-coach'
 import { signToken } from '../../src/utils/jwt'
 import { CLASS1_DEMO_VERSION, CLASS1_FIRST_DAY_PARALLEL_REVISION } from '../../src/services/class1-demo-access'
 import { FIRST_DAY_TEACHING_SOURCE } from '../../src/curriculum/first-day-teaching-source'
@@ -148,4 +149,77 @@ test('the real provider serializes the DB projection without extra STT/TTS or pu
   expect(sent.teachingContext).toEqual(context.teachingContext)
   expect(sent.currentQuestion).toBe(context.teachingContext?.teacherQuestion)
   expect(sent.allowedVocabulary).toEqual(context.teachingContext?.vocabulary)
+})
+
+test('opt-in historical memory reads only the authorized activity and student across sessions', async () => {
+  const previous = process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED
+  process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED = 'true'
+  try {
+    const f = await fixture()
+    await f.attempt(f.otherStudent, f.activities[0], 1, false)
+    await f.attempt(f.student, f.activities[1], 1, false)
+    expect((await f.build()).learningRecall?.attempts).toBe(0)
+    await f.attempt(f.student, f.activities[0], 1, false)
+    await f.attempt(f.student, f.activities[0], 2, false)
+    const next = await f.build()
+    expect(next.learningRecall).toMatchObject({ attempts: 2, recordedDifficulties: 2, advice: 'MODEL_AGAIN' })
+    expect(next.learningEvidence?.[0]).toContain('Historical practice guidance')
+    expect(JSON.stringify(next.learningRecall)).not.toContain(String(f.student._id))
+    await Conversation.create({ studentId: f.student._id, lessonId: f.lesson._id,
+      activityId: f.activities[0]._id, mode: 'LESSON', status: 'COMPLETED',
+      skillEvidence: [{ skill: 'synthetic-skill', support: 'SUPPORTED', utterance: 'private example', turn: 1 }] })
+    await Conversation.create({ studentId: f.otherStudent._id, lessonId: f.lesson._id,
+      activityId: f.activities[0]._id, mode: 'LESSON', status: 'COMPLETED',
+      skillEvidence: [{ skill: 'synthetic-skill', support: 'INDEPENDENT', utterance: 'other example', turn: 1 }] })
+    const reloaded = await f.build()
+    expect(reloaded.learningRecall).toMatchObject({ supportedObservations: 1, independentObservations: 0 })
+    expect(JSON.stringify(reloaded.learningRecall)).not.toContain('private example')
+    const lessonContext = await StudentContextService.buildContext(String(f.student._id), { lessonId: String(f.lesson._id) })
+    expect(lessonContext.learningRecall).toMatchObject({ scope: 'LESSON', attempts: 3 })
+  } finally {
+    if (previous === undefined) delete process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED
+    else process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED = previous
+  }
+})
+
+test('reviewed shared support packet follows Mongo authorization and persistent learning recall', async () => {
+  const saved = { ...process.env }
+  process.env.TALKORA_SHARED_BRAIN_ENABLED = 'true'
+  process.env.TALKORA_SHARED_BRAIN_LEVELS = 'g01-l01'
+  process.env.TALKORA_SCOPED_LEARNING_MEMORY_ENABLED = 'true'
+  process.env.TALKORA_SERVICE_KEY = 'a'.repeat(32)
+  try {
+    const f = await fixture()
+    const activity = f.activities[0]
+    const revision = String(activity.curriculumVersion)
+    const question = String(activity.teacherPrompt)
+    await Activity.updateOne({ _id: activity._id }, { $set: {
+      aiEnabled: true, 'metadata.sharedTeachingContext': {
+        version: 1, grade: 1, lessonKey: 'g01-l01', activityKey: activity.activityKey,
+        revision, reviewStatus: 'approved', supportOnly: true, sourceStatus: 'original', sourceIdentity: null,
+        objectives: ['Describe running.'], question, introduction: 'Running is moving quickly on foot.',
+        listeningInput: null, hints: { en: 'Think of moving quickly.', hi: null, mr: null },
+      },
+    } })
+    await f.attempt(f.student, activity, 1, false)
+    await f.attempt(f.student, activity, 2, false)
+    await f.attempt(f.otherStudent, activity, 1, true)
+    const context = await f.build('Please explain.')
+    expect(context.sharedContext).toMatchObject({ lessonKey: 'g01-l01', strategy: 'RETEACH',
+      learningRecall: { scope: 'ACTIVITY', attempts: 2, recordedDifficulties: 2 } })
+    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      message: 'Running means moving quickly on foot.', activityComplete: false,
+    })))
+    await expect(generateSharedSupport(context)).resolves.toMatchObject({ activityComplete: false, xpAwarded: 0 })
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).sharedContext).toEqual(context.sharedContext)
+    expect(await ActivityAttempt.countDocuments({ studentId: f.student._id })).toBe(2)
+    expect(await Progress.countDocuments({ studentId: f.student._id })).toBe(0)
+    process.env.TALKORA_SHARED_BRAIN_LEVELS = 'g01-l02'
+    expect((await f.build()).sharedContext).toBeUndefined()
+    process.env.TALKORA_SHARED_BRAIN_LEVELS = 'g01-l01'
+    await Activity.updateOne({ _id: activity._id }, { $set: { 'metadata.sharedTeachingContext.reviewStatus': 'draft' } })
+    expect((await f.build()).sharedContext).toBeUndefined()
+  } finally {
+    process.env = saved
+  }
 })

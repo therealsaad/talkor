@@ -213,7 +213,8 @@ test('First Day Qwen completion requires media-ended server acknowledgment and i
   assert.match(engine, /const firstDayV3 = \/\^class1-l01-v\(\?:3\|4\)-\//)
   assert.match(engine, /pendingTeacherAck\.current = id/)
   // Progress ACK remains after successful onended playback; the new telemetry only observes it.
-  assert.match(engine, /if \(firstDayV3 && complete && spoken\) \{\s*const acknowledged = await acknowledgeFirstDayTeacherAudio\(\)/)
+  assert.match(engine, /const receiptRequired = firstDayV3 \|\| experienceId === 'g02-l01' && !localDraftAcceptance/)
+  assert.match(engine, /if \(receiptRequired && complete && spoken\) \{\s*const acknowledged = await acknowledgeFirstDayTeacherAudio\(\)/)
   assert.match(engine, /if \(acknowledged && telemetryTurnId\) lessonTurnTelemetry\.markFor\(telemetryTurnId, 'ackDone'\)/)
   assert.match(engine, /await voiceService\.pendingTeacherAudio\(activity\.id\)/)
   assert.match(engine, /await voiceService\.acknowledgeTeacherAudio\(pendingId\)/)
