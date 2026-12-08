@@ -328,12 +328,13 @@ async submitTranscript(
   inputMode: 'MIC' | 'TEXT' | 'OPTION',
   detectedLanguage?: VoiceTranscription['languageCode'],
   validatedAudio = false,
+  timingId?: string,
 ): Promise<VoiceSessionData> {
   return apiClient<VoiceSessionData>(
     `/voice/sessions/${sessionId}/transcript`,
     {
       method: 'POST',
-      ...(validatedAudio ? { headers: { 'X-Talkora-Validated-Audio': '1', ...(supportsSupportStream() ? { 'X-Talkora-Progressive-Support': '1' } : {}) } } : {}),
+      headers: { ...(validatedAudio ? { 'X-Talkora-Validated-Audio': '1', ...(supportsSupportStream() ? { 'X-Talkora-Progressive-Support': '1' } : {}) } : {}), ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
 
       body:
         JSON.stringify({
@@ -399,6 +400,7 @@ async submitTranscript(
     _source?: string,
     mode: 'fast' | 'accurate' = 'fast',
     sessionId?: string,
+    timingId?: string,
   ): Promise<VoiceTranscription> {
     if (!audio.size) throw new Error('The recording is empty. Please try again.')
     markLabSpeechActivity()
@@ -422,7 +424,7 @@ async submitTranscript(
     try {
       response = await fetch(getApiUrl('/voice/transcribe'), {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
         body: form,
       })
     } catch {
@@ -546,6 +548,7 @@ async submitTranscript(
     activityId?: string,
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
+    timingId?: string,
   ): Promise<VoicePlaybackResult> {
     this.resetForSession()
     if (
@@ -586,6 +589,7 @@ async submitTranscript(
     activityId?: string,
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
+    timingId?: string,
   ): Promise<VoicePlaybackResult> {
 
     const hasActivePlayback = Boolean(this.activeAbort || (this.activeAudio && !this.activeAudio.paused))
@@ -646,6 +650,7 @@ async submitTranscript(
           activityId,
           language,
           teacherSessionId,
+          timingId,
         )
 
       if (requestId !== this.playbackRequest || abort.signal.aborted) return 'unavailable'
@@ -793,6 +798,7 @@ async submitTranscript(
     activityId?: string,
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
+    timingId?: string,
   ): Promise<VoicePlaybackResult> {
     const playbackToken = getStoredToken()
     let teacherReceipt = ''
@@ -823,6 +829,7 @@ async submitTranscript(
               'Content-Type':
                 'application/json',
               ...(teacherSessionId && supportsSupportStream() ? { 'X-Talkora-Progressive-Support': '1' } : {}),
+              ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}),
 
               ...(token
                 ? {
