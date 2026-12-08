@@ -574,7 +574,7 @@ async submitTranscript(
     const existing = this.turnPlayback.get(identity)
     if (existing) return existing
 
-    const playback = this.speakTurn(cleanedText, identity, listener, false, priority, activityId, language, teacherSessionId)
+    const playback = this.speakTurn(cleanedText, identity, listener, false, priority, activityId, language, teacherSessionId, timingId)
       .finally(() => { if (this.turnPlayback.get(identity) === playback) this.turnPlayback.delete(identity) })
     this.turnPlayback.set(identity, playback)
     return playback
