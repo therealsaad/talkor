@@ -180,7 +180,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const [homeworkSaved, setHomeworkSaved] = useState(false)
   // One memory-only login owner; timestamps never go to a provider, API or persistent store.
   useEffect(() => {
-    if (experienceId === 'g01-l01') setTelemetrySession(() => getStoredToken())
+    if (['g01-l01', 'g02-l01'].includes(experienceId)) setTelemetrySession(() => getStoredToken())
   }, [experienceId])
   useEffect(() => {
     // The Class 1 final homework is mandatory: never route before its
@@ -929,7 +929,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
       const prior = currentTeacherTurnRef.current
-      if (prior?.telemetryTurnId && interruptedTurn.current?.id === prior.id && interruptedTurn.current.token === getStoredToken()) {
+      if (prior?.telemetryTurnId && interruptedTurn.current?.id === prior.id && interruptedTurn.current?.token === getStoredToken()) {
         lessonTurnTelemetry.markFor(prior.telemetryTurnId, 'micReady')
       }
       startingMic.current = false
@@ -1389,7 +1389,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           />
         )
       ) : null}
-      {experienceId === 'g01-l01' ? <LatencyReportButton /> : null}
+      {['g01-l01', 'g02-l01'].includes(experienceId) ? <LatencyReportButton /> : null}
     </LessonWorld>
   )
 }
