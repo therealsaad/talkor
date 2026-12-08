@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ArrowRight,
-  BookOpen,
   Gift,
   Map,
   MessageCircle,
@@ -277,21 +276,6 @@ export default function StudentHomePage() {
               <ArrowRight size={18} className="talkora-action-card__arrow" />
             </Link>
           </motion.div>
-
-          {student?.grade === 1 && (
-            <motion.div variants={cardMotion} whileHover="hover" whileTap="tap">
-              <Link href="/student/class-1" className="talkora-action-card talkora-action-card--map">
-                <div className="talkora-action-card__icon">
-                  <BookOpen size={28} />
-                </div>
-                <div className="talkora-action-card__text">
-                  <strong>Class 1 Volumes</strong>
-                  <small>Learn topic by topic with Miss Julie</small>
-                </div>
-                <ArrowRight size={18} className="talkora-action-card__arrow" />
-              </Link>
-            </motion.div>
-          )}
 
           {/* Action 2: Quick Practice */}
           <motion.div variants={cardMotion} whileHover="hover" whileTap="tap">
