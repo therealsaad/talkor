@@ -1,4 +1,5 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import mongoose, {
   Types,
 } from 'mongoose'
@@ -98,16 +99,30 @@ function class1VolumeSummary(
 ) {
   const attempts = progress.attempts || []
   const correctAttempts = attempts.filter((attempt) => attempt.correct).length
+  const version = definition.contentVersion || null
+  const versionProgress = version
+    ? progress.completedActivityIdsByVersion?.find((entry) => entry.contentVersion === version)
+    : null
+  const versionCompletedIds = versionProgress?.completedActivityIds || progress.completedActivityIds
+  const requiredActivityIds = definition.activities
+    .filter((activity) => activity.required !== false)
+    .map((activity) => activity.id)
+  const completeForVersion = Boolean(progress.videoCompletedAt) &&
+    requiredActivityIds.length > 0 &&
+    requiredActivityIds.every((activityId) => versionCompletedIds.includes(activityId))
+  const status = version && progress.status === 'completed' && !completeForVersion
+    ? 'in-progress'
+    : progress.status
 
   return {
     id: definition.id,
     order: definition.order,
     title: definition.title,
     description: definition.description,
-    status: progress.status,
+    status,
     activityCount: definition.activities.filter((activity) => activity.required !== false).length,
-    completedActivityCount: progress.completedActivityIds.length,
-    completedActivityIds: [...progress.completedActivityIds],
+    completedActivityCount: versionCompletedIds.length,
+    completedActivityIds: [...versionCompletedIds],
     attemptCount: attempts.length,
     accuracy: attempts.length ? Math.round((correctAttempts / attempts.length) * 100) : 0,
     totalTimeMs: attempts.reduce((total, attempt) => total + attempt.timeTakenMs, 0),
@@ -173,6 +188,10 @@ async function ensureClass1VolumeProgress(
             volumeId: volume.id,
             status: initialStatus,
             completedActivityIds: [],
+            contentVersion: volume.contentVersion || null,
+            completedActivityIdsByVersion: volume.contentVersion
+              ? [{ contentVersion: volume.contentVersion, completedActivityIds: [] }]
+              : [],
             attempts: [],
             ...(initialStatus === 'unlocked' ? { unlockedAt: new Date() } : {}),
           },
@@ -181,7 +200,35 @@ async function ensureClass1VolumeProgress(
     )
   }
 
-  const currentProgress = await Progress.findById(progressId)
+  let currentProgress = await Progress.findById(progressId)
+  if (!currentProgress) throw ApiError.internal('Class 1 volume progress could not be reloaded.')
+
+  for (const volume of volumes) {
+    if (!volume.contentVersion) continue
+    const volumeProgress = class1VolumeProgressFor(currentProgress, volume.id)
+    const hasVersionProgress = volumeProgress.completedActivityIdsByVersion
+      ?.some((entry) => entry.contentVersion === volume.contentVersion) || false
+    const completedActivityIds = !hasVersionProgress && !volumeProgress.contentVersion
+      ? [...volumeProgress.completedActivityIds]
+      : []
+    await Progress.updateOne(
+      { _id: progressId, 'class1Volumes.volumeId': volume.id },
+      hasVersionProgress
+        ? { $set: { 'class1Volumes.$[volume].contentVersion': volume.contentVersion } }
+        : {
+          $set: { 'class1Volumes.$[volume].contentVersion': volume.contentVersion },
+          $addToSet: {
+            'class1Volumes.$[volume].completedActivityIdsByVersion': {
+              contentVersion: volume.contentVersion,
+              completedActivityIds,
+            },
+          },
+        },
+      { arrayFilters: [{ 'volume.volumeId': volume.id }] },
+    )
+  }
+
+  currentProgress = await Progress.findById(progressId)
   if (!currentProgress) throw ApiError.internal('Class 1 volume progress could not be reloaded.')
 
   for (const volume of volumes) {
@@ -189,11 +236,26 @@ async function ensureClass1VolumeProgress(
     const requiredActivityIds = volume.activities
       .filter((activity) => activity.required !== false)
       .map((activity) => activity.id)
+    const versionEntry = volume.contentVersion
+      ? volumeProgress.completedActivityIdsByVersion?.find((entry) => entry.contentVersion === volume.contentVersion)
+      : null
+    const versionCompletedIds = versionEntry?.completedActivityIds || (volume.contentVersion ? [] : volumeProgress.completedActivityIds)
     const allRequiredActivitiesComplete = requiredActivityIds.length > 0 &&
-      requiredActivityIds.every((activityId) => volumeProgress.completedActivityIds.includes(activityId))
-    if (volumeProgress.status === 'completed' ||
-        !volumeProgress.videoCompletedAt ||
-        !allRequiredActivitiesComplete) {
+      requiredActivityIds.every((activityId) => versionCompletedIds.includes(activityId))
+    if (!allRequiredActivitiesComplete || !volumeProgress.videoCompletedAt) {
+      if (volumeProgress.status === 'completed') {
+        await Progress.updateOne(
+          { _id: progressId, 'class1Volumes.volumeId': volume.id },
+          {
+            $set: { 'class1Volumes.$[volume].status': 'in-progress' },
+            $unset: { 'class1Volumes.$[volume].completedAt': 1 },
+          },
+          { arrayFilters: [{ 'volume.volumeId': volume.id }] },
+        )
+      }
+      continue
+    }
+    if (volumeProgress.status === 'completed') {
       continue
     }
 
@@ -922,15 +984,35 @@ export const ProgressService = {
       throw ApiError.unitLocked('Finish the previous volume before starting this one.')
     }
 
+    const playbackId = randomBytes(32).toString('hex')
+    await Progress.updateOne(
+      { _id: progress._id, 'class1Volumes.volumeId': volume.id },
+      {
+        $set: {
+          'class1Volumes.$[volume].videoPlaybackTicketHash':
+            createHash('sha256').update(playbackId).digest('hex'),
+          'class1Volumes.$[volume].videoPlaybackStartedAt': new Date(),
+        },
+      },
+      { arrayFilters: [{ 'volume.volumeId': volume.id }] },
+    )
+
     return {
       ...class1VolumeSummary(volume, volumeProgress),
+      contentVersion: volume.contentVersion || null,
       video: volume.video,
+      playbackId,
       learningObjectives: [...volume.learningObjectives],
       activities: volume.activities.map((activity) => toStudentActivity(volume, activity)),
     }
   },
 
-  async completeClass1VolumeVideo(studentId: string, schoolId: string, volumeId: string) {
+  async completeClass1VolumeVideo(
+    studentId: string,
+    schoolId: string,
+    volumeId: string,
+    input: { playbackId: string; watchedSeconds: number; durationSeconds: number; checkpoints?: number[] },
+  ) {
     const volume = findClass1Volume(volumeId)
     if (!volume) throw ApiError.notFound('Class 1 volume not found.')
 
@@ -939,17 +1021,45 @@ export const ProgressService = {
     if (volumeProgress.status === 'locked') {
       throw ApiError.unitLocked('Finish the previous volume before starting this one.')
     }
-    if (!volumeProgress.videoCompletedAt) {
-      await Progress.updateOne(
-        { _id: progress._id, 'class1Volumes.volumeId': volume.id },
-        {
-          $set: {
-            'class1Volumes.$[volume].videoCompletedAt': new Date(),
-          },
-        },
-        { arrayFilters: [{ 'volume.volumeId': volume.id }] },
-      )
+    if (volumeProgress.videoCompletedAt) return this.getClass1Volume(studentId, schoolId, volume.id)
+
+    const ticketHash = volumeProgress.videoPlaybackTicketHash
+    const startedAt = volumeProgress.videoPlaybackStartedAt
+    const suppliedHash = createHash('sha256').update(input.playbackId).digest('hex')
+    const validTicket = typeof ticketHash === 'string' &&
+      ticketHash.length === 64 &&
+      timingSafeEqual(Buffer.from(suppliedHash, 'hex'), Buffer.from(ticketHash, 'hex'))
+    const approvedDuration = volume.video.durationSeconds
+    const elapsedSeconds = startedAt ? (Date.now() - startedAt.getTime()) / 1000 : 0
+    const threshold = approvedDuration ? Math.max(1, approvedDuration - 2) : 1
+    const durationMatches = approvedDuration
+      ? input.durationSeconds >= approvedDuration - 1 && input.durationSeconds <= approvedDuration + 1
+      : true
+    const naturalWatch = durationMatches &&
+      input.watchedSeconds >= threshold &&
+      elapsedSeconds >= threshold &&
+      elapsedSeconds <= 15 * 60
+    const checkpoints = input.checkpoints || []
+    const monotonicCheckpoints = checkpoints.every((value, index) =>
+      value >= 0 &&
+      value <= input.watchedSeconds &&
+      (index === 0 || value > checkpoints[index - 1]),
+    )
+    if (!validTicket || !startedAt || !naturalWatch || !monotonicCheckpoints) {
+      throw ApiError.businessRule('Watch the lesson video naturally before starting the activities.')
     }
+
+    await Progress.updateOne(
+      { _id: progress._id, 'class1Volumes.volumeId': volume.id },
+      {
+        $set: { 'class1Volumes.$[volume].videoCompletedAt': new Date() },
+        $unset: {
+          'class1Volumes.$[volume].videoPlaybackTicketHash': 1,
+          'class1Volumes.$[volume].videoPlaybackStartedAt': 1,
+        },
+      },
+      { arrayFilters: [{ 'volume.volumeId': volume.id }] },
+    )
 
     return this.getClass1Volume(studentId, schoolId, volume.id)
   },
@@ -997,9 +1107,62 @@ export const ProgressService = {
     const submittedAt = new Date()
     const timeTakenMs = Math.max(300, submittedAt.getTime() - input.startedAt.getTime())
     const normalizedAnswer = normalizeClass1VolumeAnswer(input.answer)
-    const correct = activity.type === 'MCQ'
-      ? normalizedAnswer === normalizeClass1VolumeAnswer(activity.answer)
-      : activity.acceptedAnswers.some((answer) => normalizeClass1VolumeAnswer(answer) === normalizedAnswer)
+    let payload: Record<string, unknown> | null = null
+    try {
+      if (input.answer.trim().startsWith('{')) payload = JSON.parse(input.answer)
+    } catch {
+      payload = null
+    }
+
+    const correct = (() => {
+      if (activity.type === 'MCQ') {
+        return normalizedAnswer === normalizeClass1VolumeAnswer(activity.answer)
+      }
+      if (activity.type === 'SPEAK_PROMPT') {
+        return activity.acceptedAnswers.some((answer) => normalizeClass1VolumeAnswer(answer) === normalizedAnswer)
+      }
+      if (activity.type === 'LISTENING_CHOICE' || activity.type === 'MISSING_LETTER' ||
+          activity.type === 'SENTENCE_COMPLETION') {
+        return payload?.optionId === ('answerOptionId' in activity ? activity.answerOptionId : undefined)
+      }
+      if (activity.type === 'LETTER_ORDER') {
+        return typeof payload?.order === 'string' &&
+          normalizeClass1VolumeAnswer(payload.order) === normalizeClass1VolumeAnswer(activity.answer)
+      }
+      if (activity.type === 'MULTIPLE_SELECT') {
+        if (!Array.isArray(payload?.optionIds)) return false
+        const suppliedIds = payload.optionIds.map((item) => String(item))
+        const selected = new Set(suppliedIds)
+        const expected = new Set(activity.answerOptionIds)
+        return selected.size === suppliedIds.length &&
+          selected.size === expected.size &&
+          [...expected].every((item) => selected.has(item))
+      }
+      if (activity.type === 'MATCHING') {
+        if (!Array.isArray(payload?.pairs)) return false
+        const supplied = payload.pairs as Array<{ left?: unknown; right?: unknown }>
+        if (supplied.length !== activity.pairs.length) return false
+        const validPairs = supplied.filter((pair): pair is { left: string; right: string } =>
+          typeof pair.left === 'string' && typeof pair.right === 'string',
+        )
+        if (validPairs.length !== supplied.length) return false
+        const expected = new Map(activity.pairs.map((pair) => [pair.left, pair.right]))
+        const selectedLefts = new Set(validPairs.map((pair) => pair.left))
+        return selectedLefts.size === expected.size &&
+          validPairs.every((pair) => expected.get(pair.left) === pair.right)
+      }
+      if (activity.type === 'SEQUENTIAL_SPEAK') {
+        if (!Array.isArray(payload?.steps) || payload.steps.length !== activity.phrases.length) return false
+        return payload.steps.every((step, index) => {
+          const transcript = typeof step === 'string' ? step : ''
+          const normalized = normalizeClass1VolumeAnswer(transcript)
+          return activity.acceptedAnswers[index].some((answer) =>
+            normalizeClass1VolumeAnswer(answer) === normalized,
+          )
+        })
+      }
+      return false
+    })()
     const attemptNumber = volumeProgress.attempts.filter(
       (attempt) => attempt.activityId === activity.id,
     ).length + 1
@@ -1025,7 +1188,10 @@ export const ProgressService = {
       feedback: correct ? 'Great work! You got it.' : 'Not quite. Listen, then try again.',
     }
 
-    const completedIds = new Set(volumeProgress.completedActivityIds)
+    const versionEntry = volume.contentVersion
+      ? volumeProgress.completedActivityIdsByVersion?.find((entry) => entry.contentVersion === volume.contentVersion)
+      : null
+    const completedIds = new Set(versionEntry?.completedActivityIds || (volume.contentVersion ? [] : volumeProgress.completedActivityIds))
     if (correct) completedIds.add(activity.id)
     const requiredActivityIds = volume.activities
       .filter((item) => item.required !== false)
@@ -1033,10 +1199,7 @@ export const ProgressService = {
     const completesVolume = volumeProgress.videoCompletedAt !== undefined &&
       requiredActivityIds.length > 0 &&
       requiredActivityIds.every((id) => completedIds.has(id))
-    const nextStatus: IClass1VolumeProgress['status'] =
-      volumeProgress.status === 'completed' || completesVolume
-        ? 'completed'
-        : 'in-progress'
+    const nextStatus: IClass1VolumeProgress['status'] = completesVolume ? 'completed' : 'in-progress'
     const update = {
       $push: {
         'class1Volumes.$[volume].attempts': attempt,
@@ -1048,7 +1211,9 @@ export const ProgressService = {
           : {}),
       },
       ...(correct
-        ? { $addToSet: { 'class1Volumes.$[volume].completedActivityIds': activity.id } }
+        ? volume.contentVersion
+          ? { $addToSet: { 'class1Volumes.$[volume].completedActivityIdsByVersion.$[version].completedActivityIds': activity.id } }
+          : { $addToSet: { 'class1Volumes.$[volume].completedActivityIds': activity.id } }
         : {}),
     }
     const result = await Progress.updateOne(
@@ -1063,7 +1228,10 @@ export const ProgressService = {
         },
       },
       update,
-      { arrayFilters: [{ 'volume.volumeId': volume.id }] },
+       { arrayFilters: [
+         { 'volume.volumeId': volume.id },
+         ...(correct && volume.contentVersion ? [{ 'version.contentVersion': volume.contentVersion }] : []),
+       ] },
     )
 
     if (result.matchedCount === 0) {

@@ -9,5 +9,5 @@ export default function Class1VolumePage() {
   const volumeId = typeof params.volumeId === 'string' ? params.volumeId : ''
 
   if (!volumeId) return null
-  return <Class1VolumePlayer volumeId={volumeId} />
+  return <Class1VolumePlayer key={volumeId} volumeId={volumeId} />
 }

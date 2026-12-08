@@ -64,7 +64,12 @@ export const ProgressController = {
   completeClass1VolumeVideo: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     res.setHeader('Cache-Control', 'private, no-store')
-    ok(res, await ProgressService.completeClass1VolumeVideo(req.auth.id, req.auth.schoolId, req.params.volumeId))
+    ok(res, await ProgressService.completeClass1VolumeVideo(req.auth.id, req.auth.schoolId, req.params.volumeId, {
+      playbackId: req.body.playbackId,
+      watchedSeconds: req.body.watchedSeconds,
+      durationSeconds: req.body.durationSeconds,
+      checkpoints: req.body.checkpoints,
+    }))
   }),
   submitClass1VolumeAttempt: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
@@ -75,7 +80,7 @@ export const ProgressController = {
       schoolId: req.auth.schoolId,
       volumeId: req.params.volumeId,
       activityId: req.params.activityId,
-      answer,
+      answer: typeof answer === 'string' ? answer : JSON.stringify(answer),
       startedAt: new Date(startedAt),
       hintsUsed,
       idempotencyKey,

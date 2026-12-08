@@ -38,8 +38,12 @@ export interface IClass1VolumeProgress {
   volumeId: string
   status: 'locked' | 'unlocked' | 'in-progress' | 'completed'
   completedActivityIds: string[]
+  contentVersion?: string
+  completedActivityIdsByVersion?: Array<{ contentVersion: string; completedActivityIds: string[] }>
   attempts: IClass1VolumeAttempt[]
   videoCompletedAt?: Date
+  videoPlaybackTicketHash?: string
+  videoPlaybackStartedAt?: Date
   unlockedAt?: Date
   completedAt?: Date
 }
@@ -107,8 +111,16 @@ const class1VolumeProgressSchema = new Schema<IClass1VolumeProgress>(
     volumeId: { type: String, required: true },
     status: { type: String, enum: ['locked', 'unlocked', 'in-progress', 'completed'], required: true },
     completedActivityIds: { type: [String], default: [] },
+    contentVersion: { type: String },
+    completedActivityIdsByVersion: { type: [{
+      contentVersion: { type: String, required: true },
+      completedActivityIds: { type: [String], default: [] },
+      _id: false,
+    }], default: [] },
     attempts: { type: [class1VolumeAttemptSchema], default: [] },
     videoCompletedAt: { type: Date },
+    videoPlaybackTicketHash: { type: String },
+    videoPlaybackStartedAt: { type: Date },
     unlockedAt: { type: Date },
     completedAt: { type: Date },
   },

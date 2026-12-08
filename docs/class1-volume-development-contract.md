@@ -23,6 +23,7 @@ for volume content, nor a parallel progress model.
 | Volume 1 student page | `/student/class-1/volumes/g01-v01` |
 | Volume catalog page | `/student/class-1` |
 | Volume 1 video | `/lessons/class-01/volumes/g01-v01/vowels.mp4` |
+| Volume 2 video | `/lessons/class-01/volumes/g01-v02/two-letter-words.mp4` |
 
 Identifiers are permanent once shipped. Do not reuse a volume/activity ID or
 derive a volume ID from a level number.
@@ -40,15 +41,17 @@ An activity has:
 
 - Stable `id`, `type` (`MCQ` or `SPEAK_PROMPT`), stage, title, prompt, and order.
 - For `MCQ`: visible `choices` and a server-only `answer`.
+- Optional `spokenPrompt` for MCQ audio; keep the answer out of visible titles
+  and prompts when a listening activity is intended.
 - For `SPEAK_PROMPT`: visible prompt and server-only `acceptedAnswers`.
 - Optional instruction/hint and expected duration.
 
 Answer keys and accepted speech forms are never included in student responses.
 The server evaluates and records submissions; the browser never declares an
-answer correct. Student activity DTOs contain only the stable activity ID, order,
-type, title, prompt, choices (for MCQ), phrase (for speech), and required flag;
-they intentionally have no database `lessonId`, `levelId`, or `activityId`
-reference.
+answer correct. Student activity DTOs contain the stable activity ID, order,
+type, title, prompt, choices (for MCQ), phrase (for speech), optional spoken
+prompt, and required flag; they intentionally have no database `lessonId`,
+`levelId`, or `activityId` reference.
 
 ## Student API and progress
 
@@ -82,12 +85,16 @@ required activity.
 
 - Shared runner, catalog/student pages, service client, persistence/API
   integration, model, route, and registry are owned by Developer 1.
-- Developer 2 owns the Volume 2 content module
-  `backend/src/curriculum/class1/volumes/g01-v02.ts` and its assets only. Export
-  one `Class1VolumeDefinition` with `id: 'g01-v02'`, `order: 2`,
+- For this Volume 2 implementation, the project owner specifically authorizes
+  Developer 2's additive `g01-v02` registry entry; this does not authorize
+  other registry or shared-infrastructure changes. The owner also authorizes
+  minimal dynamic copy and optional `spokenPrompt` support in the existing
+  volume types, DTO, and player for this implementation only; do not add another
+  runner or activity engine. Developer 2 owns the Volume 2 content module
+  `backend/src/curriculum/class1/volumes/g01-v02.ts` and its assets. Export one
+  `Class1VolumeDefinition` with `id: 'g01-v02'`, `order: 2`,
   `prerequisiteVolumeId: 'g01-v01'`, and activity IDs `g01-v02-a01`, etc.
-  Developer 2 must not edit the shared registry, progress model/service, routes,
-  or runner; coordinate the single registry addition with Developer 1.
+  Developer 2 must not edit the progress model/service or routes.
 - Volume assets use
   `client/public/lessons/class-01/volumes/<volume-id>/`. Keep each video below
   the repository's 10 MiB public-video budget, preserve original source media,

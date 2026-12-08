@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { ArrowRight, BookOpen, Check, Lock } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { class1VolumeService, type Class1VolumeSummary } from '@/services/class1-volume-service'
@@ -21,21 +21,39 @@ export function Class1VolumeCatalog() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadCatalog = useCallback(async () => {
-    setLoading(true)
-    setError('')
+  const loadCatalog = async () => {
     try {
       setVolumes(await class1VolumeService.getCatalog())
+      setError('')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Class 1 volumes could not be loaded.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }
 
   useEffect(() => {
-    void loadCatalog()
-  }, [loadCatalog])
+    let active = true
+    void class1VolumeService.getCatalog()
+      .then((result) => {
+        if (active) {
+          setVolumes(result)
+          setError('')
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : 'Class 1 volumes could not be loaded.')
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   if (loading) return <TalkoraLoader compact message="Finding your Class 1 volumes..." />
 
@@ -50,7 +68,16 @@ export function Class1VolumeCatalog() {
       {error ? (
         <div className={styles.error} role="alert">
           <p>{error}</p>
-          <button type="button" onClick={() => void loadCatalog()}>Try again</button>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true)
+              setError('')
+              void loadCatalog()
+            }}
+          >
+            Try again
+          </button>
         </div>
       ) : volumes.length ? (
         <div className={styles.grid}>

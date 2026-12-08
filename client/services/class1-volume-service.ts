@@ -20,15 +20,25 @@ export interface Class1VolumeSummary {
 export interface Class1VolumeActivity {
   id: string
   order: number
-  type: 'MCQ' | 'SPEAK_PROMPT'
+  type: 'MCQ' | 'LISTENING_CHOICE' | 'MISSING_LETTER' | 'LETTER_ORDER' | 'MULTIPLE_SELECT' | 'MATCHING' | 'SENTENCE_COMPLETION' | 'SPEAK_PROMPT' | 'SEQUENTIAL_SPEAK'
   title: string
   prompt: string
-  choices?: string[]
+  choices?: Array<string | { id: string; label: string }>
   phrase?: string
+  spokenPrompt?: string
+  pattern?: string
+  letters?: string[]
+  sentenceParts?: readonly [string, string]
+  pairs?: Array<{ id: string; left: string; right: string }>
+  matchingLefts?: string[]
+  matchingRights?: string[]
+  phrases?: string[]
   required: boolean
 }
 
 export interface Class1VolumePackage extends Class1VolumeSummary {
+  playbackId: string
+  contentVersion: string | null
   video: {
     src: string
     mimeType: 'video/mp4'
@@ -62,9 +72,10 @@ export const class1VolumeService = {
     return apiClient<Class1VolumePackage>(volumePath(volumeId))
   },
 
-  completeVideo(volumeId: string): Promise<Class1VolumePackage> {
+  completeVideo(volumeId: string, input: { playbackId: string; watchedSeconds: number; durationSeconds: number; checkpoints?: number[] }): Promise<Class1VolumePackage> {
     return apiClient<Class1VolumePackage>(`${volumePath(volumeId)}/video-completed`, {
       method: 'POST',
+      body: JSON.stringify({ ...input, videoEnded: true }),
     })
   },
 

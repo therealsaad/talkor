@@ -105,6 +105,7 @@ const reviewActivities = vowels.map((letter, index) =>
 
 export const vowelsVolume: Class1VolumeDefinition = {
   id: 'g01-v01',
+  contentVersion: 'g01-v01-v1',
   order: 1,
   title: 'Vowels',
   description: 'Meet, recognize, match, and say the five vowel letters: A, E, I, O, U.',
@@ -112,6 +113,7 @@ export const vowelsVolume: Class1VolumeDefinition = {
   video: {
     src: '/lessons/class-01/volumes/g01-v01/vowels.mp4',
     mimeType: 'video/mp4',
+    durationSeconds: 100,
   },
   learningObjectives: [
     'Recognize the uppercase vowel letters A, E, I, O, and U.',
