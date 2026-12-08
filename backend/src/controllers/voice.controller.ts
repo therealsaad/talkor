@@ -96,7 +96,7 @@ export const VoiceController = {
     } finally {
       res.off('close', onClose)
     }
-  })),
+  }, () => res.writableEnded && res.statusCode < 400)),
 
   transcribe: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'sttRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
