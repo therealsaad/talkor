@@ -52,6 +52,7 @@ export class ValidatedAudioHandoff {
   }
 
   private async collect(scope: ValidatedAudioScope, signal: AbortSignal): Promise<Prepared> {
+    const started = Date.now()
     const stream = await this.synthesize(scope, signal)
     if (!['azure', 'azure-neerja'].includes(stream.provider) ||
         !/^audio\/(mpeg|wav|x-wav|ogg)$/.test(stream.contentType) || signal.aborted) {
@@ -62,7 +63,6 @@ export class ValidatedAudioHandoff {
     const chunks: Buffer[] = []
     let size = 0
     let first = true
-    const started = Date.now()
     const onAbort = () => { void reader.cancel().catch(() => undefined) }
     signal.addEventListener('abort', onAbort, { once: true })
     try {
@@ -70,7 +70,7 @@ export class ValidatedAudioHandoff {
         const next = await reader.read()
         if (next.done) break
         if (!next.value.byteLength) continue
-        if (first) { first = false; logger.info('Validated Azure audio first chunk', { readMs: Date.now() - started }) }
+        if (first) { first = false; logger.info('Validated Azure audio first chunk', { firstAudioMs: Date.now() - started }) }
         size += next.value.byteLength
         if (size > MAX_BYTES) throw new Error('Audio exceeds handoff bound')
         chunks.push(Buffer.from(next.value))
