@@ -10,6 +10,7 @@ import { VoiceWarmupService } from '../services/voice-warmup.service'
 import type { VoiceUploadRequest } from '../middleware/voice-upload'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { writeVoiceResponseStream } from '../services/voice-response-stream'
+import { withVoiceTiming } from '../services/voice-latency-context'
 
 export const VoiceController = {
   start: catchAsync(async (req: Request, res: Response) => {
@@ -20,7 +21,7 @@ export const VoiceController = {
     ok(res, session, 201)
   }),
 
-  submitTranscript: catchAsync(async (req: Request, res: Response) => {
+  submitTranscript: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'teachingRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const session = await VoiceService.submitTranscript(req.auth.id, req.params.sessionId, req.body)
     await LearningEvent.create({ studentId: req.auth.id, type: 'voice_session_completed', metadata: { sessionId: session._id } })
@@ -37,7 +38,7 @@ export const VoiceController = {
       }
     }
     ok(res, session)
-  }),
+  })),
 
   pendingTeacherAudio: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
@@ -56,7 +57,7 @@ export const VoiceController = {
     ok(res, await VoiceService.cancelSession(req.auth.id, req.params.sessionId))
   }),
 
-  synthesize: catchAsync(async (req: Request, res: Response) => {
+  synthesize: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'audioRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const { text, purpose, language, activityId, teacherSessionId } = req.body
     const abort = new AbortController()
@@ -95,9 +96,9 @@ export const VoiceController = {
     } finally {
       res.off('close', onClose)
     }
-  }),
+  })),
 
-  transcribe: catchAsync(async (req: Request, res: Response) => {
+  transcribe: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'sttRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
 
     const upload = req as VoiceUploadRequest
@@ -125,7 +126,7 @@ export const VoiceController = {
 
     if (!req.body?.audioBase64) throw ApiError.badRequest('Audio file is required')
     ok(res, await VoiceService.transcribeAudio(req.body, req.auth.id))
-  }),
+  })),
 
   warmup: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
