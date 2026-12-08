@@ -1,5 +1,6 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
-import { VoiceSession } from '../models/VoiceSession'
+import { VoiceSession, type IVoiceSession } from '../models/VoiceSession'
+import { validatedAudioHandoff } from './validated-audio-handoff'
 import { Conversation } from '../models/Conversation'
 import { getSpeechProvider } from '../providers/speech'
 import { getVoiceProvider } from '../providers/voice'
@@ -20,7 +21,7 @@ import { PythonVoiceProvider } from '../providers/voice/PythonVoiceProvider'
 import { S3Service } from './S3Service'
 import { class1SupportFromSarvam } from '../providers/ai/class1-stt-language'
 import { CLASS2_L01_ACTIVITY_PREFIX, assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
-import { class2ExplanationLanguage } from './grade-teaching-profile'
+import { class2ExplanationLanguage, validateTeacherResponseForSynthesis } from './grade-teaching-profile'
 import { buildClass2DeterministicResponse, class2EvidenceKindForTranscript } from './class2-deterministic-teaching'
 import type { Class2LessonContract } from '../schemas/class2-lesson.schema'
 import { issueClass1FeedbackReceipt, verifyClass1FeedbackReceipt, type Class1AudioVisit } from './class1-feedback-receipt'
@@ -55,6 +56,25 @@ function teacherFeedbackText(response: unknown): string {
   if (!text) throw ApiError.conflict('The saved teacher response is unavailable')
   return text
 }
+// This pilot applies only to a validated grounded Qwen support response.
+function validatedSupportTurn(session: Pick<IVoiceSession, 'status' | 'metadata' | 'aiResponse'>): boolean {
+  if (process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED !== 'true' ||
+      process.env.CLASS2_SHARED_BRAIN_ENABLED !== 'true' ||
+      session.status !== 'completed' || session.metadata?.responseKind !== 'ai-generated' ||
+      typeof session.metadata?.class2DraftAcceptance !== 'boolean') return false
+  const ai = session.aiResponse as { message?: unknown; followUpQuestion?: unknown; activityComplete?: unknown;
+    teachingSource?: unknown; conversation?: { id?: string; complete?: boolean } } | undefined
+  if (!ai || ai.teachingSource !== 'AI' || ai.activityComplete !== false ||
+      !ai.conversation?.id || ai.conversation.complete !== false || typeof ai.message !== 'string' ||
+      ai.message.length > 240 || ai.followUpQuestion != null) return false
+  return validateTeacherResponseForSynthesis({ message: ai.message, activityComplete: false }, 2)
+}
+
+function savedTeacherLanguage(session: Pick<IVoiceSession, 'metadata'>): string {
+  return ['en-IN', 'hi-IN', 'mr-IN'].includes(String(session.metadata?.detectedLanguage))
+    ? String(session.metadata?.detectedLanguage) : 'en-IN'
+}
+
 const staticAudioCache = new Map<string, { value: StaticAudio; expiresAt: number }>()
 const staticAudioInFlight = new Map<string, Promise<StaticAudio | null>>()
 
@@ -365,6 +385,20 @@ export const VoiceService = {
     return session
   },
 
+  async prepareValidatedTeacherAudio(studentId: string, session: IVoiceSession, visit: Class1AudioVisit): Promise<boolean> {
+    if (!validatedSupportTurn(session) || !session.activityId || !session.transcript ||
+        String(session.studentId) !== studentId) return false
+    const access = await CurriculumAccessService.assertActivity(studentId, String(session.activityId))
+    if (access.studentGrade !== 2 || !access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX)) return false
+    const draft = access.isClass2DraftAcceptance === true
+    if (draft !== session.metadata?.class2DraftAcceptance || (draft &&
+        !(process.env.NODE_ENV === 'development' && process.env.CLASS2_LOCAL_REAL_VOICE === 'true'))) return false
+    validatedAudioHandoff.prepare({ ...visit, studentId, sessionId: String(session._id),
+      activityId: String(session.activityId), text: teacherFeedbackText(session.aiResponse), language: savedTeacherLanguage(session) })
+    // Even if the bounded prefetch queue is full, use the authoritative saved-turn route.
+    return true
+  },
+
   async pendingTeacherAudio(studentId: string, activityId: string) {
     if (!Types.ObjectId.isValid(activityId)) throw ApiError.badRequest('Invalid activity ID')
     const access = await CurriculumAccessService.assertActivity(studentId, activityId)
@@ -439,6 +473,7 @@ export const VoiceService = {
   async cancelSession(studentId: string, sessionId: string) {
     const session = await VoiceSession.findOne({ _id: sessionId, studentId })
     if (!session) throw ApiError.notFound('Voice session not found')
+    validatedAudioHandoff.cancelSession(studentId, sessionId)
     if (session.status === 'active') {
       session.status = 'cancelled'
       session.endedAt = new Date()
@@ -477,12 +512,18 @@ export const VoiceService = {
         session.metadata?.class2DraftAcceptance === true
       if ((class2 ? access.isClass2DraftAcceptance && !draftVoice : !/^class1-l01-v(?:3|4)-/.test(access.activity.activityKey || '')) ||
           (options.activityId && options.activityId !== String(session.activityId))) throw ApiError.forbidden()
-      if (!draftVoice && !ai.activityComplete) throw ApiError.conflict('No completed First Day teacher turn to play')
+      const supportVoice = class2 && access.studentGrade === 2 && validatedSupportTurn(session) &&
+        session.metadata?.class2DraftAcceptance === (access.isClass2DraftAcceptance === true)
+      if (!draftVoice && !supportVoice && !ai.activityComplete) throw ApiError.conflict('No completed First Day teacher turn to play')
       // The saved turn, rather than client-provided text/language, is spoken.
       const text = teacherFeedbackText(session.aiResponse)
-      const language = ['en-IN', 'hi-IN', 'mr-IN'].includes(String(session.metadata?.detectedLanguage))
-        ? String(session.metadata?.detectedLanguage) : 'en-IN'
-      const stream = await new AzureVoiceProvider().synthesizeStream(text, {
+      const language = savedTeacherLanguage(session)
+      const scope = { studentId: options.studentId, schoolId: options.schoolId, authVisitHash: options.authVisitHash,
+        sessionId: options.teacherSessionId, activityId: String(session.activityId), text, language }
+      const prepared = supportVoice ? await validatedAudioHandoff.take(scope, options.signal) : null
+      if (options.signal?.aborted) throw ApiError.conflict('Teacher audio request cancelled')
+      const stream = prepared ? { body: streamFromBuffer(prepared.bytes), provider: prepared.provider,
+        contentType: prepared.contentType, metadata: prepared.metadata } : await new AzureVoiceProvider().synthesizeStream(text, {
         conversation: true, class1Lesson: true, language,
         poemRecitation: access.activity.activityKey?.startsWith('class1-l01-v4-poem-') === true,
         ...(options.signal ? { signal: options.signal } : {}),
