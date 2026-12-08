@@ -138,6 +138,7 @@ type TeacherTurn = {
   voiceLanguage?: 'en-IN' | 'hi-IN' | 'mr-IN'
   teacherAudioSessionId?: string
   validatedSupport?: boolean
+  telemetryTurnId?: string
 }
 type StudentTurn = { id: string; text: string; source: 'microphone' | 'typed' | 'choice'; transcriptConfidence?: number; durationMs?: number; status: 'captured' | 'transcribing' | 'evaluating' | 'accepted' | 'retry' }
 type HistoryTurn = { id: string; role: 'teacher' | 'student'; text: string }
@@ -396,7 +397,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   }
 
   async function commitTeacherTurn(input: TeacherTurn, afterState?: ExperienceState, telemetryTurnId?: string): Promise<boolean> {
-    const turn = { ...input, text: experienceId === 'g02-l01' && input.voicePriority === 'LESSON' ? input.text : personalizeLessonText(input.text, studentName), id: input.id || `teacher-${activity?.id || index}-${++teacherSequence.current}` }
+    const turn = { ...input, text: experienceId === 'g02-l01' && input.voicePriority === 'LESSON' ? input.text : personalizeLessonText(input.text, studentName), id: input.id || `teacher-${activity?.id || index}-${++teacherSequence.current}`, telemetryTurnId }
     setTeacherTurn(turn)
     setTeacherText(turn.text)
     currentTeacherTurnRef.current = turn
@@ -437,7 +438,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         // "spoken" only from HTMLAudioElement.onended in voice-service.
         if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'audioRequestStart')
         const playback = await julie.speak(turn.text, `${turn.id}:${++teacherSequence.current}`, turn.voicePriority || 'LESSON', turn.staticAudioActivityId, turn.voiceLanguage, turn.teacherAudioSessionId,
-          (state) => { if (telemetryTurnId && state === 'speaking') lessonTurnTelemetry.markFor(telemetryTurnId, 'audioPlaying') })
+          (state) => { if (telemetryTurnId && state === 'speaking' && generation === playbackGeneration.current) lessonTurnTelemetry.markFor(telemetryTurnId, 'audioPlaying') }, experienceId === 'g02-l01' ? telemetryTurnId : undefined)
         if (telemetryTurnId && playback === 'spoken') lessonTurnTelemetry.markFor(telemetryTurnId, 'audioEnded')
         if (generation !== playbackGeneration.current) return false
         if (playback !== 'spoken') {
@@ -698,10 +699,10 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
 
         // A fresh anonymous browser-only ID, never a Mongo voice-session ID or PIN.
         // Record only actual Class 1 speech turns during a supervised ?latency=1 pilot.
-        const telemetryTurnId = experienceId === 'g01-l01' && !voiceChoiceMode && currentSessionId &&
+        const telemetryTurnId = ['g01-l01', 'g02-l01'].includes(experienceId) && !voiceChoiceMode && currentSessionId &&
           isTelemetryRequested(window.location.search) ? globalThis.crypto?.randomUUID?.() : undefined
         if (telemetryTurnId) {
-          lessonTurnTelemetry.mark('recorderStop', 'g01-l01', stoppedAt)
+          lessonTurnTelemetry.mark('recorderStop', experienceId, stoppedAt)
           lessonTurnTelemetry.bind(telemetryTurnId)
           lessonTurnTelemetry.markFor(telemetryTurnId, 'requestStart')
         }
@@ -752,7 +753,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           // Other grades keep their original transcript-only contract. This
           // does NOT make a second STT request or classify language by script.
           const voiceResult = experienceId === 'g01-l01' || experienceId === 'g02-l01'
-            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined)
+            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined, experienceId === 'g02-l01' ? telemetryTurnId : undefined)
             : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined }
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
@@ -927,9 +928,13 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recorder.current = activeRecorder
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
+      const prior = currentTeacherTurnRef.current
+      if (prior?.telemetryTurnId && interruptedTurn.current?.id === prior.id && interruptedTurn.current.token === getStoredToken()) {
+        lessonTurnTelemetry.markFor(prior.telemetryTurnId, 'micReady')
+      }
       startingMic.current = false
       stopVoiceWatcher.current = watchVoiceActivity(mediaStream, (info) => {
-        if (experienceId === 'g01-l01' && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', 'g01-l01', info.lastVoiceAt)
+        if (['g01-l01', 'g02-l01'].includes(experienceId) && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', experienceId, info.lastVoiceAt)
         if (activeRecorder.state === 'recording') activeRecorder.stop()
       }, {
         // Two authored poem lines need a little more space for a child's breath
@@ -1032,7 +1037,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         process.env.NEXT_PUBLIC_TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true'
       const submitToken = getStoredToken()
       const submitGeneration = playbackGeneration.current
-      const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage, validatedAudio)
+      const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage, validatedAudio, experienceId === 'g02-l01' ? telemetryTurnId : undefined)
       if (submitToken !== getStoredToken() || submitGeneration !== playbackGeneration.current) return
       if (telemetryTurnId) {
         lessonTurnTelemetry.markFor(telemetryTurnId, 'teachingDone')
@@ -1209,8 +1214,10 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     const token = getStoredToken()
     if (!turn || !token || interruptedTurn.current?.id === turn.id) return
     interruptedTurn.current = { id: turn.id, token }
+    if (turn.telemetryTurnId) lessonTurnTelemetry.markFor(turn.telemetryTurnId, 'interruptTap')
     playbackGeneration.current += 1
     julie.stop()
+    if (turn.telemetryTurnId) lessonTurnTelemetry.markFor(turn.telemetryTurnId, 'audioStopped')
     // Cancel the exact support turn on the server as well as aborting playback.
     // Do not wait for a network round trip before opening the next microphone.
     if (turn.validatedSupport && turn.teacherAudioSessionId) {
