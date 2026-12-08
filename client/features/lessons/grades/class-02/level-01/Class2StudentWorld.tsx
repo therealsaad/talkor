@@ -70,7 +70,7 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
       timeline.fromTo(lesson, { autoAlpha: .75, y: 10 }, { autoAlpha: 1, y: 0, duration: .32, ease: 'power1.out' }, '-=.28')
     })
     return () => context.revert()
-  }, [reducedMotion, scene])
+  }, [reducedMotion, scene, props.activity.id])
 
   useEffect(() => {
     const feedback = feedbackRef.current
@@ -83,7 +83,7 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
   if (!beat || !environment || !scene) return <section role="alert" className={styles.unavailable}>
     <h1>Miss Julie is preparing this activity</h1><p>Please ask your teacher to check this lesson.</p>
   </section>
-  return <section className={styles.world} aria-label="Holidays Are Over learning adventure" data-class2-student-world data-activity-key={props.activity.activityKey} data-voice-phase={voicePhase}>
+  return <section className={styles.world} aria-label="Holidays Are Over learning adventure" data-class2-student-world data-activity-key={props.activity.activityKey} data-voice-phase={voicePhase} data-environment={environment.id}>
     <div ref={sceneryRef} className={styles.scenery} key={environment.id} aria-hidden="true">
       {failedBackground !== environment.background && <img src={environment.background} alt="" decoding="async" onError={() => setFailedBackground(environment.background)} />}
     </div>
@@ -98,6 +98,7 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
     <div className={styles.stage}>
       <div className={styles.visual}>
         <div className={styles.sceneLight} aria-hidden="true"/>
+        <div className={styles.ambientMotion} aria-hidden="true"><i/><i/><i/></div>
         <div ref={teacherRef} className={styles.teacher} data-gesture={scene.gesture}>
           <MissJulieCharacter state={state} isSpeaking={props.isJulieSpeaking} animationSrcOverride={clip?.src} poseSrcOverride={clip?.pose} />
         </div>
