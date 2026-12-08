@@ -1,4 +1,5 @@
 import { createSilentUnlockWav } from './silent-audio-unlock'
+import { supportsSupportStream, playSupportStream } from './progressive-support-audio'
 import {
   apiClient,
   getApiUrl,
@@ -332,7 +333,7 @@ async submitTranscript(
     `/voice/sessions/${sessionId}/transcript`,
     {
       method: 'POST',
-      ...(validatedAudio ? { headers: { 'X-Talkora-Validated-Audio': '1' } } : {}),
+      ...(validatedAudio ? { headers: { 'X-Talkora-Validated-Audio': '1', ...(supportsSupportStream() ? { 'X-Talkora-Progressive-Support': '1' } : {}) } } : {}),
 
       body:
         JSON.stringify({
@@ -821,6 +822,7 @@ async submitTranscript(
             headers: {
               'Content-Type':
                 'application/json',
+              ...(teacherSessionId && supportsSupportStream() ? { 'X-Talkora-Progressive-Support': '1' } : {}),
 
               ...(token
                 ? {
@@ -845,6 +847,19 @@ async submitTranscript(
 
         if (!response.ok) throw await createVoiceError(response)
         assertLiveAzureProvider(response, priority, Boolean(teacherSessionId))
+        if (response.headers.get('content-type')?.split(';')[0] === 'application/x-ndjson') {
+          if (!teacherSessionId || !supportsSupportStream() || !response.body) {
+            await response.body?.cancel().catch(() => undefined)
+            return 'unavailable'
+          }
+          const audio = this.activeAudio || new Audio()
+          this.activeAudio = audio
+          const isCurrent = () => requestId === this.playbackRequest && getStoredToken() === playbackToken
+          const result = await playSupportStream({ body: response.body, audio, signal, isCurrent,
+            onSpeaking: () => { this.playbackUnlocked = true; listener?.('speaking') } })
+          if (isCurrent() && !signal.aborted && result === 'spoken') listener?.('idle')
+          return result
+        }
         if (teacherSessionId) {
           teacherReceipt = response.headers.get('X-Lesson-Audio-Receipt') || response.headers.get('X-Class1-Feedback-Receipt') || ''
           if (!/^v1\.[0-9]+\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(teacherReceipt)) throw new Error('Teacher audio playback receipt is missing.')

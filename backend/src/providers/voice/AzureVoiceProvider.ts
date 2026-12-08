@@ -4,6 +4,7 @@ import { logger } from '../../utils/logger'
 import { errorCategory } from '../../utils/error-category'
 import { openAzureAudioStream } from './azure-audio-stream'
 import { azureSpeechPool, persistentAzureEnabled } from './azure-speech-pool'
+import { framedAzureAudio } from './azure-framed-audio'
 import type { VoiceProvider, VoiceStreamResult, VoiceSynthesisResult } from './VoiceProvider'
 
 function escapeXml(text: string): string {
@@ -150,6 +151,21 @@ export class AzureVoiceProvider implements VoiceProvider {
       contentType: this.contentType(),
       available: true,
       provider: this.name,
+    }
+  }
+
+  /** Only the authorized, nonfinal support route calls this negotiated transport. */
+  openSupportStream(text: string, language: string, signal?: AbortSignal): VoiceStreamResult {
+    const s = this.settings()
+    if (!s.key || s.format !== 'audio-24khz-48kbitrate-mono-mp3') throw ApiError.provider('TTS_PROGRESSIVE_FORMAT_UNAVAILABLE')
+    const ssml = this.buildSsml(text, false, true, language)
+    return {
+      provider: this.name, contentType: 'application/x-ndjson',
+      body: framedAzureAudio({
+        signal,
+        sdk: persistentAzureEnabled() ? (events, abort) => azureSpeechPool.synthesize(s, ssml, s.timeoutMs, abort, events) : undefined,
+        rest: async abort => openAzureAudioStream(await this.requestAudio(text, false, true, language, false, abort), 'audio/mpeg'),
+      }),
     }
   }
 
