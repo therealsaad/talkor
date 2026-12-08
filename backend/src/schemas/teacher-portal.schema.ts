@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CLASS_DIVISIONS } from '../constants/class-division'
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'A valid ID is required')
 const dateTime = z.string().datetime({ offset: true })
@@ -28,6 +29,7 @@ export const createTeachingPlanSchema = z.object({
   body: z.object({
     classId: objectId,
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     levelId: objectId.optional(),
     lessonId: objectId.optional(),
     periodId: objectId.optional(),
@@ -60,12 +62,12 @@ export const teachingPlanIdSchema = z.object({
 })
 
 export const studioCurriculumQuerySchema = z.object({
-  query: z.object({ classId: objectId }),
+  query: z.object({ classId: objectId, division: z.enum(CLASS_DIVISIONS).optional() }),
 })
 
 export const studioLessonQuerySchema = z.object({
   params: z.object({ lessonId: objectId }),
-  query: z.object({ classId: objectId }),
+  query: z.object({ classId: objectId, division: z.enum(CLASS_DIVISIONS).optional() }),
 })
 
 export const studioSessionListQuerySchema = z.object({
@@ -76,6 +78,7 @@ export const startTeachingSessionSchema = z.object({
   body: z.object({
     classId: objectId,
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     lessonId: objectId,
   }),
 })

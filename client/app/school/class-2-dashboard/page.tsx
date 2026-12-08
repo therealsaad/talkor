@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   Award,
   BookOpenCheck,
@@ -33,8 +35,14 @@ type DashboardData = {
   activities: ClassActivityItem[]
 }
 
-async function loadClass2Students(): Promise<{ students: StudentListItem[]; total: number }> {
-  const firstPage = await schoolService.listStudents({ grade: 2, status: 'active', page: 1, limit: 100 })
+type Division = 'A' | 'B' | 'C' | 'D'
+
+function isDivision(value: string | null): value is Division {
+  return value === 'A' || value === 'B' || value === 'C' || value === 'D'
+}
+
+async function loadClass2Students(division?: Division): Promise<{ students: StudentListItem[]; total: number }> {
+  const firstPage = await schoolService.listStudents({ grade: 2, division, status: 'active', page: 1, limit: 100 })
   const pageCount = Math.ceil(firstPage.total / 100)
   const remainingPages: Array<Awaited<ReturnType<typeof schoolService.listStudents>>> = []
   for (let firstPageNumber = 2; firstPageNumber <= pageCount; firstPageNumber += 5) {
@@ -43,7 +51,7 @@ async function loadClass2Students(): Promise<{ students: StudentListItem[]; tota
       (_, index) => firstPageNumber + index,
     )
     const pageBatch = await Promise.all(pageNumbers.map((page) =>
-      schoolService.listStudents({ grade: 2, status: 'active', page, limit: 100 }),
+      schoolService.listStudents({ grade: 2, division, status: 'active', page, limit: 100 }),
     ))
     remainingPages.push(...pageBatch)
   }
@@ -54,9 +62,11 @@ async function loadClass2Students(): Promise<{ students: StudentListItem[]; tota
   }
 }
 
-function class2Assignments(teacher: TeacherListItem): NonNullable<TeacherListItem['assignedClasses']> {
+function class2Assignments(teacher: TeacherListItem, division?: Division): NonNullable<TeacherListItem['assignedClasses']> {
   if (teacher.assignedClasses?.length) {
-    return teacher.assignedClasses.filter((assignment) => assignment.grade === 2)
+    return teacher.assignedClasses.filter((assignment) =>
+      assignment.grade === 2 && (!division || !assignment.division || assignment.division === division),
+    )
   }
   return teacher.assignedGrade === 2
     ? [{ grade: teacher.assignedGrade, className: teacher.assignedClassName }]
@@ -89,7 +99,20 @@ function initials(name: string) {
 }
 
 export default function Class2DashboardPage() {
+  return (
+    <Suspense fallback={<div className="class2-dashboard" role="status">Loading Class 2 dashboard…</div>}>
+      <Class2DashboardContent />
+    </Suspense>
+  )
+}
+
+function Class2DashboardContent() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
   const { session } = useAuth()
+  const requestedDivision = searchParams.get('division')
+  const initialDivision = isDivision(requestedDivision) ? requestedDivision : ''
+  const [division, setDivision] = useState<Division | ''>(initialDivision)
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -102,10 +125,10 @@ export default function Class2DashboardPage() {
       setError('')
       try {
         const [roster, progress, teachers, activities] = await Promise.all([
-          loadClass2Students(),
-          schoolService.getLearningProgressOverview({ grade: 2 }),
+          loadClass2Students(division || undefined),
+          schoolService.getLearningProgressOverview({ grade: 2, division: division || undefined }),
           schoolService.listTeachers({ grade: 2 }),
-          schoolService.getClassActivities(2),
+          schoolService.getClassActivities(2, division || undefined),
         ])
         if (active) {
           setData({
@@ -127,14 +150,14 @@ export default function Class2DashboardPage() {
     }
     void load()
     return () => { active = false }
-  }, [reload])
+  }, [division, reload])
 
   const assignedTeachers = useMemo(
     () => (data?.teachers ?? []).flatMap((teacher) => {
-      const assignments = class2Assignments(teacher)
+      const assignments = class2Assignments(teacher, division || undefined)
       return assignments.length ? [{ teacher, assignments }] : []
     }),
-    [data?.teachers],
+    [data?.teachers, division],
   )
   const sections = useMemo(() => {
     const names = new Set<string>()
@@ -157,16 +180,30 @@ export default function Class2DashboardPage() {
       subtitle={`A live view of Class 2 at ${session?.school?.name || 'your school'}.`}
     >
       <main className="class2-dashboard" aria-label="Class 2 dashboard" aria-busy={loading}>
+        <Link className="class2-back-link" href="/school/classes"><ArrowLeft size={15} /> Back to All Classes</Link>
         <section className="class2-hero" aria-labelledby="class2-hero-title">
           <div className="class2-hero__copy">
             <span className="class2-eyebrow"><GraduationCap size={15} /> CLASSROOM SNAPSHOT</span>
             <h2 id="class2-hero-title">A clearer view of every learner.</h2>
             <p>Explore the active roster, assigned teachers, sections and verified learning milestones for Class 2.</p>
+            <label className="class2-division-filter">
+              <span>Division</span>
+              <select aria-label="Select Class 2 division" value={division} onChange={(event) => {
+                const nextDivision = isDivision(event.target.value) ? event.target.value : ''
+                setDivision(nextDivision)
+                router.replace(`/school/class-2-dashboard${nextDivision ? `?division=${nextDivision}` : ''}`)
+              }}>
+                <option value="">All divisions</option>
+                {(['A', 'B', 'C', 'D'] as const).map((value) => (
+                  <option key={value} value={value}>Division {value}</option>
+                ))}
+              </select>
+            </label>
             <div className="class2-hero__actions">
-              <Link href="/school/students?grade=2" className="class2-button class2-button--light">
+              <Link href={`/school/students?grade=2${division ? `&division=${division}` : ''}`} className="class2-button class2-button--light">
                 <UsersRound size={16} /> View Class 2 students
               </Link>
-              <Link href="/school/reports" className="class2-button class2-button--outline">
+              <Link href={`/school/reports?grade=2${division ? `&division=${division}` : ''}`} className="class2-button class2-button--outline">
                 Learning progress <ArrowRight size={16} />
               </Link>
             </div>
@@ -297,7 +334,7 @@ export default function Class2DashboardPage() {
                     ? 'Roster unavailable'
                     : `${data?.totalStudents ?? 0} active learners`
               }
-              action={<Link href="/school/students?grade=2">Manage students <ArrowRight size={14} /></Link>}
+              action={<Link href={`/school/students?grade=2${division ? `&division=${division}` : ''}`}>Manage students <ArrowRight size={14} /></Link>}
             />
             {loading ? (
               <div className="class2-roster-skeleton" role="status" aria-label="Loading student roster">
@@ -314,7 +351,7 @@ export default function Class2DashboardPage() {
                     </span>
                     <span className="class2-student__copy">
                       <strong>{student.fullName}</strong>
-                      <small>Roll {student.rollNumber} · {student.className || 'Section not recorded'}</small>
+                      <small>Roll {student.rollNumber} · {student.className || 'Section not recorded'}{student.division ? ` · Division ${student.division}` : ' · Division unassigned'}</small>
                     </span>
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>
@@ -334,8 +371,8 @@ export default function Class2DashboardPage() {
               icon={<CalendarDays size={18} />}
               kicker="RECENT MILESTONES"
               title="Verified completions"
-              detail="Latest level completions recorded for Class 2."
-              action={<Link href="/school/reports?grade=2">Open reports <ArrowRight size={14} /></Link>}
+              detail={`Latest level completions recorded for Class 2${division ? ` · Division ${division}` : ''}.`}
+              action={<Link href={`/school/reports?grade=2${division ? `&division=${division}` : ''}`}>Open reports <ArrowRight size={14} /></Link>}
             />
             {loading ? (
               <div className="class2-placeholder" role="status">Loading verified milestones…</div>
@@ -408,9 +445,9 @@ export default function Class2DashboardPage() {
         </p>
 
         <nav className="class2-quick-links" aria-label="Class 2 quick actions">
-          <Link href="/school/students?grade=2"><UsersRound size={17} /> Browse roster <ArrowRight size={15} /></Link>
+          <Link href={`/school/students?grade=2${division ? `&division=${division}` : ''}`}><UsersRound size={17} /> Browse roster <ArrowRight size={15} /></Link>
           <Link href="/school/teachers"><GraduationCap size={17} /> Manage teachers <ArrowRight size={15} /></Link>
-          <Link href="/school/reports?grade=2"><BookOpenCheck size={17} /> View learning reports <ArrowRight size={15} /></Link>
+          <Link href={`/school/reports?grade=2${division ? `&division=${division}` : ''}`}><BookOpenCheck size={17} /> View learning reports <ArrowRight size={15} /></Link>
         </nav>
       </main>
     </SchoolShell>

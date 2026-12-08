@@ -6,6 +6,7 @@ import { ApiError } from '../utils/ApiError'
 import { StudentReportService, type ReportPeriod } from '../services/student-report.service'
 import { reportPage } from '../services/report-csv.service'
 import { teacherStudentFilter } from '../services/teacher-student-access.service'
+import { analyticsFilterQuerySchema, reportExportQuerySchema } from '../schemas/analytics-query.schema'
 
 async function revalidateTeacher(req: Request) {
   if (req.auth?.role === 'TEACHER') await teacherStudentFilter(req.auth.schoolId, req.auth.id)
@@ -15,13 +16,12 @@ export const AnalyticsController = {
   /** Export a bounded page of teacher/school-scoped records. Never expose this to students. */
   exportReports: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || !['SCHOOL_ADMIN', 'TEACHER'].includes(req.auth.role)) throw ApiError.forbidden()
-    const period = String(req.query.period || 'weekly')
-    if (!['daily', 'weekly', 'monthly'].includes(period)) throw ApiError.badRequest('Invalid report period')
-    const limit = req.query.limit === undefined ? 30 : Number(req.query.limit)
-    const after = req.query.after === undefined ? undefined : String(req.query.after)
+    const query = reportExportQuerySchema.shape.query.parse(req.query)
+    const period = query.period || 'weekly'
+    const limit = query.limit ?? 30
     const output = await reportPage({ schoolId: req.auth.schoolId, requesterId: req.auth.id,
       role: req.auth.role as 'SCHOOL_ADMIN' | 'TEACHER', period: period as ReportPeriod,
-      after, limit })
+      after: query.after, limit, grade: query.grade, division: query.division })
     await revalidateTeacher(req)
     res.setHeader('Content-Type', 'text/csv; charset=utf-8')
     res.setHeader('Cache-Control', 'private, no-store')
@@ -44,18 +44,12 @@ export const AnalyticsController = {
   }),
   overview: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    let grade: number | undefined
-    if (req.query.grade !== undefined) {
-      if (typeof req.query.grade !== 'string' || !req.query.grade.trim()) {
-        throw ApiError.badRequest('grade must be 0–10')
-      }
-      grade = Number(req.query.grade)
-      if (!Number.isInteger(grade) || grade < 0 || grade > 10) throw ApiError.badRequest('grade must be 0–10')
-    }
+    const { grade, division } = analyticsFilterQuerySchema.parse(req.query)
     const result = await AnalyticsService.analyticsOverview(
       req.auth.schoolId,
       req.auth.role === 'TEACHER' ? req.auth.id : undefined,
       grade,
+      division,
     )
     await revalidateTeacher(req)
     ok(res, result)
@@ -63,16 +57,9 @@ export const AnalyticsController = {
 
   weakestSkills: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    let grade: number | undefined
-    if (req.query.grade !== undefined) {
-      if (typeof req.query.grade !== 'string' || !req.query.grade.trim()) {
-        throw ApiError.badRequest('grade must be 0–10')
-      }
-      grade = Number(req.query.grade)
-      if (!Number.isInteger(grade) || grade < 0 || grade > 10) throw ApiError.badRequest('grade must be 0–10')
-    }
+    const { grade, division } = analyticsFilterQuerySchema.parse(req.query)
     const result = await AnalyticsService.weakestSkillsForSchool(
-      req.auth.schoolId, 5, req.auth.role === 'TEACHER' ? req.auth.id : undefined, grade,
+      req.auth.schoolId, 5, req.auth.role === 'TEACHER' ? req.auth.id : undefined, grade, division,
     )
     await revalidateTeacher(req)
     ok(res, result)

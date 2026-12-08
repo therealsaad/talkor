@@ -7,12 +7,14 @@ import { Student } from '../models/Student'
 import { Teacher, type ITeacher } from '../models/Teacher'
 import { ApiError } from '../utils/ApiError'
 import { csvRow } from './report-csv.service'
+import type { ClassDivision } from '../constants/class-division'
 
 type Assignment = {
   classId: Types.ObjectId
   grade: number
   className: string
   sectionName?: string
+  division?: ClassDivision
 }
 
 function normalizedAssignments(teacher: Pick<ITeacher, 'assignedClasses' | 'assignedClassId' | 'assignedGrade' | 'assignedClassName'>) {
@@ -22,6 +24,7 @@ function normalizedAssignments(teacher: Pick<ITeacher, 'assignedClasses' | 'assi
       grade: assignment.grade,
       className: assignment.className,
       sectionName: assignment.sectionName || undefined,
+      division: assignment.division,
     }))
   }
   if (teacher.assignedClassId && teacher.assignedGrade !== undefined && teacher.assignedClassName) {
@@ -30,6 +33,7 @@ function normalizedAssignments(teacher: Pick<ITeacher, 'assignedClasses' | 'assi
       grade: teacher.assignedGrade,
       className: teacher.assignedClassName,
       sectionName: undefined,
+      division: undefined,
     }]
   }
   return [] as Assignment[]
@@ -37,12 +41,14 @@ function normalizedAssignments(teacher: Pick<ITeacher, 'assignedClasses' | 'assi
 
 function overlaps(left: Assignment, right: Assignment) {
   return left.classId.toString() === right.classId.toString() &&
-    (!left.sectionName || !right.sectionName || left.sectionName === right.sectionName)
+    (!left.sectionName || !right.sectionName || left.sectionName === right.sectionName) &&
+    (!left.division || !right.division || left.division === right.division)
 }
 
 function sameAssignment(left: Assignment, right: Assignment) {
   return left.classId.toString() === right.classId.toString() &&
-    (left.sectionName || '') === (right.sectionName || '')
+    (left.sectionName || '') === (right.sectionName || '') &&
+    (left.division || '') === (right.division || '')
 }
 
 function toAssignmentView(assignment: Assignment) {
@@ -51,6 +57,7 @@ function toAssignmentView(assignment: Assignment) {
     grade: assignment.grade,
     className: assignment.className,
     sectionName: assignment.sectionName || null,
+    division: assignment.division || null,
   }
 }
 
@@ -60,7 +67,14 @@ function unsupportedTransaction(error: unknown) {
   return reason.code === 20 || /transactions are not supported|transaction numbers are only allowed/i.test(reason.message || '')
 }
 
-async function validateTarget(schoolId: string, teacherId: string, classId: string, sectionName?: string, requireActive = true) {
+async function validateTarget(
+  schoolId: string,
+  teacherId: string,
+  classId: string,
+  sectionName?: string,
+  division?: ClassDivision,
+  requireActive = true,
+) {
   const teacher = await Teacher.findOne({ _id: teacherId, schoolId, teacherScope: 'SCHOOL' })
   if (!teacher) throw ApiError.notFound('School teacher not found')
   if (requireActive && teacher.status !== 'active') throw ApiError.badRequest('Only active school teachers can receive class assignments')
@@ -73,8 +87,9 @@ async function validateTarget(schoolId: string, teacherId: string, classId: stri
     schoolId,
     grade: klass.grade,
     className: normalizedSection,
+    ...(division ? { division } : {}),
   })) {
-    throw ApiError.badRequest('Choose a classroom section that exists in this school roster')
+    throw ApiError.badRequest('Choose a classroom section that exists in this school roster and division')
   }
   return {
     teacherId: teacher._id,
@@ -83,6 +98,7 @@ async function validateTarget(schoolId: string, teacherId: string, classId: stri
       grade: klass.grade,
       className: klass.name,
       sectionName: normalizedSection,
+      division,
     } satisfies Assignment,
   }
 }
@@ -92,25 +108,29 @@ async function readView(schoolId: string) {
     CurriculumClass.find({ status: 'active', grade: { $gt: 0 } })
       .select('_id grade name order').sort({ order: 1, grade: 1 }).lean(),
     Student.aggregate<{
-      _id: { grade: number; className: string | null }
+      _id: { grade: number; className: string | null; division: ClassDivision | null }
       total: number
       active: number
     }>([
       { $match: { schoolId: new Types.ObjectId(schoolId), grade: { $gt: 0 } } },
       {
         $group: {
-          _id: { grade: '$grade', className: { $ifNull: ['$className', null] } },
+          _id: {
+            grade: '$grade',
+            className: { $ifNull: ['$className', null] },
+            division: { $ifNull: ['$division', null] },
+          },
           total: { $sum: 1 },
           active: { $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] } },
         },
       },
-      { $sort: { '_id.grade': 1, '_id.className': 1 } },
+      { $sort: { '_id.grade': 1, '_id.division': 1, '_id.className': 1 } },
     ]),
     Teacher.find({ schoolId, teacherScope: 'SCHOOL' })
       .select('name email contactNumber status assignedClasses assignedClassId assignedGrade assignedClassName')
       .sort({ name: 1 }).lean(),
     SchoolAuditEvent.find({ schoolId, action: 'teacher_class_assignment_changed' })
-      .select('actorId teacherId previousTeacherId classId sectionName operation createdAt')
+      .select('actorId teacherId previousTeacherId classId sectionName division operation createdAt')
       .sort({ createdAt: -1 }).limit(50).lean(),
   ])
   const teacherNames = new Map(teachers.map((teacher) => [teacher._id.toString(), teacher.name]))
@@ -119,6 +139,7 @@ async function readView(schoolId: string) {
   const sections = students.map((row) => ({
     grade: row._id.grade,
     className: row._id.className,
+    division: row._id.division,
     studentCount: row.total,
     activeStudentCount: row.active,
   }))
@@ -152,6 +173,7 @@ async function readView(schoolId: string) {
       grade: event.classId ? classGrades.get(event.classId.toString()) ?? null : null,
       className: event.classId ? classNames.get(event.classId.toString()) || null : null,
       sectionName: event.sectionName || null,
+      division: event.division || null,
       operation: event.operation || 'assigned',
       createdAt: event.createdAt,
     })),
@@ -177,6 +199,7 @@ async function recordChange(
     previousTeacherId,
     classId: assignment.classId,
     sectionName: assignment.sectionName,
+    division: assignment.division,
     operation,
   }], { session })
 }
@@ -184,15 +207,16 @@ async function recordChange(
 export const ClassroomAllocationService = {
   async exportCsv(schoolId: string) {
     const view = await readView(schoolId)
-    let csv = csvRow(['Teacher', 'Email', 'Status', 'Grade', 'Classroom', 'Section', 'Assignment Scope'])
+    let csv = csvRow(['Teacher', 'Email', 'Status', 'Grade', 'Classroom', 'Section', 'Division', 'Assignment Scope'])
     for (const teacher of view.teachers) {
       if (!teacher.assignedClasses.length) {
-        csv += csvRow([teacher.name, teacher.email, teacher.status, '', '', '', 'Unallocated'])
+        csv += csvRow([teacher.name, teacher.email, teacher.status, '', '', '', '', 'Unallocated'])
       }
       for (const assignment of teacher.assignedClasses) {
         csv += csvRow([
           teacher.name, teacher.email, teacher.status, assignment.grade,
-          assignment.className, assignment.sectionName || '', assignment.sectionName ? 'Section' : 'Grade-wide',
+          assignment.className, assignment.sectionName || '', assignment.division || '',
+          assignment.sectionName || assignment.division ? 'Scoped' : 'Grade-wide',
         ])
       }
     }
@@ -205,9 +229,9 @@ export const ClassroomAllocationService = {
   async assign(
     schoolId: string,
     actorId: string,
-    input: { teacherId: string; classId: string; sectionName?: string; replaceConflicts: boolean },
+    input: { teacherId: string; classId: string; sectionName?: string; division?: ClassDivision; replaceConflicts: boolean },
   ) {
-    const target = await validateTarget(schoolId, input.teacherId, input.classId, input.sectionName)
+    const target = await validateTarget(schoolId, input.teacherId, input.classId, input.sectionName, input.division)
     const lock = await SchoolClassAllocationLock.findOneAndUpdate(
       { schoolId, classId: target.assignment.classId },
       { $setOnInsert: { schoolId, classId: target.assignment.classId } },
@@ -290,8 +314,8 @@ export const ClassroomAllocationService = {
     return readView(schoolId)
   },
 
-  async unassign(schoolId: string, actorId: string, input: { teacherId: string; classId: string; sectionName?: string }) {
-    const target = await validateTarget(schoolId, input.teacherId, input.classId, input.sectionName, false)
+  async unassign(schoolId: string, actorId: string, input: { teacherId: string; classId: string; sectionName?: string; division?: ClassDivision }) {
+    const target = await validateTarget(schoolId, input.teacherId, input.classId, input.sectionName, input.division, false)
     const lock = await SchoolClassAllocationLock.findOneAndUpdate(
       { schoolId, classId: target.assignment.classId },
       { $setOnInsert: { schoolId, classId: target.assignment.classId } },

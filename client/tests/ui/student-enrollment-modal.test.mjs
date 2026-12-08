@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import ts from 'typescript'
 
 const component = await readFile(new URL('../../app/school/students/student-management-page.tsx', import.meta.url), 'utf8')
 const styles = await readFile(new URL('../../app/educator.css', import.meta.url), 'utf8')
+const assignmentSource = await readFile(new URL('../../lib/student-teacher-assignment.ts', import.meta.url), 'utf8')
 const modalStart = component.indexOf('{/* Add Student Modal */}')
 const modalEnd = component.indexOf('{/* Edit Student Modal */}', modalStart)
 const modal = component.slice(modalStart, modalEnd)
+const assignmentModule = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(assignmentSource, {
+  compilerOptions: { module: ts.ModuleKind.ES2022 },
+}).outputText).toString('base64')}`)
 
 test('enrollment modal keeps its title and accessible close control in the dialog header', () => {
   assert.match(modal, /role="dialog"\s+aria-modal="true"\s+aria-labelledby="student-enrollment-title"/)
@@ -25,7 +30,7 @@ test('form body scrolls independently while the action footer stays in the dialo
 test('student creation retains the Grade 0 school-admin workflow and existing PIN response', () => {
   assert.match(modal, /Array\.from\(\{ length: 11 \}/)
   assert.match(modal, /disabled=\{g === 0 && role !== 'SCHOOL_ADMIN'\}/)
-  assert.match(modal, /role === 'SCHOOL_ADMIN' \? <label className="school-student-enrollment-field school-student-enrollment-full-row"/)
+  assert.match(modal, /grade === 0 && role === 'SCHOOL_ADMIN' \? <p className="school-student-enrollment-full-row school-student-enrollment-note"/)
   assert.match(component, /schoolService\.createStudent\(\{[\s\S]*?grade,[\s\S]*?className,[\s\S]*?avatarType,[\s\S]*?\}\)/)
   assert.match(component, /code: created\.studentCode/)
   assert.match(modal, /<AvatarTypePicker value=\{avatarType\} onChange=\{setAvatarType\} \/>/)
@@ -42,4 +47,14 @@ test('fields adapt from two columns to one column on narrow screens', () => {
   assert.match(styles, /\.school-student-enrollment-fields\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s)
   assert.match(styles, /@media\s*\(max-width:\s*560px\)[\s\S]*?\.school-student-enrollment-fields\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s)
   assert.match(styles, /\.school-student-enrollment-field input,[\s\S]*?min-height:\s*44px/)
+})
+
+test('teacher choices require a matching grade and division while allowing grade-wide assignments', () => {
+  const teacher = (assignedClasses) => ({ assignedClasses })
+  assert.equal(assignmentModule.teacherMatchesStudentClass(teacher([{ grade: 4, division: 'A' }]), 4, 'A'), true)
+  assert.equal(assignmentModule.teacherMatchesStudentClass(teacher([{ grade: 4, division: 'B' }]), 4, 'A'), false)
+  assert.equal(assignmentModule.teacherMatchesStudentClass(teacher([{ grade: 4 }]), 4, 'A'), true)
+  assert.equal(assignmentModule.teacherMatchesStudentClass(teacher([{ grade: 4, division: 'A' }]), 4), false)
+  assert.match(component, /teachers\.filter\(\(teacher\) =>\s*teacherMatchesStudentClass/)
+  assert.match(component, /The existing assignment does not match this grade\/division and is being preserved/)
 })

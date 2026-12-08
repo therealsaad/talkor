@@ -6,6 +6,7 @@ import { CurriculumClass } from '../models/CurriculumClass'
 import { AcademicPeriod } from '../models/AcademicPeriod'
 import { ApiError } from '../utils/ApiError'
 import { csvRow } from './report-csv.service'
+import { CLASS_DIVISIONS, type ClassDivision } from '../constants/class-division'
 
 type Filters = {
   from?: string
@@ -14,6 +15,7 @@ type Filters = {
   grade?: number
   classId?: string
   sectionName?: string
+  division?: ClassDivision
   teacherId?: string
   sessionStatus?: 'draft' | 'finalized'
   attendanceStatus?: ClassroomAttendanceStatus
@@ -33,6 +35,7 @@ function recordQuery(schoolId: string, filters: Filters) {
   if (filters.grade !== undefined) query.grade = filters.grade
   if (filters.classId) query.classId = filters.classId
   if (filters.sectionName) query.sectionName = filters.sectionName
+  if (filters.division) query.division = filters.division
   if (filters.teacherId) query.teacherId = filters.teacherId
   if (filters.sessionStatus) query.status = filters.sessionStatus
   if (filters.attendanceStatus) query.records = { $elemMatch: { status: filters.attendanceStatus } }
@@ -75,6 +78,7 @@ function sessionView(session: InstanceType<typeof ClassroomAttendanceSession>) {
     grade: session.grade,
     className: session.className,
     sectionName: session.sectionName || null,
+    division: session.division || null,
     attendanceDate: session.attendanceDate.toISOString().slice(0, 10),
     academicPeriodId: session.academicPeriodId?.toString() || null,
     teachingSessionId: session.teachingSessionId?.toString() || null,
@@ -94,11 +98,11 @@ export const SchoolAttendanceMonitoringService = {
       CurriculumClass.find({ grade: { $gt: 0 }, status: 'active' }).select('_id grade name').sort({ grade: 1, name: 1 }).lean(),
       Teacher.find({ schoolId, status: 'active' }).select('_id name').sort({ name: 1 }).lean(),
     ])
-    const sections = await Student.aggregate<{ grade: number; className: string }>([
+    const sections = await Student.aggregate<{ grade: number; className: string; division: ClassDivision | null }>([
       { $match: { schoolId: new Types.ObjectId(schoolId), status: 'active', grade: { $gt: 0 }, className: { $type: 'string', $ne: '' } } },
-      { $group: { _id: { grade: '$grade', className: '$className' } } },
-      { $project: { _id: 0, grade: '$_id.grade', className: '$_id.className' } },
-      { $sort: { grade: 1, className: 1 } },
+      { $group: { _id: { grade: '$grade', className: '$className', division: { $ifNull: ['$division', null] } } } },
+      { $project: { _id: 0, grade: '$_id.grade', className: '$_id.className', division: '$_id.division' } },
+      { $sort: { grade: 1, division: 1, className: 1 } },
     ])
     return {
       periods: periods.map((period) => ({
@@ -108,6 +112,7 @@ export const SchoolAttendanceMonitoringService = {
       })),
       classes: classes.map((klass) => ({ id: klass._id.toString(), grade: klass.grade, name: klass.name })),
       sections,
+      divisions: CLASS_DIVISIONS,
       teachers: teachers.map((teacher) => ({ id: teacher._id.toString(), name: teacher.name })),
     }
   },
@@ -132,18 +137,20 @@ export const SchoolAttendanceMonitoringService = {
       grade: number
       className: string
       sectionName: string | null
+      division: ClassDivision | null
       teacherIds: Set<string>
       finalizedSessions: number
       draftSessions: number
       records: Array<{ studentId: Types.ObjectId; status: ClassroomAttendanceStatus }>
     }>()
     for (const session of sessions) {
-      const key = `${session.classId.toString()}::${session.sectionName || ''}`
+      const key = `${session.classId.toString()}::${session.sectionName || ''}::${session.division || ''}`
       const item = classroomMap.get(key) || {
         classId: session.classId.toString(),
         grade: session.grade,
         className: session.className,
         sectionName: session.sectionName || null,
+        division: session.division || null,
         teacherIds: new Set<string>(),
         finalizedSessions: 0,
         draftSessions: 0,
@@ -186,6 +193,7 @@ export const SchoolAttendanceMonitoringService = {
         grade: item.grade,
         className: item.className,
         sectionName: item.sectionName,
+        division: item.division,
         teacherNames: [...item.teacherIds].map((id) => teacherNames.get(id) || 'Unknown teacher'),
         finalizedSessions: item.finalizedSessions,
         pendingSessions: item.draftSessions,
@@ -218,7 +226,7 @@ export const SchoolAttendanceMonitoringService = {
   async studentHistory(schoolId: string, studentId: string, filters: { from?: string; to?: string }) {
     if (!Types.ObjectId.isValid(studentId)) throw ApiError.badRequest('Invalid student ID')
     const student = await Student.findOne({ _id: studentId, schoolId })
-      .select('_id fullName rollNumber grade className status')
+      .select('_id fullName rollNumber grade className division status')
       .lean()
     if (!student) throw ApiError.notFound('Student not found in this school')
     const query: Record<string, unknown> = {
@@ -240,6 +248,7 @@ export const SchoolAttendanceMonitoringService = {
         attendanceDate: session.attendanceDate.toISOString().slice(0, 10),
         className: session.className,
         sectionName: session.sectionName || null,
+        division: session.division || null,
         status: record?.status || 'unmarked',
         note: record?.note || '',
       }
@@ -252,6 +261,7 @@ export const SchoolAttendanceMonitoringService = {
         rollNumber: student.rollNumber,
         grade: student.grade,
         className: student.className || null,
+        division: student.division || null,
         status: student.status,
       },
       summary: attendanceSummary(records),
@@ -262,19 +272,21 @@ export const SchoolAttendanceMonitoringService = {
   async exportCsv(schoolId: string, filters: Filters) {
     const overview = await SchoolAttendanceMonitoringService.overview(schoolId, filters)
     let csv = csvRow([
-      'Attendance Date', 'Grade', 'Class', 'Section', 'Teacher',
+      'Attendance Date', 'Grade', 'Class', 'Section', 'Division', 'Teacher',
       'Session Status', 'Eligible Students', 'Present', 'Absent', 'Late', 'Excused', 'Unmarked', 'Attendance Rate',
     ])
     for (const session of overview.sessions) {
       const teacher = overview.classrooms.find((classroom) =>
         classroom.classId === session.classId &&
-        classroom.sectionName === session.sectionName,
+        classroom.sectionName === session.sectionName &&
+        classroom.division === session.division,
       )
       csv += csvRow([
         session.attendanceDate,
         session.grade,
         session.className,
         session.sectionName || '',
+        session.division || '',
         teacher?.teacherNames.join('; ') || '',
         session.status,
         session.eligibleStudents,

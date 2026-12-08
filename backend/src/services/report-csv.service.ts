@@ -4,6 +4,7 @@ import { Student } from '../models/Student'
 import { StudentReportService, type ReportPeriod } from './student-report.service'
 import { ApiError } from '../utils/ApiError'
 import { teacherStudentFilter } from './teacher-student-access.service'
+import type { ClassDivision } from '../constants/class-division'
 
 export type StaffRole = 'SCHOOL_ADMIN' | 'TEACHER'
 
@@ -41,21 +42,28 @@ export function reportCsvRow(report: Awaited<ReturnType<typeof StudentReportServ
 /** Keyset pagination: bounded memory, deterministic cursor, no large skip() scans. */
 export async function reportPage(input: {
   schoolId: string; requesterId: string; role: StaffRole; period: ReportPeriod;
-  after?: string; limit?: number
+  after?: string; limit?: number; grade?: number; division?: ClassDivision
 }) {
-  const { schoolId, requesterId, role, period, after } = input
+  const { schoolId, requesterId, role, period, after, grade, division } = input
   if (!Types.ObjectId.isValid(schoolId)) throw ApiError.badRequest('Invalid school')
   if (after && !/^[a-f0-9]{24}$/i.test(after)) throw ApiError.badRequest('Invalid report cursor')
+  if (division && (grade === undefined || grade <= 0)) {
+    throw ApiError.badRequest('A division filter requires a grade from 1 to 10')
+  }
   const limit = input.limit ?? 30
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw ApiError.badRequest('Limit must be 1–100')
   const scope = role === 'TEACHER'
     ? await teacherStudentFilter(schoolId, requesterId)
     : { schoolId }
-  const students = await Student.find({ $and: [
+  const conditions = [
     scope,
     { status: 'active' },
+    ...(grade !== undefined ? [{ grade }] : []),
+    ...(division ? [{ division }] : []),
     ...(after ? [{ _id: { $gt: new Types.ObjectId(after) } }] : []),
-  ] }).select('_id').sort({ _id: 1 }).limit(limit + 1).lean()
+  ]
+  const students = await Student.find({ $and: conditions })
+    .select('_id').sort({ _id: 1 }).limit(limit + 1).lean()
   const page = students.slice(0, limit)
   const csvRows: string[] = new Array(page.length)
   // Bound simultaneous Mongo queries, even if school has 10k accounts.

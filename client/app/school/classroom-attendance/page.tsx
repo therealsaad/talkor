@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CalendarCheck, Download, RotateCcw, Save, ShieldCheck } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
+import { classroomSelectionKey } from '@/lib/classroom-selection'
 import {
   classroomAttendanceService,
   type AttendanceAnalytics,
@@ -36,7 +37,9 @@ function emptySummary(): AttendanceSummary {
 export default function ClassroomAttendancePage() {
   const [tab, setTab] = useState<Tab>('record')
   const [classrooms, setClassrooms] = useState<AttendanceClassroom[]>([])
+  const [selectedClassroomKey, setSelectedClassroomKey] = useState('')
   const [classId, setClassId] = useState('')
+  const [division, setDivision] = useState<'A' | 'B' | 'C' | 'D' | ''>('')
   const [sectionName, setSectionName] = useState('')
   const [attendanceDate, setAttendanceDate] = useState(todayValue)
   const [teachingSessionId, setTeachingSessionId] = useState('')
@@ -66,7 +69,9 @@ export default function ClassroomAttendancePage() {
         if (!active) return
         setClassrooms(items)
         if (items[0]) {
+          setSelectedClassroomKey(classroomSelectionKey(items[0]))
           setClassId(items[0].classId)
+          setDivision(items[0].division || '')
           setSectionName(items[0].sectionName || '')
         }
       })
@@ -79,11 +84,11 @@ export default function ClassroomAttendancePage() {
     if (!classId) return
     let active = true
     setError('')
-    void classroomAttendanceService.getRoster(classId, sectionName || undefined)
+    void classroomAttendanceService.getRoster(classId, sectionName || undefined, division || undefined)
       .then((result) => { if (active) setRoster(result) })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : 'The classroom roster could not be loaded.') })
     return () => { active = false }
-  }, [classId, sectionName])
+  }, [classId, division, sectionName])
 
   useEffect(() => {
     if (!dirty) return
@@ -104,6 +109,7 @@ export default function ClassroomAttendancePage() {
     try {
       const result = await classroomAttendanceService.createDraft({
         classId,
+        ...(division ? { division } : {}),
         ...(sectionName ? { sectionName } : {}),
         attendanceDate,
         ...(teachingSessionId ? { teachingSessionId } : {}),
@@ -183,6 +189,7 @@ export default function ClassroomAttendancePage() {
     try {
       const result = await classroomAttendanceService.list({
         ...(classId ? { classId } : {}),
+        ...(division ? { division } : {}),
         ...(sectionName ? { sectionName } : {}),
         ...(historyStatus ? { status: historyStatus } : {}),
         ...(historyFrom ? { from: historyFrom } : {}),
@@ -204,6 +211,7 @@ export default function ClassroomAttendancePage() {
     try {
       setAnalytics(await classroomAttendanceService.getAnalytics({
         ...(classId ? { classId } : {}),
+        ...(division ? { division } : {}),
         ...(sectionName ? { sectionName } : {}),
         ...(analyticsFrom ? { from: analyticsFrom } : {}),
         ...(analyticsTo ? { to: analyticsTo } : {}),
@@ -236,6 +244,7 @@ export default function ClassroomAttendancePage() {
     try {
       await classroomAttendanceService.downloadCsv({
         ...(classId ? { classId } : {}),
+        ...(division ? { division } : {}),
         ...(sectionName ? { sectionName } : {}),
         ...(historyFrom ? { from: historyFrom } : {}),
         ...(historyTo ? { to: historyTo } : {}),
@@ -253,6 +262,7 @@ export default function ClassroomAttendancePage() {
       setDraftStatuses(Object.fromEntries(result.records.map((record) => [record.studentId, record.status])))
       setDraftNotes(Object.fromEntries(result.records.map((record) => [record.studentId, record.note || ''])))
       setClassId(result.classId)
+      setDivision(result.division || '')
       setSectionName(result.sectionName || '')
       setAttendanceDate(result.attendanceDate)
       setDirty(false)
@@ -264,6 +274,8 @@ export default function ClassroomAttendancePage() {
       setError(reason instanceof Error ? reason.message : 'The attendance session could not be opened.')
     }
   }
+
+  const assignedClassroom = classrooms.find((item) => classroomSelectionKey(item) === selectedClassroomKey)
 
   return (
     <SchoolShell title="Classroom Attendance" subtitle="Record Talkora session participation without changing student learning progress.">
@@ -307,20 +319,23 @@ export default function ClassroomAttendancePage() {
         {tab === 'record' && <section className={styles.panel}>
           <div className={styles.filters}>
             <label>Assigned classroom
-              <select value={classId} onChange={(event) => {
-                const classroom = classrooms.find((item) => item.classId === event.target.value)
-                setClassId(event.target.value)
-                setSectionName(classroom?.sectionName || '')
+              <select value={selectedClassroomKey} onChange={(event) => {
+                const classroom = classrooms.find((item) => classroomSelectionKey(item) === event.target.value)
+                if (!classroom) return
+                setSelectedClassroomKey(classroomSelectionKey(classroom))
+                setClassId(classroom.classId)
+                setDivision(classroom.division || '')
+                setSectionName(classroom.sectionName || '')
                 setSession(null)
                 setDirty(false)
               }}>
-                {classrooms.map((classroom) => <option key={classroom.classId} value={classroom.classId}>{classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · {classroom.className}</option>)}
+                {classrooms.map((classroom) => <option key={classroomSelectionKey(classroom)} value={classroomSelectionKey(classroom)}>{classroom.grade === 0 ? 'Kindergarten' : `Grade ${classroom.grade}`} · {classroom.className}{classroom.division ? ` · Division ${classroom.division}` : ''}{classroom.sectionName ? ` · ${classroom.sectionName}` : ''}</option>)}
               </select>
             </label>
             <label>Classroom section
-              <select value={sectionName} disabled={Boolean(classrooms.find((item) => item.classId === classId)?.sectionName)} onChange={(event) => { setSectionName(event.target.value); setSession(null); setDirty(false) }}>
+              <select value={sectionName} disabled={Boolean(assignedClassroom?.sectionName)} onChange={(event) => { setSectionName(event.target.value); setSession(null); setDirty(false) }}>
                 <option value="">All assigned sections</option>
-                {(classrooms.find((item) => item.classId === classId)?.sectionOptions || []).map((section) => <option key={section} value={section}>{section}</option>)}
+                {(assignedClassroom?.sectionOptions || []).map((section) => <option key={section} value={section}>{section}</option>)}
               </select>
             </label>
             <label>Attendance date
@@ -349,7 +364,7 @@ export default function ClassroomAttendancePage() {
             <div className={styles.rosterHeading}>
               <div>
                 <span className={session.status === 'draft' ? styles.draftBadge : styles.finalizedBadge}>{session.status}</span>
-                <h3>{session.className}{session.sectionName ? ` · ${session.sectionName}` : ''}</h3>
+                <h3>{session.className}{session.division ? ` · Division ${session.division}` : ''}{session.sectionName ? ` · ${session.sectionName}` : ''}</h3>
                 <p>{session.eligibleRoster.length} eligible students · revision {session.revision}</p>
               </div>
               <div className={styles.actions}>
@@ -406,7 +421,7 @@ export default function ClassroomAttendancePage() {
           {history.length ? <div className={styles.tableWrap}><table className={styles.table}>
             <thead><tr><th>Date</th><th>Classroom</th><th>Eligible</th><th>Present</th><th>Absent</th><th>Late</th><th>Excused</th><th>Unmarked</th><th>Rate</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>{history.map((item) => <tr key={item.id}>
-              <td>{item.attendanceDate}</td><td>{item.className}{item.sectionName ? ` · ${item.sectionName}` : ''}</td>
+              <td>{item.attendanceDate}</td><td>{item.className}{item.division ? ` · Division ${item.division}` : ''}{item.sectionName ? ` · ${item.sectionName}` : ''}</td>
               <td>{item.summary.eligible}</td><td>{item.summary.present}</td><td>{item.summary.absent}</td><td>{item.summary.late}</td>
               <td>{item.summary.excused}</td><td>{item.summary.unmarked}</td><td>{item.summary.attendanceRate === null ? 'Unavailable' : `${item.summary.attendanceRate}%`}</td>
               <td><span className={item.status === 'draft' ? styles.draftBadge : styles.finalizedBadge}>{item.status}</span></td>

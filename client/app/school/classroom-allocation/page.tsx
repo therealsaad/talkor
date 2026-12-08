@@ -7,8 +7,8 @@ import { SchoolShell } from '@/components/school/school-shell'
 import { schoolService, type ClassroomAllocationView } from '@/services/school-service'
 import styles from '../school-admin-modules.module.css'
 
-function assignmentKey(classId: string, sectionName?: string | null) {
-  return `${classId}::${sectionName || ''}`
+function assignmentKey(classId: string, sectionName?: string | null, division?: string | null) {
+  return `${classId}::${sectionName || ''}::${division || ''}`
 }
 
 export default function ClassroomAllocationPage() {
@@ -16,6 +16,7 @@ export default function ClassroomAllocationPage() {
   const [teacherId, setTeacherId] = useState('')
   const [classId, setClassId] = useState('')
   const [sectionName, setSectionName] = useState('')
+  const [division, setDivision] = useState('')
   const [confirmReassignment, setConfirmReassignment] = useState(false)
   const [teacherFilter, setTeacherFilter] = useState('')
   const [loading, setLoading] = useState(true)
@@ -39,8 +40,13 @@ export default function ClassroomAllocationPage() {
   useEffect(() => { void load() }, [load])
 
   const selectedClass = data?.classes.find((klass) => klass.id === classId)
-  const availableSections = useMemo(() => selectedClass?.sections.filter((section) => section.className) || [], [selectedClass])
-  const targetKey = assignmentKey(classId, sectionName)
+  const availableSections = useMemo(
+    () => selectedClass?.sections.filter((section) =>
+      section.className && (!division || section.division === division),
+    ) || [],
+    [division, selectedClass],
+  )
+  const targetKey = assignmentKey(classId, sectionName, division)
   const conflicts = useMemo(() => {
     if (!data || !classId) return []
     return data.teachers.flatMap((teacher) => {
@@ -48,16 +54,18 @@ export default function ClassroomAllocationPage() {
       return teacher.assignedClasses
         .filter((assignment) => assignment.grade > 0 &&
           assignment.classId === classId &&
-          (!sectionName || !assignment.sectionName || assignment.sectionName === sectionName))
+          (!sectionName || !assignment.sectionName || assignment.sectionName === sectionName) &&
+          (!division || !assignment.division || assignment.division === division))
         .map((assignment) => ({ teacher, assignment }))
     })
-  }, [classId, data, sectionName, teacherId])
+  }, [classId, data, division, sectionName, teacherId])
   const selectedTeacherExisting = data?.teachers.find((teacher) => teacher.id === teacherId)
-    ?.assignedClasses.some((assignment) => assignmentKey(assignment.classId, assignment.sectionName) === targetKey) || false
+    ?.assignedClasses.some((assignment) =>     assignmentKey(assignment.classId, assignment.sectionName, assignment.division) === targetKey) || false
   const ownOverlap = data?.teachers.find((teacher) => teacher.id === teacherId)?.assignedClasses
     .some((assignment) => assignment.classId === classId &&
       (!sectionName || !assignment.sectionName || assignment.sectionName === sectionName) &&
-      assignmentKey(assignment.classId, assignment.sectionName) !== targetKey) || false
+      (!division || !assignment.division || assignment.division === division) &&
+      assignmentKey(assignment.classId, assignment.sectionName, assignment.division) !== targetKey) || false
   const filteredTeachers = (data?.teachers || []).filter((teacher) =>
     `${teacher.name} ${teacher.email}`.toLowerCase().includes(teacherFilter.trim().toLowerCase()))
   const totalActiveLearners = (data?.sections || []).reduce((sum, section) => sum + section.activeStudentCount, 0)
@@ -80,6 +88,7 @@ export default function ClassroomAllocationPage() {
         teacherId,
         classId,
         ...(sectionName ? { sectionName } : {}),
+        ...(division ? { division: division as 'A' | 'B' | 'C' | 'D' } : {}),
         replaceConflicts: conflicts.length > 0 && confirmReassignment,
       })
       setData(updated)
@@ -92,8 +101,9 @@ export default function ClassroomAllocationPage() {
     }
   }
 
-  async function unassign(input: { teacherId: string; classId: string; sectionName?: string | null }, name: string) {
-    const target = input.sectionName ? `Grade ${data?.classes.find((item) => item.id === input.classId)?.grade} · ${input.sectionName}` : `Grade ${data?.classes.find((item) => item.id === input.classId)?.grade} · all sections`
+  async function unassign(input: { teacherId: string; classId: string; sectionName?: string | null; division?: 'A' | 'B' | 'C' | 'D' | null }, name: string) {
+    const grade = data?.classes.find((item) => item.id === input.classId)?.grade
+    const target = `Grade ${grade}${input.division ? ` · Division ${input.division}` : ''}${input.sectionName ? ` · ${input.sectionName}` : ' · all sections'}`
     if (!window.confirm(`Remove ${name} from ${target}? This updates the teacher's assignment only; it does not change student records.`)) return
     setSaving(true)
     setError('')
@@ -103,6 +113,7 @@ export default function ClassroomAllocationPage() {
         teacherId: input.teacherId,
         classId: input.classId,
         ...(input.sectionName ? { sectionName: input.sectionName } : {}),
+        ...(input.division ? { division: input.division } : {}),
       }))
       setMessage('Classroom assignment removed and audit history recorded.')
     } catch (reason) {
@@ -121,7 +132,7 @@ export default function ClassroomAllocationPage() {
           <div className={styles.metric}><span className={styles.metricLabel}>Active roster learners</span><strong className={styles.metricValue}>{loading ? '…' : totalActiveLearners}</strong></div>
           <div className={styles.metric}><span className={styles.metricLabel}>Active teachers</span><strong className={styles.metricValue}>{loading ? '…' : activeTeacherCount}</strong></div>
           <div className={styles.metric}><span className={styles.metricLabel}>Unallocated active teachers</span><strong className={styles.metricValue}>{loading ? '…' : unallocatedTeacherCount}</strong></div>
-          <div className={styles.metric}><span className={styles.metricLabel}>Grade / section assignments</span><strong className={styles.metricValue}>{loading ? '…' : allocatedCount}</strong></div>
+          <div className={styles.metric}><span className={styles.metricLabel}>Class / division assignments</span><strong className={styles.metricValue}>{loading ? '…' : allocatedCount}</strong></div>
           <div className={styles.metric}><span className={styles.metricLabel}>Supported grade groups</span><strong className={styles.metricValue}>{loading ? '…' : data?.classes.length ?? 0}</strong></div>
           <button
             type="button"
@@ -139,7 +150,7 @@ export default function ClassroomAllocationPage() {
           <div className={styles.panelHeading}>
             <div>
               <h2><UserRoundCog size={19} /> Assign a teacher</h2>
-              <p>Assignments use the existing teacher grade and optional section fields. A section must already appear in the school roster; grade-wide assignments are explicit.</p>
+              <p>Division assignments are separate from legacy section labels. A section must already appear in the selected division's school roster; leaving both filters blank assigns the full grade.</p>
             </div>
           </div>
           <form onSubmit={(event) => void assign(event)} className={styles.page}>
@@ -156,7 +167,13 @@ export default function ClassroomAllocationPage() {
                   {(data?.classes || []).map((klass) => <option key={klass.id} value={klass.id}>Grade {klass.grade} · {klass.name}</option>)}
                 </select>
               </label>
-              <label className={styles.label}>Classroom section
+              <label className={styles.label}>Division
+                <select className={styles.select} value={division} onChange={(event) => { setDivision(event.target.value); setSectionName(''); setConfirmReassignment(false) }}>
+                  <option value="">All divisions</option>
+                  {['A', 'B', 'C', 'D'].map((value) => <option key={value} value={value}>Division {value}</option>)}
+                </select>
+              </label>
+              <label className={styles.label}>Legacy section label
                 <select className={styles.select} value={sectionName} onChange={(event) => { setSectionName(event.target.value); setConfirmReassignment(false) }}>
                   <option value="">Grade-wide · all sections</option>
                   {availableSections.map((section) => <option key={section.className || ''} value={section.className || ''}>{section.className} · {section.activeStudentCount} active students</option>)}
@@ -164,7 +181,7 @@ export default function ClassroomAllocationPage() {
               </label>
               <div className={styles.label}>
                 <span>Current selection</span>
-                <div className={styles.info}>{selectedClass ? `Grade ${selectedClass.grade} · ${sectionName || 'all sections'}` : 'Choose a grade to continue.'}</div>
+                <div className={styles.info}>{selectedClass ? `Grade ${selectedClass.grade} · ${division ? `Division ${division}` : 'all divisions'} · ${sectionName || 'all legacy sections'}` : 'Choose a grade to continue.'}</div>
               </div>
             </div>
 
@@ -209,9 +226,9 @@ export default function ClassroomAllocationPage() {
                 {teacher.assignedClasses.length ? (
                   <div style={{ display: 'grid', gap: 8 }}>
                     {teacher.assignedClasses.map((assignment) => (
-                      <div key={assignmentKey(assignment.classId, assignment.sectionName)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 10, background: '#f6faff', borderRadius: 10 }}>
-                        <span className={styles.muted}><strong>Grade {assignment.grade} · {assignment.className}</strong>{assignment.sectionName ? ` · Section ${assignment.sectionName}` : ' · Grade-wide'}</span>
-                        <button type="button" className={styles.buttonDanger} disabled={saving} aria-label={`Remove ${teacher.name} from Grade ${assignment.grade} ${assignment.sectionName || 'all sections'}`} onClick={() => void unassign({ teacherId: teacher.id, classId: assignment.classId, sectionName: assignment.sectionName }, teacher.name)}><X size={14} /> Remove</button>
+                          <div key={assignmentKey(assignment.classId, assignment.sectionName, assignment.division)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 10, background: '#f6faff', borderRadius: 10 }}>
+                            <span className={styles.muted}><strong>Grade {assignment.grade} · {assignment.className}</strong>{assignment.division ? ` · Division ${assignment.division}` : ' · All divisions'}{assignment.sectionName ? ` · Section ${assignment.sectionName}` : ''}</span>
+                            <button type="button" className={styles.buttonDanger} disabled={saving} aria-label={`Remove ${teacher.name} from Grade ${assignment.grade}${assignment.division ? ` Division ${assignment.division}` : ''}`} onClick={() => void unassign({ teacherId: teacher.id, classId: assignment.classId, sectionName: assignment.sectionName, division: assignment.division }, teacher.name)}><X size={14} /> Remove</button>
                       </div>
                     ))}
                   </div>
@@ -245,7 +262,7 @@ export default function ClassroomAllocationPage() {
                   <td><span className={styles.badge}>{item.operation}</span></td>
                   <td>{item.teacherName || 'Teacher record unavailable'}</td>
                   <td>{item.previousTeacherName || '—'}</td>
-                  <td>{item.grade === null ? '—' : `Grade ${item.grade}`} {item.sectionName ? `· ${item.sectionName}` : item.grade !== null ? '· all sections' : ''}</td>
+                  <td>{item.grade === null ? '—' : `Grade ${item.grade}`} {item.division ? `· Division ${item.division}` : ''} {item.sectionName ? `· ${item.sectionName}` : item.grade !== null ? '· all sections' : ''}</td>
                 </tr>)}</tbody>
               </table>
             </div>

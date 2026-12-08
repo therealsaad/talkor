@@ -5,6 +5,7 @@ export type TeacherClassroom = {
   grade: number
   className: string
   sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   sectionOptions: string[]
 }
 
@@ -61,6 +62,7 @@ export type TeacherTeachingPlan = {
   grade: number
   className: string
   sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   levelId: string | null
   lessonId: string | null
   periodId: string | null
@@ -125,6 +127,7 @@ export type TeacherTeachingSession = {
   grade: number
   className: string
   sectionName: string | null
+  division: 'A' | 'B' | 'C' | 'D' | null
   levelId: string
   lessonId: string
   currentActivityId: string | null
@@ -203,13 +206,13 @@ export const teacherPortalService = {
     return apiClient<TeacherClassroom[]>('/teacher/classroom-studio/classrooms')
   },
 
-  getCurriculum(classId: string) {
-    return apiClient<TeacherCurriculum[]>(`/teacher/classroom-studio/curriculum${queryString({ classId })}`)
+  getCurriculum(classId: string, division?: 'A' | 'B' | 'C' | 'D' | null) {
+    return apiClient<TeacherCurriculum[]>(`/teacher/classroom-studio/curriculum${queryString({ classId, division: division || undefined })}`)
   },
 
-  getLesson(classId: string, lessonId: string) {
+  getLesson(classId: string, lessonId: string, division?: 'A' | 'B' | 'C' | 'D' | null) {
     return apiClient<TeacherLessonDetail>(
-      `/teacher/classroom-studio/lessons/${encodeURIComponent(lessonId)}${queryString({ classId })}`,
+      `/teacher/classroom-studio/lessons/${encodeURIComponent(lessonId)}${queryString({ classId, division: division || undefined })}`,
     )
   },
 
@@ -223,7 +226,7 @@ export const teacherPortalService = {
     return apiClient<TeacherTeachingSession>(`/teacher/classroom-studio/sessions/${encodeURIComponent(id)}`)
   },
 
-  startSession(input: { classId: string; sectionName?: string; lessonId: string }) {
+  startSession(input: { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D'; lessonId: string }) {
     return apiClient<TeacherTeachingSession>('/teacher/classroom-studio/sessions', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -273,6 +276,7 @@ export const teacherPortalService = {
   createPlan(input: {
     classId: string
     sectionName?: string
+    division?: 'A' | 'B' | 'C' | 'D'
     levelId?: string
     lessonId?: string
     periodId?: string

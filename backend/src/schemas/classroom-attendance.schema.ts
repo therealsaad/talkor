@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CLASS_DIVISIONS } from '../constants/class-division'
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i)
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -10,6 +11,7 @@ export const attendanceRosterQuerySchema = z.object({
   query: z.object({
     classId: objectId,
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
   }),
 })
 
@@ -17,6 +19,7 @@ export const createAttendanceDraftSchema = z.object({
   body: z.object({
     classId: objectId,
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     attendanceDate: dateOnly,
     teachingSessionId: objectId.optional(),
     teachingPlanId: objectId.optional(),
@@ -51,6 +54,7 @@ export const attendanceListQuerySchema = z.object({
   query: z.object({
     classId: objectId.optional(),
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     from: dateOnly.optional(),
     to: dateOnly.optional(),
     status: z.enum(['draft', 'finalized']).optional(),
@@ -65,6 +69,7 @@ export const attendanceAnalyticsQuerySchema = z.object({
   query: z.object({
     classId: objectId.optional(),
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     from: dateOnly.optional(),
     to: dateOnly.optional(),
   }).refine((value) => !value.from || !value.to || value.from <= value.to,
@@ -77,6 +82,7 @@ export const attendanceExportQuerySchema = z.object({
     studentId: objectId.optional(),
     classId: objectId.optional(),
     sectionName: z.string().trim().min(1).max(100).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     from: dateOnly.optional(),
     to: dateOnly.optional(),
   }),

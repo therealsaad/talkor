@@ -179,4 +179,72 @@ describe('School Attendance Monitoring', () => {
       .set('Authorization', `Bearer ${seeded.adminToken}`)
       .expect(200)
   })
+
+  it('filters attendance by the requested grade and division within the current school', async () => {
+    const seeded = await seed()
+    const otherTeacher = await Teacher.create({
+      schoolId: seeded.otherSchool._id,
+      name: 'External Attendance Teacher',
+      email: `external-attendance${sequence}@school.test`,
+      passwordHash: 'test-hash',
+      status: 'active',
+    })
+    const otherStudent = await Student.create({
+      schoolId: seeded.otherSchool._id,
+      fullName: 'External Attendance Student',
+      rollNumber: '02',
+      grade: 1,
+      className: '1A',
+      passwordHash: 'test-hash',
+      status: 'active',
+    })
+    const createSession = (
+      division: 'A' | 'B',
+      schoolId: typeof seeded.school._id,
+      teacherId: typeof seeded.teacher._id,
+      studentId: typeof seeded.student._id,
+      status: 'present' | 'absent',
+      attendanceKey: string,
+    ) => ({
+      schoolId,
+      teacherId,
+      classId: seeded.klass._id,
+      grade: 1,
+      className: seeded.klass.name,
+      sectionName: '1A',
+      division,
+      attendanceDate: new Date('2026-12-03T00:00:00.000Z'),
+      status: 'finalized' as const,
+      attendanceKey,
+      revision: 1,
+      eligibleRoster: [{ studentId, fullName: 'Division learner', rollNumber: '01' }],
+      records: [{
+        studentId,
+        fullName: 'Division learner',
+        rollNumber: '01',
+        status,
+        note: '',
+        recordedAt: new Date(),
+        updatedAt: new Date(),
+      }],
+      finalizedAt: new Date(),
+    })
+    await ClassroomAttendanceSession.create([
+      createSession('A', seeded.school._id, seeded.teacher._id, seeded.student._id, 'present', `division-a-${sequence}`),
+      createSession('B', seeded.school._id, seeded.teacher._id, seeded.student._id, 'absent', `division-b-${sequence}`),
+      createSession('A', seeded.otherSchool._id, otherTeacher._id, otherStudent._id, 'absent', `external-a-${sequence}`),
+    ])
+
+    const divisionA = await request(app)
+      .get('/api/schools/attendance-monitoring/overview')
+      .query({ grade: 1, division: 'A' })
+      .set('Authorization', `Bearer ${seeded.adminToken}`)
+      .expect(200)
+
+    expect(divisionA.body.data.sessions).toHaveLength(1)
+    expect(divisionA.body.data.sessions[0].division).toBe('A')
+    expect(divisionA.body.data.totals.finalizedSessions).toBe(1)
+    expect(divisionA.body.data.totals.present).toBe(1)
+    expect(divisionA.body.data.totals.absent).toBe(0)
+  })
 })

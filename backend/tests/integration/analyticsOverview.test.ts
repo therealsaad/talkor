@@ -5,6 +5,7 @@ import { Student } from '../../src/models/Student'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Level } from '../../src/models/Level'
 import { Progress } from '../../src/models/Progress'
+import { MistakeRecord } from '../../src/models/MistakeRecord'
 import { AnalyticsService } from '../../src/services/analytics.service'
 import { StudentService } from '../../src/services/student.service'
 import { Teacher } from '../../src/models/Teacher'
@@ -19,7 +20,8 @@ describe('Educator grade reports', () => {
     const schoolId = new mongoose.Types.ObjectId()
     const teacherId = new mongoose.Types.ObjectId()
     await Teacher.create({
-      _id: teacherId, schoolId, name: 'Sana Teacher', email: 'sana-teacher@school.test', status: 'active',
+      _id: teacherId, schoolId, name: 'Sana Teacher', email: 'sana-teacher@school.test',
+      passwordHash: 'hash', status: 'active',
     })
     const [attempted] = await Student.create([
       { schoolId, teacherId, fullName: 'Sana', rollNumber: '1', passwordHash: 'hash', grade: 4, avatarType: 'GIRL' },
@@ -55,6 +57,59 @@ describe('Educator grade reports', () => {
     expect(teacher.gradeBreakdown).toEqual([
       expect.objectContaining({ grade: 4, studentCount: 1, attemptedStudentCount: 1, avgAccuracy: 80 }),
     ])
+  })
+
+  it('filters analytics and weakest skills by division without crossing school boundaries', async () => {
+    const schoolId = new mongoose.Types.ObjectId()
+    const otherSchoolId = new mongoose.Types.ObjectId()
+    const [divisionA, divisionB, otherSchoolDivisionA] = await Student.create([
+      { schoolId, fullName: 'Division A', rollNumber: 'A1', passwordHash: 'hash', grade: 4, division: 'A', avatarType: 'GIRL' },
+      { schoolId, fullName: 'Division B', rollNumber: 'B1', passwordHash: 'hash', grade: 4, division: 'B', avatarType: 'BOY' },
+      { schoolId: otherSchoolId, fullName: 'External Division A', rollNumber: 'A1', passwordHash: 'hash', grade: 4, division: 'A', avatarType: 'BOY' },
+    ])
+    const makeAttempt = (studentId: mongoose.Types.ObjectId, score: number) => ({
+      studentId,
+      activityId: new mongoose.Types.ObjectId(),
+      lessonId: new mongoose.Types.ObjectId(),
+      levelId: new mongoose.Types.ObjectId(),
+      classId: new mongoose.Types.ObjectId(),
+      answer: 'recorded answer',
+      normalizedAnswer: 'recorded answer',
+      correct: true,
+      score,
+      attemptNumber: 1,
+      startedAt: new Date(Date.now() - 1000),
+      submittedAt: new Date(),
+      timeTakenMs: 1000,
+      hintsUsed: 0,
+    })
+    await ActivityAttempt.create([
+      makeAttempt(divisionA._id, 80),
+      makeAttempt(divisionB._id, 60),
+      makeAttempt(otherSchoolDivisionA._id, 100),
+    ])
+    await MistakeRecord.create([
+      { studentId: divisionA._id, skill: 'division-a-skill', expected: 'correct', actual: 'wrong', lastOccurredAt: new Date() },
+      { studentId: divisionB._id, skill: 'division-b-skill', expected: 'correct', actual: 'wrong', lastOccurredAt: new Date() },
+      { studentId: otherSchoolDivisionA._id, skill: 'external-skill', expected: 'correct', actual: 'wrong', lastOccurredAt: new Date() },
+    ])
+
+    const selectedDivision = await AnalyticsService.analyticsOverview(schoolId.toString(), undefined, 4, 'A')
+    expect(selectedDivision.totalAttempts).toBe(1)
+    expect(selectedDivision.gradeBreakdown).toEqual([
+      expect.objectContaining({ grade: 4, studentCount: 1, attemptedStudentCount: 1, avgAccuracy: 80 }),
+    ])
+    const gradeWide = await AnalyticsService.analyticsOverview(schoolId.toString(), undefined, 4)
+    expect(gradeWide.totalAttempts).toBe(2)
+    expect(gradeWide.gradeBreakdown).toEqual([
+      expect.objectContaining({ grade: 4, studentCount: 2, attemptedStudentCount: 2 }),
+    ])
+
+    const divisionSkills = await AnalyticsService.weakestSkillsForSchool(schoolId.toString(), 5, undefined, 4, 'A')
+    expect(divisionSkills.map((row) => row.skill)).toEqual(['division-a-skill'])
+    const gradeWideSkills = await AnalyticsService.weakestSkillsForSchool(schoolId.toString(), 5, undefined, 4)
+    expect(gradeWideSkills.map((row) => row.skill).sort()).toEqual(['division-a-skill', 'division-b-skill'])
+    expect(gradeWideSkills.map((row) => row.skill)).not.toContain('external-skill')
   })
 
   it('calculates overview progress from the grade curriculum length', async () => {

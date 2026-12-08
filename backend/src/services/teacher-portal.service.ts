@@ -7,12 +7,14 @@ import { Level } from '../models/Level'
 import { Student } from '../models/Student'
 import { Teacher } from '../models/Teacher'
 import { ApiError } from '../utils/ApiError'
+import type { ClassDivision } from '../constants/class-division'
 
 export type TeacherPortalClassroom = {
   classId: string
   grade: number
   className: string
   sectionName: string | null
+  division: ClassDivision | null
   sectionOptions: string[]
 }
 
@@ -60,7 +62,7 @@ export type PublishedCurriculumLevel = {
 }
 
 function normalizedAssignments(teacher: {
-  assignedClasses?: Array<{ classId: Types.ObjectId; grade: number; sectionName?: string }>
+  assignedClasses?: Array<{ classId: Types.ObjectId; grade: number; sectionName?: string; division?: ClassDivision }>
   assignedClassId?: Types.ObjectId
   assignedGrade?: number
   assignedClassName?: string
@@ -70,6 +72,7 @@ function normalizedAssignments(teacher: {
       classId: assignment.classId,
       grade: assignment.grade,
       sectionName: assignment.sectionName?.trim() || undefined,
+      division: assignment.division,
     }))
   }
   if (teacher.assignedClassId && teacher.assignedGrade !== undefined && teacher.assignedClassName) {
@@ -77,6 +80,7 @@ function normalizedAssignments(teacher: {
       classId: teacher.assignedClassId,
       grade: teacher.assignedGrade,
       sectionName: undefined,
+      division: undefined,
     }]
   }
   return []
@@ -114,6 +118,7 @@ export async function getTeacherPortalContext(schoolId: string, teacherId: strin
         grade: 0,
         className: kindergarten.name,
         sectionName: 'KG-A',
+        division: null,
         sectionOptions: ['KG-A'],
       }],
     }
@@ -137,6 +142,7 @@ export async function getTeacherPortalContext(schoolId: string, teacherId: strin
       : (await Student.distinct('className', {
           schoolId,
           grade: assignment.grade,
+          ...(assignment.division ? { division: assignment.division } : {}),
           status: 'active',
           className: { $type: 'string', $ne: '' },
         })).filter((value): value is string => typeof value === 'string' && Boolean(value.trim())).sort()
@@ -145,6 +151,7 @@ export async function getTeacherPortalContext(schoolId: string, teacherId: strin
       grade: curriculumClass.grade,
       className: curriculumClass.name,
       sectionName: assignment.sectionName || null,
+      division: assignment.division || null,
       sectionOptions: [...new Set(sectionOptions)],
     }
   }))
@@ -160,20 +167,45 @@ export async function requireAssignedClassroom(
   context: TeacherPortalContext,
   classId: string,
   sectionName?: string,
-): Promise<TeacherPortalClassroom & { selectedSectionName: string | null }> {
+  division?: ClassDivision,
+): Promise<TeacherPortalClassroom & { selectedSectionName: string | null; selectedDivision: ClassDivision | null }> {
   if (!Types.ObjectId.isValid(classId)) throw ApiError.forbidden('Classroom is not assigned to this teacher')
-  const classroom = context.classrooms.find((item) => item.classId === classId)
+  const candidates = context.classrooms.filter((item) => item.classId === classId)
+  if (!candidates.length) throw ApiError.forbidden('Classroom is not assigned to this teacher')
+  const divisionCandidates = division
+    ? candidates.filter((item) => !item.division || item.division === division)
+    : candidates
+  const requestedSection = sectionName?.trim() || undefined
+  const matchingSections = requestedSection
+    ? divisionCandidates.filter((item) =>
+        item.sectionName === requestedSection ||
+        (!item.sectionName && item.sectionOptions.includes(requestedSection)),
+      )
+    : divisionCandidates
+  const eligibleClassrooms = matchingSections.length
+    ? matchingSections
+    : requestedSection
+      ? divisionCandidates.filter((item) => !item.sectionName)
+      : divisionCandidates
+  if (!eligibleClassrooms.length) throw ApiError.forbidden('Section is not assigned to this teacher')
+  const assignedDivisions = new Set(eligibleClassrooms.flatMap((item) => item.division ? [item.division] : []))
+  if (!division && assignedDivisions.size > 1) {
+    throw ApiError.badRequest('Choose a division assigned to this teacher')
+  }
+  const selectedDivision = division || [...assignedDivisions][0]
+  const classroom = requestedSection
+    ? eligibleClassrooms.find((item) => item.sectionName === requestedSection) ||
+      eligibleClassrooms.find((item) => !item.sectionName && item.sectionOptions.includes(requestedSection)) ||
+      eligibleClassrooms.find((item) => !item.sectionName)
+    : eligibleClassrooms.find((item) => item.division === selectedDivision) || eligibleClassrooms[0]
   if (!classroom) throw ApiError.forbidden('Classroom is not assigned to this teacher')
 
-  const requestedSection = sectionName?.trim() || undefined
-  if (classroom.sectionName && requestedSection && classroom.sectionName !== requestedSection) {
-    throw ApiError.forbidden('Section is not assigned to this teacher')
-  }
   if (requestedSection && !classroom.sectionName && !classroom.sectionOptions.includes(requestedSection)) {
     const exists = await Student.exists({
       schoolId: context.schoolId,
       grade: classroom.grade,
       className: requestedSection,
+      ...(selectedDivision || classroom.division ? { division: selectedDivision || classroom.division } : {}),
       status: 'active',
     })
     if (!exists) throw ApiError.badRequest('Choose a classroom section in your assigned grade')
@@ -181,6 +213,7 @@ export async function requireAssignedClassroom(
   return {
     ...classroom,
     selectedSectionName: classroom.sectionName || requestedSection || null,
+    selectedDivision: selectedDivision || classroom.division,
   }
 }
 
@@ -188,9 +221,10 @@ export async function listPublishedCurriculum(
   context: TeacherPortalContext,
   classId?: string,
   includeActivities = false,
+  division?: ClassDivision,
 ) {
   const classrooms = classId
-    ? [await requireAssignedClassroom(context, classId)]
+    ? [await requireAssignedClassroom(context, classId, undefined, division)]
     : context.classrooms
   if (!classrooms.length) return []
 
@@ -274,9 +308,10 @@ export async function getPublishedLesson(
   context: TeacherPortalContext,
   classId: string,
   lessonId: string,
+  division?: ClassDivision,
 ) {
   if (!Types.ObjectId.isValid(lessonId)) throw ApiError.notFound('Published lesson not found')
-  const curriculum = await listPublishedCurriculum(context, classId, true)
+  const curriculum = await listPublishedCurriculum(context, classId, true, division)
   for (const classroom of curriculum) {
     for (const level of classroom.levels) {
       const lesson = level.lessons.find((item) => item.id === lessonId)

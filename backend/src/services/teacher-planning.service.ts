@@ -14,6 +14,7 @@ import {
 type PlanInput = {
   classId: string
   sectionName?: string
+  division?: 'A' | 'B' | 'C' | 'D'
   levelId?: string
   lessonId?: string
   periodId?: string
@@ -39,6 +40,7 @@ function planView(plan: {
   grade: number
   className: string
   sectionName?: string
+  division?: 'A' | 'B' | 'C' | 'D'
   levelId?: Types.ObjectId
   lessonId?: Types.ObjectId
   periodId?: Types.ObjectId
@@ -57,6 +59,7 @@ function planView(plan: {
     grade: plan.grade,
     className: plan.className,
     sectionName: plan.sectionName || null,
+    division: plan.division || null,
     levelId: plan.levelId?.toString() || null,
     lessonId: plan.lessonId?.toString() || null,
     periodId: plan.periodId?.toString() || null,
@@ -76,9 +79,10 @@ async function validateCurriculumReferences(
   classId: string,
   levelId?: string,
   lessonId?: string,
+  division?: 'A' | 'B' | 'C' | 'D' | null,
 ) {
   if (!levelId && !lessonId) return {}
-  const [curriculum] = await listPublishedCurriculum(context, classId)
+  const [curriculum] = await listPublishedCurriculum(context, classId, false, division || undefined)
   if (!curriculum) throw ApiError.forbidden('Curriculum is not available for this assigned classroom')
   const resolvedLevelId = levelId || curriculum.levels.find((candidate) =>
     candidate.lessons.some((lesson) => lesson.id === lessonId),
@@ -254,8 +258,14 @@ export const TeacherPlanningService = {
 
   async createPlan(schoolId: string, teacherId: string, input: PlanInput) {
     const context = await getTeacherPortalContext(schoolId, teacherId)
-    const classroom = await requireAssignedClassroom(context, input.classId, input.sectionName)
-    const curriculum = await validateCurriculumReferences(context, classroom.classId, input.levelId, input.lessonId)
+    const classroom = await requireAssignedClassroom(context, input.classId, input.sectionName, input.division)
+    const curriculum = await validateCurriculumReferences(
+      context,
+      classroom.classId,
+      input.levelId,
+      input.lessonId,
+      classroom.selectedDivision,
+    )
     const periodId = await assertPeriod(schoolId, input.periodId)
     const plan = await TeacherTeachingPlan.create({
       schoolId,
@@ -264,6 +274,7 @@ export const TeacherPlanningService = {
       grade: classroom.grade,
       className: classroom.className,
       ...(classroom.selectedSectionName ? { sectionName: classroom.selectedSectionName } : {}),
+      ...(classroom.selectedDivision ? { division: classroom.selectedDivision } : {}),
       ...curriculum,
       ...(periodId ? { periodId } : {}),
       title: input.title,
@@ -289,7 +300,7 @@ export const TeacherPlanningService = {
     }
     if (updates.status !== 'cancelled') {
       const context = await getTeacherPortalContext(schoolId, teacherId)
-      await requireAssignedClassroom(context, plan.classId.toString(), plan.sectionName)
+      await requireAssignedClassroom(context, plan.classId.toString(), plan.sectionName, plan.division)
     }
     if (updates.title !== undefined) plan.title = updates.title
     if (updates.objective !== undefined) plan.objective = updates.objective

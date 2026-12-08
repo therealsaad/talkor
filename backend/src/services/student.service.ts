@@ -7,11 +7,12 @@ import { Progress } from '../models/Progress'
 import { ActivityAttempt } from '../models/ActivityAttempt'
 import { Teacher } from '../models/Teacher'
 import { activeLevelCountsByGrade } from './curriculum-level-counts'
-import { teacherStudentFilter } from './teacher-student-access.service'
+import { assertTeacherAssignedToStudentClass, teacherStudentFilter } from './teacher-student-access.service'
 import { KGClassAssignment } from '../models/KGClassAssignment'
 import { SchoolAuditEvent } from '../models/SchoolAuditEvent'
 import { assertKGClassLock, withKGClassLock } from './kg-class-assignment.service'
 import { randomUUID } from 'node:crypto'
+import type { ClassDivision } from '../constants/class-division'
 
 type StudentTeacherScope = Awaited<ReturnType<typeof teacherStudentFilter>>
 
@@ -50,6 +51,7 @@ async function assertStudentTeacherAssignment(
   grade: number,
   className: string | undefined,
   teacherId: string | undefined,
+  division?: ClassDivision,
   session?: ClientSession,
 ) {
   if (grade === 0) {
@@ -74,10 +76,18 @@ async function assertStudentTeacherAssignment(
     return
   }
 
+  if (!teacherId) return
   if (await assertTeacherInSchool(schoolId, teacherId) === 'KG_A') {
     throw ApiError.forbidden('The KG-A teacher can only be assigned to KG-A students')
   }
+  await assertTeacherAssignedToStudentClass(schoolId, teacherId, grade, division, session)
 }
+
+type StudentUpdateInput =
+  Partial<Pick<IStudent, 'fullName' | 'rollNumber' | 'grade' | 'className' | 'avatar' | 'avatarType' | 'status'>> & {
+    division?: ClassDivision | null
+    teacherId?: string | null
+  }
 
 function isRollNumberConflict(error: unknown) {
   if (typeof error !== 'object' || error === null || (error as { code?: number }).code !== 11000) return false
@@ -96,6 +106,7 @@ async function createStudentRecord(
     rollNumber: string
     grade: number
     className?: string
+    division?: ClassDivision
     teacherId?: string
     avatar?: string
     avatarType: 'BOY' | 'GIRL'
@@ -117,6 +128,7 @@ async function createStudentRecord(
         grade: input.grade,
         kgAlphabetPilotEnabled: input.grade === 0 && input.kgAlphabetPilotEnabled === true,
         className: input.className,
+        division: input.division,
         avatar: input.avatar,
         avatarType: input.avatarType,
         passwordHash,
@@ -147,6 +159,7 @@ export interface ListStudentsParams {
   search?: string
   grade?: number
   className?: string
+  division?: ClassDivision
   status?: 'active' | 'inactive'
   page: number
   limit: number
@@ -162,6 +175,7 @@ export const StudentService = {
     ]
     if (params.grade !== undefined) conditions.push({ grade: params.grade })
     if (params.className) conditions.push({ className: params.className })
+    if (params.division) conditions.push({ division: params.division })
     if (params.status) conditions.push({ status: params.status })
     if (params.search) {
       const search = params.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -237,9 +251,12 @@ export const StudentService = {
       : getStudent({ schoolId })
   },
 
-  async create(schoolId: string, input: { fullName: string; rollNumber: string; grade: number; className?: string; teacherId?: string; avatar?: string; avatarType: 'BOY' | 'GIRL'; kgAlphabetPilotEnabled?: boolean }, actorId = schoolId): Promise<StudentCreateResult> {
+  async create(schoolId: string, input: { fullName: string; rollNumber: string; grade: number; className?: string; division?: ClassDivision; teacherId?: string; avatar?: string; avatarType: 'BOY' | 'GIRL'; kgAlphabetPilotEnabled?: boolean }, actorId = schoolId): Promise<StudentCreateResult> {
     if (input.grade === 0 && input.className?.trim() !== 'KG-A') {
       throw ApiError.badRequest('Kindergarten students must be assigned to KG-A')
+    }
+    if (input.grade === 0 && input.division !== undefined) {
+      throw ApiError.badRequest('Kindergarten students cannot be assigned to a division')
     }
     const isKGAStudent = input.grade === 0
     if (isKGAStudent) {
@@ -262,7 +279,7 @@ export const StudentService = {
               throw ApiError.forbidden('KG-A students must be assigned to the official KG-A teacher')
             }
             await assertKGClassLock(assignment._id, lockToken, session)
-            await assertStudentTeacherAssignment(schoolId, 0, 'KG-A', teacherId, session)
+            await assertStudentTeacherAssignment(schoolId, 0, 'KG-A', teacherId, undefined, session)
 
             const eventKey = `kg-a-auto-assignment:${randomUUID()}`
             const assignedAt = new Date()
@@ -307,16 +324,17 @@ export const StudentService = {
       throw ApiError.conflict('A unique student PIN could not be issued. Please retry creating the student.')
     }
 
-    await assertStudentTeacherAssignment(schoolId, input.grade, input.className, input.teacherId)
+    await assertStudentTeacherAssignment(schoolId, input.grade, input.className, input.teacherId, input.division)
     return createStudentRecord(schoolId, input)
   },
 
-  async update(schoolId: string, id: string, updates: Partial<Pick<IStudent, 'fullName' | 'rollNumber' | 'grade' | 'className' | 'teacherId' | 'avatar' | 'avatarType' | 'status'>>, teacherId?: string) {
-    if (teacherId && updates.teacherId && updates.teacherId.toString() !== teacherId) throw ApiError.forbidden('Teachers cannot reassign students')
+  async update(schoolId: string, id: string, updates: StudentUpdateInput, teacherId?: string) {
+    if (teacherId && updates.teacherId !== undefined) throw ApiError.forbidden('Teachers cannot reassign students')
+    if (teacherId && updates.division !== undefined) throw ApiError.forbidden('Only a school administrator can assign a student division')
     let scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
     const updateUnderCurrentScope = async (session?: ClientSession) => {
       const currentQuery = Student.findOne({ $and: [{ _id: id, schoolId }, scope] })
-        .select('grade className teacherId')
+        .select('grade className division teacherId')
       if (session) currentQuery.session(session)
       const current = await currentQuery.lean()
       if (!current) throw ApiError.notFound('Student not found')
@@ -333,24 +351,45 @@ export const StudentService = {
       const nextGrade = updates.grade ?? current.grade
       const nextClassName = updates.className ?? current.className
       const normalizedUpdates = { ...updates }
+      const currentDivision = current.division || undefined
+      const nextDivision = nextGrade === 0
+        ? undefined
+        : updates.division === undefined
+          ? currentDivision
+          : updates.division || undefined
+      const currentTeacherId = current.teacherId?.toString()
+      const nextTeacherId = updates.teacherId === undefined
+        ? currentTeacherId
+        : updates.teacherId || undefined
+      if (nextGrade === 0 && updates.division != null) {
+        throw ApiError.badRequest('Kindergarten students cannot be assigned to a division')
+      }
+      if (nextGrade === 0 && current.grade !== 0) normalizedUpdates.division = null
       const assignmentChanged =
         (updates.grade !== undefined && updates.grade !== current.grade) ||
         (updates.className !== undefined && updates.className.trim() !== current.className) ||
-        (updates.teacherId !== undefined && updates.teacherId.toString() !== current.teacherId?.toString())
+        nextDivision !== currentDivision ||
+        nextTeacherId !== currentTeacherId
       if (assignmentChanged) {
         if (nextGrade === 0 && nextClassName?.trim() === 'KG-A') normalizedUpdates.className = 'KG-A'
-        await assertStudentTeacherAssignment(
-          schoolId,
-          nextGrade,
-          nextClassName?.trim() === 'KG-A' ? 'KG-A' : nextClassName,
-          updates.teacherId?.toString() ?? current.teacherId?.toString(),
-          session,
-        )
+        const studentScopeChanged = nextGrade !== current.grade || nextDivision !== currentDivision
+        if (nextGrade === 0 || studentScopeChanged || nextTeacherId !== currentTeacherId) {
+          await assertStudentTeacherAssignment(
+            schoolId,
+            nextGrade,
+            nextClassName?.trim() === 'KG-A' ? 'KG-A' : nextClassName,
+            nextTeacherId,
+            nextDivision,
+            session,
+          )
+        } else if (await assertTeacherInSchool(schoolId, nextTeacherId) === 'KG_A') {
+          throw ApiError.forbidden('The KG-A teacher can only be assigned to KG-A students')
+        }
       }
       if (
         current.grade === 0 &&
         updates.teacherId !== undefined &&
-        updates.teacherId.toString() !== current.teacherId?.toString()
+        updates.teacherId?.toString() !== current.teacherId?.toString()
       ) {
         throw ApiError.conflict('Use the KG-A roster migration to change a Grade 0 student assignment.')
       }

@@ -31,7 +31,7 @@ export const ClassroomAttendanceController = {
   roster: catchAsync(async (req: Request, res: Response) => {
     const { schoolId, teacherId } = identity(req)
     const query = attendanceRosterQuerySchema.shape.query.parse(req.query)
-    ok(res, await ClassroomAttendanceService.roster(schoolId, teacherId, query.classId, query.sectionName))
+    ok(res, await ClassroomAttendanceService.roster(schoolId, teacherId, query.classId, query.sectionName, query.division))
   }),
 
   create: catchAsync(async (req: Request, res: Response) => {

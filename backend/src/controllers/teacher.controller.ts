@@ -7,17 +7,26 @@ import { KGClassAssignment } from '../models/KGClassAssignment'
 import { hashPassword } from '../utils/password'
 import { ApiError } from '../utils/ApiError'
 import { Types } from 'mongoose'
+import { isClassDivision } from '../constants/class-division'
 
-type AssignmentInput = { classId: string; sectionName?: string }
+type AssignmentInput = { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
 
 async function resolveAssignments(schoolId: string, input: unknown, legacyClassId?: unknown) {
   let values: AssignmentInput[]
   if (Array.isArray(input)) {
-    values = input.map((item) => typeof item === 'string'
-      ? { classId: item }
-      : item && typeof item === 'object'
-        ? { classId: String((item as { classId?: unknown }).classId || ''), sectionName: typeof (item as { sectionName?: unknown }).sectionName === 'string' ? (item as { sectionName: string }).sectionName : undefined }
-        : { classId: '' })
+    values = input.map((item) => {
+      if (typeof item === 'string') return { classId: item }
+      if (!item || typeof item !== 'object') return { classId: '' }
+      const assignment = item as Record<string, unknown>
+      if (assignment.division !== undefined && !isClassDivision(assignment.division)) {
+        throw ApiError.badRequest('Choose a valid class division')
+      }
+      return {
+        classId: String(assignment.classId || ''),
+        sectionName: typeof assignment.sectionName === 'string' ? assignment.sectionName : undefined,
+        division: isClassDivision(assignment.division) ? assignment.division : undefined,
+      }
+    })
   } else if (typeof legacyClassId === 'string' && legacyClassId.trim()) {
     values = [{ classId: legacyClassId }]
   } else {
@@ -27,7 +36,10 @@ async function resolveAssignments(schoolId: string, input: unknown, legacyClassI
   if (!values.length) throw ApiError.badRequest('At least one assigned class is required')
 
   const uniqueIds = [...new Set(values.map((value) => value.classId.trim()).filter(Boolean))]
-  if (uniqueIds.length !== values.length) throw ApiError.badRequest('Duplicate class assignments are not allowed')
+  const uniqueAssignments = new Set(values.map((value) =>
+    `${value.classId.trim()}::${value.sectionName?.trim() || ''}::${value.division || ''}`,
+  ))
+  if (uniqueAssignments.size !== values.length) throw ApiError.badRequest('Duplicate class assignments are not allowed')
   if (uniqueIds.some((id) => !Types.ObjectId.isValid(id))) {
     throw ApiError.badRequest('Choose available active classes or grades')
   }
@@ -49,6 +61,7 @@ async function resolveAssignments(schoolId: string, input: unknown, legacyClassI
       grade: record.grade,
       className: record.name,
       sectionName: value.sectionName?.trim() || undefined,
+      division: value.division,
     }
   })
 }
@@ -61,6 +74,7 @@ function publicAssignments(teacher: InstanceType<typeof Teacher>) {
       grade: assignment.grade,
       className: assignment.className,
       sectionName: assignment.sectionName,
+      division: assignment.division,
     }))
   }
   if (teacher.assignedClassId) {

@@ -42,6 +42,7 @@ export default function SchoolAttendanceMonitoringPage() {
   const [range, setRange] = useState(() => rangeFor('month'))
   const [academicPeriodId, setAcademicPeriodId] = useState('')
   const [grade, setGrade] = useState('')
+  const [division, setDivision] = useState('')
   const [classId, setClassId] = useState('')
   const [sectionName, setSectionName] = useState('')
   const [teacherId, setTeacherId] = useState('')
@@ -59,6 +60,7 @@ export default function SchoolAttendanceMonitoringPage() {
     ...(range.to ? { to: range.to } : {}),
     ...(academicPeriodId ? { academicPeriodId } : {}),
     ...(grade ? { grade: Number(grade) } : {}),
+    ...(division === 'A' || division === 'B' || division === 'C' || division === 'D' ? { division } : {}),
     ...(classId ? { classId } : {}),
     ...(sectionName ? { sectionName } : {}),
     ...(teacherId ? { teacherId } : {}),
@@ -67,7 +69,7 @@ export default function SchoolAttendanceMonitoringPage() {
       attendanceStatus === 'absent' || attendanceStatus === 'late' || attendanceStatus === 'excused'
       ? { attendanceStatus }
       : {}),
-  }), [academicPeriodId, attendanceStatus, classId, grade, range, sectionName, sessionStatus, teacherId])
+  }), [academicPeriodId, attendanceStatus, classId, division, grade, range, sectionName, sessionStatus, teacherId])
 
   useEffect(() => {
     let active = true
@@ -168,9 +170,15 @@ export default function SchoolAttendanceMonitoringPage() {
               </select>
             </label>
             <label className={styles.label}>Grade
-              <select className={styles.select} value={grade} onChange={(event) => { setGrade(event.target.value); setClassId(''); setSectionName('') }}>
+              <select className={styles.select} value={grade} onChange={(event) => { setGrade(event.target.value); setDivision(''); setClassId(''); setSectionName('') }}>
                 <option value="">All grades</option>
                 {[...new Set(filters?.classes.map((item) => item.grade) || [])].sort((a, b) => a - b).map((value) => <option key={value} value={value}>Grade {value}</option>)}
+              </select>
+            </label>
+            <label className={styles.label}>Division
+              <select className={styles.select} value={division} disabled={!grade || Number(grade) <= 0} onChange={(event) => { setDivision(event.target.value); setSectionName('') }}>
+                <option value="">All divisions</option>
+                {(filters?.divisions || []).map((value) => <option key={value} value={value}>Division {value}</option>)}
               </select>
             </label>
             <label className={styles.label}>Classroom
@@ -182,7 +190,7 @@ export default function SchoolAttendanceMonitoringPage() {
             <label className={styles.label}>Section
               <select className={styles.select} value={sectionName} onChange={(event) => setSectionName(event.target.value)}>
                 <option value="">All sections</option>
-                {filters?.sections.filter((item) => !grade || item.grade === Number(grade)).map((item) => <option key={`${item.grade}-${item.className}`} value={item.className}>{item.grade}/{item.className}</option>)}
+                {filters?.sections.filter((item) => (!grade || item.grade === Number(grade)) && (!division || item.division === division)).map((item) => <option key={`${item.grade}-${item.className}-${item.division || 'unassigned'}`} value={item.className}>{item.grade}/{item.className}{item.division ? ` · Division ${item.division}` : ''}</option>)}
               </select>
             </label>
             <label className={styles.label}>Teacher
