@@ -5,7 +5,9 @@ import { logger } from '../../utils/logger'
 
 type Settings = { key: string; region: string; format: string }
 type Result = { reason: number; audioData: ArrayBuffer }
+export type AzureSpeechEvents = { onAudio: (chunk: Uint8Array) => void; onViseme: (id: number, offsetMs: number) => void }
 type Synth = {
+  visemeReceived?: (_sender: unknown, event: { visemeId: number; audioOffset: number }) => void
   synthesizing?: (_sender: unknown, event: { result: Result }) => void
   speakSsmlAsync(ssml: string, done: (result: Result) => void, error: (message: string) => void): void
   close(): void
@@ -62,6 +64,7 @@ export class AzureSpeechPool {
     const fail = slot.failActive
     slot.failActive = undefined
     slot.synth.synthesizing = undefined
+    slot.synth.visemeReceived = undefined
     slot.connection.connected = undefined
     slot.connection.disconnected = undefined
     fail?.()
@@ -118,7 +121,7 @@ export class AzureSpeechPool {
 
   /** Exclusive lease: never run two utterances through the same synthesizer.
    * Null indicates an unavailable transport before any audio was exposed. */
-  async synthesize(settings: Settings, ssml: string, timeoutMs: number, signal?: AbortSignal): Promise<Buffer | null> {
+  async synthesize(settings: Settings, ssml: string, timeoutMs: number, signal?: AbortSignal, events?: AzureSpeechEvents): Promise<Buffer | null> {
     if (!supported(settings) || signal?.aborted) return null
     const configId = fingerprint(settings)
     const slot = [...this.slots].find(s => s.configId === configId && !s.busy && s.connected) ??
@@ -145,12 +148,33 @@ export class AzureSpeechPool {
           clearTimeout(timer)
           slot.failActive = undefined
           slot.synth.synthesizing = undefined
+          slot.synth.visemeReceived = undefined
           done(value)
         }
         const timer = setTimeout(() => { finish(null); this.drop(slot) }, remaining)
         slot.failActive = () => finish(null)
+        let streamedBytes = 0
+        const digest = createHash('sha256')
         slot.synth.synthesizing = (_sender, event) => {
-          if (firstAudioMs === undefined && event.result.audioData.byteLength > 0) firstAudioMs = Date.now() - started
+          if (settled || slot.closed) return
+          const data = event.result.audioData
+          if (!data?.byteLength) return
+          if (firstAudioMs === undefined) firstAudioMs = Date.now() - started
+          if (!events) return
+          try {
+            streamedBytes += data.byteLength
+            if (streamedBytes > MAX_AUDIO) throw new Error('Audio too large')
+            const chunk = new Uint8Array(data)
+            digest.update(chunk)
+            events.onAudio(chunk)
+          } catch { finish(null); this.drop(slot) }
+        }
+        if (events) slot.synth.visemeReceived = (_sender, event) => {
+          if (settled || slot.closed) return
+          const offsetMs = Math.round(event.audioOffset / 10000)
+          if (!Number.isInteger(event.visemeId) || event.visemeId < 0 || event.visemeId > 21 ||
+              !Number.isFinite(offsetMs) || offsetMs < 0 || offsetMs > 60_000) return
+          try { events.onViseme(event.visemeId, offsetMs) } catch { finish(null); this.drop(slot) }
         }
         try {
           slot.synth.speakSsmlAsync(ssml, value => {
@@ -159,7 +183,12 @@ export class AzureSpeechPool {
             if (value.reason !== slot.completeReason || !data || data.byteLength < 256 || data.byteLength > MAX_AUDIO) {
               finish(null); this.drop(slot); return
             }
-            finish(Buffer.from(new Uint8Array(data)))
+            const bytes = Buffer.from(new Uint8Array(data))
+            if (events && streamedBytes && (streamedBytes !== bytes.length ||
+                digest.digest('hex') !== createHash('sha256').update(bytes).digest('hex'))) {
+              finish(null); this.drop(slot); return
+            }
+            finish(bytes)
           }, () => { finish(null); this.drop(slot) })
         } catch { finish(null); this.drop(slot) }
       })
