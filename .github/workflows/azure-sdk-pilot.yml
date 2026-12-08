@@ -1,0 +1,35 @@
+name: Optional Azure SDK pilot API check
+on:
+  pull_request:
+    paths:
+      - 'backend/azure-sdk/**'
+      - 'backend/src/providers/voice/azure-speech-pool.ts'
+      - '.github/workflows/azure-sdk-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  sdk-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix backend/azure-sdk --ignore-scripts --no-audit --no-fund
+      - name: Check official SDK surface without connecting or using credentials
+        working-directory: backend/azure-sdk
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict')
+          const sdk = require('microsoft-cognitiveservices-speech-sdk')
+          const config = sdk.SpeechConfig.fromSubscription('placeholder-not-a-real-key', 'centralindia')
+          config.speechSynthesisOutputFormat = sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3
+          const synth = new sdk.SpeechSynthesizer(config, null)
+          const connection = sdk.Connection.fromSynthesizer(synth)
+          assert.equal(typeof synth.speakSsmlAsync, 'function')
+          assert.equal(typeof connection.openConnection, 'function')
+          assert.equal(typeof sdk.ResultReason.SynthesizingAudioCompleted, 'number')
+          connection.close()
+          synth.close()
+          JS
