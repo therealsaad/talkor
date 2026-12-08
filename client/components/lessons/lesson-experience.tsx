@@ -8,6 +8,7 @@ import { isClass1NoSpeechError, class1SilenceRecovery } from '@/lib/class1-micro
 import { class1TurnWaitCue } from '@/lib/class1-turn-wait-cue'
 import { joinClass1PoemRecitalParts } from '@/lib/class1-poem-recital'
 import { getStoredToken } from '@/lib/api-client'
+import { beginRealtimeStt, type RealtimeStt } from '@/services/realtime-stt'
 import { isTelemetryRequested, lessonTurnTelemetry, setTelemetrySession } from '@/lib/lesson-turn-telemetry'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -194,6 +195,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const activity = playableActivities[index]
   const julie = useMissJulieVoice()
   const recorder = useRef<MediaRecorder | null>(null)
+  const realtimeStt = useRef<RealtimeStt | null>(null)
   const stream = useRef<MediaStream | null>(null)
   const sessionId = useRef<string | null>(null)
   const interval = useRef<number | null>(null)
@@ -528,7 +530,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     }
   }
 
-  function resetRecorder() {
+  function resetRecorder(preserveRealtime = false) {
+    if (!preserveRealtime) { realtimeStt.current?.cancel(); realtimeStt.current = null }
     stopVoiceWatcher.current?.()
     stopVoiceWatcher.current = null
     startingMic.current = false
@@ -554,6 +557,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   }
 
   async function cancelActiveVoiceSession() {
+    realtimeStt.current?.cancel()
+    realtimeStt.current = null
     const id = activeRecordingSessionId.current || sessionId.current
     activeRecordingSessionId.current = null
     sessionId.current = null
@@ -702,7 +707,10 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           lessonTurnTelemetry.markFor(telemetryTurnId, 'requestStart')
         }
 
-        resetRecorder()
+        const live = realtimeStt.current
+        const liveToken = getStoredToken()
+        const liveResult = live?.finish()
+        resetRecorder(Boolean(live))
 
         if (!currentSessionId && !voiceChoiceMode) {
           setFeedback('The voice session ended unexpectedly. Please try again.')
@@ -747,9 +755,12 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           // Only Class 1 uses Sarvam's existing detected-language metadata.
           // Other grades keep their original transcript-only contract. This
           // does NOT make a second STT request or classify language by script.
-          const voiceResult = experienceId === 'g01-l01' || experienceId === 'g02-l01'
+          const streamed = liveResult ? await liveResult : null
+          if (live && (realtimeStt.current !== live || getStoredToken() !== liveToken)) return
+          if (live) realtimeStt.current = null
+          const voiceResult = streamed ?? (experienceId === 'g01-l01' || experienceId === 'g02-l01'
             ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined)
-            : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined }
+            : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined })
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
           let normalizedText = voiceResult.transcript.trim()
@@ -923,6 +934,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recorder.current = activeRecorder
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
+      if (experienceId === 'g02-l01' && !voiceChoiceMode && activeRecordingSessionId.current) {
+        realtimeStt.current = beginRealtimeStt(mediaStream, activeRecordingSessionId.current)
+      }
       startingMic.current = false
       stopVoiceWatcher.current = watchVoiceActivity(mediaStream, (info) => {
         if (experienceId === 'g01-l01' && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', 'g01-l01', info.lastVoiceAt)
