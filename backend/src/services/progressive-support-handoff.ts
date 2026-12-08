@@ -5,6 +5,7 @@ import type { ValidatedAudioScope } from './validated-audio-handoff'
 
 type Entry = { scope: ValidatedAudioScope; stream: VoiceStreamResult; abort: AbortController; timer: ReturnType<typeof setTimeout> }
 const entries = new Map<string, Entry>()
+const active = new Map<string, { scope: ValidatedAudioScope; stop: () => void }>()
 const key = (s: ValidatedAudioScope) => createHash('sha256').update(JSON.stringify(
   [s.studentId, s.schoolId, s.authVisitHash, s.sessionId, s.activityId, s.text, s.language])).digest('hex')
 
@@ -23,7 +24,7 @@ function drop(id: string) {
 export function prepareProgressiveSupport(scope: ValidatedAudioScope): boolean {
   const id = key(scope)
   if (entries.has(id)) return true
-  if (entries.size >= 8) return false
+  if (active.has(id) || entries.size + active.size >= 8) return false
   const abort = new AbortController()
   const stream = new AzureVoiceProvider().openSupportStream(scope.text, scope.language, abort.signal)
   const timer = setTimeout(() => drop(id), 12_000)
@@ -34,28 +35,58 @@ export function prepareProgressiveSupport(scope: ValidatedAudioScope): boolean {
 
 export function takeProgressiveSupport(scope: ValidatedAudioScope, signal?: AbortSignal): VoiceStreamResult {
   const id = key(scope)
-  const entry = entries.get(id)
-  if (!entry) return new AzureVoiceProvider().openSupportStream(scope.text, scope.language, signal)
+  if (signal?.aborted || active.has(id)) throw new Error('Support playback unavailable')
+  let entry = entries.get(id)
+  if (!entry) {
+    if (!prepareProgressiveSupport(scope)) throw new Error('Support playback busy')
+    entry = entries.get(id)!
+  }
   entries.delete(id)
   clearTimeout(entry.timer)
-  const reader = entry.stream.body.getReader()
-  const stop = () => { entry.abort.abort(); void reader.cancel().catch(() => undefined) }
+  const claimed = entry
+  const reader = claimed.stream.body.getReader()
+  let cancelled = false, released = false
+  let controller: ReadableStreamDefaultController<Uint8Array> | undefined
+  const cleanup = () => {
+    signal?.removeEventListener('abort', stop)
+    if (active.get(id)?.stop === stop) active.delete(id)
+  }
+  const release = () => {
+    if (!released) { released = true; try { reader.releaseLock() } catch { /* already released */ } }
+  }
+  const stop = () => {
+    if (cancelled || released) return
+    cancelled = true
+    cleanup()
+    claimed.abort.abort()
+    // Fail the consumer immediately; a cancelled stream cannot look like
+    // successful EOF even if the provider has already queued its final frame.
+    try { controller?.error(new Error('Support playback cancelled')) } catch { /* already closed */ }
+    void reader.cancel().catch(() => undefined).finally(release)
+  }
+  active.set(id, { scope, stop })
   signal?.addEventListener('abort', stop, { once: true })
-  if (signal?.aborted) stop()
-  const cleanup = () => signal?.removeEventListener('abort', stop)
-  return { ...entry.stream, body: new ReadableStream<Uint8Array>({
+  return { ...claimed.stream, body: new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c
+      if (signal?.aborted) stop()
+    },
     async pull(c) {
       try {
         const next = await reader.read()
-        if (signal?.aborted) throw new Error('Cancelled')
-        if (next.done) { cleanup(); reader.releaseLock(); c.close() }
+        if (cancelled) return
+        if (next.done) { cleanup(); release(); c.close() }
         else c.enqueue(next.value)
-      } catch (error) { cleanup(); try { reader.releaseLock() } catch { /* closed */ } c.error(error) }
+      } catch (error) {
+        cleanup(); release()
+        if (!cancelled) c.error(error)
+      }
     },
-    async cancel() { cleanup(); entry.abort.abort(); await reader.cancel().catch(() => undefined); reader.releaseLock() },
+    async cancel() { stop() },
   }, { highWaterMark: 0 }) }
 }
 
 export function cancelProgressiveSupport(studentId: string, sessionId: string) {
   for (const [id, e] of entries) if (e.scope.studentId === studentId && e.scope.sessionId === sessionId) drop(id)
+  for (const e of active.values()) if (e.scope.studentId === studentId && e.scope.sessionId === sessionId) e.stop()
 }
