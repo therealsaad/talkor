@@ -138,3 +138,61 @@ describe('isolated Class 2 voice rehearsal', () => {
     expect(priya).toHaveBeenCalledWith(fixed)
   })
 })
+
+
+describe('opt-in validated Qwen support audio', () => {
+  const previous = { handoff: process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED,
+    brain: process.env.CLASS2_SHARED_BRAIN_ENABLED }
+  const support = {
+    _id: sessionId, studentId, activityId, status: 'completed', transcript: 'What does glad mean?',
+    metadata: { class2DraftAcceptance: false, responseKind: 'ai-generated', detectedLanguage: 'en-IN' },
+    aiResponse: { message: 'Glad means happy.', followUpQuestion: null, teachingSource: 'AI',
+      activityComplete: false, conversation: { id: 'c20000000000000000000007', complete: false } },
+  }
+  beforeEach(() => {
+    process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED = 'true'
+    process.env.CLASS2_SHARED_BRAIN_ENABLED = 'true'
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({
+      studentGrade: 2, activity: { activityKey: 'class2-l01-v1-welcome-feeling' }, isClass2DraftAcceptance: false,
+    })
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(support)
+  })
+  afterEach(() => {
+    if (previous.handoff === undefined) delete process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED
+    else process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED = previous.handoff
+    if (previous.brain === undefined) delete process.env.CLASS2_SHARED_BRAIN_ENABLED
+    else process.env.CLASS2_SHARED_BRAIN_ENABLED = previous.brain
+    jest.restoreAllMocks()
+  })
+  test('starts only authoritative saved support, then reuses it for matching playback without awarding progress', async () => {
+    const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockResolvedValue({
+      provider: 'azure-neerja', contentType: 'audio/mpeg',
+      body: new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new Uint8Array(512)); c.close() } }),
+    })
+    const session = support as unknown as Parameters<typeof VoiceService.prepareValidatedTeacherAudio>[1]
+    expect(await VoiceService.prepareValidatedTeacherAudio(studentId, session, visit)).toBe(true)
+    expect(azure).toHaveBeenCalledTimes(1)
+    const output = await VoiceService.streamSynthesize('browser-supplied text is ignored', {
+      ...visit, studentId, activityId, teacherSessionId: sessionId, purpose: 'CONVERSATION',
+    })
+    expect(output.provider).toBe('azure-neerja')
+    expect(azure).toHaveBeenCalledWith('Glad means happy.', expect.objectContaining({ progressive: true }))
+    expect(azure).toHaveBeenCalledTimes(1)
+    await expect(VoiceService.acknowledgeTeacherAudio(studentId, sessionId,
+      output.metadata?.['X-Lesson-Audio-Receipt'], visit)).rejects.toBeTruthy()
+    expect(ProgressService.submitAttempt).not.toHaveBeenCalled()
+  })
+  test('disabled, unvalidated, deterministic and wrong-owner responses do not prefetch', async () => {
+    const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockRejectedValue(new Error('Unexpected'))
+    type Session = Parameters<typeof VoiceService.prepareValidatedTeacherAudio>[1]
+    for (const invalid of [
+      { ...support, studentId: 'other' },
+      { ...support, aiResponse: { ...support.aiResponse, activityComplete: true } },
+      { ...support, aiResponse: { ...support.aiResponse, message: 'x'.repeat(241) } },
+      { ...support, aiResponse: { ...support.aiResponse, teachingSource: 'DETERMINISTIC' } },
+    ]) expect(await VoiceService.prepareValidatedTeacherAudio(studentId, invalid as unknown as Session, visit)).toBe(false)
+    process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED = 'false'
+    expect(await VoiceService.prepareValidatedTeacherAudio(studentId, support as unknown as Session, visit)).toBe(false)
+    expect(azure).not.toHaveBeenCalled()
+  })
+})

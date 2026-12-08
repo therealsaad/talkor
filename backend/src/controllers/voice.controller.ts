@@ -22,6 +22,18 @@ export const VoiceController = {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const session = await VoiceService.submitTranscript(req.auth.id, req.params.sessionId, req.body)
     await LearningEvent.create({ studentId: req.auth.id, type: 'voice_session_completed', metadata: { sessionId: session._id } })
+    // Only the opted-in classroom asks to start live audio early. No provider
+    // request is made for an unvalidated, unauthorized or deterministic turn.
+    if (req.get('X-Talkora-Validated-Audio') === '1' && !res.destroyed) {
+      const visit = { schoolId: req.auth.schoolId,
+        authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') }
+      const ready = await VoiceService.prepareValidatedTeacherAudio(req.auth.id, session, visit).catch(() => false)
+      if (ready) {
+        res.setHeader('Cache-Control', 'no-store')
+        ok(res, { ...session.toObject(), validatedAudioSessionId: String(session._id) })
+        return
+      }
+    }
     ok(res, session)
   }),
 
@@ -51,7 +63,7 @@ export const VoiceController = {
     if (res.destroyed) abort.abort()
     try {
       const stream = await VoiceService.streamSynthesize(text, { studentId: req.auth.id, purpose, language, activityId,
-        ...(process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' ? { signal: abort.signal } : {}),
+        ...((process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' || process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true') ? { signal: abort.signal } : {}),
       ...(teacherSessionId ? { teacherSessionId, schoolId: req.auth.schoolId,
         authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') } : {}),
     })
