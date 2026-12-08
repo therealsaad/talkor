@@ -1,3 +1,4 @@
+import { voiceTimingId } from '../../services/voice-latency-context'
 import { AIProvider, MissJulieContext } from './AIProvider'
 import { AIStructuredResponse } from '../../types'
 import { aiStructuredResponseSchema } from '../../schemas/ai.schema'
@@ -94,8 +95,9 @@ export class QwenProvider implements AIProvider {
       const packet = context.class2Context
       const key = process.env.TALKORA_SERVICE_KEY || env.talkoraServiceKey
       if (!packet || key.length < 32) throw ApiError.provider('CLASS2_SHARED_BRAIN_CONTEXT_OR_AUTH_REQUIRED')
+      const timingId = voiceTimingId()
       const result = await fetch('http://127.0.0.1:8002/v1/brain/respond', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key, ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
         signal: AbortSignal.timeout(5000),
         body: JSON.stringify({ grade: 2, levelId: 'g02-l01', studentMessage: context.studentMessage.slice(0, 500),
           preferredExplanationLanguage: context.preferredExplanationLanguage || 'English', class2Context: packet }),
