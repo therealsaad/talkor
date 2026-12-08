@@ -1017,7 +1017,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     setPose('thinking')
     try {
       if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'teachingStart')
-      const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage)
+      const validatedAudio = experienceId === 'g02-l01' && audioEnabled &&
+        process.env.NEXT_PUBLIC_TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true'
+      const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage, validatedAudio)
       if (telemetryTurnId) {
         lessonTurnTelemetry.markFor(telemetryTurnId, 'teachingDone')
         lessonTurnTelemetry.markFor(telemetryTurnId, 'apiResponse')
@@ -1040,7 +1042,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         modelSentence: ai?.modelSentence || ai?.correction?.corrected || undefined,
         voiceLanguage: detectedLanguage,
         activityComplete: complete,
-        teacherAudioSessionId: localRealVoice || ((/^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') || experienceId === 'g02-l01' && !localDraftAcceptance) && complete) ? id : undefined,
+        teacherAudioSessionId: (validatedAudio && result.validatedAudioSessionId === id) || localRealVoice || ((/^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') || experienceId === 'g02-l01' && !localDraftAcceptance) && complete) ? id : undefined,
       })
 
       setTeacherText(normalizedTurn.text)
