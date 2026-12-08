@@ -6,12 +6,12 @@ const ids = new AsyncLocalStorage<string>()
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 export function voiceTimingId(): string | undefined { return ids.getStore() }
 
-export function withVoiceTiming<T>(header: unknown, stage: 'sttRequest' | 'teachingRequest' | 'audioRequest', fn: () => Promise<T>): Promise<T> {
+export function withVoiceTiming<T>(header: unknown, stage: 'sttRequest' | 'teachingRequest' | 'audioRequest', fn: () => Promise<T>, isSuccessful: () => boolean = () => true): Promise<T> {
   if (process.env.TALKORA_VOICE_LATENCY_ENABLED !== 'true' || typeof header !== 'string' || !uuid.test(header)) return fn()
   return ids.run(header, async () => {
     const started = performance.now()
     let success = false
-    try { const value = await fn(); success = true; return value }
+    try { const value = await fn(); success = isSuccessful(); return value }
     finally { voiceTiming(stage, { durationMs: performance.now() - started, success }) }
   })
 }
