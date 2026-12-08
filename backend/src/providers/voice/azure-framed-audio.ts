@@ -1,3 +1,5 @@
+import { performance } from 'node:perf_hooks'
+import { voiceTiming } from '../../services/voice-latency-context'
 import type { AzureSpeechEvents } from './azure-speech-pool'
 
 const MAX_AUDIO = 2 * 1024 * 1024
@@ -13,6 +15,8 @@ export function framedAzureAudio(input: {
 }): ReadableStream<Uint8Array> {
   const abort = new AbortController()
   const onAbort = () => abort.abort()
+  const started = performance.now()
+  let firstAudioMs: number | undefined
   let closed = false, bytes = 0, visemes = 0
   let timer: ReturnType<typeof setTimeout>
   let controller: ReadableStreamDefaultController<Uint8Array>
@@ -34,6 +38,7 @@ export function framedAzureAudio(input: {
   }
   const onAudio = (chunk: Uint8Array) => {
     if (!chunk.byteLength) return
+    if (firstAudioMs === undefined) firstAudioMs = performance.now() - started
     bytes += chunk.byteLength
     if (bytes > MAX_AUDIO) throw new Error('Audio exceeds limit')
     for (let i = 0; i < chunk.byteLength; i += FRAME) {
@@ -76,6 +81,7 @@ export function framedAzureAudio(input: {
           }
           if (closed || abort.signal.aborted) return
           if (bytes < 256) throw new Error('Empty audio')
+          voiceTiming('azureFramed', { firstAudioMs, durationMs: performance.now() - started, bytes, success: true })
           frame({ type: 'end', bytes })
           closed = true
           cleanup()
