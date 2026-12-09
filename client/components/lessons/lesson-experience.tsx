@@ -183,7 +183,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const [homeworkSaved, setHomeworkSaved] = useState(false)
   // One memory-only login owner; timestamps never go to a provider, API or persistent store.
   useEffect(() => {
-    if ((experienceId === 'g01-l01' || experienceId === 'g02-l01')) setTelemetrySession(() => getStoredToken())
+    if ((experienceId === 'g01-l01' || experienceId === 'g02-l01') || process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true') setTelemetrySession(() => getStoredToken())
   }, [experienceId])
   useEffect(() => {
     // The Class 1 final homework is mandatory: never route before its
@@ -638,7 +638,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         lessonId: activity.lessonId,
         activityId: activity.id,
         expectedPhrase: isConversation ? undefined : (expectedPhrase || activity.target || undefined),
-      }).then(session => {
+      }, process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true').then(session => {
         if (cancelled) {
           void voiceService.cancelSession(session._id).catch(() => undefined)
           throw new Error('Voice setup was cancelled')
@@ -1453,7 +1453,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           />
         )
       ) : null}
-      {(experienceId === 'g01-l01' || experienceId === 'g02-l01') ? <LatencyReportButton /> : null}
+      {(experienceId === 'g01-l01' || experienceId === 'g02-l01' || process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true') ? <LatencyReportButton /> : null}
     </LessonWorld>
   )
 }
