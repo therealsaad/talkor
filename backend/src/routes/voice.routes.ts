@@ -21,7 +21,7 @@ router.post('/sessions', requireRole('STUDENT'), validate(startVoiceSessionSchem
 router.post('/sessions/:sessionId/realtime-ticket', voiceMediaLimiter, requireRole('STUDENT'), catchAsync(async (req, res) => {
   if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
   res.setHeader('Cache-Control', 'no-store')
-  ok(res, await issueRealtimeSttTicket(req.auth.id, req.params.sessionId, (req.get('Authorization') || '').slice(7)))
+  ok(res, await issueRealtimeSttTicket(req.auth.id, req.params.sessionId, (req.get('Authorization') || '').slice(7), req.get('X-Talkora-Latency-Id')))
 }))
 router.post('/sessions/:sessionId/transcript', requireRole('STUDENT'), validate(submitVoiceTranscriptSchema), VoiceController.submitTranscript)
 router.post('/sessions/:sessionId/cancel', requireRole('STUDENT'), VoiceController.cancel)
