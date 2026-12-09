@@ -74,7 +74,7 @@ test('Class 1 poem records both lines, retries silence without a second STT call
   assert.match(engine, /if \(playback !== 'spoken'\) \{\s*setAudioBlocked\(true\)/)
   assert.match(engine, /setExperience\('julie_audio_pending'\)/)
   assert.match(engine, /setExperience\(recovery\.autoListen \? 'waiting_for_student' : 'recoverable_error'\)/)
-  assert.match(engine, /const delay = experienceId === 'g01-l01' && noSpeechMisses\.current > 0 \? 1400 : 420/)
+  assert.match(engine, /const delay = interrupted \? 0 : experienceId === 'g01-l01' && noSpeechMisses\.current > 0 \? 1400 : 420/)
   assert.match(engine, /if \(normalizedText\) noSpeechMisses\.current = 0/)
   assert.match(engine, /if \(experienceId === 'g01-l01'\) setStudentTurn\(null\)/)
   assert.match(engine, /await cancelActiveVoiceSession\(\)\s+if \(experienceId === 'g01-l01' && isClass1NoSpeechError\(error\)\)/)
@@ -176,7 +176,7 @@ test('Marathi/Hindi STT locale reaches Azure voice choice without another STT re
   // The optional timing observer may wrap onState, but must never drop the language/session arguments.
   assert.match(hook, /voiceService\.speak\(text, \(nextState, message\) => \{/)
   assert.match(hook, /onState\(nextState, message\)/)
-  assert.match(hook, /\}, turnId, priority, activityId, language, teacherSessionId\)/)
+  assert.match(hook, /\}, turnId, priority, activityId, language, teacherSessionId, timingId\)/)
   assert.match(client, /language: language \|\| detectVoiceLanguage\(text\)/)
   // Azure now also receives the authenticated v4 poem-recitation flag.
   // Keep checking the language handoff without relying on one-line formatting.
