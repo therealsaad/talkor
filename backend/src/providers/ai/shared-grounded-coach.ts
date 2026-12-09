@@ -2,6 +2,7 @@ import type { AIStructuredResponse } from '../../types'
 import type { MissJulieContext } from './AIProvider'
 import { ApiError } from '../../utils/ApiError'
 import { env } from '../../config/env'
+import { voiceTimingId } from '../../services/voice-latency-context'
 
 export async function generateSharedSupport(context: MissJulieContext): Promise<AIStructuredResponse> {
   const packet = context.sharedContext
@@ -11,8 +12,9 @@ export async function generateSharedSupport(context: MissJulieContext): Promise<
       packet.grade !== context.grade || !allowed.includes(packet.lessonKey)) {
     throw ApiError.provider('SHARED_BRAIN_CONTEXT_OR_AUTH_REQUIRED')
   }
+  const timingId = voiceTimingId()
   const response = await fetch('http://127.0.0.1:8002/v1/brain/respond', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key },
+    method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key, ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
     signal: AbortSignal.timeout(5000),
     body: JSON.stringify({ grade: packet.grade, levelId: packet.lessonKey,
       studentMessage: context.studentMessage.slice(0, 500),
