@@ -28,3 +28,11 @@ test('Class 1 and Class 2 reports never mix, and realtime finalization joins the
   assert.equal(r.summary['browser.childWait'].p95Ms,2400)
   assert.equal(analyzeVoiceLatency(browser,logs,{minSamples:1}).summary['browser.childWait'].p95Ms,1000)
 })
+
+
+test('any registered grade-level can be reported independently; invalid level keys rejected',()=>{
+  const browser={turns:[{submissionId:id,level:'g10-l10',metrics:{childWait:1300}},{submissionId:second,level:'g01-l01',metrics:{childWait:2500}}]}
+  const r=analyzeVoiceLatency(browser,[],{level:'g10-l10',minSamples:1})
+  assert.equal(r.counts.turns,1);assert.equal(r.summary['browser.childWait'].p95Ms,1300)
+  for(const level of ['*','g11-l01','g00-l00','g03-l11']) assert.throws(()=>analyzeVoiceLatency(browser,[],{level}))
+})
