@@ -4,6 +4,7 @@ import { canInterruptTeacher } from '@/lib/teacher-interruption'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { watchVoiceActivity } from '@/lib/voice-activity'
+import { lessonAdaptiveEndpoint } from '@/lib/lesson-adaptive-endpoint'
 import { isClass1NoSpeechError, class1SilenceRecovery } from '@/lib/class1-microphone-recovery'
 import { class1TurnWaitCue } from '@/lib/class1-turn-wait-cue'
 import { joinClass1PoemRecitalParts } from '@/lib/class1-poem-recital'
@@ -948,6 +949,11 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         lessonTurnTelemetry.markFor(prior.telemetryTurnId, 'micReady')
       }
       startingMic.current = false
+      const adaptiveEndpoint = lessonAdaptiveEndpoint({
+        enabled: process.env.NEXT_PUBLIC_TALKORA_ADAPTIVE_ENDPOINT_ENABLED === 'true',
+        experienceId, activityKey: activity.activityKey, activityType: String(activity.type),
+        conversation: isConversation, voiceChoice: voiceChoiceMode, recovering: noSpeechMisses.current > 0,
+      })
       stopVoiceWatcher.current = watchVoiceActivity(mediaStream, (info) => {
         if ((experienceId === 'g01-l01' || experienceId === 'g02-l01') && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', experienceId, info.lastVoiceAt)
         if (activeRecorder.state === 'recording') activeRecorder.stop()
@@ -955,6 +961,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         // Two authored poem lines need a little more space for a child's breath
         // between "See me skip" and "See me run". Other lessons stay fast.
         silenceMs: activity.activityKey?.startsWith('class1-l01-v4-poem-') ? 1900 : 1350,
+        ...(adaptiveEndpoint || {}),
         minimumSpeechMs: 420, noSpeechTimeoutMs: 8000,
         speechThreshold: 0.012, resumeContext: true,
         onUnavailable: () => {
