@@ -719,7 +719,10 @@ export const VoiceService = {
     const session = input.sessionId && studentId
       ? await VoiceSession.findOne({ _id: input.sessionId, studentId, status: 'active' }) : null
     if (input.sessionId && !session) throw ApiError.conflict('This recording session is no longer active')
-    if (session?.activityId) await CurriculumAccessService.assertActivity(studentId!, String(session.activityId))
+    if (session?.activityId) {
+      const access = await CurriculumAccessService.assertActivity(studentId!, String(session.activityId))
+      if (session.metadata?.voiceTransport && !matchesVoiceTransport(session.metadata.voiceTransport, universalVoiceTransport(access))) throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
+    }
     const provider = getSpeechProvider()
     const result = await provider.transcribe(input)
     if (session && result.available && result.transcript?.trim()) {
