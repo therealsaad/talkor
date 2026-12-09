@@ -60,7 +60,7 @@ export function analyzeVoiceLatency(browser, lines, { minSamples=30, budgetMs=15
   const summary=Object.fromEntries([...grouped].sort(([a],[b])=>a.localeCompare(b)).map(([key,samples])=>[key,stats(samples)]))
   const actual=summary['browser.childWait']
   const gate=audibleStarts<minSamples?'INSUFFICIENT_BROWSER_SAMPLES':actual.p95Ms<=budgetMs?'PASS_BROWSER_START_BUDGET':'SLOW_BROWSER_START'
-  return {kind:'talkora-class2-voice-latency',level,method:'actual browser and provider durations, joined by random ephemeral turn ID; clocks never subtracted',
+  return {kind:'talkora-voice-latency',level,method:'actual browser and provider durations, joined by random ephemeral turn ID; clocks never subtracted',
     counts:{turns:turns.size,audibleStarts,acknowledged,interrupted,qwenTurns,azureTurns,joined,duplicates,unmatched,invalid,failed},
     threshold:{minSamples,budgetP95Ms:budgetMs},gate,summary,
     limitations:['browser audio start is a playback event, not a physical acoustic measurement','successful provider stages only; missing metrics are not zero','first Qwen content is a received stream fragment, not guaranteed first token','STT browser timing includes finalization/upload as applicable','no evidence of teaching quality or full-duplex interruption']}
