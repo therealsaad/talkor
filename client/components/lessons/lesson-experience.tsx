@@ -17,6 +17,7 @@ import { Award, BookOpen, RotateCcw, Sparkles, Trophy } from 'lucide-react'
 import type { ActivityItem } from '@/services/curriculum-service'
 import { voiceService, type VoiceAIResponse, type VoicePriority } from '@/services/voice-service'
 import { useMissJulieVoice } from '@/hooks/use-miss-julie-voice'
+import { useAcousticBargeIn } from '@/hooks/use-acoustic-barge-in'
 import { LessonHud } from '@/components/student/lesson/lesson-hud'
 import { LatencyReportButton } from '@/components/latency-report-button'
 import { Class2Homework } from '@/features/lessons/grades/class-02/level-01/Class2Homework'
@@ -214,6 +215,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const speakingTurnIds = useRef(new Set<string>())
   const pendingTeacherAck = useRef<string | null>(null)
   const interruptedTurn = useRef<{ id: string; token: string | null } | null>(null)
+  const acousticTriggerAt = useRef<number | null>(null)
   const playbackGeneration = useRef(0)
   const lastSpokenTurnIdRef = useRef<string | null>(null)
   const currentTeacherTurnRef = useRef<TeacherTurn | null>(null)
@@ -297,6 +299,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     speakingTurnIds.current.clear()
     pendingTeacherAck.current = null
     interruptedTurn.current = null
+    acousticTriggerAt.current = null
     setPose(index === 0 ? 'greeting' : 'teaching')
     setExperience('julie_preparing')
     let stopped = false
@@ -1236,7 +1239,14 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     const token = getStoredToken()
     if (!turn || !token || interruptedTurn.current?.id === turn.id) return
     interruptedTurn.current = { id: turn.id, token }
-    if (turn.telemetryTurnId) lessonTurnTelemetry.markFor(turn.telemetryTurnId, 'interruptTap')
+    const candidateAt = acousticTriggerAt.current
+    acousticTriggerAt.current = null
+    if (turn.telemetryTurnId) {
+      if (candidateAt !== null) {
+        lessonTurnTelemetry.markFor(turn.telemetryTurnId, 'acousticCandidate', candidateAt)
+        lessonTurnTelemetry.markFor(turn.telemetryTurnId, 'acousticConfirmed')
+      } else lessonTurnTelemetry.markFor(turn.telemetryTurnId, 'interruptTap')
+    }
     playbackGeneration.current += 1
     julie.stop()
     if (turn.telemetryTurnId) lessonTurnTelemetry.markFor(turn.telemetryTurnId, 'audioStopped')
@@ -1250,6 +1260,30 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     setPose('listening')
     setExperience('waiting_for_student')
   }
+
+  // Explicitly authorized, nonfinal Class 2 support only. No acoustic capture
+  // during mandatory narration, final playback, recording, thinking or idle.
+  const acousticTurnId = currentTeacherTurnRef.current?.id
+  const acousticGeneration = playbackGeneration.current
+  const acoustic = useAcousticBargeIn({
+    available: experienceId === 'g02-l01' && introState === 'done' && audioEnabled &&
+      process.env.NEXT_PUBLIC_TALKORA_CLASS2_INTERRUPT_ENABLED === 'true' &&
+      process.env.NEXT_PUBLIC_TALKORA_ACOUSTIC_BARGE_IN_ENABLED === 'true',
+    eligible: class2InterruptEnabled && julie.isSpeaking && experience === 'julie_speaking' &&
+      canInterruptTeacher(interruptionScope) && !startingMic.current && recorder.current?.state !== 'recording',
+    activityId: activity?.id, turnId: acousticTurnId,
+    isEligibleNow: () => playbackGeneration.current === acousticGeneration &&
+      currentTeacherTurnRef.current?.id === acousticTurnId && !pendingTeacherAck.current &&
+      !startingMic.current && recorder.current?.state !== 'recording',
+    isPlaying: () => {
+      const audio = voiceService.activeAudio
+      return Boolean(audio && !audio.paused && !audio.ended && !audio.seeking && !audio.muted && audio.volume > 0 && audio.readyState >= 2)
+    },
+    onTrigger: candidateAt => {
+      acousticTriggerAt.current = candidateAt
+      try { interruptTeacherAndListen() } finally { acousticTriggerAt.current = null }
+    },
+  })
 
   const responsePhase: ActivityResponsePhase = experience === 'student_recording' ? 'listening_mic' : ['transcribing', 'student_submitted', 'julie_thinking'].includes(experience) ? 'evaluating' : experience === 'retry_required' || experience === 'recoverable_error' ? 'retry' : experience === 'activity_complete' ? 'correct' : experience === 'lesson_complete' ? 'completed' : isConversation && conversationTurn > 0 ? 'conversation' : 'ready'
   const learnerState = experience === 'student_recording' ? 'speaking' : experience === 'transcribing' || experience === 'student_submitted' || experience === 'julie_thinking' ? 'thinking' : experience === 'activity_complete' ? 'happy' : experience === 'retry_required' || experience === 'recoverable_error' ? 'retry' : julie.isSpeaking ? 'listening' : 'idle'
@@ -1334,6 +1368,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
               poemRecitalChunk={poemRecitalChunk}
               canInterruptTeacher={experienceId === 'g02-l01' && canInterruptTeacher(interruptionScope)}
               onInterruptTeacher={interruptTeacherAndListen}
+              acousticBargeIn={experienceId === 'g02-l01' && introState === 'done' && audioEnabled &&
+                process.env.NEXT_PUBLIC_TALKORA_CLASS2_INTERRUPT_ENABLED === 'true' &&
+                process.env.NEXT_PUBLIC_TALKORA_ACOUSTIC_BARGE_IN_ENABLED === 'true' ? acoustic : undefined}
               onStartMic={() => void startMic()}
               onStopMic={stopMic}
               onReplayJulie={() => void replayCurrentTeacherTurn()}

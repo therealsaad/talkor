@@ -142,6 +142,16 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
         {typing && <button type="button" onClick={() => setTyping(false)} aria-label="Close keyboard"><X aria-hidden="true" size={18}/></button>}
       </form>}
       {props.localDraftAcceptance && !props.audioEnabled && <p role="status">Offline text-only rehearsal. Priya and Azure voice are not enabled.</p>}
+      {props.acousticBargeIn && <div className={styles.acousticConsent}>
+        <button type="button" aria-pressed={props.acousticBargeIn.enabled} onClick={props.acousticBargeIn.toggle}>
+          {props.acousticBargeIn.enabled ? 'Turn off voice interruption' : 'Enable voice interruption'}
+        </button>
+        <small role="status">{props.acousticBargeIn.listening
+          ? 'Microphone on: listening for interruptions locally. Speak, then wait for your turn to answer.'
+          : props.acousticBargeIn.unavailable ? 'Voice interruption unavailable. Use My turn to speak.'
+          : props.acousticBargeIn.enabled ? 'Voice interruption enabled for this lesson.'
+          : 'Optional: microphone listens locally during eligible teacher replies. Use with a teacher and headphones.'}</small>
+      </div>}
       <div className={styles.buttons}>
         {(!props.localDraftAcceptance || props.audioEnabled) && <>
           {props.needsAudioGesture && <button type="button" onClick={props.onEnableAudio}>Enable sound</button>}
