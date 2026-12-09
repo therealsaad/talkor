@@ -14,6 +14,7 @@ import { ProgressService } from './progress.service'
 import { ActivityAttempt } from '../models/ActivityAttempt'
 import { MissJulieService } from './missJulie.service'
 import { CurriculumAccessService } from './curriculum-access.service'
+import { universalVoiceTransport, matchesVoiceTransport, type UniversalVoiceTransport } from './universal-voice-policy'
 import { logger } from '../utils/logger'
 import type { VoiceStreamResult } from '../providers/voice/VoiceProvider'
 import { GroqVoiceProvider } from '../providers/voice/GroqVoiceProvider'
@@ -186,11 +187,13 @@ function evaluateOpenResponse(transcript: string) {
 export const VoiceService = {
   async startSession(studentId: string, input: { lessonId?: string; activityId?: string; expectedPhrase?: string }) {
     let authoritativeExpectedPhrase: string | undefined
+    let voiceTransport: UniversalVoiceTransport | undefined
     if (input.activityId) {
       // assertActivity is the authority for both ordinary published activities
       // and explicitly allowlisted KG pilot drafts. Re-fetching and requiring
       // global "active" status here incorrectly rejected every valid KG draft.
       const access = await CurriculumAccessService.assertActivity(studentId, input.activityId)
+      voiceTransport = universalVoiceTransport(access)
       const expectedStatus = access.isKGPilot || access.isClass1Demo || access.isClass2DraftAcceptance ? 'draft' : 'active'
       if (access.activity.status !== expectedStatus) throw ApiError.notFound('Activity not found')
       const accessLessonId = access.lesson?._id == null ? undefined : String(access.lesson._id)
@@ -229,7 +232,7 @@ export const VoiceService = {
       startedAt: new Date(),
       provider: getSpeechProvider().name,
       status: 'active',
-      metadata: expectedPhrase ? { expectedPhrase } : undefined,
+      metadata: voiceTransport ? { ...(expectedPhrase ? {expectedPhrase} : {}), voiceTransport } : expectedPhrase ? { expectedPhrase } : undefined,
     })
   },
 
@@ -275,6 +278,10 @@ export const VoiceService = {
     const sessionExpected = typeof session.metadata?.expectedPhrase === 'string' ? session.metadata.expectedPhrase : undefined
     const conversationMode = activity?.metadata?.conversationMode === 'OPEN' || activity?.type === 'CONVERSATION'
     const inputMode = input.inputMode || 'MIC'
+    if (session.metadata?.voiceTransport) {
+      if (!session.activityId || !matchesVoiceTransport(session.metadata.voiceTransport, universalVoiceTransport(await CurriculumAccessService.assertActivity(studentId, String(session.activityId))))) throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
+      if (inputMode === 'MIC' && (session.metadata.recognizedTranscript !== input.transcript.trim() || session.metadata.recognitionProvider !== 'sarvam')) throw ApiError.conflict('Record your answer in this voice session before submitting it')
+    }
     if (isAuthorizedClass2TeachingTurn && inputMode === 'MIC') {
       if (session.metadata?.recognizedTranscript !== input.transcript.trim() ||
           !(class2DraftAcceptance ? ['sarvam', 'python-faster-whisper'] : ['sarvam']).includes(String(session.metadata?.recognitionProvider))) {
@@ -681,6 +688,7 @@ export const VoiceService = {
     if (purpose === 'CONVERSATION' || purpose === 'FEEDBACK') {
       return new AzureVoiceProvider().synthesizeStream(text, {
         conversation: true, class1Lesson: true, language: options.language, ...liveStream,
+        ...(currentVoiceAccess && universalVoiceTransport(currentVoiceAccess) ? { persistent: true } : {}),
       })
     }
 
