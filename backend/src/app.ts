@@ -31,6 +31,8 @@ export function createApp(lifecycle?: VoiceLifecycle) {
     res.setHeader('Connection','close').setHeader('Retry-After','5').status(503)
       .json({success:false,error:{code:'SERVICE_UNAVAILABLE',message:'Service restarting. Please try again.'}})
   })
+  // Student API responses must never be shared across browser/proxy caches.
+  app.use('/api', (_req,res,next) => { res.setHeader('Cache-Control','no-store'); next() })
   // Base64 audio is bounded at the voice route; allow its encoded payload through Express.
   app.use(express.json({ limit: '12mb' }))
   app.use(express.urlencoded({ extended: true, limit: '1mb' }))
