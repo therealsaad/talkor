@@ -1,0 +1,92 @@
+import type { Server } from 'node:http'
+import { env } from '../config/env'
+import { logger } from '../utils/logger'
+import { capacityInt } from '../providers/voice/azure-capacity'
+
+export const productionVoiceGuard = () => process.env.TALKORA_PRODUCTION_VOICE_GUARD === 'true'
+
+/** This guard applies to the new voice deployment, not legacy installations. */
+export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
+  if (config.TALKORA_PRODUCTION_VOICE_GUARD !== 'true') return
+  const issues: string[] = []
+  const secret = (name: string) => {
+    const value = config[name]?.trim() || ''
+    if (value.length < 32 || /^(test|demo|change.?me|replace.?me|placeholder)/i.test(value)) issues.push(name)
+  }
+  secret('JWT_SECRET')
+  secret('TALKORA_SERVICE_KEY')
+  if (config.JWT_SECRET?.trim() === config.TALKORA_SERVICE_KEY?.trim()) issues.push('distinct JWT and bridge secrets')
+  for (const name of ['MONGODB_URI','AZURE_SPEECH_KEY','SARVAM_API_KEY']) if (!config[name]?.trim()) issues.push(name)
+  for (const [name,value] of Object.entries({
+    SPEECH_PROVIDER:'sarvam', SARVAM_STT_MODEL:'saaras:v4',
+    TALKORA_VOICE_CAPACITY_ENABLED:'true',
+  })) if (config[name] !== value) issues.push(name)
+  if (config.CLASS2_LOCAL_QWEN_ENABLED === 'true') issues.push('CLASS2_LOCAL_QWEN_ENABLED must be off (bypasses Python admission)')
+  if (config.TALKORA_CLASS1_AI_URL && !['http://127.0.0.1:8002','http://localhost:8002'].includes(config.TALKORA_CLASS1_AI_URL))
+    issues.push('TALKORA_CLASS1_AI_URL')
+  if (config.NODE_ENV === 'production' && config.CLASS2_LOCAL_REAL_VOICE === 'true') issues.push('CLASS2_LOCAL_REAL_VOICE')
+  if (config.CONVERSATION_VOICE_PROVIDER && config.CONVERSATION_VOICE_PROVIDER !== 'azure') issues.push('CONVERSATION_VOICE_PROVIDER')
+  if (issues.length) throw new Error('Voice release configuration invalid: ' + issues.join(', '))
+  capacityInt('TALKORA_SARVAM_REST_MAX_ACTIVE',4,1,32)
+  capacityInt('TALKORA_SARVAM_REST_MAX_QUEUED',4,0,32)
+  capacityInt('TALKORA_SARVAM_REST_QUEUE_WAIT_MS',250,50,2000)
+}
+
+export class VoiceLifecycle {
+  draining = false
+  private brainReady = false
+  private checked = 0
+  private pending: Promise<void> | undefined
+  private timer: ReturnType<typeof setInterval> | undefined
+  constructor(private dbConnected: () => boolean, private probe: () => Promise<boolean>, private clock = Date.now) {}
+  coreReady() { return !this.draining && this.dbConnected() }
+  voiceReady() { return this.coreReady() && this.brainReady && this.checked > 0 && this.clock() - this.checked <= 15_000 }
+  refresh(): Promise<void> {
+    if (this.draining) return Promise.resolve()
+    if (this.pending) return this.pending
+    this.pending = Promise.resolve().then(this.probe).then(ready => {
+      if (!this.draining) {
+        const changed = ready !== this.brainReady
+        this.brainReady = ready === true; this.checked = this.clock()
+        if (changed) logger.info('Local brain readiness changed', { ready:this.brainReady })
+      }
+    }).catch(() => {
+      if (!this.draining) {
+        if (this.brainReady) logger.warn('Local brain readiness unavailable')
+        this.brainReady=false; this.checked=this.clock()
+      }
+    }).finally(() => { this.pending=undefined })
+    return this.pending
+  }
+  start() {
+    if (this.timer || this.draining) return
+    void this.refresh()
+    this.timer=setInterval(() => { void this.refresh() },5000)
+    this.timer.unref?.()
+  }
+  beginDrain() {
+    this.draining=true; this.brainReady=false
+    clearInterval(this.timer); this.timer=undefined
+  }
+}
+export async function probeLocalBrain(fetcher: typeof fetch = fetch): Promise<boolean> {
+  const key=env.talkoraServiceKey.trim()
+  if (key.length<32) return false
+  const result=await fetcher('http://127.0.0.1:8002/v1/brain/ready',{
+    headers:{'X-Talkora-Service-Key':key}, redirect:'error', signal:AbortSignal.timeout(3000),
+  })
+  if(!result.ok){ await result.body?.cancel().catch(()=>undefined); return false }
+  return (await result.json() as {ready?:unknown}).ready===true
+}
+
+/** Stop accepting new HTTP connections, then force-close remaining HTTP
+ * connections at the deadline. WebSocket cleanup belongs to the caller. */
+export async function drainHttp(server: Server, timeoutMs=15_000): Promise<boolean> {
+  return new Promise(resolve=>{
+    let finished=false
+    const finish=(clean:boolean)=>{if(finished)return;finished=true;clearTimeout(timer);resolve(clean)}
+    const timer=setTimeout(()=>{server.closeAllConnections();finish(false)},timeoutMs)
+    server.close(error=>finish(!error))
+    server.closeIdleConnections()
+  })
+}
