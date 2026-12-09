@@ -16,6 +16,7 @@ import styles from './class2-student-world.module.css'
 /** Presentation only. ActivityEngine owns teaching, microphone, receipts and progression. */
 export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
   const reducedMotion = useReducedMotion()
+  const faceRigEnabled = process.env.NEXT_PUBLIC_TALKORA_JULIE_FACE_RIG_ENABLED === 'true'
   const [failedBackground, setFailedBackground] = useState('')
   const [typedAnswer, setTypedAnswer] = useState('')
   const [typing, setTyping] = useState(false)
@@ -101,8 +102,8 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
         <div className={styles.sceneLight} aria-hidden="true"/>
         <div className={styles.ambientMotion} aria-hidden="true"><i/><i/><i/></div>
         <div ref={teacherRef} className={styles.teacher} data-gesture={scene.gesture}>
-          <MissJulieCharacter state={state} isSpeaking={props.isJulieSpeaking} animationSrcOverride={clip?.src} poseSrcOverride={clip?.pose} />
-          <TeacherArticulationPreview speaking={props.isJulieSpeaking} />
+          <MissJulieCharacter state={state} isSpeaking={props.isJulieSpeaking} animationSrcOverride={clip?.src} poseSrcOverride={clip?.pose} enableFaceRig={faceRigEnabled} />
+          {!faceRigEnabled && <TeacherArticulationPreview speaking={props.isJulieSpeaking} />}
         </div>
         <Class2SceneProp key={props.activity.id} activityKey={props.activity.activityKey || ''} cue={scene.objectAnimation} disabled={busy || props.isRecording || props.isCompleted} speaking={props.isJulieSpeaking} />
       </div>

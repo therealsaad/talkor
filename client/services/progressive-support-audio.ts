@@ -2,6 +2,10 @@ import { playProgressiveAzure, supportsProgressiveAzure } from './progressive-az
 import type { VoicePlaybackResult } from './voice-service'
 
 export const VISEME_EVENT = 'talkora:teacher-viseme'
+let activeViseme: { owner: () => boolean; id: number | null; seen: boolean } | undefined
+export function currentTeacherViseme() {
+  return activeViseme?.owner() ? { id: activeViseme.id, seen: activeViseme.seen } : null
+}
 const MAX_AUDIO = 2 * 1024 * 1024
 const MAX_WIRE = 3 * 1024 * 1024
 const MAX_VISEMES = 1024
@@ -78,10 +82,15 @@ export async function playSupportStream(input: {
 }): Promise<VoicePlaybackResult> {
   const events: Viseme[] = []
   let raf = 0, speaking = false, last: number | null = null
-  const publish = (id: number | null) => {
-    if (last === id) return
+  const publish = (id: number | null, phase: 'start' | 'frame' | 'end' = 'frame') => {
+    if (phase === 'frame' && last === id) return
     last = id
-    window.dispatchEvent(new CustomEvent(VISEME_EVENT, { detail: { id } }))
+    if (phase === 'start') activeViseme = { owner: input.isCurrent, id: null, seen: false }
+    else if (activeViseme?.owner === input.isCurrent) {
+      if (phase === 'end') activeViseme = undefined
+      else { activeViseme.id = id; if (id !== null) activeViseme.seen = true }
+    }
+    window.dispatchEvent(new CustomEvent(VISEME_EVENT, { detail: { id, phase } }))
   }
   const tick = () => {
     if (!input.isCurrent()) return
@@ -95,11 +104,12 @@ export async function playSupportStream(input: {
     return await playProgressiveAzure({ ...input, body: audio,
       onSpeaking: () => {
         input.onSpeaking()
-        if (!speaking) { speaking = true; tick() }
+        if (!speaking) { speaking = true; publish(null, 'start'); tick() }
       } })
   } finally {
     speaking = false
     cancelAnimationFrame(raf)
-    if (input.isCurrent()) publish(null)
+    if (input.isCurrent()) publish(null, 'end')
+    else if (activeViseme?.owner === input.isCurrent) activeViseme = undefined
   }
 }
