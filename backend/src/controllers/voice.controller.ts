@@ -67,7 +67,7 @@ export const VoiceController = {
     try {
       const stream = await VoiceService.streamSynthesize(text, { studentId: req.auth.id, purpose, language, activityId,
         ...(req.get('X-Talkora-Progressive-Support') === '1' ? { progressiveSupport: true } : {}),
-        ...((process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' || process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true') ? { signal: abort.signal } : {}),
+        ...((process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' || process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true' || process.env.TALKORA_VOICE_CAPACITY_ENABLED === 'true') ? { signal: abort.signal } : {}),
       ...(teacherSessionId ? { teacherSessionId, schoolId: req.auth.schoolId,
         authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') } : {}),
     })
