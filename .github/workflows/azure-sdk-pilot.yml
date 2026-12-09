@@ -1,0 +1,82 @@
+name: Optional Azure SDK pilot API check
+on:
+  pull_request:
+    paths:
+      - 'backend/azure-sdk/**'
+      - 'backend/src/providers/voice/azure-speech-pool.ts'
+      - 'backend/src/providers/voice/azure-framed-audio.ts'
+      - 'client/services/progressive-support-audio.ts'
+      - 'client/lib/teacher-interruption.ts'
+      - 'client/lib/lesson-turn-telemetry.ts'
+      - 'backend/src/services/voice-latency-context.ts'
+      - 'backend/scripts/report-voice-latency.mjs'
+      - 'backend/src/services/progressive-support-handoff.ts'
+      - '.github/workflows/azure-sdk-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  sdk-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix backend/azure-sdk --ignore-scripts --no-audit --no-fund
+      - name: Check official SDK surface without connecting or using credentials
+        working-directory: backend/azure-sdk
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict')
+          const sdk = require('microsoft-cognitiveservices-speech-sdk')
+          const config = sdk.SpeechConfig.fromSubscription('placeholder-not-a-real-key', 'centralindia')
+          config.speechSynthesisOutputFormat = sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3
+          const synth = new sdk.SpeechSynthesizer(config, null)
+          const connection = sdk.Connection.fromSynthesizer(synth)
+          assert.equal(typeof synth.speakSsmlAsync, 'function')
+          assert.equal(typeof connection.openConnection, 'function')
+          assert.equal(typeof sdk.ResultReason.SynthesizingAudioCompleted, 'number')
+          connection.close()
+          synth.close()
+          JS
+  backend-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - run: pnpm build
+        working-directory: backend
+      - run: pnpm exec jest --runInBand tests/unit/azureSpeechPool.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/progressiveSupportCancellation.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/validatedAzureHandoff.test.ts tests/unit/class2AudioAck.test.ts tests/unit/class1PoemAzureRecitation.test.ts tests/unit/liveTeacherAzureOnly.test.ts
+        working-directory: backend
+      - run: node --test tests/voice-latency-report.node.test.mjs
+        working-directory: backend
+  client-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: client
+      - run: pnpm build
+        working-directory: client
+      - run: node --test tests/ui/lesson-turn-telemetry.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-support-audio.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/class1-feedback-receipt.test.mjs
+        working-directory: client

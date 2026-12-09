@@ -1,6 +1,7 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import { VoiceSession, type IVoiceSession } from '../models/VoiceSession'
 import { validatedAudioHandoff } from './validated-audio-handoff'
+import { prepareProgressiveSupport, takeProgressiveSupport, cancelProgressiveSupport, progressiveSupportEnabled } from './progressive-support-handoff'
 import { Conversation } from '../models/Conversation'
 import { getSpeechProvider } from '../providers/speech'
 import { getVoiceProvider } from '../providers/voice'
@@ -385,7 +386,7 @@ export const VoiceService = {
     return session
   },
 
-  async prepareValidatedTeacherAudio(studentId: string, session: IVoiceSession, visit: Class1AudioVisit): Promise<boolean> {
+  async prepareValidatedTeacherAudio(studentId: string, session: IVoiceSession, visit: Class1AudioVisit, progressive = false): Promise<boolean> {
     if (!validatedSupportTurn(session) || !session.activityId || !session.transcript ||
         String(session.studentId) !== studentId) return false
     const access = await CurriculumAccessService.assertActivity(studentId, String(session.activityId))
@@ -393,8 +394,10 @@ export const VoiceService = {
     const draft = access.isClass2DraftAcceptance === true
     if (draft !== session.metadata?.class2DraftAcceptance || (draft &&
         !(process.env.NODE_ENV === 'development' && process.env.CLASS2_LOCAL_REAL_VOICE === 'true'))) return false
-    validatedAudioHandoff.prepare({ ...visit, studentId, sessionId: String(session._id),
-      activityId: String(session.activityId), text: teacherFeedbackText(session.aiResponse), language: savedTeacherLanguage(session) })
+    const scope = { ...visit, studentId, sessionId: String(session._id),
+      activityId: String(session.activityId), text: teacherFeedbackText(session.aiResponse), language: savedTeacherLanguage(session) }
+    if (progressive && progressiveSupportEnabled()) prepareProgressiveSupport(scope)
+    else validatedAudioHandoff.prepare(scope)
     // Even if the bounded prefetch queue is full, use the authoritative saved-turn route.
     return true
   },
@@ -474,6 +477,7 @@ export const VoiceService = {
     const session = await VoiceSession.findOne({ _id: sessionId, studentId })
     if (!session) throw ApiError.notFound('Voice session not found')
     validatedAudioHandoff.cancelSession(studentId, sessionId)
+    cancelProgressiveSupport(studentId, sessionId)
     if (session.status === 'active') {
       session.status = 'cancelled'
       session.endedAt = new Date()
@@ -492,7 +496,7 @@ export const VoiceService = {
   async streamSynthesize(
     text: string,
     options: { studentId?: string; purpose?: VoicePurpose; language?: string; activityId?: string;
-      teacherSessionId?: string; schoolId?: string; authVisitHash?: string; signal?: AbortSignal } = {},
+      teacherSessionId?: string; schoolId?: string; authVisitHash?: string; signal?: AbortSignal; progressiveSupport?: boolean } = {},
   ) {
     // Real voice rehearsals are opt-in, authenticated and limited to the
     // existing disposable, allowlisted Class 2 draft. Never publish or award XP.
@@ -520,12 +524,16 @@ export const VoiceService = {
       const language = savedTeacherLanguage(session)
       const scope = { studentId: options.studentId, schoolId: options.schoolId, authVisitHash: options.authVisitHash,
         sessionId: options.teacherSessionId, activityId: String(session.activityId), text, language }
+      if (supportVoice && options.progressiveSupport && progressiveSupportEnabled()) {
+        return takeProgressiveSupport(scope, options.signal)
+      }
       const prepared = supportVoice ? await validatedAudioHandoff.take(scope, options.signal) : null
       if (options.signal?.aborted) throw ApiError.conflict('Teacher audio request cancelled')
       const stream = prepared ? { body: streamFromBuffer(prepared.bytes), provider: prepared.provider,
         contentType: prepared.contentType, metadata: prepared.metadata } : await new AzureVoiceProvider().synthesizeStream(text, {
         conversation: true, class1Lesson: true, language,
         poemRecitation: access.activity.activityKey?.startsWith('class1-l01-v4-poem-') === true,
+        ...(supportVoice ? { persistent: true } : {}),
         ...(options.signal ? { signal: options.signal } : {}),
       })
       const reader = stream.body.getReader()

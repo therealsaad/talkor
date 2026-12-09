@@ -196,3 +196,26 @@ describe('opt-in validated Qwen support audio', () => {
     expect(azure).not.toHaveBeenCalled()
   })
 })
+
+
+test('progressive support negotiation does not bypass the signed final audio contract', async () => {
+  const previous = process.env.TALKORA_PROGRESSIVE_SUPPORT_ENABLED
+  process.env.TALKORA_PROGRESSIVE_SUPPORT_ENABLED = 'true'
+  const azure = jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeStream').mockResolvedValue({
+    provider: 'azure-neerja', contentType: 'audio/mpeg',
+    body: new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new Uint8Array(512)); c.close() } }),
+  })
+  const progressive = jest.spyOn(AzureVoiceProvider.prototype, 'openSupportStream')
+  try {
+    const result = await VoiceService.streamSynthesize(text, { ...visit, studentId, activityId,
+      teacherSessionId: sessionId, progressiveSupport: true, purpose: 'CONVERSATION' })
+    expect(result.contentType).toBe('audio/mpeg')
+    expect(result.metadata?.['X-Lesson-Audio-Receipt']).toBeTruthy()
+    expect(progressive).not.toHaveBeenCalled()
+    expect(azure).toHaveBeenCalledTimes(1)
+  } finally {
+    if (previous === undefined) delete process.env.TALKORA_PROGRESSIVE_SUPPORT_ENABLED
+    else process.env.TALKORA_PROGRESSIVE_SUPPORT_ENABLED = previous
+    jest.restoreAllMocks()
+  }
+})

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import type { VoiceStreamResult } from '../providers/voice/VoiceProvider'
 import { logger } from '../utils/logger'
+import { voiceTiming } from './voice-latency-context'
 
 export type ValidatedAudioScope = {
   studentId: string; schoolId: string; authVisitHash: string; sessionId: string;
@@ -25,7 +26,7 @@ export class ValidatedAudioHandoff {
   private entries = new Map<string, Entry>()
   constructor(private synthesize: (scope: ValidatedAudioScope, signal: AbortSignal) => Promise<VoiceStreamResult> =
     (scope, signal) => new AzureVoiceProvider().synthesizeStream(scope.text, {
-      conversation: true, class1Lesson: true, language: scope.language, progressive: true, signal,
+      conversation: true, class1Lesson: true, language: scope.language, progressive: true, persistent: true, signal,
     })) {}
 
   /** Only call after the exact teacher turn has been validated and saved. */
@@ -42,6 +43,7 @@ export class ValidatedAudioHandoff {
     entry.promise = this.collect(scope, controller.signal).then(audio => {
       if (controller.signal.aborted) return null
       logger.info('Validated Azure handoff prepared', { durationMs: Date.now() - started, bytes: audio.bytes.length })
+      voiceTiming('azureHandoff', { durationMs: Date.now() - started, bytes: audio.bytes.length, success: true })
       return audio
     }).catch(() => {
       // No teacher text, learner identity, provider body or key in diagnostics.
