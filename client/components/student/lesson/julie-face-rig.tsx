@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { VISEME_EVENT } from '@/services/progressive-support-audio'
+import { currentTeacherViseme, VISEME_EVENT } from '@/services/progressive-support-audio'
 import { deformMouthPatch, JULIE_SPEAKING_ASSET, MOUTH_PATCH, mouthPose, RIG_HEIGHT, RIG_WIDTH } from '@/lib/julie-face-rig'
 
 type RigData = { context: CanvasRenderingContext2D; original: ImageData; cache: Map<number, ImageData> }
@@ -53,6 +53,8 @@ export function JulieFaceRig({ speaking, onVisibleChange }: {
       else setId(null)
     }
     window.addEventListener(VISEME_EVENT, listener)
+    const snapshot = currentTeacherViseme()
+    if (snapshot?.seen) { setSeen(true); setId(snapshot.id) }
     return () => window.removeEventListener(VISEME_EVENT, listener)
   }, [])
   useEffect(() => { if (!speaking) { setSeen(false); setId(null) } }, [speaking])
