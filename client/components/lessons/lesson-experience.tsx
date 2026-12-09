@@ -1263,13 +1263,18 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
 
   // Explicitly authorized, nonfinal Class 2 support only. No acoustic capture
   // during mandatory narration, final playback, recording, thinking or idle.
+  const acousticTurnId = currentTeacherTurnRef.current?.id
+  const acousticGeneration = playbackGeneration.current
   const acoustic = useAcousticBargeIn({
     available: experienceId === 'g02-l01' && introState === 'done' && audioEnabled &&
       process.env.NEXT_PUBLIC_TALKORA_CLASS2_INTERRUPT_ENABLED === 'true' &&
       process.env.NEXT_PUBLIC_TALKORA_ACOUSTIC_BARGE_IN_ENABLED === 'true',
     eligible: class2InterruptEnabled && julie.isSpeaking && experience === 'julie_speaking' &&
       canInterruptTeacher(interruptionScope) && !startingMic.current && recorder.current?.state !== 'recording',
-    activityId: activity?.id, turnId: currentTeacherTurnRef.current?.id,
+    activityId: activity?.id, turnId: acousticTurnId,
+    isEligibleNow: () => playbackGeneration.current === acousticGeneration &&
+      currentTeacherTurnRef.current?.id === acousticTurnId && !pendingTeacherAck.current &&
+      !startingMic.current && recorder.current?.state !== 'recording',
     isPlaying: () => {
       const audio = voiceService.activeAudio
       return Boolean(audio && !audio.paused && !audio.ended && !audio.seeking && !audio.muted && audio.volume > 0 && audio.readyState >= 2)
