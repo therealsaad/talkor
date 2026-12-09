@@ -55,6 +55,7 @@ export class PythonAIProvider implements AIProvider {
             ...(serviceKey ? { 'X-Talkora-Service-Key': serviceKey } : {}),
           },
           signal: controller.signal,
+          ...(isClass1Pilot ? { redirect: 'error' as const } : {}),
           body: JSON.stringify({
             studentName: context.studentName,
             grade: context.grade,
