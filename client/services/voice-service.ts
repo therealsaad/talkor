@@ -155,6 +155,7 @@ export interface VoiceAIResponse {
 export interface VoiceSessionData {
   _id: string
   validatedAudioSessionId?: string
+  metadata?: { voiceTransport?: { version: 1; level: string; revision: string; realtime: true } }
 
   evaluation?: VoiceEvaluationResult
 
