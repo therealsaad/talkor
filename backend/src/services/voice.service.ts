@@ -185,7 +185,7 @@ function evaluateOpenResponse(transcript: string) {
 }
 
 export const VoiceService = {
-  async startSession(studentId: string, input: { lessonId?: string; activityId?: string; expectedPhrase?: string }) {
+  async startSession(studentId: string, input: { lessonId?: string; activityId?: string; expectedPhrase?: string }, requestUniversal = false) {
     let authoritativeExpectedPhrase: string | undefined
     let voiceTransport: UniversalVoiceTransport | undefined
     if (input.activityId) {
@@ -193,11 +193,12 @@ export const VoiceService = {
       // and explicitly allowlisted KG pilot drafts. Re-fetching and requiring
       // global "active" status here incorrectly rejected every valid KG draft.
       const access = await CurriculumAccessService.assertActivity(studentId, input.activityId)
-      voiceTransport = universalVoiceTransport(access)
+      voiceTransport = requestUniversal ? universalVoiceTransport(access) : undefined
       const expectedStatus = access.isKGPilot || access.isClass1Demo || access.isClass2DraftAcceptance ? 'draft' : 'active'
       if (access.activity.status !== expectedStatus) throw ApiError.notFound('Activity not found')
       const accessLessonId = access.lesson?._id == null ? undefined : String(access.lesson._id)
       if (input.lessonId && accessLessonId && input.lessonId !== accessLessonId) throw ApiError.curriculumAccess()
+      if (voiceTransport && accessLessonId) input.lessonId = accessLessonId
       if (access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX)) {
         if (!access.lesson || !accessLessonId) throw ApiError.curriculumAccess()
         if (access.isClass2DraftAcceptance) {
