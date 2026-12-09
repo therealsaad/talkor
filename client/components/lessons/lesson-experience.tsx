@@ -440,7 +440,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         // "spoken" only from HTMLAudioElement.onended in voice-service.
         if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'audioRequestStart')
         const playback = await julie.speak(turn.text, `${turn.id}:${++teacherSequence.current}`, turn.voicePriority || 'LESSON', turn.staticAudioActivityId, turn.voiceLanguage, turn.teacherAudioSessionId,
-          (state) => { if (telemetryTurnId && state === 'speaking' && generation === playbackGeneration.current) lessonTurnTelemetry.markFor(telemetryTurnId, 'audioPlaying') }, experienceId === 'g02-l01' ? telemetryTurnId : undefined)
+          (state) => { if (telemetryTurnId && state === 'speaking' && generation === playbackGeneration.current) lessonTurnTelemetry.markFor(telemetryTurnId, 'audioPlaying') }, telemetryTurnId)
         if (telemetryTurnId && playback === 'spoken') lessonTurnTelemetry.markFor(telemetryTurnId, 'audioEnded')
         if (generation !== playbackGeneration.current) return false
         if (playback !== 'spoken') {
@@ -661,6 +661,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       const mimeType =
         preferredTypes.find((type) => MediaRecorder.isTypeSupported(type)) || ''
 
+      const supervisedTimingId = (experienceId === 'g01-l01' || experienceId === 'g02-l01') && !voiceChoiceMode && activeRecordingSessionId.current &&
+        isTelemetryRequested(window.location.search) ? globalThis.crypto?.randomUUID?.() : undefined
       const chunks: Blob[] = []
       const activeRecorder = new MediaRecorder(
         mediaStream,
@@ -704,10 +706,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
 
         // A fresh anonymous browser-only ID, never a Mongo voice-session ID or PIN.
         // Record only actual Class 1 speech turns during a supervised ?latency=1 pilot.
-        const telemetryTurnId = (experienceId === 'g01-l01' || experienceId === 'g02-l01') && !voiceChoiceMode && currentSessionId &&
-          isTelemetryRequested(window.location.search) ? globalThis.crypto?.randomUUID?.() : undefined
+        const telemetryTurnId = currentSessionId ? supervisedTimingId : undefined
         if (telemetryTurnId) {
-          lessonTurnTelemetry.mark('recorderStop', experienceId, stoppedAt)
+          lessonTurnTelemetry.mark('recorderStop', experienceId || '', stoppedAt)
           lessonTurnTelemetry.bind(telemetryTurnId)
           lessonTurnTelemetry.markFor(telemetryTurnId, 'requestStart')
         }
@@ -764,7 +765,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           if (live && (realtimeStt.current !== live || getStoredToken() !== liveToken)) return
           if (live) realtimeStt.current = null
           const voiceResult = streamed ?? (experienceId === 'g01-l01' || experienceId === 'g02-l01'
-            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined, experienceId === 'g02-l01' ? telemetryTurnId : undefined)
+            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined, telemetryTurnId)
             : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined })
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
@@ -939,8 +940,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recorder.current = activeRecorder
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
-      if (experienceId === 'g02-l01' && !voiceChoiceMode && activeRecordingSessionId.current) {
-        realtimeStt.current = beginRealtimeStt(mediaStream, activeRecordingSessionId.current)
+      if ((experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') && !voiceChoiceMode && activeRecordingSessionId.current) {
+        realtimeStt.current = beginRealtimeStt(mediaStream, activeRecordingSessionId.current, supervisedTimingId)
       }
       const prior = currentTeacherTurnRef.current
       if (prior?.telemetryTurnId && interruptedTurn.current?.id === prior.id && interruptedTurn.current?.token === getStoredToken()) {
@@ -1051,7 +1052,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         process.env.NEXT_PUBLIC_TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true'
       const submitToken = getStoredToken()
       const submitGeneration = playbackGeneration.current
-      const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage, validatedAudio, experienceId === 'g02-l01' ? telemetryTurnId : undefined)
+      const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage, validatedAudio, telemetryTurnId)
       if (submitToken !== getStoredToken() || submitGeneration !== playbackGeneration.current) return
       if (telemetryTurnId) {
         lessonTurnTelemetry.markFor(telemetryTurnId, 'teachingDone')
