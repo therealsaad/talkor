@@ -45,7 +45,8 @@ test('release guard rejects unsafe config without exposing secrets', () => {
     TALKORA_PRODUCTION_VOICE_GUARD:'true', NODE_ENV:'production',
     JWT_SECRET:'a'.repeat(40), TALKORA_SERVICE_KEY:'b'.repeat(40),
     MONGODB_URI:'mongodb://private-host/db', AZURE_SPEECH_KEY:'private-key', SARVAM_API_KEY:'private-key',
-    SPEECH_PROVIDER:'sarvam', SARVAM_STT_MODEL:'saaras:v4', TALKORA_VOICE_CAPACITY_ENABLED:'true'
+    SPEECH_PROVIDER:'sarvam', SARVAM_STT_MODEL:'saaras:v4', TALKORA_VOICE_CAPACITY_ENABLED:'true',
+    CLASS2_SHARED_BRAIN_ENABLED:'true', TALKORA_CLASS1_QWEN_PILOT:'true'
   }
   expect(() => validateVoiceRelease(config)).not.toThrow()
   expect(() => validateVoiceRelease({...config, JWT_SECRET:'short-secret', CLASS2_LOCAL_QWEN_ENABLED:'true'})).toThrow(/JWT_SECRET/)
