@@ -15,7 +15,7 @@ import { withVoiceTiming } from '../services/voice-latency-context'
 export const VoiceController = {
   start: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
-    const session = await VoiceService.startSession(req.auth.id, req.body)
+    const session = await VoiceService.startSession(req.auth.id, req.body, req.get('X-Talkora-Universal-Voice') === '1')
     prewarmAzureSpeech()
     await LearningEvent.create({ studentId: req.auth.id, type: 'voice_session_started', lessonId: req.body.lessonId, activityId: req.body.activityId })
     ok(res, session, 201)
