@@ -27,6 +27,7 @@ export const STAGES = [
   'audioPlaying',     // the browser reported playback started
   'audioEnded',       // playback finished
   'ackDone',          // progress was acknowledged by the server
+  'interruptTap', 'audioStopped', 'micReady',
 ] as const
 export type Stage = (typeof STAGES)[number]
 
@@ -41,6 +42,8 @@ export const METRICS = [
   { name: 'childWait', from: 'speechEnd', to: 'audioPlaying', meaning: 'Child-perceived wait: speech end to Miss Julie speaking' },
   { name: 'recorderToAudio', from: 'recorderStop', to: 'audioPlaying', meaning: 'Recorder stop to sound (when speech end is unknown)' },
   { name: 'ackWait', from: 'audioEnded', to: 'ackDone', meaning: 'Audio end to progress saved' },
+  { name: 'interruptStop', from: 'interruptTap', to: 'audioStopped', meaning: 'Tap to local playback stop (not acoustic measurement)' },
+  { name: 'interruptMicReady', from: 'interruptTap', to: 'micReady', meaning: 'Tap to new recorder start' },
 ] as const
 export type MetricName = (typeof METRICS)[number]['name']
 
@@ -114,7 +117,9 @@ export function createTurnTelemetry(options: {
     },
     /** Gives the turn built so far its submission id so later steps can find it. */
     bind(submissionId: string): void {
-      if (!options.enabled() || !pending || pending.id) return
+      if (!options.enabled()) return
+      checkOwner()
+      if (!pending || pending.id) return
       pending.id = submissionId
       turns.set(submissionId, pending)
       pending = null

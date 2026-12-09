@@ -1,0 +1,9 @@
+{
+  "name": "talkora-optional-azure-speech-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Opt-in local persistent Azure TTS transport",
+  "dependencies": {
+    "microsoft-cognitiveservices-speech-sdk": "1.53.0"
+  }
+}

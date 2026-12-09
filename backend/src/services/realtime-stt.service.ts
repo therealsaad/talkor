@@ -10,8 +10,8 @@ import { verifyToken } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
 import { logger } from '../utils/logger'
 import { CurriculumAccessService } from './curriculum-access.service'
-import { CLASS2_L01_ACTIVITY_PREFIX } from './class2-voice-authorization'
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES } from './realtime-stt-protocol'
+import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
 interface Peer {
@@ -31,7 +31,7 @@ const WS = require('ws') as {
     close(): void
   }
 }
-type Ticket = { token: string; studentId: string; sessionId: string; expires: number }
+type Ticket = { token: string; studentId: string; sessionId: string; expires: number; timingId?: string }
 const tickets = new Map<string, Ticket>()
 const activeStudents = new Set<string>()
 const OPEN = 1
@@ -52,12 +52,12 @@ async function authorize(ticket: Pick<Ticket, 'token' | 'studentId' | 'sessionId
   const session = await VoiceSession.findOne({ _id: ticket.sessionId, studentId: p.sub, status: 'active' })
   if (!session?.activityId) throw ApiError.conflict('This voice session is not active')
   const access = await CurriculumAccessService.assertActivity(p.sub, String(session.activityId))
-  if (access.studentGrade !== 2 || !access.activity.activityKey?.startsWith(CLASS2_L01_ACTIVITY_PREFIX))
+  if (!realtimeActivityAllowed(access.studentGrade, access.activity.activityKey, process.env.TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true'))
     throw ApiError.forbidden()
   return session
 }
 
-export async function issueRealtimeSttTicket(studentId: string, sessionId: string, token: string) {
+export async function issueRealtimeSttTicket(studentId: string, sessionId: string, token: string, correlation?: string) {
   if (!enabled()) throw ApiError.serviceUnavailable('Realtime speech is not enabled')
   const record = { token, studentId, sessionId }
   await authorize(record)
@@ -65,7 +65,7 @@ export async function issueRealtimeSttTicket(studentId: string, sessionId: strin
   for (const [key, t] of tickets) if (t.expires <= now || t.studentId === studentId) tickets.delete(key)
   if (tickets.size >= 256 || activeStudents.has(studentId)) throw ApiError.rateLimited()
   const ticket = randomBytes(24).toString('hex')
-  tickets.set(ticket, { ...record, expires: now + TICKET_TTL })
+  tickets.set(ticket, { ...record, expires: now + TICKET_TTL, timingId: acceptedVoiceTimingId(correlation) })
   return { ticket }
 }
 
@@ -148,6 +148,7 @@ function bindPeer(peer: Peer) {
               if (!saved.matchedCount) { close(true); return }
               logger.info('Sarvam realtime STT completed', { durationMs: Date.now() - started,
                 finalizationMs: Date.now() - endedAt, audioMs: bytes / 32 })
+              recordVoiceTiming(claimed.timingId, 'sarvamRealtime', { durationMs: Date.now() - started, finalizationMs: Date.now() - endedAt, success: true })
               send(peer, { type: 'final', ...final })
               close()
             }).catch(() => close(true))

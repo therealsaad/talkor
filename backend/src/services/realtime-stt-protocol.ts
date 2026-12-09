@@ -24,3 +24,10 @@ export function finalTranscript(event: { event?: unknown; text?: unknown; langua
     ? event.language : undefined
   return { transcript: event.text.trim(), languageCode }
 }
+
+
+/** Existing curriculum access must already have been resolved. Class 1 is a separate opt-in. */
+export function realtimeActivityAllowed(grade: number, activityKey: string | undefined, class1Enabled: boolean): boolean {
+  return grade === 2 && Boolean(activityKey?.startsWith('class2-l01-v1-')) ||
+    grade === 1 && class1Enabled && /^class1-l01-v(?:3|4)-/.test(activityKey || '')
+}

@@ -134,7 +134,7 @@ test('the report carries only times and labels, never anything about the child',
   const metricNames = new Set(METRICS.map((m) => m.name))
   for (const key of Object.keys(report.turns[0].metrics)) assert.ok(metricNames.has(key), key)
   assert.ok(!/token|pin|transcript|audio\b|name/i.test(Object.keys(report.turns[0]).join(' ')))
-  assert.equal(STAGES.length, 12)
+  assert.equal(STAGES.length, 15)
 })
 
 test('the login fingerprint is only used for comparison and never contains the token', () => {
@@ -221,4 +221,15 @@ test('wiring: it only observes, clears on page close, and does not touch the sil
   const lesson = await readFile(new URL('../../features/lessons/grades/kg/level-01/LevelExperience.tsx', import.meta.url), 'utf8')
   assert.match(lesson, /lessonTurnTelemetry\.mark\('recorderStop', 'kg1'\)/)
   assert.match(lesson, /lessonTurnTelemetry\.mark\('speechEnd', 'kg1', info\.lastVoiceAt\)/)
+})
+
+
+test('interruption timing is separate from completed playback or acknowledgement', () => {
+  const r = rig()
+  r.t.mark('recorderStop', 'g02-l01'); r.t.bind('support')
+  r.t.markFor('support', 'interruptTap'); r.tick(5); r.t.markFor('support', 'audioStopped')
+  r.tick(120); r.t.markFor('support', 'micReady')
+  const turn = r.t.report().turns[0]
+  assert.equal(turn.complete, false)
+  assert.deepEqual(plain(turn.metrics), { interruptStop: 5, interruptMicReady: 125 })
 })

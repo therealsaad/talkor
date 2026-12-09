@@ -77,6 +77,8 @@ export interface ImmersiveLessonStageProps {
   isRetry: boolean
   conversationTurn: number
   xpEarned: number
+  canInterruptTeacher?: boolean
+  onInterruptTeacher?: () => void
   onStartMic: () => void
   poemRecitalChunk?: number
   onStopMic: () => void

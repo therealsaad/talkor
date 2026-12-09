@@ -9,6 +9,7 @@ import { errorCategory } from '../../utils/error-category'
 import { lessonTeachingContextSchema } from '../../services/lesson-teaching-context'
 import { logger } from '../../utils/logger'
 import { randomUUID } from 'node:crypto'
+import { voiceTiming } from '../../services/voice-latency-context'
 
 export class PythonAIProvider implements AIProvider {
   name = 'python-qwen'
@@ -159,11 +160,13 @@ export class PythonAIProvider implements AIProvider {
       logger.info('AI Python request timing', { requestId, provider: 'python-qwen', model: 'configured-python-service',
         durationMs: Math.max(0, Date.now() - startedAt), outcome: 'success' })
 
+      if (isClass1Pilot) voiceTiming('qwenBridge', { durationMs: Date.now() - startedAt, success: true })
       return result
     } catch (error) {
       logger.warn('AI Python request timing', { requestId, provider: 'python-qwen', model: 'configured-python-service',
         durationMs: Math.max(0, Date.now() - startedAt), outcome: 'failure', errorCategory: errorCategory(error) })
 
+      if (isClass1Pilot) voiceTiming('qwenBridge', { durationMs: Date.now() - startedAt, success: false })
       // Never route an unavailable Class 1 curriculum turn to an unrestricted
       // provider: it could switch syllabus or make unsupported claims.
       if (isClass1Pilot && pilotEnabled) {

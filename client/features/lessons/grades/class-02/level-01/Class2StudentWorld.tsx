@@ -10,6 +10,7 @@ import { draftLessonFlow } from './activities'
 import { class2TeachingScenes } from './scene-catalog'
 import { class2AnimationClip } from './class2-animation-assets'
 import { Class2SceneProp } from './Class2SceneProp'
+import { TeacherArticulationPreview } from './TeacherArticulationPreview'
 import styles from './class2-student-world.module.css'
 
 /** Presentation only. ActivityEngine owns teaching, microphone, receipts and progression. */
@@ -101,6 +102,7 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
         <div className={styles.ambientMotion} aria-hidden="true"><i/><i/><i/></div>
         <div ref={teacherRef} className={styles.teacher} data-gesture={scene.gesture}>
           <MissJulieCharacter state={state} isSpeaking={props.isJulieSpeaking} animationSrcOverride={clip?.src} poseSrcOverride={clip?.pose} />
+          <TeacherArticulationPreview speaking={props.isJulieSpeaking} />
         </div>
         <Class2SceneProp key={props.activity.id} activityKey={props.activity.activityKey || ''} cue={scene.objectAnimation} disabled={busy || props.isRecording || props.isCompleted} speaking={props.isJulieSpeaking} />
       </div>
@@ -143,9 +145,9 @@ export function Class2StudentWorld(props: ImmersiveLessonStageProps) {
         {(!props.localDraftAcceptance || props.audioEnabled) && <>
           {props.needsAudioGesture && <button type="button" onClick={props.onEnableAudio}>Enable sound</button>}
           <button className={styles.secondaryAction} type="button" onClick={props.onReplayJulie} disabled={props.isRecording || busy}><Volume2 aria-hidden="true" />Replay</button>
-          <button className={styles.micAction} type="button" aria-label={props.isRecording ? 'Finish speaking' : phaseLabel} onClick={props.isRecording ? props.onStopMic : props.onStartMic} disabled={!props.isRecording && !canSpeak}>
+          <button className={styles.micAction} type="button" aria-label={props.isRecording ? 'Finish speaking' : props.canInterruptTeacher ? 'My turn to speak' : phaseLabel} onClick={props.isRecording ? props.onStopMic : props.canInterruptTeacher ? props.onInterruptTeacher : props.onStartMic} disabled={!props.isRecording && !canSpeak && !props.canInterruptTeacher}>
             {props.isRecording ? <Square aria-hidden="true"/> : <VoiceIcon aria-hidden="true"/>}
-            <span>{props.isRecording ? 'Finish speaking' : phaseLabel}</span>
+            <span>{props.isRecording ? 'Finish speaking' : props.canInterruptTeacher ? 'My turn to speak' : phaseLabel}</span>
           </button>
           <button className={styles.secondaryAction} type="button" onClick={() => setTyping(v => !v)} disabled={!canType} aria-expanded={typing}><Keyboard aria-hidden="true"/>Type instead</button>
         </>}

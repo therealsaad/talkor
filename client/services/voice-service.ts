@@ -1,4 +1,5 @@
 import { createSilentUnlockWav } from './silent-audio-unlock'
+import { supportsSupportStream, playSupportStream } from './progressive-support-audio'
 import {
   apiClient,
   getApiUrl,
@@ -327,12 +328,13 @@ async submitTranscript(
   inputMode: 'MIC' | 'TEXT' | 'OPTION',
   detectedLanguage?: VoiceTranscription['languageCode'],
   validatedAudio = false,
+  timingId?: string,
 ): Promise<VoiceSessionData> {
   return apiClient<VoiceSessionData>(
     `/voice/sessions/${sessionId}/transcript`,
     {
       method: 'POST',
-      ...(validatedAudio ? { headers: { 'X-Talkora-Validated-Audio': '1' } } : {}),
+      headers: { ...(validatedAudio ? { 'X-Talkora-Validated-Audio': '1', ...(supportsSupportStream() ? { 'X-Talkora-Progressive-Support': '1' } : {}) } : {}), ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
 
       body:
         JSON.stringify({
@@ -398,6 +400,7 @@ async submitTranscript(
     _source?: string,
     mode: 'fast' | 'accurate' = 'fast',
     sessionId?: string,
+    timingId?: string,
   ): Promise<VoiceTranscription> {
     if (!audio.size) throw new Error('The recording is empty. Please try again.')
     markLabSpeechActivity()
@@ -421,7 +424,7 @@ async submitTranscript(
     try {
       response = await fetch(getApiUrl('/voice/transcribe'), {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
         body: form,
       })
     } catch {
@@ -545,6 +548,7 @@ async submitTranscript(
     activityId?: string,
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
+    timingId?: string,
   ): Promise<VoicePlaybackResult> {
     this.resetForSession()
     if (
@@ -570,7 +574,7 @@ async submitTranscript(
     const existing = this.turnPlayback.get(identity)
     if (existing) return existing
 
-    const playback = this.speakTurn(cleanedText, identity, listener, false, priority, activityId, language, teacherSessionId)
+    const playback = this.speakTurn(cleanedText, identity, listener, false, priority, activityId, language, teacherSessionId, timingId)
       .finally(() => { if (this.turnPlayback.get(identity) === playback) this.turnPlayback.delete(identity) })
     this.turnPlayback.set(identity, playback)
     return playback
@@ -585,6 +589,7 @@ async submitTranscript(
     activityId?: string,
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
+    timingId?: string,
   ): Promise<VoicePlaybackResult> {
 
     const hasActivePlayback = Boolean(this.activeAbort || (this.activeAudio && !this.activeAudio.paused))
@@ -645,6 +650,7 @@ async submitTranscript(
           activityId,
           language,
           teacherSessionId,
+          timingId,
         )
 
       if (requestId !== this.playbackRequest || abort.signal.aborted) return 'unavailable'
@@ -792,6 +798,7 @@ async submitTranscript(
     activityId?: string,
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
+    timingId?: string,
   ): Promise<VoicePlaybackResult> {
     const playbackToken = getStoredToken()
     let teacherReceipt = ''
@@ -821,6 +828,8 @@ async submitTranscript(
             headers: {
               'Content-Type':
                 'application/json',
+              ...(teacherSessionId && supportsSupportStream() ? { 'X-Talkora-Progressive-Support': '1' } : {}),
+              ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}),
 
               ...(token
                 ? {
@@ -845,6 +854,19 @@ async submitTranscript(
 
         if (!response.ok) throw await createVoiceError(response)
         assertLiveAzureProvider(response, priority, Boolean(teacherSessionId))
+        if (response.headers.get('content-type')?.split(';')[0] === 'application/x-ndjson') {
+          if (!teacherSessionId || !supportsSupportStream() || !response.body) {
+            await response.body?.cancel().catch(() => undefined)
+            return 'unavailable'
+          }
+          const audio = this.activeAudio || new Audio()
+          this.activeAudio = audio
+          const isCurrent = () => requestId === this.playbackRequest && getStoredToken() === playbackToken
+          const result = await playSupportStream({ body: response.body, audio, signal, isCurrent,
+            onSpeaking: () => { this.playbackUnlocked = true; listener?.('speaking') } })
+          if (isCurrent() && !signal.aborted && result === 'spoken') listener?.('idle')
+          return result
+        }
         if (teacherSessionId) {
           teacherReceipt = response.headers.get('X-Lesson-Audio-Receipt') || response.headers.get('X-Class1-Feedback-Receipt') || ''
           if (!/^v1\.[0-9]+\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(teacherReceipt)) throw new Error('Teacher audio playback receipt is missing.')

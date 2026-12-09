@@ -62,7 +62,9 @@ test('published Class 2 uses the existing grade-authorized package and reviewed 
   assert.match(service, /class2Homework: class2Contract.homework/)
   assert.match(service, /class2Contract \? \{ settings: omitClass2LessonContract\(lesson.settings\)/)
   assert.match(engine, /const initialLine = reviewedClass2Line \|\|/)
-  assert.match(engine, /spokenTurnIds.current.has\(currentTeacherTurnRef.current.id\)/)
+  assert.match(engine, /!interrupted && !spokenTurnIds\.current\.has\(currentTurn\.id\)/)
+  assert.match(engine, /interruptedTurn\.current\?\.id === currentTurn\?\.id/)
+  assert.match(engine, /currentTurn\?\.validatedSupport === true/)
   assert.match(engine, /spokenTurnIds.current.add\(lastTurn.id\)/)
 })
 
