@@ -79,6 +79,7 @@ export interface ImmersiveLessonStageProps {
   xpEarned: number
   canInterruptTeacher?: boolean
   onInterruptTeacher?: () => void
+  acousticBargeIn?: { enabled: boolean; listening: boolean; unavailable: boolean; toggle: () => void }
   onStartMic: () => void
   poemRecitalChunk?: number
   onStopMic: () => void
