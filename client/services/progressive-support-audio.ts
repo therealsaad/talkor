@@ -78,10 +78,10 @@ export async function playSupportStream(input: {
 }): Promise<VoicePlaybackResult> {
   const events: Viseme[] = []
   let raf = 0, speaking = false, last: number | null = null
-  const publish = (id: number | null) => {
-    if (last === id) return
+  const publish = (id: number | null, phase: 'start' | 'frame' | 'end' = 'frame') => {
+    if (phase === 'frame' && last === id) return
     last = id
-    window.dispatchEvent(new CustomEvent(VISEME_EVENT, { detail: { id } }))
+    window.dispatchEvent(new CustomEvent(VISEME_EVENT, { detail: { id, phase } }))
   }
   const tick = () => {
     if (!input.isCurrent()) return
@@ -95,11 +95,11 @@ export async function playSupportStream(input: {
     return await playProgressiveAzure({ ...input, body: audio,
       onSpeaking: () => {
         input.onSpeaking()
-        if (!speaking) { speaking = true; tick() }
+        if (!speaking) { speaking = true; publish(null, 'start'); tick() }
       } })
   } finally {
     speaking = false
     cancelAnimationFrame(raf)
-    if (input.isCurrent()) publish(null)
+    if (input.isCurrent()) publish(null, 'end')
   }
 }
