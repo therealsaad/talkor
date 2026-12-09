@@ -26,11 +26,13 @@ export function useAcousticBargeIn(input: {
     const hidden = () => { if (document.visibilityState !== 'visible') disable() }
     window.addEventListener(AUTH_INVALIDATED_EVENT, invalidate)
     window.addEventListener('pagehide', invalidate)
+    window.addEventListener('storage', invalidate)
     document.addEventListener('visibilitychange', hidden)
     return () => {
       owner.current = null; stop.current?.(); stop.current = null
       window.removeEventListener(AUTH_INVALIDATED_EVENT, invalidate)
       window.removeEventListener('pagehide', invalidate)
+      window.removeEventListener('storage', invalidate)
       document.removeEventListener('visibilitychange', hidden)
     }
   }, [])
