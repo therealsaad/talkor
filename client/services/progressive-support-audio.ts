@@ -2,6 +2,10 @@ import { playProgressiveAzure, supportsProgressiveAzure } from './progressive-az
 import type { VoicePlaybackResult } from './voice-service'
 
 export const VISEME_EVENT = 'talkora:teacher-viseme'
+let activeViseme: { owner: () => boolean; id: number | null; seen: boolean } | undefined
+export function currentTeacherViseme() {
+  return activeViseme?.owner() ? { id: activeViseme.id, seen: activeViseme.seen } : null
+}
 const MAX_AUDIO = 2 * 1024 * 1024
 const MAX_WIRE = 3 * 1024 * 1024
 const MAX_VISEMES = 1024
@@ -81,6 +85,11 @@ export async function playSupportStream(input: {
   const publish = (id: number | null, phase: 'start' | 'frame' | 'end' = 'frame') => {
     if (phase === 'frame' && last === id) return
     last = id
+    if (phase === 'start') activeViseme = { owner: input.isCurrent, id: null, seen: false }
+    else if (activeViseme?.owner === input.isCurrent) {
+      if (phase === 'end') activeViseme = undefined
+      else { activeViseme.id = id; if (id !== null) activeViseme.seen = true }
+    }
     window.dispatchEvent(new CustomEvent(VISEME_EVENT, { detail: { id, phase } }))
   }
   const tick = () => {
@@ -101,5 +110,6 @@ export async function playSupportStream(input: {
     speaking = false
     cancelAnimationFrame(raf)
     if (input.isCurrent()) publish(null, 'end')
+    else if (activeViseme?.owner === input.isCurrent) activeViseme = undefined
   }
 }
