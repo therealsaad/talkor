@@ -18,6 +18,7 @@ export function JulieFaceRig({ speaking, onVisibleChange }: {
   const [id, setId] = useState<number | null>(null)
   const [seen, setSeen] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [drawn, setDrawn] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -58,7 +59,7 @@ export function JulieFaceRig({ speaking, onVisibleChange }: {
 
   const active = speaking && seen && ready && !failed
   useEffect(() => {
-    if (!active || !rig.current) { onVisibleChange(false); return }
+    if (!active || !rig.current) { setDrawn(false); onVisibleChange(false); return }
     try {
       const data = rig.current
       // Pause/stale timing closes the mouth instead of inventing phonemes.
@@ -72,12 +73,13 @@ export function JulieFaceRig({ speaking, onVisibleChange }: {
         data.cache.set(shape, patch)
       }
       data.context.putImageData(patch, MOUTH_PATCH.x, MOUTH_PATCH.y)
+      setDrawn(true)
       onVisibleChange(true)
-    } catch { setFailed(true); onVisibleChange(false) }
+    } catch { setFailed(true); setDrawn(false); onVisibleChange(false) }
   }, [active, id, onVisibleChange])
   useEffect(() => () => onVisibleChange(false), [onVisibleChange])
 
   return <canvas ref={canvas} width={RIG_WIDTH} height={RIG_HEIGHT}
-    className="lesson-julie-img" aria-hidden="true" data-julie-face-rig={active ? 'active' : 'idle'}
-    style={{ display: active ? undefined : 'none', objectFit: 'contain', maxWidth: '100%', aspectRatio: '4 / 5' }} />
+    className="lesson-julie-img" aria-hidden="true" data-julie-face-rig={active && drawn ? 'active' : 'idle'}
+    style={{ display: active && drawn ? undefined : 'none', objectFit: 'contain', maxWidth: '100%', aspectRatio: '4 / 5' }} />
 }
