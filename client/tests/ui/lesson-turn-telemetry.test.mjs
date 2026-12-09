@@ -134,7 +134,7 @@ test('the report carries only times and labels, never anything about the child',
   const metricNames = new Set(METRICS.map((m) => m.name))
   for (const key of Object.keys(report.turns[0].metrics)) assert.ok(metricNames.has(key), key)
   assert.ok(!/token|pin|transcript|audio\b|name/i.test(Object.keys(report.turns[0]).join(' ')))
-  assert.equal(STAGES.length, 15)
+  assert.equal(STAGES.length, 17)
 })
 
 test('the login fingerprint is only used for comparison and never contains the token', () => {
