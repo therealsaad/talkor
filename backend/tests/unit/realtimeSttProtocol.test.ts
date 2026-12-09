@@ -1,4 +1,4 @@
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame } from '../../src/services/realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed } from '../../src/services/realtime-stt-protocol'
 
 describe('Sarvam realtime STT protocol', () => {
   it('uses the same model with real PCM, manual boundaries and auto language', () => {
@@ -22,4 +22,15 @@ describe('Sarvam realtime STT protocol', () => {
       .toEqual({ transcript: 'glad', languageCode: 'en-IN' })
     expect(finalTranscript({ event: 'transcript.final', text: 'a'.repeat(501) })).toBeNull()
   })
+})
+
+
+test('Class 1 realtime is separately opted in and never authorizes unrelated grades or lessons', () => {
+  expect(realtimeActivityAllowed(1, 'class1-l01-v4-poem-recite', false)).toBe(false)
+  expect(realtimeActivityAllowed(1, 'class1-l01-v4-poem-recite', true)).toBe(true)
+  expect(realtimeActivityAllowed(1, 'class1-l01-v3-conversation', true)).toBe(true)
+  expect(realtimeActivityAllowed(1, 'class1-l02-v1-speaking', true)).toBe(false)
+  expect(realtimeActivityAllowed(2, 'class2-l01-v1-speaking', false)).toBe(true)
+  expect(realtimeActivityAllowed(2, 'class1-l01-v4-poem-recite', true)).toBe(false)
+  expect(realtimeActivityAllowed(0, 'class1-l01-v4-poem-recite', true)).toBe(false)
 })
