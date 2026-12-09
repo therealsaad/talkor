@@ -21,6 +21,8 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
     SPEECH_PROVIDER:'sarvam', SARVAM_STT_MODEL:'saaras:v4',
     TALKORA_VOICE_CAPACITY_ENABLED:'true',
   })) if (config[name] !== value) issues.push(name)
+  if (config.CLASS2_SHARED_BRAIN_ENABLED !== 'true') issues.push('CLASS2_SHARED_BRAIN_ENABLED')
+  if (config.TALKORA_CLASS1_QWEN_PILOT !== 'true') issues.push('TALKORA_CLASS1_QWEN_PILOT')
   if (config.CLASS2_LOCAL_QWEN_ENABLED === 'true') issues.push('CLASS2_LOCAL_QWEN_ENABLED must be off (bypasses Python admission)')
   if (config.TALKORA_CLASS1_AI_URL && !['http://127.0.0.1:8002','http://localhost:8002'].includes(config.TALKORA_CLASS1_AI_URL))
     issues.push('TALKORA_CLASS1_AI_URL')
