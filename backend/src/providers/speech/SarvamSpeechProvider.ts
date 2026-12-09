@@ -18,8 +18,6 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     if (input.durationMs !== undefined && (!Number.isFinite(input.durationMs) || input.durationMs < 250 || input.durationMs > 12_000)) throw ApiError.badRequest('Audio duration must be between 250ms and 12 seconds')
     const mimeType = (input.mimeType || 'audio/webm').split(';', 1)[0].trim().toLowerCase()
     if (!isSupportedVoiceAudioMimeType(mimeType)) throw ApiError.badRequest('Unsupported audio type')
-    const bytes = Buffer.from(audioBase64, 'base64')
-    if (!bytes.length) throw ApiError.badRequest('Audio payload is empty')
     const extensions: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/opus': 'ogg', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/x-m4a': 'm4a' }
     const extension = extensions[mimeType] || mimeType.split('/')[1]
     const language = ['auto', ''].includes(env.sarvamSttLanguage.trim().toLowerCase()) ? 'unknown' : env.sarvamSttLanguage.trim()
@@ -33,13 +31,15 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     let release: (() => void) | undefined
     try {
       release = await acquireSarvamRest(controller.signal)
+      const bytes = Buffer.from(audioBase64, 'base64')
+      if (!bytes.length) throw ApiError.badRequest('Audio payload is empty')
       const form = new FormData()
       form.append('file', new Blob([bytes], { type: mimeType }), `student-speech.${extension}`)
       form.append('model', env.sarvamSttModel)
       form.append('language_code', language)
       form.append('mode', mode)
       const response = await fetch(SARVAM_STT_URL, {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         headers: { 'api-subscription-key': env.sarvamApiKey },
         body: form,
         signal: controller.signal,
