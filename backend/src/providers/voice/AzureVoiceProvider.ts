@@ -5,6 +5,7 @@ import { errorCategory } from '../../utils/error-category'
 import { openAzureAudioStream } from './azure-audio-stream'
 import { azureSpeechPool, persistentAzureEnabled } from './azure-speech-pool'
 import { framedAzureAudio } from './azure-framed-audio'
+import { acquireAzureRest, leasedAzureResponse } from './azure-capacity'
 import type { VoiceProvider, VoiceStreamResult, VoiceSynthesisResult } from './VoiceProvider'
 
 function escapeXml(text: string): string {
@@ -84,6 +85,8 @@ export class AzureVoiceProvider implements VoiceProvider {
     const url = `https://${s.region}.tts.speech.microsoft.com/cognitiveservices/v1`
 
     const timeout = AbortSignal.timeout(kindergarten ? Math.max(5000, Math.min(45000, Number(process.env.KG_AZURE_TTS_TIMEOUT_MS || 25000))) : s.timeoutMs)
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout
+    const lease = await acquireAzureRest(requestSignal)
     let response: Response
     try {
       response = await fetch(url, {
@@ -95,20 +98,23 @@ export class AzureVoiceProvider implements VoiceProvider {
           'User-Agent': 'Talkora',
         },
         body: ssml,
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        signal: requestSignal,
       })
     } catch (error) {
+      lease?.()
       logger.warn('Azure TTS request failed', { errorCategory: errorCategory(error) })
       throw ApiError.provider('TTS_SERVICE_UNAVAILABLE')
     }
 
     if (!response.ok) {
+      lease?.()
       await response.body?.cancel().catch(() => undefined)
       logger.warn('Azure TTS returned an error', { status: response.status })
       throw ApiError.provider('TTS_GENERATION_FAILED')
     }
 
-    return response
+    try { return lease ? leasedAzureResponse(response, lease, requestSignal) : response }
+    catch (error) { lease?.(); await response.body?.cancel().catch(() => undefined); throw error }
   }
 
   private async generate(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal): Promise<Buffer> {
