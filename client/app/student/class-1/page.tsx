@@ -1,5 +1,6 @@
-import { Class1VolumeCatalog } from '@/features/class1-volumes/class1-volume-catalog'
+import { redirect } from 'next/navigation'
 
+// Retired volume track: use the existing server-authoritative lesson resume.
 export default function Class1VolumesPage() {
-  return <Class1VolumeCatalog />
+  redirect('/student/continue')
 }
