@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { logger } from '../../utils/logger'
+import { capacityInt } from './azure-capacity'
 import { voiceTiming } from '../../services/voice-latency-context'
 
 type Settings = { key: string; region: string; format: string }
@@ -211,7 +212,8 @@ export class AzureSpeechPool {
   close(): void { for (const slot of this.slots) this.drop(slot) }
 }
 
-export const azureSpeechPool = new AzureSpeechPool()
+export const azureSpeechPool = new AzureSpeechPool(loadSdk,
+  process.env.TALKORA_VOICE_CAPACITY_ENABLED === 'true' ? capacityInt('TALKORA_AZURE_SDK_MAX_ACTIVE',2,1,8) : 2)
 export function persistentAzureEnabled(): boolean {
   return process.env.TALKORA_AZURE_PERSISTENT_ENABLED === 'true'
 }
