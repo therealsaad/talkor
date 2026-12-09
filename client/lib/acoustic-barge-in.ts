@@ -62,11 +62,11 @@ export function startAcousticMonitor(input: {
   void (async () => {
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioContext ||
-          document.visibilityState !== 'visible' || !input.isCurrent()) { unavailable(); return }
+          document.visibilityState !== 'visible' || !input.isCurrent() || !input.isPlaying()) { unavailable(); return }
       const acquired = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: { exact: true }, noiseSuppression: true, autoGainControl: false }, video: false,
       })
-      if (stopped || !input.isCurrent() || document.visibilityState !== 'visible') {
+      if (stopped || !input.isCurrent() || !input.isPlaying() || document.visibilityState !== 'visible') {
         acquired.getTracks().forEach(t => t.stop()); stop(); return
       }
       media = acquired
@@ -77,6 +77,7 @@ export function startAcousticMonitor(input: {
       context = new window.AudioContext()
       await context.resume()
       if (stopped || !input.isCurrent()) { stop(); return }
+      if (!input.isPlaying()) { unavailable(); return }
       if (context.state !== 'running') { unavailable(); return }
       source = context.createMediaStreamSource(media)
       const analyser = context.createAnalyser()
@@ -89,7 +90,7 @@ export function startAcousticMonitor(input: {
       timer = window.setInterval(() => {
         if (stopped) return
         if (!input.isCurrent() || document.visibilityState !== 'visible') { stop(); return }
-        if (context?.state !== 'running' || track.readyState !== 'live' || track.muted) { unavailable(); return }
+        if (!input.isPlaying() || context?.state !== 'running' || track.readyState !== 'live' || track.muted) { unavailable(); return }
         analyser.getFloatTimeDomainData(pcm)
         analyser.getFloatFrequencyData(spectrum)
         let energy = 0, total = 0, band = 0
