@@ -32,7 +32,7 @@ export function createAcousticGate() {
 export type AcousticMonitor = { stop: () => void }
 export function startAcousticMonitor(input: {
   isCurrent: () => boolean; isPlaying: () => boolean
-  onReady: () => void; onTrigger: (candidateAt: number) => void; onUnavailable: () => void
+  onReady: () => void; onTrigger: (candidateAt: number) => void; onUnavailable: () => void; onStopped?: () => void
 }): AcousticMonitor {
   let stopped = false, media: MediaStream | null = null, context: AudioContext | null = null
   let source: MediaStreamAudioSourceNode | null = null, timer: number | undefined, deadline: number | undefined
@@ -62,7 +62,8 @@ export function startAcousticMonitor(input: {
   void (async () => {
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioContext ||
-          document.visibilityState !== 'visible' || !input.isCurrent() || !input.isPlaying()) { unavailable(); return }
+          document.visibilityState !== 'visible' || !input.isCurrent()) { unavailable(); return }
+      if (!input.isPlaying()) { stop(); input.onStopped?.(); return }
       const acquired = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: { exact: true }, noiseSuppression: true, autoGainControl: false }, video: false,
       })
@@ -77,7 +78,7 @@ export function startAcousticMonitor(input: {
       context = new window.AudioContext()
       await context.resume()
       if (stopped || !input.isCurrent()) { stop(); return }
-      if (!input.isPlaying()) { unavailable(); return }
+      if (!input.isPlaying()) { stop(); input.onStopped?.(); return }
       if (context.state !== 'running') { unavailable(); return }
       source = context.createMediaStreamSource(media)
       const analyser = context.createAnalyser()
@@ -90,7 +91,8 @@ export function startAcousticMonitor(input: {
       timer = window.setInterval(() => {
         if (stopped) return
         if (!input.isCurrent() || document.visibilityState !== 'visible') { stop(); return }
-        if (!input.isPlaying() || context?.state !== 'running' || track.readyState !== 'live' || track.muted) { unavailable(); return }
+        if (!input.isPlaying()) { stop(); input.onStopped?.(); return }
+        if (context?.state !== 'running' || track.readyState !== 'live' || track.muted) { unavailable(); return }
         analyser.getFloatTimeDomainData(pcm)
         analyser.getFloatFrequencyData(spectrum)
         let energy = 0, total = 0, band = 0
