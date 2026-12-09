@@ -648,8 +648,12 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         return session
       })
       let mediaStream: MediaStream
+      let universalLevel: string | undefined
       try {
-        ;[mediaStream] = await Promise.all([micPromise, sessionPromise])
+        const [acquired, session] = await Promise.all([micPromise, sessionPromise])
+        mediaStream = acquired
+        const transport = session?.metadata?.voiceTransport
+        if (process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true' && transport?.version === 1 && transport.realtime === true && /^g(?:0[0-9]|10)-l(?:0[1-9]|10)$/.test(transport.level)) universalLevel = transport.level
       } catch (error) {
         cancelled = true
         throw error
@@ -665,7 +669,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       const mimeType =
         preferredTypes.find((type) => MediaRecorder.isTypeSupported(type)) || ''
 
-      const supervisedTimingId = (experienceId === 'g01-l01' || experienceId === 'g02-l01') && !voiceChoiceMode && activeRecordingSessionId.current &&
+      const timingLevel = universalLevel || experienceId
+      const supervisedTimingId = (Boolean(universalLevel) || experienceId === 'g01-l01' || experienceId === 'g02-l01') && !voiceChoiceMode && activeRecordingSessionId.current &&
         isTelemetryRequested(window.location.search) ? globalThis.crypto?.randomUUID?.() : undefined
       const chunks: Blob[] = []
       const activeRecorder = new MediaRecorder(
@@ -712,7 +717,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         // Record only actual Class 1 speech turns during a supervised ?latency=1 pilot.
         const telemetryTurnId = currentSessionId ? supervisedTimingId : undefined
         if (telemetryTurnId) {
-          lessonTurnTelemetry.mark('recorderStop', experienceId || '', stoppedAt)
+          lessonTurnTelemetry.mark('recorderStop', timingLevel || '', stoppedAt)
           lessonTurnTelemetry.bind(telemetryTurnId)
           lessonTurnTelemetry.markFor(telemetryTurnId, 'requestStart')
         }
@@ -768,8 +773,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           const streamed = liveResult ? await liveResult : null
           if (live && (realtimeStt.current !== live || getStoredToken() !== liveToken)) return
           if (live) realtimeStt.current = null
-          const voiceResult = streamed ?? (experienceId === 'g01-l01' || experienceId === 'g02-l01'
-            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined, telemetryTurnId)
+          const voiceResult = streamed ?? (universalLevel || experienceId === 'g01-l01' || experienceId === 'g02-l01'
+            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', (universalLevel || experienceId === 'g02-l01') ? currentSessionId || undefined : undefined, telemetryTurnId)
             : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined })
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
@@ -889,7 +894,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
             setPose('encouraging')
             return
           }
-          await submit(normalizedText, currentSessionId, 'MIC', voiceResult.languageCode, telemetryTurnId)
+          await submit(normalizedText, currentSessionId, 'MIC', universalLevel ? undefined : voiceResult.languageCode, telemetryTurnId)
 
           activeRecordingSessionId.current = null
           sessionId.current = null
@@ -944,7 +949,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recorder.current = activeRecorder
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
-      if ((experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') && !voiceChoiceMode && activeRecordingSessionId.current) {
+      if ((universalLevel || experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') && !voiceChoiceMode && activeRecordingSessionId.current) {
         realtimeStt.current = beginRealtimeStt(mediaStream, activeRecordingSessionId.current, supervisedTimingId)
       }
       const prior = currentTeacherTurnRef.current
@@ -958,7 +963,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         conversation: isConversation, voiceChoice: voiceChoiceMode, recovering: noSpeechMisses.current > 0,
       })
       stopVoiceWatcher.current = watchVoiceActivity(mediaStream, (info) => {
-        if ((experienceId === 'g01-l01' || experienceId === 'g02-l01') && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', experienceId, info.lastVoiceAt)
+        if (supervisedTimingId && timingLevel && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', timingLevel, info.lastVoiceAt)
         if (activeRecorder.state === 'recording') activeRecorder.stop()
       }, {
         // Two authored poem lines need a little more space for a child's breath
