@@ -1,3 +1,4 @@
+import { acquireSarvamRest } from './sarvam-rest-capacity'
 import { env } from '../../config/env'
 import { ApiError } from '../../utils/ApiError'
 import { logger } from '../../utils/logger'
@@ -29,7 +30,9 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     const controller = new AbortController()
     const startedAt = Date.now()
     const timeout = setTimeout(() => controller.abort(), Math.min(Math.max(1000, env.sarvamTimeoutMs), 30000))
+    let release: (() => void) | undefined
     try {
+      release = await acquireSarvamRest(controller.signal)
       const form = new FormData()
       form.append('file', new Blob([bytes], { type: mimeType }), `student-speech.${extension}`)
       form.append('model', env.sarvamSttModel)
@@ -42,6 +45,7 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
         signal: controller.signal,
       })
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined)
         logger.warn('Sarvam STT returned an error', { status: response.status, latencyMs: Date.now() - startedAt })
         if (response.status === 429) throw ApiError.rateLimited('Speech recognition is busy. Please try again shortly.')
         if (response.status === 413) throw ApiError.payloadTooLarge('Please record a shorter answer.')
@@ -67,6 +71,7 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
       if (error instanceof Error && error.name === 'AbortError') throw ApiError.gatewayTimeout('Speech recognition timed out. Please try again.')
       throw ApiError.provider('Speech service is temporarily unavailable')
     } finally {
+      release?.()
       clearTimeout(timeout)
     }
   }
