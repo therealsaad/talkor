@@ -233,3 +233,15 @@ test('interruption timing is separate from completed playback or acknowledgement
   assert.equal(turn.complete, false)
   assert.deepEqual(plain(turn.metrics), { interruptStop: 5, interruptMicReady: 125 })
 })
+
+
+test('acoustic candidate and confirmation stay separate from tap and completion evidence', () => {
+  const r = rig()
+  r.t.mark('recorderStop', 'g02-l01'); r.t.bind('acoustic')
+  r.tick(200); r.t.markFor('acoustic', 'acousticCandidate', 1020)
+  r.t.markFor('acoustic', 'acousticConfirmed'); r.tick(5); r.t.markFor('acoustic', 'audioStopped')
+  r.tick(120); r.t.markFor('acoustic', 'micReady')
+  const turn = r.t.report().turns[0]
+  assert.equal(turn.complete, false)
+  assert.deepEqual(plain(turn.metrics), { acousticDetect: 180, acousticStop: 185, acousticMicReady: 305 })
+})
