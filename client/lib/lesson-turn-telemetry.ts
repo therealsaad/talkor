@@ -27,7 +27,7 @@ export const STAGES = [
   'audioPlaying',     // the browser reported playback started
   'audioEnded',       // playback finished
   'ackDone',          // progress was acknowledged by the server
-  'interruptTap', 'audioStopped', 'micReady',
+  'interruptTap', 'audioStopped', 'micReady', 'acousticCandidate', 'acousticConfirmed',
 ] as const
 export type Stage = (typeof STAGES)[number]
 
@@ -44,6 +44,9 @@ export const METRICS = [
   { name: 'ackWait', from: 'audioEnded', to: 'ackDone', meaning: 'Audio end to progress saved' },
   { name: 'interruptStop', from: 'interruptTap', to: 'audioStopped', meaning: 'Tap to local playback stop (not acoustic measurement)' },
   { name: 'interruptMicReady', from: 'interruptTap', to: 'micReady', meaning: 'Tap to new recorder start' },
+  { name: 'acousticDetect', from: 'acousticCandidate', to: 'acousticConfirmed', meaning: 'First detected candidate to confirmation (local estimate)' },
+  { name: 'acousticStop', from: 'acousticCandidate', to: 'audioStopped', meaning: 'First detected candidate to local playback stop' },
+  { name: 'acousticMicReady', from: 'acousticCandidate', to: 'micReady', meaning: 'First detected candidate to new recorder start' },
 ] as const
 export type MetricName = (typeof METRICS)[number]['name']
 

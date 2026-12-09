@@ -1,5 +1,6 @@
 
 import { shouldStopRecording } from '@/lib/silence-policy'
+import { noteHesitation } from '@/lib/lesson-adaptive-endpoint'
 
 /**
  * Browser-local silence detector. Records/audio never leave the device through
@@ -15,7 +16,7 @@ export function watchVoiceActivity(
   options: { silenceMs?: number; minimumSpeechMs?: number; noSpeechTimeoutMs?: number; onSpeech?: () => void; speechThreshold?: number;
     resumeContext?: boolean; sampleIntervalMs?: number; onUnavailable?: () => void;
     /** Shorter silence allowed once the child has been speaking for `quickSpeechMs`. Unset keeps `silenceMs` for everything. */
-    silenceAfterSpeechMs?: number; quickSpeechMs?: number } = {},
+    silenceAfterSpeechMs?: number; quickSpeechMs?: number; hesitationMs?: number } = {},
 ): () => void {
   if (typeof window === 'undefined') return () => undefined
   const AudioContextClass = window.AudioContext
@@ -40,6 +41,8 @@ export function watchVoiceActivity(
     let noiseFloor = 0.009
     let positiveFrames = 0
     let voicedMs = 0
+    let hesitant = false
+    let quietGapStarted: number | undefined
     let lastTickAt = startedAt
     const noSpeechLimit = options.noSpeechTimeoutMs ?? 6500
     const silenceLimit = options.silenceMs ?? 1050
@@ -59,10 +62,22 @@ export function watchVoiceActivity(
       const active = rms > Math.max(options.speechThreshold ?? .024, noiseFloor * 2.7)
       if (active) {
         positiveFrames += 1
-        if (positiveFrames >= 2) { if (!heardVoice) options.onSpeech?.(); heardVoice = true; lastVoiceAt = now; voicedMs += tickMs }
-      } else positiveFrames = 0
+        if (positiveFrames >= 2) {
+          if (heardVoice && quietGapStarted !== undefined && options.hesitationMs !== undefined) {
+            hesitant = noteHesitation(hesitant, now - quietGapStarted - tickMs, options.hesitationMs)
+          }
+          quietGapStarted = undefined
+          if (!heardVoice) options.onSpeech?.(); heardVoice = true; lastVoiceAt = now; voicedMs += tickMs
+        }
+      } else {
+        if (heardVoice && quietGapStarted === undefined) quietGapStarted = now
+        positiveFrames = 0
+      }
+      // A returning voice frame gets a chance to be confirmed before the
+      // optional faster endpoint fires. The legacy decision is unchanged.
+      if (options.hesitationMs !== undefined && active && heardVoice) return
       if (shouldStopRecording({ now, startedAt, lastVoiceAt, heardVoice, voicedMs, silenceMs: silenceLimit,
-          silenceAfterSpeechMs: options.silenceAfterSpeechMs, quickSpeechMs: options.quickSpeechMs,
+          silenceAfterSpeechMs: hesitant ? undefined : options.silenceAfterSpeechMs, quickSpeechMs: options.quickSpeechMs,
           minimumSpeechMs: minimumSpeech, noSpeechTimeoutMs: noSpeechLimit })) {
         ended = true
         onSilence({ lastVoiceAt, stoppedAt: now, heardVoice })

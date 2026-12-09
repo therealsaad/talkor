@@ -2,7 +2,7 @@ import { readFile, writeFile, stat } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-const browserKeys = ['silenceWait','speechToText','aiTeaching','toAudioStart','childWait','recorderToAudio','ackWait','interruptStop','interruptMicReady']
+const browserKeys = ['silenceWait','speechToText','aiTeaching','toAudioStart','childWait','recorderToAudio','ackWait','interruptStop','interruptMicReady','acousticDetect','acousticStop','acousticMicReady']
 const stages = {
   sttRequest: ['durationMs'], teachingRequest: ['durationMs'], audioRequest: ['durationMs'],
   qwen: ['firstContentMs','doneMs','validatedMs','loadMs','promptMs','generationMs'],
@@ -49,7 +49,7 @@ export function analyzeVoiceLatency(browser, lines, { minSamples=30, budgetMs=15
   for(const turn of turns.values()) {
     for(const [key,value] of Object.entries(turn.metrics)) add('browser.'+key,value)
     if(valid(turn.metrics.childWait)) audibleStarts++
-    if(valid(turn.metrics.interruptStop)) interrupted++
+    if(valid(turn.metrics.interruptStop)||valid(turn.metrics.acousticStop)) interrupted++
     if(turn.acknowledged) acknowledged++
     for(const [stage,metrics] of turn.provider) for(const [key,value] of Object.entries(metrics)) add(stage+'.'+key,value)
     if(turn.provider.has('qwen')||turn.provider.has('qwenBridge')) qwenTurns++
@@ -63,7 +63,7 @@ export function analyzeVoiceLatency(browser, lines, { minSamples=30, budgetMs=15
   return {kind:'talkora-voice-latency',level,method:'actual browser and provider durations, joined by random ephemeral turn ID; clocks never subtracted',
     counts:{turns:turns.size,audibleStarts,acknowledged,interrupted,qwenTurns,azureTurns,joined,duplicates,unmatched,invalid,failed},
     threshold:{minSamples,budgetP95Ms:budgetMs},gate,summary,
-    limitations:['browser audio start is a playback event, not a physical acoustic measurement','successful provider stages only; missing metrics are not zero','first Qwen content is a received stream fragment, not guaranteed first token','STT browser timing includes finalization/upload as applicable','no evidence of teaching quality or full-duplex interruption']}
+    limitations:['browser audio start is a playback event, not a physical acoustic measurement','successful provider stages only; missing metrics are not zero','first Qwen content is a received stream fragment, not guaranteed first token','STT browser timing includes finalization/upload as applicable','no evidence of teaching quality or full-duplex accuracy']}
 }
 
 async function boundedRead(path) {

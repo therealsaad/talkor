@@ -72,6 +72,7 @@ test('Azure KG synthesis is transient: no AudioCacheService read/write, and XML 
     './class1-voice-language': { chooseTalkoraBilingualVoice: () => ({ voice: 'en-IN-NeerjaNeural', locale: 'en-IN' }) },
     './azure-audio-stream': { openAzureAudioStream: async () => { throw new Error('KG receipt-bound audio must remain fully buffered') } },
     './azure-speech-pool': { persistentAzureEnabled: () => false, azureSpeechPool: { synthesize: async () => { throw Error('KG must not use optional persistent transport') } } },
+    './azure-capacity': { acquireAzureRest: async () => undefined, leasedAzureResponse: () => { throw Error('Unexpected capacity lease in default-off KG fixture') } },
     './azure-framed-audio': { framedAzureAudio: () => { throw Error('KG must not use optional support stream') } },
     '../../services/AudioCacheService': { AudioCacheService: { get: async () => { calls.get++; throw Error('should not read persistent cache') }, put: async () => { calls.put++; throw Error('should not write persistent cache') } } },
   })

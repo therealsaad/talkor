@@ -97,6 +97,7 @@ export class QwenProvider implements AIProvider {
       if (!packet || key.length < 32) throw ApiError.provider('CLASS2_SHARED_BRAIN_CONTEXT_OR_AUTH_REQUIRED')
       const timingId = voiceTimingId()
       const result = await fetch('http://127.0.0.1:8002/v1/brain/respond', {
+        redirect: 'error',
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key, ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
         signal: AbortSignal.timeout(5000),
         body: JSON.stringify({ grade: 2, levelId: 'g02-l01', studentMessage: context.studentMessage.slice(0, 500),

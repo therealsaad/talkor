@@ -1,50 +1,73 @@
 import { createApp } from './app'
 import { attachRealtimeStt } from './services/realtime-stt.service'
 import { azureSpeechPool, prewarmAzureSpeech } from './providers/voice/azure-speech-pool'
-import { connectDatabase, gracefulShutdown } from './config/db'
+import { connectDatabase, disconnectDatabase } from './config/db'
+import mongoose from 'mongoose'
+import { VoiceLifecycle, validateVoiceRelease, probeLocalBrain, drainHttp } from './services/voice-lifecycle'
+import { validatedAudioHandoff } from './services/validated-audio-handoff'
+import { closeProgressiveSupport } from './services/progressive-support-handoff'
+import { errorCategory } from './utils/error-category'
 import { env } from './config/env'
 import { logger } from './utils/logger'
 import { prepareSharedRateLimitStore } from './middleware/mongo-rate-limit-store'
 import { KGFeedbackAudioService } from './services/kg-feedback-audio.service'
 
 async function main() {
+  validateVoiceRelease()
   await connectDatabase()
   // Production must not serve requests with local/uninitialized limiter data.
   // This also fails startup if MongoDB cannot create/read the shared TTL index.
   await prepareSharedRateLimitStore()
 
-  const app = createApp()
+  const lifecycle = new VoiceLifecycle(() => mongoose.connection.readyState === 1, () => probeLocalBrain())
+  const app = createApp(lifecycle)
   const server = app.listen(env.port, () => {
     logger.info(`Talkora backend listening on port ${env.port}`, { nodeEnv: env.nodeEnv })
+    lifecycle.start()
     prewarmAzureSpeech()
     // Opt-in: voice every fixed KG feedback line once in the background so a child's first turn is a memory hit.
     // Costs one short Azure request per distinct line at each boot, so it is off unless asked for.
     if (process.env.KG_FEEDBACK_PREWARM === 'true' && env.azureSpeechKey) {
       void KGFeedbackAudioService.prewarm()
         .then((result) => logger.info('KG feedback audio prewarmed', result))
-        .catch((err) => logger.warn('KG feedback audio prewarm failed', { err: err instanceof Error ? err.message : err }))
+        .catch((err) => logger.warn('KG feedback audio prewarm failed', { errorCategory: errorCategory(err) }))
     }
   })
   const closeRealtimeStt = attachRealtimeStt(server)
-  const cleanup = async (signal: string) => {
-    closeRealtimeStt()
-    azureSpeechPool.close()
-    server.close(() => {
-      logger.info('HTTP server closed')
-    })
-    await gracefulShutdown(signal)
+  let shuttingDown = false
+  const cleanup = async (signal: string, exitCode = 0) => {
+    if (shuttingDown) return
+    shuttingDown = true
+    lifecycle.beginDrain()
+    logger.info('Backend drain started', { signal })
+    // A final hard deadline also protects against stuck database shutdown.
+    const deadline = setTimeout(() => process.exit(1), 25_000)
+    try {
+      closeRealtimeStt()
+      const clean = await drainHttp(server)
+      closeProgressiveSupport()
+      validatedAudioHandoff.close()
+      azureSpeechPool.close()
+      await disconnectDatabase()
+      logger.info('Backend drain completed', { clean })
+      clearTimeout(deadline)
+      process.exit(clean ? exitCode : 1)
+    } catch (error) {
+      logger.error('Backend drain failed', { errorCategory: errorCategory(error) })
+      process.exit(1)
+    }
   }
-
-  process.on('SIGINT', () => cleanup('SIGINT'))
-  process.on('SIGTERM', () => cleanup('SIGTERM'))
+  process.on('SIGINT', () => { void cleanup('SIGINT') })
+  process.on('SIGTERM', () => { void cleanup('SIGTERM') })
   process.on('unhandledRejection', (reason) => {
-    logger.error('Unhandled promise rejection', { reason })
+    logger.error('Unhandled promise rejection', { errorCategory: errorCategory(reason) })
+    if (env.isProd) void cleanup('unhandledRejection', 1)
   })
 
   return server
 }
 
 main().catch((err) => {
-  logger.error('Fatal error during startup', { err: err instanceof Error ? err.message : err })
+  logger.error('Fatal error during startup', { errorCategory: errorCategory(err) })
   process.exit(1)
 })

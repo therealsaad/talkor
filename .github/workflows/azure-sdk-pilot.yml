@@ -4,10 +4,23 @@ on:
     paths:
       - 'backend/azure-sdk/**'
       - 'backend/src/providers/voice/azure-speech-pool.ts'
+      - 'backend/src/providers/voice/azure-capacity.ts'
+      - 'backend/src/services/voice-lifecycle.ts'
+      - 'backend/src/providers/speech/sarvam-rest-capacity.ts'
+      - 'backend/src/server.ts'
+      - 'backend/src/app.ts'
       - 'backend/src/providers/voice/azure-framed-audio.ts'
       - 'client/services/progressive-support-audio.ts'
       - 'client/lib/teacher-interruption.ts'
       - 'client/lib/lesson-turn-telemetry.ts'
+      - 'client/lib/lesson-adaptive-endpoint.ts'
+      - 'client/lib/julie-face-rig.ts'
+      - 'client/lib/acoustic-barge-in.ts'
+      - 'client/hooks/use-acoustic-barge-in.ts'
+      - 'client/components/student/lesson/julie-face-rig.tsx'
+      - 'client/components/student/lesson/miss-julie-character.tsx'
+      - 'client/lib/voice-activity.ts'
+      - 'client/components/lessons/lesson-experience.tsx'
       - 'backend/src/services/voice-latency-context.ts'
       - 'backend/scripts/report-voice-latency.mjs'
       - 'backend/src/services/realtime-stt.service.ts'
@@ -59,7 +72,7 @@ jobs:
         working-directory: backend
       - run: pnpm build
         working-directory: backend
-      - run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/class1AudioAck.test.ts tests/unit/azureSpeechPool.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/progressiveSupportCancellation.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/validatedAzureHandoff.test.ts tests/unit/class2AudioAck.test.ts tests/unit/class1PoemAzureRecitation.test.ts tests/unit/liveTeacherAzureOnly.test.ts
+      - run: pnpm exec jest --runInBand tests/unit/voiceLifecycle.test.ts tests/unit/class1SttLanguage.test.ts tests/unit/realtimeSttProtocol.test.ts tests/unit/class1AudioAck.test.ts tests/unit/azureCapacity.test.ts tests/unit/azureSpeechPool.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/progressiveSupportCancellation.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/validatedAzureHandoff.test.ts tests/unit/class2AudioAck.test.ts tests/unit/class1PoemAzureRecitation.test.ts tests/unit/liveTeacherAzureOnly.test.ts
         working-directory: backend
       - run: node --test tests/voice-latency-report.node.test.mjs
         working-directory: backend
@@ -80,5 +93,5 @@ jobs:
         working-directory: client
       - run: pnpm build
         working-directory: client
-      - run: node --test tests/ui/lesson-turn-telemetry.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-support-audio.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/class1-feedback-receipt.test.mjs
+      - run: node --test tests/ui/acoustic-barge-in.test.mjs tests/ui/julie-face-rig.test.mjs tests/ui/lesson-adaptive-endpoint.test.mjs tests/ui/silence-policy.test.mjs tests/ui/lesson-turn-telemetry.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-support-audio.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/class1-feedback-receipt.test.mjs
         working-directory: client

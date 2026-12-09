@@ -134,7 +134,7 @@ test('the report carries only times and labels, never anything about the child',
   const metricNames = new Set(METRICS.map((m) => m.name))
   for (const key of Object.keys(report.turns[0].metrics)) assert.ok(metricNames.has(key), key)
   assert.ok(!/token|pin|transcript|audio\b|name/i.test(Object.keys(report.turns[0]).join(' ')))
-  assert.equal(STAGES.length, 15)
+  assert.equal(STAGES.length, 17)
 })
 
 test('the login fingerprint is only used for comparison and never contains the token', () => {
@@ -232,4 +232,16 @@ test('interruption timing is separate from completed playback or acknowledgement
   const turn = r.t.report().turns[0]
   assert.equal(turn.complete, false)
   assert.deepEqual(plain(turn.metrics), { interruptStop: 5, interruptMicReady: 125 })
+})
+
+
+test('acoustic candidate and confirmation stay separate from tap and completion evidence', () => {
+  const r = rig()
+  r.t.mark('recorderStop', 'g02-l01'); r.t.bind('acoustic')
+  r.tick(200); r.t.markFor('acoustic', 'acousticCandidate', 1020)
+  r.t.markFor('acoustic', 'acousticConfirmed'); r.tick(5); r.t.markFor('acoustic', 'audioStopped')
+  r.tick(120); r.t.markFor('acoustic', 'micReady')
+  const turn = r.t.report().turns[0]
+  assert.equal(turn.complete, false)
+  assert.deepEqual(plain(turn.metrics), { acousticDetect: 180, acousticStop: 185, acousticMicReady: 305 })
 })

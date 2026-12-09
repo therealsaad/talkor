@@ -1,4 +1,5 @@
 import express from 'express'
+import type { VoiceLifecycle } from './services/voice-lifecycle'
 import helmet from 'helmet'
 import cors from 'cors'
 import { env } from './config/env'
@@ -8,13 +9,30 @@ import { errorHandler, notFoundHandler } from './middleware/error'
 import { generalLimiter } from './middleware/rateLimit'
 import { observeRequest } from './middleware/request-observability'
 
-export function createApp() {
+export function createApp(lifecycle?: VoiceLifecycle) {
   const app = express()
 
   app.disable('x-powered-by')
   app.use(observeRequest)
   app.use(helmet())
   app.use(cors(buildCorsOptions({ clientUrl: env.clientUrl, extraClientUrls: process.env.CLIENT_URLS, isProd: env.isProd })))
+  // Probes must not depend on Mongo-backed rate limiting during an outage.
+  app.get('/health/live', (_req,res) => res.setHeader('Cache-Control','no-store').json({status:'ok'}))
+  app.get('/health/ready', (_req,res) => {
+    const ready = lifecycle?.coreReady() === true
+    res.setHeader('Cache-Control','no-store').status(ready ? 200 : 503).json({ready})
+  })
+  app.get('/health/voice-ready', (_req,res) => {
+    const ready = lifecycle?.voiceReady() === true
+    res.setHeader('Cache-Control','no-store').status(ready ? 200 : 503).json({ready})
+  })
+  app.use((_req,res,next) => {
+    if (!lifecycle?.draining) { next(); return }
+    res.setHeader('Connection','close').setHeader('Retry-After','5').status(503)
+      .json({success:false,error:{code:'SERVICE_UNAVAILABLE',message:'Service restarting. Please try again.'}})
+  })
+  // Student API responses must never be shared across browser/proxy caches.
+  app.use('/api', (_req,res,next) => { res.setHeader('Cache-Control','no-store'); next() })
   // Base64 audio is bounded at the voice route; allow its encoded payload through Express.
   app.use(express.json({ limit: '12mb' }))
   app.use(express.urlencoded({ extended: true, limit: '1mb' }))
