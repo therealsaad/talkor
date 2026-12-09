@@ -49,6 +49,6 @@ test('Class 2 interruption hands off one current turn without manufacturing play
   assert.match(engine, /const delay = interrupted \? 0 :/)
   assert.match(engine, /generation === playbackGeneration\.current && token && token === getStoredToken\(\)/)
   const world = await readFile(new URL('../../features/lessons/grades/class-02/level-01/Class2StudentWorld.tsx', import.meta.url), 'utf8')
-  assert.match(world, /props\.canInterruptTeacher && !props\.isRecording/)
-  assert.match(world, /onClick=\{props\.onInterruptTeacher\}/)
+  assert.match(world, /props\.canInterruptTeacher \? 'My turn to speak'/)
+  assert.match(world, /props\.canInterruptTeacher \? props\.onInterruptTeacher : props\.onStartMic/)
 })
