@@ -90,3 +90,8 @@ export function cancelProgressiveSupport(studentId: string, sessionId: string) {
   for (const [id, e] of entries) if (e.scope.studentId === studentId && e.scope.sessionId === sessionId) drop(id)
   for (const e of active.values()) if (e.scope.studentId === studentId && e.scope.sessionId === sessionId) e.stop()
 }
+
+export function closeProgressiveSupport(): void {
+  for (const id of entries.keys()) drop(id)
+  for (const entry of active.values()) entry.stop()
+}
