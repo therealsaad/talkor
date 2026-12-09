@@ -306,11 +306,12 @@ export const voiceService = {
     lessonId?: string
     activityId?: string
     expectedPhrase?: string
-  }): Promise<VoiceSessionData> {
+  }, requestUniversal = false): Promise<VoiceSessionData> {
     return apiClient<VoiceSessionData>(
       '/voice/sessions',
       {
         method: 'POST',
+        ...(requestUniversal ? { headers: { 'X-Talkora-Universal-Voice': '1' } } : {}),
 
         body:
           JSON.stringify(
