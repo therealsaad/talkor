@@ -17,3 +17,14 @@ test('insufficient samples or missing browser audio never pass a latency budget'
   const r=analyzeVoiceLatency({turns:[{submissionId:id,level:'g02-l01',metrics:{speechToText:200}}]},[line(id,'qwen',{validatedMs:100})],{minSamples:1})
   assert.equal(r.counts.audibleStarts,0);assert.equal(r.gate,'INSUFFICIENT_BROWSER_SAMPLES')
 })
+
+
+test('Class 1 and Class 2 reports never mix, and realtime finalization joins the same anonymous turn',()=>{
+  const browser={turns:[{submissionId:id,level:'g01-l01',metrics:{childWait:2400}},{submissionId:second,level:'g02-l01',metrics:{childWait:1000}}]}
+  const logs=[line(id,'sarvamRealtime',{durationMs:4000,finalizationMs:230}),line(id,'qwenBridge',{durationMs:900}),line(id,'azureSdk',{firstAudioMs:220})]
+  const r=analyzeVoiceLatency(browser,logs,{level:'g01-l01',minSamples:1})
+  assert.equal(r.counts.turns,1);assert.equal(r.counts.joined,1)
+  assert.equal(r.summary['sarvamRealtime.finalizationMs'].p95Ms,230)
+  assert.equal(r.summary['browser.childWait'].p95Ms,2400)
+  assert.equal(analyzeVoiceLatency(browser,logs,{minSamples:1}).summary['browser.childWait'].p95Ms,1000)
+})
