@@ -7,7 +7,7 @@ import { startAcousticMonitor } from '@/lib/acoustic-barge-in'
  * narration or final/receipt-bound audio, and never uploads detector samples. */
 export function useAcousticBargeIn(input: {
   available: boolean; eligible: boolean; activityId?: string; turnId?: string;
-  isPlaying: () => boolean; onTrigger: (candidateAt: number) => void
+  isPlaying: () => boolean; isEligibleNow: () => boolean; onTrigger: (candidateAt: number) => void
 }) {
   const [consent, setConsent] = useState(false)
   const [listening, setListening] = useState(false)
@@ -41,7 +41,7 @@ export function useAcousticBargeIn(input: {
     if (!consent || !input.eligible || !input.turnId || !owner.current) return
     const token = owner.current, turnId = input.turnId, activityId = input.activityId
     const isCurrent = () => token === owner.current && token === getStoredToken() &&
-      latest.current.available && latest.current.eligible &&
+      latest.current.available && latest.current.eligible && latest.current.isEligibleNow() &&
       latest.current.turnId === turnId && latest.current.activityId === activityId
     const monitor = startAcousticMonitor({
       isCurrent, isPlaying: () => latest.current.isPlaying(),
@@ -51,6 +51,7 @@ export function useAcousticBargeIn(input: {
         setListening(false)
         latest.current.onTrigger(candidateAt)
       },
+      onStopped: () => setListening(false),
       onUnavailable: () => { setUnavailable(true); disable() },
     })
     stop.current = monitor.stop
