@@ -533,7 +533,7 @@ export const VoiceService = {
         contentType: prepared.contentType, metadata: prepared.metadata } : await new AzureVoiceProvider().synthesizeStream(text, {
         conversation: true, class1Lesson: true, language,
         poemRecitation: access.activity.activityKey?.startsWith('class1-l01-v4-poem-') === true,
-        ...(supportVoice ? { persistent: true } : {}),
+        ...(supportVoice || (!class2 && access.studentGrade === 1 && process.env.TALKORA_CLASS1_PERSISTENT_TTS_ENABLED === 'true') ? { persistent: true } : {}),
         ...(options.signal ? { signal: options.signal } : {}),
       })
       const reader = stream.body.getReader()
