@@ -8,6 +8,9 @@ on:
       - 'client/services/progressive-support-audio.ts'
       - 'client/lib/teacher-interruption.ts'
       - 'client/lib/lesson-turn-telemetry.ts'
+      - 'client/lib/lesson-adaptive-endpoint.ts'
+      - 'client/lib/voice-activity.ts'
+      - 'client/components/lessons/lesson-experience.tsx'
       - 'backend/src/services/voice-latency-context.ts'
       - 'backend/scripts/report-voice-latency.mjs'
       - 'backend/src/services/realtime-stt.service.ts'
@@ -80,5 +83,5 @@ jobs:
         working-directory: client
       - run: pnpm build
         working-directory: client
-      - run: node --test tests/ui/lesson-turn-telemetry.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-support-audio.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/class1-feedback-receipt.test.mjs
+      - run: node --test tests/ui/lesson-adaptive-endpoint.test.mjs tests/ui/silence-policy.test.mjs tests/ui/lesson-turn-telemetry.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-support-audio.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/class1-feedback-receipt.test.mjs
         working-directory: client
