@@ -5,7 +5,7 @@ export type RealtimeStt = { finish(): Promise<VoiceTranscription | null>; cancel
 
 // One opt-in, already-authorized classroom turn. Keep the normal recorder for
 // a bounded REST fallback, and never use interim text as assessment evidence.
-export function beginRealtimeStt(stream: MediaStream, sessionId: string): RealtimeStt | null {
+export function beginRealtimeStt(stream: MediaStream, sessionId: string, timingId?: string): RealtimeStt | null {
   if (process.env.NEXT_PUBLIC_TALKORA_REALTIME_STT_ENABLED !== 'true' ||
       typeof AudioContext === 'undefined' || typeof AudioWorkletNode === 'undefined' ||
       typeof WebSocket === 'undefined') return null
@@ -95,7 +95,7 @@ export function beginRealtimeStt(stream: MediaStream, sessionId: string): Realti
     }).catch(cancel)
 
   void apiClient<{ ticket: string }>(`/voice/sessions/${encodeURIComponent(sessionId)}/realtime-ticket`,
-    { method: 'POST', signal: abort.signal }).then(({ ticket }) => {
+    { method: 'POST', signal: abort.signal, ...(timingId ? { headers: { 'X-Talkora-Latency-Id': timingId } } : {}) }).then(({ ticket }) => {
     if (settled || getStoredToken() !== token || !/^[a-f0-9]{48}$/.test(ticket)) { cancel(); return }
     const url = new URL(getApiUrl('/voice/realtime'))
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
