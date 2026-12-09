@@ -17,7 +17,7 @@ const stats = samples => {
   return { count:v.length, p50Ms:percentile(v,.5), p95Ms:percentile(v,.95), maxMs:v.at(-1) }
 }
 export function analyzeVoiceLatency(browser, lines, { minSamples=30, budgetMs=1500, level='g02-l01' }={}) {
-  if (!['g01-l01','g02-l01'].includes(level)) throw Error('Unsupported level')
+  if (typeof level !== 'string' || !/^g(?:0[0-9]|10)-l(?:0[1-9]|10)$/.test(level)) throw Error('Unsupported level')
   if (!Number.isInteger(minSamples)||minSamples<1||minSamples>2000||!Number.isInteger(budgetMs)||budgetMs<100||budgetMs>120000)
     throw Error('Invalid sample threshold or budget')
   if (!Array.isArray(browser?.turns) || browser.turns.length>200) throw Error('Invalid browser export')

@@ -11,6 +11,7 @@ import { ApiError } from '../utils/ApiError'
 import { capacityInt } from '../providers/voice/azure-capacity'
 import { logger } from '../utils/logger'
 import { CurriculumAccessService } from './curriculum-access.service'
+import { universalVoiceTransport, matchesVoiceTransport } from './universal-voice-policy'
 import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
 import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed } from './realtime-stt-protocol'
 
@@ -54,7 +55,8 @@ async function authorize(ticket: Pick<Ticket, 'token' | 'studentId' | 'sessionId
   const session = await VoiceSession.findOne({ _id: ticket.sessionId, studentId: p.sub, status: 'active' })
   if (!session?.activityId) throw ApiError.conflict('This voice session is not active')
   const access = await CurriculumAccessService.assertActivity(p.sub, String(session.activityId))
-  if (!realtimeActivityAllowed(access.studentGrade, access.activity.activityKey, process.env.TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true'))
+  if (!realtimeActivityAllowed(access.studentGrade, access.activity.activityKey, process.env.TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') &&
+      !matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access)))
     throw ApiError.forbidden()
   return session
 }

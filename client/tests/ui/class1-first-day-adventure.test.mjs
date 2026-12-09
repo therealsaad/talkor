@@ -78,7 +78,7 @@ test('Class 1 poem records both lines, retries silence without a second STT call
   assert.match(engine, /if \(normalizedText\) noSpeechMisses\.current = 0/)
   assert.match(engine, /if \(experienceId === 'g01-l01'\) setStudentTurn\(null\)/)
   assert.match(engine, /await cancelActiveVoiceSession\(\)\s+if \(experienceId === 'g01-l01' && isClass1NoSpeechError\(error\)\)/)
-  assert.match(engine, /await submit\(normalizedText, currentSessionId, 'MIC', voiceResult\.languageCode, telemetryTurnId\)/)
+  assert.match(engine, /await submit\(normalizedText, currentSessionId, 'MIC', universalLevel \? undefined : voiceResult\.languageCode, telemetryTurnId\)/)
   assert.match(engine, /if \(playback !== 'spoken'\)/)
   assert.match(engine, /await acknowledgeFirstDayTeacherAudio\(\)/)
 })

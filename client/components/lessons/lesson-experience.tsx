@@ -183,7 +183,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const [homeworkSaved, setHomeworkSaved] = useState(false)
   // One memory-only login owner; timestamps never go to a provider, API or persistent store.
   useEffect(() => {
-    if ((experienceId === 'g01-l01' || experienceId === 'g02-l01')) setTelemetrySession(() => getStoredToken())
+    if ((experienceId === 'g01-l01' || experienceId === 'g02-l01') || process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true') setTelemetrySession(() => getStoredToken())
   }, [experienceId])
   useEffect(() => {
     // The Class 1 final homework is mandatory: never route before its
@@ -393,7 +393,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       xpAwarded: result?.conversation?.complete ? 0 : baseTurn?.xpAwarded,
       evidence: result?.conversation?.skillEvidence ?? baseTurn?.evidence,
       memoryUpdates: result?.conversation ? [] : baseTurn?.memoryUpdates,
-      staticAudioActivityId: experienceId === 'g01-l01' || experienceId === 'g02-l01' ? activity?.id : undefined,
+      staticAudioActivityId: experienceId === 'g01-l01' || experienceId === 'g02-l01' ? activity?.id : baseTurn?.staticAudioActivityId,
       voiceLanguage: baseTurn?.voiceLanguage,
       teacherAudioSessionId: baseTurn?.teacherAudioSessionId,
       validatedSupport: baseTurn?.validatedSupport === true,
@@ -638,7 +638,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         lessonId: activity.lessonId,
         activityId: activity.id,
         expectedPhrase: isConversation ? undefined : (expectedPhrase || activity.target || undefined),
-      }).then(session => {
+      }, process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true').then(session => {
         if (cancelled) {
           void voiceService.cancelSession(session._id).catch(() => undefined)
           throw new Error('Voice setup was cancelled')
@@ -648,8 +648,12 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         return session
       })
       let mediaStream: MediaStream
+      let universalLevel: string | undefined
       try {
-        ;[mediaStream] = await Promise.all([micPromise, sessionPromise])
+        const [acquired, session] = await Promise.all([micPromise, sessionPromise])
+        mediaStream = acquired
+        const transport = session?.metadata?.voiceTransport
+        if (process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true' && transport?.version === 1 && transport.realtime === true && /^g(?:0[0-9]|10)-l(?:0[1-9]|10)$/.test(transport.level)) universalLevel = transport.level
       } catch (error) {
         cancelled = true
         throw error
@@ -665,7 +669,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       const mimeType =
         preferredTypes.find((type) => MediaRecorder.isTypeSupported(type)) || ''
 
-      const supervisedTimingId = (experienceId === 'g01-l01' || experienceId === 'g02-l01') && !voiceChoiceMode && activeRecordingSessionId.current &&
+      const timingLevel = universalLevel || experienceId
+      const supervisedTimingId = (Boolean(universalLevel) || experienceId === 'g01-l01' || experienceId === 'g02-l01') && !voiceChoiceMode && activeRecordingSessionId.current &&
         isTelemetryRequested(window.location.search) ? globalThis.crypto?.randomUUID?.() : undefined
       const chunks: Blob[] = []
       const activeRecorder = new MediaRecorder(
@@ -712,7 +717,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         // Record only actual Class 1 speech turns during a supervised ?latency=1 pilot.
         const telemetryTurnId = currentSessionId ? supervisedTimingId : undefined
         if (telemetryTurnId) {
-          lessonTurnTelemetry.mark('recorderStop', experienceId || '', stoppedAt)
+          lessonTurnTelemetry.mark('recorderStop', timingLevel || '', stoppedAt)
           lessonTurnTelemetry.bind(telemetryTurnId)
           lessonTurnTelemetry.markFor(telemetryTurnId, 'requestStart')
         }
@@ -768,8 +773,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           const streamed = liveResult ? await liveResult : null
           if (live && (realtimeStt.current !== live || getStoredToken() !== liveToken)) return
           if (live) realtimeStt.current = null
-          const voiceResult = streamed ?? (experienceId === 'g01-l01' || experienceId === 'g02-l01'
-            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', experienceId === 'g02-l01' ? currentSessionId || undefined : undefined, telemetryTurnId)
+          const voiceResult = streamed ?? (universalLevel || experienceId === 'g01-l01' || experienceId === 'g02-l01'
+            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', (universalLevel || experienceId === 'g02-l01') ? currentSessionId || undefined : undefined, telemetryTurnId)
             : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined })
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
@@ -889,7 +894,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
             setPose('encouraging')
             return
           }
-          await submit(normalizedText, currentSessionId, 'MIC', voiceResult.languageCode, telemetryTurnId)
+          await submit(normalizedText, currentSessionId, 'MIC', universalLevel ? undefined : voiceResult.languageCode, telemetryTurnId)
 
           activeRecordingSessionId.current = null
           sessionId.current = null
@@ -944,7 +949,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recorder.current = activeRecorder
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
-      if ((experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') && !voiceChoiceMode && activeRecordingSessionId.current) {
+      if ((universalLevel || experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') && !voiceChoiceMode && activeRecordingSessionId.current) {
         realtimeStt.current = beginRealtimeStt(mediaStream, activeRecordingSessionId.current, supervisedTimingId)
       }
       const prior = currentTeacherTurnRef.current
@@ -958,7 +963,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         conversation: isConversation, voiceChoice: voiceChoiceMode, recovering: noSpeechMisses.current > 0,
       })
       stopVoiceWatcher.current = watchVoiceActivity(mediaStream, (info) => {
-        if ((experienceId === 'g01-l01' || experienceId === 'g02-l01') && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', experienceId, info.lastVoiceAt)
+        if (supervisedTimingId && timingLevel && info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', timingLevel, info.lastVoiceAt)
         if (activeRecorder.state === 'recording') activeRecorder.stop()
       }, {
         // Two authored poem lines need a little more space for a child's breath
@@ -1085,6 +1090,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         hintLevel: ai?.hintLevel || ai?.conversation?.retryState?.hintLevel || 0,
         modelSentence: ai?.modelSentence || ai?.correction?.corrected || undefined,
         voiceLanguage: detectedLanguage,
+        ...(result.metadata?.voiceTransport?.version === 1 ? { staticAudioActivityId: activity?.id } : {}),
         activityComplete: complete,
         validatedSupport: validatedAudio && result.validatedAudioSessionId === id && !complete,
         teacherAudioSessionId: (validatedAudio && result.validatedAudioSessionId === id) || localRealVoice || ((/^class1-l01-v(?:3|4)-/.test(activity?.activityKey || '') || experienceId === 'g02-l01' && !localDraftAcceptance) && complete) ? id : undefined,
@@ -1448,7 +1454,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           />
         )
       ) : null}
-      {(experienceId === 'g01-l01' || experienceId === 'g02-l01') ? <LatencyReportButton /> : null}
+      {(experienceId === 'g01-l01' || experienceId === 'g02-l01' || process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true') ? <LatencyReportButton /> : null}
     </LessonWorld>
   )
 }

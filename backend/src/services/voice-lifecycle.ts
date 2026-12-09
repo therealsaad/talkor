@@ -28,6 +28,14 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
     issues.push('TALKORA_CLASS1_AI_URL')
   if (config.NODE_ENV === 'production' && config.CLASS2_LOCAL_REAL_VOICE === 'true') issues.push('CLASS2_LOCAL_REAL_VOICE')
   if (config.CONVERSATION_VOICE_PROVIDER && config.CONVERSATION_VOICE_PROVIDER !== 'azure') issues.push('CONVERSATION_VOICE_PROVIDER')
+  if (config.TALKORA_UNIVERSAL_VOICE_ENABLED === 'true') {
+    const canonical = /^g(?:0[0-9]|10)-l(?:0[1-9]|10)$/
+    const levels = (value?: string) => (value || '').split(',').map(v => v.trim()).filter(Boolean)
+    const voice = levels(config.TALKORA_UNIVERSAL_VOICE_LEVELS)
+    const brain = levels(config.TALKORA_SHARED_BRAIN_LEVELS)
+    if (config.TALKORA_SHARED_BRAIN_ENABLED !== 'true' || config.TALKORA_REALTIME_STT_ENABLED !== 'true') issues.push('universal voice requires shared brain and realtime STT')
+    if ([...voice,...brain].some(key => !canonical.test(key)) || voice.some(key => !brain.includes(key))) issues.push('universal voice requires exact reviewed level allowlists')
+  }
   if (issues.length) throw new Error('Voice release configuration invalid: ' + issues.join(', '))
   capacityInt('TALKORA_SARVAM_REST_MAX_ACTIVE',4,1,32)
   capacityInt('TALKORA_SARVAM_REST_MAX_QUEUED',4,0,32)

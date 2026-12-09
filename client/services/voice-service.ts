@@ -155,6 +155,7 @@ export interface VoiceAIResponse {
 export interface VoiceSessionData {
   _id: string
   validatedAudioSessionId?: string
+  metadata?: { voiceTransport?: { version: 1; level: string; revision: string; realtime: true } }
 
   evaluation?: VoiceEvaluationResult
 
@@ -305,11 +306,12 @@ export const voiceService = {
     lessonId?: string
     activityId?: string
     expectedPhrase?: string
-  }): Promise<VoiceSessionData> {
+  }, requestUniversal = false): Promise<VoiceSessionData> {
     return apiClient<VoiceSessionData>(
       '/voice/sessions',
       {
         method: 'POST',
+        ...(requestUniversal ? { headers: { 'X-Talkora-Universal-Voice': '1' } } : {}),
 
         body:
           JSON.stringify(
