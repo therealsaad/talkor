@@ -90,7 +90,7 @@ export class AzureVoiceProvider implements VoiceProvider {
     let response: Response
     try {
       response = await fetch(url, {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         headers: {
           'Ocp-Apim-Subscription-Key': s.key,
           'Content-Type': 'application/ssml+xml',
