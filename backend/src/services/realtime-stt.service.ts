@@ -8,6 +8,7 @@ import { VoiceSession } from '../models/VoiceSession'
 import { Student } from '../models/Student'
 import { verifyToken } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
+import { capacityInt } from '../providers/voice/azure-capacity'
 import { logger } from '../utils/logger'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
@@ -36,7 +37,8 @@ const tickets = new Map<string, Ticket>()
 const activeStudents = new Set<string>()
 const OPEN = 1
 const TICKET_TTL = 12_000
-const MAX_CONNECTIONS = 64
+const MAX_CONNECTIONS = process.env.TALKORA_VOICE_CAPACITY_ENABLED === 'true'
+  ? capacityInt('TALKORA_REALTIME_STT_MAX_CONNECTIONS',16,1,64) : 64
 
 function enabled() {
   return process.env.TALKORA_REALTIME_STT_ENABLED === 'true' && env.speechProvider === 'sarvam' &&
@@ -63,7 +65,7 @@ export async function issueRealtimeSttTicket(studentId: string, sessionId: strin
   await authorize(record)
   const now = Date.now()
   for (const [key, t] of tickets) if (t.expires <= now || t.studentId === studentId) tickets.delete(key)
-  if (tickets.size >= 256 || activeStudents.has(studentId)) throw ApiError.rateLimited()
+  if (tickets.size >= 256 || activeStudents.size >= MAX_CONNECTIONS || activeStudents.has(studentId)) throw ApiError.rateLimited()
   const ticket = randomBytes(24).toString('hex')
   tickets.set(ticket, { ...record, expires: now + TICKET_TTL, timingId: acceptedVoiceTimingId(correlation) })
   return { ticket }
@@ -106,7 +108,7 @@ function bindPeer(peer: Peer) {
       if (typeof key !== 'string' || !/^[a-f0-9]{48}$/.test(key)) { close(true); return }
       ticket = tickets.get(key)
       tickets.delete(key)
-      if (!ticket || ticket.expires <= Date.now() || activeStudents.has(ticket.studentId) || !enabled()) { close(true); return }
+      if (!ticket || ticket.expires <= Date.now() || activeStudents.has(ticket.studentId) || activeStudents.size >= MAX_CONNECTIONS || !enabled()) { close(true); return }
       activeStudents.add(ticket.studentId)
       ownsStudent = true
       state = 'opening'
