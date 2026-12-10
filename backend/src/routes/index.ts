@@ -11,6 +11,7 @@ import memoryRoutes from './memory.routes'
 import aiRoutes from './ai.routes'
 import voiceRoutes from './voice.routes'
 import spokenV2StaffVoiceRoutes from './spoken-v2-staff-voice.routes'
+import spokenV2StudentRoutes from './spoken-v2-student.routes'
 import analyticsRoutes from './analytics.routes'
 import dailyChallengeRoutes from './dailyChallenge.routes'
 import educatorAIRoutes from './educator-ai.routes'
@@ -50,6 +51,7 @@ router.use('/memory', memoryRoutes)
 router.use('/ai', aiRoutes)
 router.use('/voice', voiceRoutes)
 router.use('/spoken-v2-staff-voice', spokenV2StaffVoiceRoutes)
+router.use('/spoken-v2-student', spokenV2StudentRoutes)
 router.use('/kg-alphabet', kgAlphabetRoutes)
 router.use('/kg-level2-preview', kgLevel2PreviewRoutes)
 router.use('/kg-level2', kgLevel2StudentRoutes)

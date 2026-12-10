@@ -19,6 +19,7 @@ import {
 } from './class1-demo-access'
 import { omitClass2LessonContract, resolveClass2StudentContract } from './class2-student-lesson-contract'
 import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
+import { publishedHelloForStudent } from './spoken-v2-release'
 import { VoiceSession } from '../models/VoiceSession'
 
 async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
@@ -36,6 +37,8 @@ async function class2DraftRehearsedActivities(studentId: string, lessonId: strin
  */
 export const StudentLessonFastService = {
   async next(studentId: string) {
+    const hello=await publishedHelloForStudent(studentId)
+    if(hello)return {grade:1,lessonId:String(hello.lessonId),unitTitle:'Hello and Me',activityId:null,complete:false}
     const access = await CurriculumAccessService.context(studentId)
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     if (access.isClass2DraftAcceptance && access.class2DraftContract) {

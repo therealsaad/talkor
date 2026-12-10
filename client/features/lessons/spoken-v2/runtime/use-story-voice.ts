@@ -8,10 +8,12 @@ import type { AppLocale } from '@/components/i18n/language-provider'
 export type StoryVoicePhase='idle'|'loading'|'speaking'|'listening'|'thinking'|'feedback'|'retry'|'error'
 type AudioReply={audioBase64:string;contentType:string;provider:string}
 type Prompt=AudioReply&{text:string}
-type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean}
-const endpoint='/spoken-v2-staff-voice'
+export type HelloPractice={lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
+export type StoryVoiceAudience='staff'|'student'
+type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;practice?:HelloPractice}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
-export function useStoryVoice(sessionId:string,locale:AppLocale){
+export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void){
+ const endpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
  const [available,setAvailable]=useState(false)
@@ -40,7 +42,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
   window.addEventListener('talkora:auth-invalidated',halt)
   window.addEventListener('pagehide',halt)
   return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt)}
- },[sessionId,locale])
+ },[sessionId,locale,endpoint])
  const start=async()=>{
   if(!available||document.hidden)return
   cleanup()
@@ -102,6 +104,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
     setPhase('thinking')
     void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(async reply=>{
      if(!current())return
+     if(reply.practice)onPractice?.(reply.practice)
      setMessage(reply.message);setPhase('speaking');await play(reply)
      if(!current())return
      // One automatic supported retry after full teacher playback; no silent or unbounded recording.

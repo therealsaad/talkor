@@ -55,6 +55,7 @@ export interface IProgress extends Document {
   curriculumVersion: string
   levels: ILevelProgress[]
   class1Volumes: IClass1VolumeProgress[]
+  spokenV2HelloPractice?: { practisedSessionIds: string[] }
   xp: number
   stars: number
   streak: number
@@ -134,6 +135,7 @@ const progressSchema = new Schema<IProgress>(
     curriculumVersion: { type: String, required: true, default: 'legacy' },
     levels: [levelProgressSchema],
     class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
+    spokenV2HelloPractice: { type: new Schema({ practisedSessionIds: { type: [String], default: [] } }, { _id: false }), default: undefined },
     xp: { type: Number, default: 0 },
     stars: { type: Number, default: 0 },
     streak: { type: Number, default: 0 },

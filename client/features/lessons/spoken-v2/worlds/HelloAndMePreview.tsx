@@ -10,7 +10,7 @@ import plan from './hello-and-me.json'
 import { VoicePractice } from './VoicePractice'
 import { StoryProp } from './StoryProp'
 import { JulieActor } from './JulieActor'
-import type { StoryVoicePhase } from '../runtime/use-story-voice'
+import type { StoryVoicePhase, StoryVoiceAudience, HelloPractice } from '../runtime/use-story-voice'
 import styles from './hello-and-me.module.css'
 
 type Step=typeof plan.sessions[number]
@@ -37,11 +37,13 @@ function Playground({children}:SceneProps){return <div className={styles.playgro
 function Showcase({children}:SceneProps){return <div className={styles.showcase}><SceneBackdrop scene="showcase"/><div className={styles.showcaseLight} aria-hidden="true"/>{children}</div>}
 const sceneLayouts:Record<string,ComponentType<SceneProps>>={gate:Gate,classroom:Classroom,playground:Playground,showcase:Showcase}
 
-function StoryPlayer(){
+export function StoryPlayer({audience='staff',initialPractice}:{audience?:StoryVoiceAudience;initialPractice?:HelloPractice}){
  const {locale}=useLanguage()
+ const {logout}=useAuth()
+ const [practice,setPractice]=useState(initialPractice)
  const l=labels[locale]
  const t=sceneLabels[locale]
- const [state,send]=useReducer((s:typeof initialStoryState,e:Parameters<typeof storyTransition>[1])=>storyTransition(s,e,plan.sessions),initialStoryState)
+ const [state,send]=useReducer((s:typeof initialStoryState,e:Parameters<typeof storyTransition>[1])=>storyTransition(s,e,plan.sessions),{...initialStoryState,index:Math.max(0,plan.sessions.findIndex(s=>s.id===initialPractice?.nextSessionId))})
  const [voicePhase,setVoicePhase]=useState<StoryVoicePhase>('idle')
  const step=plan.sessions[state.index]
  const Scene=sceneLayouts[step.scene]
@@ -49,10 +51,10 @@ function StoryPlayer(){
  const visual=step.module==='visual_vocabulary'||step.module==='assessment'
  const busy=['loading','speaking','listening','thinking'].includes(voicePhase)
  return <main className={styles.world} lang={locale}>
-  <header className={styles.top}><Link href="/school/curriculum-map?curriculum=spoken-v2">{l.back}</Link><span>{l.preview}</span><LanguageSelector/></header>
+  <header className={styles.top}>{audience==='staff'?<Link href="/school/curriculum-map?curriculum=spoken-v2">{l.back}</Link>:<button type="button" disabled={busy} onClick={()=>void logout()}>{locale==='mr'?'बाहेर पडा':locale==='hi'?'लॉग आउट':'Sign out'}</button>}<span>{audience==='staff'?l.preview:(practice?.practisedSessionIds.length??0)+' / 16 '+(locale==='mr'?'सराव झाले':locale==='hi'?'अभ्यास हुए':'speaking sessions practised')}</span><LanguageSelector/></header>
   <div className={styles.chapter}><div><small className={styles.eyebrow}>{t.classLabel}</small><h1 lang="en">Hello and Me<span aria-hidden="true"> ✦</span></h1><p>{step.titleText[locale]}</p></div><div className={styles.scenePicker}><label htmlFor="hello-scene-picker">{t.scenePicker}</label><select id="hello-scene-picker" value={state.index} disabled={busy} onChange={e=>send({type:'JUMP',index:Number(e.target.value)})}>{plan.sessions.map((s,i)=><option key={s.id} value={i}>{String(i+1).padStart(2,'0')} · {s.titleText[locale]}</option>)}</select><progress aria-label={l.step} value={state.index+1} max={plan.sessions.length}/></div></div>
   <nav className={styles.journey} aria-label={t.journey}>{t.weeks.map((label,i)=><button key={label} type="button" disabled={busy} aria-current={step.week===i+1?'step':undefined} onClick={()=>send({type:'JUMP',index:i*4})}><span>{String(i+1).padStart(2,'0')}</span><div><small>{l.week} {i+1}</small><strong>{label}</strong></div><i aria-hidden="true">›</i></button>)}</nav>
-  {state.finished?<div className={styles.finish}><Image src={talkoraAssets.julie.celebrating} width={280} height={350} alt="" className={styles.finishedJulie}/><h2>{l.done}</h2><p>{l.disclaimer}</p><button type="button" onClick={()=>send({type:'RESET'})}>{l.restart}</button></div>:
+  {state.finished?<div className={styles.finish}><Image src={talkoraAssets.julie.celebrating} width={280} height={350} alt="" className={styles.finishedJulie}/><h2>{audience==='staff'?l.done:locale==='mr'?'छान सराव!':locale==='hi'?'अच्छा अभ्यास!':'Great speaking practice!'}</h2><p>{audience==='staff'?l.disclaimer:locale==='mr'?'सरावाची नोंद ठेवली जाते; गुण किंवा अंतिम मूल्यांकन नाही.':locale==='hi'?'अभ्यास दर्ज होता है; अंक या अंतिम मूल्यांकन नहीं।':'Practice is saved. This is not a scored assessment.'}</p><button type="button" onClick={()=>send({type:'RESET'})}>{l.restart}</button></div>:
    <Scene key={step.id} step={step} locale={locale}>
     <div className={styles.julie}><div className={styles.sceneName}><i aria-hidden="true">✦</i> {t[step.scene as 'gate'|'classroom'|'playground'|'showcase']}</div><div className={styles.actorSpot}/><JulieActor key={step.id} phase={voicePhase}/><div className={styles.teacherName}><span aria-hidden="true">✦</span> Miss Julie</div></div>
     <div className={styles.speech}><small>{l.step} {state.index+1} / {plan.sessions.length} · MISS JULIE</small><h2 lang="en">{step.instruction.en}</h2>{locale!=='en'&&<p>{step.instruction[locale]}</p>}</div>
@@ -63,7 +65,7 @@ function StoryPlayer(){
      {state.selected&&(step.recall||step.independent)&&<p aria-live="polite">{l.speak}</p>}
      {canShowModel(step)&&<button type="button" className={styles.hint} aria-expanded={state.support} onClick={()=>send({type:'SUPPORT'})}>{state.support?l.hide:l.show}</button>}
      {state.support&&canShowModel(step)&&<p className={styles.model} lang="en">{step.model}</p>}
-     <VoicePractice key={step.id} sessionId={step.id} locale={locale} onPhase={setVoicePhase}/>
+     <VoicePractice key={step.id} sessionId={step.id} locale={locale} onPhase={setVoicePhase} audience={audience} onPractice={setPractice}/>
     </div>
    </Scene>}
   <footer className={styles.footer}><p>{l.disclaimer}</p><div><button type="button" disabled={busy||(state.index===0&&!state.finished)} onClick={()=>send({type:'BACK'})}>{l.prev}</button>{!state.finished&&<button type="button" disabled={busy} onClick={()=>send({type:'NEXT'})}>{state.index===plan.sessions.length-1?l.end:l.next}</button>}</div></footer>

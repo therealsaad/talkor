@@ -6,8 +6,8 @@ import { hasExpectedAudioHeader } from './voice-audio-format'
 import { ApiError } from '../utils/ApiError'
 const cache=createFixedLineCache<Buffer>({maxItems:16,ttlMs:6*60*60*1000})
 /** Read only, never generate on a learner request or cache live responses. */
-export async function readHelloNarration(id:string){
- const line=activeHelloNarration().find(x=>x.id===id)
+export async function readHelloNarration(id:string,revision?:'v1'|'v2'){
+ const line=activeHelloNarration(revision).find(x=>x.id===id)
  if(!line)throw ApiError.notFound()
  const audio=await cache.getOrCreate(line.s3Key,async()=>{
   const head=await S3Service.headAudio(line.s3Key)
