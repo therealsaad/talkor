@@ -51,3 +51,18 @@ test('automatic retry is bounded and follows teacher audio',()=>{
  assert.match(voice,/await play\(reply\)[\s\S]*?await listen\(\)/)
  assert.match(voice,/if\(!heard\|\|durationMs<250/)
 })
+
+test('presentation uses original illustrated assets and accessible preview navigation without grading claims',()=>{
+ const view=read('client/features/lessons/spoken-v2/worlds/HelloAndMePreview.tsx')
+ const props=read('client/features/lessons/spoken-v2/worlds/StoryProp.tsx')
+ const panel=read('client/features/lessons/spoken-v2/worlds/VoicePractice.tsx')
+ assert.match(view,/talkoraAssets\.environments/)
+ assert.match(view,/StoryProp word/)
+ assert.match(view,/aria-current=\{step.week/)
+ assert.match(view,/type:'JUMP'/)
+ assert.match(props,/talkoraAssets\.julie\.welcome/)
+ assert.match(panel,/role="status"/)
+ assert.match(panel,/data-phase=\{v.phase\}/)
+ assert.match(panel,/voiceDisclosure/)
+ assert.doesNotMatch(view,/const picture:Record/)
+})

@@ -14,8 +14,8 @@ export function VoicePractice({sessionId,locale,onPhase}:{sessionId:string;local
  const busy=['loading','speaking','listening','thinking'].includes(v.phase)
  useEffect(()=>{onPhase(v.phase)},[v.phase,onPhase])
  useEffect(()=>()=>onPhase('idle'),[onPhase])
- return <section className={styles.voicePractice}>
-  <div className={styles.voiceAvatar} aria-hidden="true"><span className={styles.voiceIcon}>♬</span><span className={styles.voicePulse} data-listening={v.phase==='listening'}>●</span></div>
-  <div className={styles.voiceContent}><strong role="status">{t[v.phase]}</strong>{v.message&&<p>{v.message}</p>}<small>{v.available?t.notice:t.off}</small><div>{v.available&&!busy&&<button type="button" onClick={()=>void v.start()}>{t.start}</button>}{busy&&<button type="button" onClick={v.stop}>{t.stop}</button>}</div></div>
+ return <section className={styles.voicePractice} data-phase={v.phase}>
+  <div className={styles.voiceAvatar} aria-hidden="true"><svg className={styles.voiceGlyph} width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><rect x="15" y="4" width="10" height="21" rx="5"/><path d="M10 19a10 10 0 0 0 20 0M20 29v6M15 35h10"/></svg><span className={styles.voicePulse} data-listening={v.phase==='listening'}>●</span></div>
+  <div className={styles.voiceContent}><div className={styles.voiceStatus}><strong role="status">{t[v.phase]}</strong><span className={styles.soundBars} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:(i*80)+'ms'}}/>)}</span></div>{v.message&&<p>{v.message}</p>}{!v.available&&<small>{t.off}</small>}<div>{v.available&&!busy&&<button type="button" onClick={()=>void v.start()}>{t.start}</button>}{busy&&<button type="button" onClick={v.stop}>{t.stop}</button>}</div><details className={styles.voiceDisclosure}><summary>{locale==='mr'?'आवाजाची माहिती':locale==='hi'?'आवाज़ की जानकारी':'Voice test privacy'}</summary><small>{t.notice}</small></details></div>
  </section>
 }
