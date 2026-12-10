@@ -69,5 +69,17 @@ test('shared multilingual message catalog contains both support languages',()=>{
   const provider=read('../components/i18n/language-provider.tsx')
   assert.match(provider,/document\.documentElement\.lang=locale/)
   assert.doesNotMatch(provider,/localStorage|sessionStorage/)
-  assert.match(read('../app/layout.tsx'),/<LanguageProvider><AuthProvider>/)
+  assert.match(read('../app/layout.tsx'),/<AuthProvider><LanguageProvider>/)
+})
+
+test('KG and other legacy grades retain existing student UI locale and no V2 selector',()=>{
+  const provider=read('../components/i18n/language-provider.tsx')
+  const shell=read('../components/student/shell/student-portal-shell.tsx')
+  const layout=read('../app/student/layout.tsx')
+  assert.match(provider,/student\.grade>=1&&student\.grade<=8/)
+  assert.match(provider,/studentRoute&&!spokenGrade/)
+  assert.match(provider,/locale:AppLocale=legacyRoute\?'en':selectedLocale/)
+  assert.match(shell,/\{spokenGrade && <LanguageSelector \/>\}/)
+  assert.match(layout,/message="Miss Julie is opening your letter garden\.\.\."/)
+  assert.doesNotMatch(layout,/useLanguage/)
 })

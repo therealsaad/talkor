@@ -88,6 +88,7 @@ export function StudentPortalShell({ children }: { children: ReactNode }) {
   }, [session?.student?.id, session?.student?.grade, pathname, isLesson])
 
   const student = session?.student
+  const spokenGrade = typeof student?.grade === 'number' && Number.isInteger(student.grade) && student.grade >= 1 && student.grade <= 8
   const studentName = student?.fullName?.split(' ')[0] || t("Explorer")
   const studentGrade = student?.className || (student?.grade === 0 ? t("Kindergarten") : student?.grade !== undefined ? `${t('Class')} ${student.grade}` : t("Student"))
   const avatarUrl = accountAvatar(student?.avatar) || learnerAvatar(student?.avatarType)
@@ -111,7 +112,7 @@ export function StudentPortalShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="talkora-hud-right">
-              <LanguageSelector />
+              {spokenGrade && <LanguageSelector />}
               {/* XP Counter */}
               <div className="talkora-hud-pill talkora-hud-pill--xp" title={t("Total XP Earned")}>
                 <span className="talkora-hud-pill__icon">⭐</span>

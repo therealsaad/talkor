@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react'
 import { useEffect } from 'react'
-import { useLanguage } from '@/components/i18n/language-provider'
 import { usePathname, useRouter } from 'next/navigation'
 
 import { StudentPortalShell } from '@/components/student/shell/student-portal-shell'
@@ -14,7 +13,6 @@ export default function StudentLayout({
 }: {
   children: ReactNode
 }) {
-  const { t } = useLanguage()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -35,11 +33,11 @@ export default function StudentLayout({
     }
   }, [showKGGardenHub, pathname, role, router, status])
 
-  if (showKGGardenHub) return <TalkoraLoader message={t("Miss Julie is opening your letter garden...")} />
+  if (showKGGardenHub) return <TalkoraLoader message="Miss Julie is opening your letter garden..." />
 
   if (status === 'loading') {
     return (
-      <TalkoraLoader message={t("Checking your Talkora adventure...")} />
+      <TalkoraLoader message="Checking your Talkora adventure..." />
     )
   }
 

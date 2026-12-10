@@ -35,7 +35,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        <LanguageProvider><AuthProvider>{children}</AuthProvider></LanguageProvider>
+        <AuthProvider><LanguageProvider>{children}</LanguageProvider></AuthProvider>
         {process.env.NODE_ENV === 'production' && process.env.VERCEL === '1' && <Analytics />}
       </body>
     </html>
