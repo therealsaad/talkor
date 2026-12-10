@@ -23,3 +23,14 @@
 @media(prefers-reduced-motion:reduce){.voiceAvatar video{display:none}.voiceAvatar{background:#eef2ff}.voicePulse{animation:none!important}}
 
 .actor{width:min(100%,260px);position:relative;display:grid;isolation:isolate}.actor .julieImage{width:100%;height:auto;grid-area:1/1}.actorVideo{grid-area:1/1;position:relative;width:100%;height:100%;object-fit:contain;align-self:end;filter:drop-shadow(0 9px 7px #1f2a4a30);z-index:1}.voiceIcon{font-size:34px;color:#4338ca;font-weight:900}@media(prefers-reduced-motion:reduce){.actorVideo{display:none}}
+
+/* New state-driven choreography of the existing Miss Julie identity, no replacement character. */
+.actor[data-phase="speaking"]{animation:julieTeach .45s ease-out}
+.actor[data-phase="listening"]{animation:julieListen .45s ease-out}
+.actor[data-phase="feedback"]{animation:julieCelebrate .65s ease-out}
+.actor[data-phase="retry"]{animation:julieEncourage .5s ease-out}
+@keyframes julieTeach{0%{transform:translateY(5px)}100%{transform:translateY(0)}}
+@keyframes julieListen{0%{transform:rotate(0)}50%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+@keyframes julieCelebrate{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px)}}
+@keyframes julieEncourage{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.actor{animation:none!important}}
