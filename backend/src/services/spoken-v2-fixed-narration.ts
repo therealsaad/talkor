@@ -1,0 +1,21 @@
+import { createHash } from 'node:crypto'
+import { helloNarration } from '../curriculum/spoken-v2/hello-narration'
+import { S3Service } from './S3Service'
+import { createFixedLineCache } from './fixed-line-cache'
+import { hasExpectedAudioHeader } from './voice-audio-format'
+import { ApiError } from '../utils/ApiError'
+const cache=createFixedLineCache<Buffer>({maxItems:16,ttlMs:6*60*60*1000})
+/** Read only, never generate on a learner request or cache live responses. */
+export async function readHelloNarration(id:string){
+ const line=helloNarration.find(x=>x.id===id)
+ if(!line)throw ApiError.notFound()
+ const audio=await cache.getOrCreate(line.s3Key,async()=>{
+  const head=await S3Service.headAudio(line.s3Key)
+  if(!head||!head.contentLength||head.contentLength>2*1024*1024||head.contentLength<256||head.contentType!=='audio/wav'||!head.sha256||head.serverSideEncryption!=='AES256')return null
+  const bytes=await S3Service.getAudio(line.s3Key)
+  if(!bytes||bytes.length!==head.contentLength||!hasExpectedAudioHeader(bytes,'audio/wav')||createHash('sha256').update(bytes).digest('hex')!==head.sha256)return null
+  return bytes
+ })
+ if(!audio)throw ApiError.serviceUnavailable('Fixed Priya narration is not ready')
+ return {text:line.text,audioBase64:audio.toString('base64'),contentType:'audio/wav',provider:'priya-v7'}
+}

@@ -18,6 +18,6 @@ export function JulieActor({phase}:{phase:StoryVoicePhase}){
  },[])
  return <div className={styles.actor}>
   <Image src={talkoraAssets.julie[pose]} width={280} height={350} alt="Miss Julie" className={styles.julieImage}/>
-  {motion&&failed!==pose&&<video key={pose} src={'/miss-julie-animations/'+pose+'.webm'} muted autoPlay loop playsInline aria-hidden="true" onError={()=>setFailed(pose)} className={styles.actorVideo}/>}
+  {motion&&failed!==pose&&<video key={pose} src={'/miss-julie-animations/transparent/'+pose+'.webm'} muted autoPlay loop playsInline aria-hidden="true" onError={()=>setFailed(pose)} className={styles.actorVideo}/>}
  </div>
 }

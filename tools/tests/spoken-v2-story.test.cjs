@@ -37,7 +37,7 @@ test('live rehearsal uses isolated opt-in staff API and existing original Julie 
  assert.match(route,/env.sarvamSttModel!=='saaras:v4'/)
  assert.match(route,/new AzureVoiceProvider\(\)/)
  assert.doesNotMatch(route,/VoiceSession|Progress|S3Service|AudioCacheService/)
- assert.match(voice,/await play\(prompt\)/)
+ assert.match(voice,/await play\(prompt,'fixed'\)/)
  assert.match(voice,/if\(current\(\)\)await listen\(\)/)
  assert.match(voice,/watchVoiceActivity/)
  assert.match(voice,/stopTracks/)

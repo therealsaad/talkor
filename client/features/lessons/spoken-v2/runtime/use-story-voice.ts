@@ -50,9 +50,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
   const abort=new AbortController();r.abort=abort
   setPhase('loading');setMessage('')
   const fail=()=>{if(current()){cleanup();setPhase('error')}}
-  const play=async(reply:AudioReply)=>{
+  const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
-   if(!['azure-neerja','azure'].includes(reply.provider)||!['audio/mpeg','audio/wav'].includes(reply.contentType)||!reply.audioBase64||reply.audioBase64.length>3*1024*1024)throw Error('invalid audio')
+   if(!(kind==='fixed'?reply.provider==='priya-v7':['azure-neerja','azure'].includes(reply.provider))||!['audio/mpeg','audio/wav'].includes(reply.contentType)||!reply.audioBase64||reply.audioBase64.length>3*1024*1024)throw Error('invalid audio')
    const bytes=Uint8Array.from(atob(reply.audioBase64),c=>c.charCodeAt(0))
    const audio=r.audio!
    const url=URL.createObjectURL(new Blob([bytes],{type:reply.contentType}));r.url=url
@@ -120,7 +120,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
    URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')
    const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale}),signal:abort.signal})
    if(!current())return
-   setMessage(prompt.text);setPhase('speaking');await play(prompt)
+   setMessage(prompt.text);setPhase('speaking');await play(prompt,'fixed')
    if(current())await listen()
   }catch{fail()}
  }

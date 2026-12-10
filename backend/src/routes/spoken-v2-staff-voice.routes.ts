@@ -11,6 +11,8 @@ import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { helloPreviewPrompt,helloPreviewFeedback } from '../curriculum/spoken-v2/hello-preview'
+import { spokenPreviewCoach } from '../services/spoken-v2-preview-coach'
+import { readHelloNarration } from '../services/spoken-v2-fixed-narration'
 
 const router=Router()
 router.use(authenticate,requireRole('TEACHER','SCHOOL_ADMIN'),voiceLimiter)
@@ -46,9 +48,8 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {prompt}=parse(req.body)
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- const text=prompt.model&&!prompt.independent?prompt.model+' '+prompt.question:prompt.question
- const audio=await azure(text,'en-IN',abort.signal)
- if(!res.destroyed){res.setHeader('Cache-Control','no-store');ok(res,{text,...audio})}
+ const audio=await readHelloNarration(prompt.id)
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,audio)}
 }))
 router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  checkProvider()
@@ -66,7 +67,11 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const feedback=helloPreviewFeedback(sessionId,result.transcript,locale)
- const audio=await azure(feedback.message,feedback.language,abort.signal)
- if(!res.destroyed){res.setHeader('Cache-Control','no-store');ok(res,{...feedback,...audio})}
+ const coachingLocale=feedback.retry?locale:'en'
+ const coached=feedback.heard?await spokenPreviewCoach(sessionId,coachingLocale,feedback.retry,abort.signal):null
+ if(res.destroyed||abort.signal.aborted)return
+ const message=coached||feedback.message
+ const audio=await azure(message,feedback.language,abort.signal)
+ if(!res.destroyed){res.setHeader('Cache-Control','no-store');ok(res,{...feedback,message,teachingSource:coached?'QWEN':'AUTHORED',...audio})}
 }))
 export default router
