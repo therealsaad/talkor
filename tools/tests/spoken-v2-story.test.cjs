@@ -18,7 +18,7 @@ test('reference story matches canonical 16 sessions and vocabulary, with three l
  }
  assert.equal(new Set(plan.sessions.map(s=>s.scene)).size,4)
 })
-test('only staff preview, no microphone, progress, or student publishing',()=>{
+test('only staff preview, no direct microphone, progress, or student publishing',()=>{
  const view=read('client/features/lessons/spoken-v2/worlds/HelloAndMePreview.tsx')
  assert.match(view,/role!=='TEACHER'&&role!=='SCHOOL_ADMIN'/)
  assert.doesNotMatch(view,/MediaRecorder|navigator\.mediaDevices|progressService|localStorage|sessionStorage|fetch\(/)
@@ -26,4 +26,21 @@ test('only staff preview, no microphone, progress, or student publishing',()=>{
  assert.match(read('client/features/lessons/spoken-v2/worlds/hello-and-me.module.css'),/prefers-reduced-motion/)
  const route=read('client/app/school/spoken-v2/story/[id]/page.tsx')
  assert.match(route,/id!=='spoken-v2-g01-l01'/)
+})
+
+test('live rehearsal uses isolated opt-in staff API and existing original Julie animations',()=>{
+ const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ const route=read('backend/src/routes/spoken-v2-staff-voice.routes.ts')
+ const panel=read('client/features/lessons/spoken-v2/worlds/VoicePractice.tsx')
+ assert.match(route,/requireRole\('TEACHER','SCHOOL_ADMIN'\)/)
+ assert.match(route,/TALKORA_SPOKEN_V2_STAFF_VOICE_ENABLED!=='true'/)
+ assert.match(route,/env.sarvamSttModel!=='saaras:v4'/)
+ assert.match(route,/new AzureVoiceProvider\(\)/)
+ assert.doesNotMatch(route,/VoiceSession|Progress|S3Service|AudioCacheService/)
+ assert.match(voice,/await play\(prompt\)/)
+ assert.match(voice,/if\(current\(\)\)await listen\(\)/)
+ assert.match(voice,/watchVoiceActivity/)
+ assert.match(voice,/stopTracks/)
+ assert.match(panel,/onPhase\(v.phase\)/)
+ assert.match(read('client/features/lessons/spoken-v2/worlds/JulieActor.tsx'),/miss-julie-animations/)
 })
