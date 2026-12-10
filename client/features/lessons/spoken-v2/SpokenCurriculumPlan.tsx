@@ -7,9 +7,9 @@ import { LanguageSelector, useLanguage } from '@/components/i18n/language-provid
 import { spokenGradePlan } from '@/features/lessons/spoken-v2/registry'
 
 const copy={
- en:{title:'Spoken English · V2',subtitle:'64 level plans · curriculum development only',notice:'Planning view only. Existing lessons and student progress are unchanged.',legacy:'Existing curriculum',grade:'Class',level:'Level',sessions:'sessions planned',words:'words',status:'Not published',reference:'Reference plan'},
- mr:{title:'बोलण्याचे इंग्रजी · V2',subtitle:'६४ पातळ्यांचे नियोजन',notice:'केवळ नियोजन. सध्याचे धडे व विद्यार्थ्यांची प्रगती बदललेली नाही.',legacy:'सध्याचा अभ्यासक्रम',grade:'इयत्ता',level:'पातळी',sessions:'नियोजित सत्रे',words:'शब्द',status:'प्रकाशित नाही',reference:'नमुना योजना'},
- hi:{title:'बोलचाल की अंग्रेज़ी · V2',subtitle:'६४ स्तरों की योजना',notice:'केवल योजना। मौजूदा पाठ और विद्यार्थियों की प्रगति नहीं बदली है।',legacy:'मौजूदा पाठ्यक्रम',grade:'कक्षा',level:'स्तर',sessions:'नियोजित सत्र',words:'शब्द',status:'प्रकाशित नहीं',reference:'नमूना योजना'}
+ en:{title:'Spoken English · V2',subtitle:'64 level plans · curriculum development only',notice:'Planning view only. Existing lessons and student progress are unchanged.',legacy:'Existing curriculum',grade:'Class',level:'Level',sessions:'sessions planned',words:'words',status:'Not published',reference:'Reference plan',preview:'Open story preview'},
+ mr:{title:'बोलण्याचे इंग्रजी · V2',subtitle:'६४ पातळ्यांचे नियोजन',notice:'केवळ नियोजन. सध्याचे धडे व विद्यार्थ्यांची प्रगती बदललेली नाही.',legacy:'सध्याचा अभ्यासक्रम',grade:'इयत्ता',level:'पातळी',sessions:'नियोजित सत्रे',words:'शब्द',status:'प्रकाशित नाही',reference:'नमुना योजना',preview:'कथेचा नमुना उघडा'},
+ hi:{title:'बोलचाल की अंग्रेज़ी · V2',subtitle:'६४ स्तरों की योजना',notice:'केवल योजना। मौजूदा पाठ और विद्यार्थियों की प्रगति नहीं बदली है।',legacy:'मौजूदा पाठ्यक्रम',grade:'कक्षा',level:'स्तर',sessions:'नियोजित सत्र',words:'शब्द',status:'प्रकाशित नहीं',reference:'नमूना योजना',preview:'कहानी का पूर्वावलोकन'}
 } as const
 /** Read-only curriculum planning: no student IDs, API calls, playback, or publishing. */
 export function SpokenCurriculumPlan(){
@@ -35,7 +35,7 @@ export function SpokenCurriculumPlan(){
       <h2>{level.title[locale]}</h2>
       {locale!=='en'&&<p lang="en">{level.title.en}</p>}
       <p>{level.sessionCount} {labels.sessions} · {level.vocabularyCount} {labels.words}</p>
-      {level.contentStatus==='reference-plan'&&<p>{labels.reference}</p>}
+      {level.contentStatus==='reference-plan'&&<><p>{labels.reference}</p><Link href={'/school/spoken-v2/story/'+level.id}>{labels.preview}</Link></>}
     </article>)}
    </div>
   </section>
