@@ -2,10 +2,7 @@ all the cmds
 
 
 ai serccies tts 
-cd "D:\allabouttalkora\live_talkora\talkora1\talkora\ai-service"
-.\.venv-talkora311\Scripts\Activate.ps1
-
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+c
 
 
 cd ai-models
@@ -20,8 +17,12 @@ task kill
 taskkill /F /IM "ollama app.exe"
 taskkill /F /IM ollama.exe
 
-    QQ  QQQQQQQQQQQQ
-and qwen ai llm we have 
+
+
+.\.venv\Scripts\Activate.ps1
+
+uvicorn app.main:app --host 127.0.0.1 --port 8001
+ 
 
 
 cd "D:\allabouttalkora\live_talkora\talkora1\talkora\ai-models\talkora-ai-starter"

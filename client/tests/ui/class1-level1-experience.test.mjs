@@ -1,4 +1,5 @@
-import assert from 'node:assert/strict'
+git switch main
+git pull --ff-only origin mainimport assert from 'node:assert/strict'
 import { access, readFile, stat } from 'node:fs/promises'
 import { test } from 'node:test'
 
