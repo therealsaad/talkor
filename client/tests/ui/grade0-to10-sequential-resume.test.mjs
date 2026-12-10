@@ -116,6 +116,7 @@ async function shellReads(pathname, grade) {
       mine: async () => { reads.push('kg-rewards'); return { totalStars: 0, newlyAwardedLevels: [] } },
     } }
     if (id.includes('kg-alphabet-service')) return { kgAlphabetService: { state: async () => { reads.push('kg'); return {} } } }
+    if (id === '@/components/i18n/language-provider') return { useLanguage: () => ({ locale: 'en', t: key => key }), LanguageSelector: noop }
     if (id === '@/config/talkora-assets') return { accountAvatar: noop, learnerAvatar: noop }
     return { default: noop, Flame: noop, Star: noop, StudentNav: noop, TalkoraLogo: noop }
   } })

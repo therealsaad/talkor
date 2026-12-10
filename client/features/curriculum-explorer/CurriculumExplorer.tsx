@@ -426,6 +426,7 @@ function CurriculumExplorer({
         className={`${styles.root}${visualStyle === 'premium' ? ` ${styles.premium}` : ''}`}
       >
         <header className={styles.hero}>
+          <a href="/school/curriculum-map?curriculum=spoken-v2" className={styles.textButton}>Spoken V2 · 64 level plans</a>
           <div>
             <span className={styles.eyebrow}>
               <span />
