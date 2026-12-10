@@ -641,6 +641,7 @@ function hasDemoData(): boolean {
 }
 
 export interface FastLessonPackage {
+  spokenV2Practice?: {lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
   grade: number
   experienceId?: string
   class2ChapterIntroduction?: string

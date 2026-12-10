@@ -80,6 +80,8 @@ test('published Hello and Me resolves real Class 1 lesson IDs, not test accounts
  assert.match(next,/if\(hello\)return \{grade:1,lessonId:String\(hello.lessonId\)/)
  assert.match(page,/student.grade===1/)
  assert.match(page,/audience="student"/)
+ assert.match(page,/data.spokenV2Practice/)
+ assert.doesNotMatch(page,/spoken-v2-student\/resolve/)
  assert.match(route,/requireRole\('STUDENT'\)/)
  assert.doesNotMatch(release,/DEMO_STUDENT_ID|NODE_ENV/)
 })

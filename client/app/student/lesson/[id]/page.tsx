@@ -6,7 +6,6 @@ import { ActivityEngine } from '@/components/lessons/activity-engine'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService, type FastLessonPackage } from '@/services/curriculum-service'
-import { apiClient } from '@/lib/api-client'
 import { StoryPlayer } from '@/features/lessons/spoken-v2/worlds/HelloAndMePreview'
 import type { HelloPractice } from '@/features/lessons/spoken-v2/runtime/use-story-voice'
 import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Class1Immersion'
@@ -35,16 +34,14 @@ export default function StudentLessonPage() {
     setHello(null)
     setError('')
     const load=async()=>{
-      if(student.grade===1){
-        const practice=await apiClient<HelloPractice|null>('/spoken-v2-student/resolve/'+encodeURIComponent(lessonId))
-        if(practice){
-          if(!live)return
-          if(practice.lessonId!==lessonId){router.replace('/student/lesson/'+encodeURIComponent(practice.lessonId));return}
-          setHello({token,practice});return
-        }
-      }
-      if(!live)return
       const data=await curriculumService.getLessonPackage(lessonId)
+      if(!live)return
+      if(student.grade===1&&data.grade===1&&data.experienceId==='spoken-v2-g01-l01'){
+        const practice=data.spokenV2Practice
+        if(!practice||practice.experienceId!==data.experienceId||practice.lessonId!==data.lesson.id)throw Error('The speaking classroom is not ready')
+        if(practice.lessonId!==lessonId){router.replace('/student/lesson/'+encodeURIComponent(practice.lessonId));return}
+        setHello({token,practice});return
+      }
       if(live)setLesson(data)
     }
     void load()
