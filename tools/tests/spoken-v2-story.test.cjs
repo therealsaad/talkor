@@ -44,3 +44,10 @@ test('live rehearsal uses isolated opt-in staff API and existing original Julie 
  assert.match(panel,/onPhase\(v.phase\)/)
  assert.match(read('client/features/lessons/spoken-v2/worlds/JulieActor.tsx'),/miss-julie-animations/)
 })
+
+test('automatic retry is bounded and follows teacher audio',()=>{
+ const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ assert.match(voice,/reply.retry&&reply.heard&&attempts<2/)
+ assert.match(voice,/await play\(reply\)[\s\S]*?await listen\(\)/)
+ assert.match(voice,/if\(!heard\|\|durationMs<250/)
+})

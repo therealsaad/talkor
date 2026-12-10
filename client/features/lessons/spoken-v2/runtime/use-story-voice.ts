@@ -69,10 +69,12 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
     })
    }finally{if(r.url===url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}}
   }
+  let attempts=0
   const listen=async()=>{
    if(!current())return
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
    if(!current()){stopTracks(stream);return}
+   attempts+=1
    r.stream=stream
    const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
    const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream)
@@ -101,7 +103,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
     void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(async reply=>{
      if(!current())return
      setMessage(reply.message);setPhase('speaking');await play(reply)
-     if(current())setPhase(reply.retry?'retry':'feedback')
+     if(!current())return
+     // One automatic supported retry after full teacher playback; no silent or unbounded recording.
+     if(reply.retry&&reply.heard&&attempts<2){await listen();return}
+     setPhase(reply.retry?'retry':'feedback')
     }).catch(fail)
    }
    recorder.start(150);setPhase('listening')
