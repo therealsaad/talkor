@@ -4,3 +4,6 @@ Fixed narration: all 16 authored English turns use only the canonical Priya v7 a
 Julie: use existing transparent animation directory; static existing pose fallback. New original character artwork, actual production-quality assets, real audio generation/upload, device testing and versioned learner publication still pending. Never generate replacement teacher or alter KG. 
 
 Staff voice rehearsal supports one automatic retry after voiced feedback has finished, with no repeated silent recording and no automatic progress. Original Julie gains state-specific CSS choreography and existing transparent video playback with static fallback. These are new movements of existing assets, not newly generated character videos. Real recording cutoff and device behavior still require manual acceptance.
+
+## Early primary playback profile v2
+Hello and Me uses 0.85x pitch-preserving playback of the existing en-IN Priya WAVs. The S3 narration asset revision remains v1, including hashes and cache keys; no audio needs regenerating or uploading. Azure live playback is reset to 1x. The audio deadline scales with playback rate and mic still starts only after playback ends. This adjusts tempo, not accent; validate natural Indian English on the existing recordings by ear. No shared or KG voice changes.
