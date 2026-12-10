@@ -555,6 +555,7 @@ export const ProgressService = {
     const lessonCandidates = await Lesson.find({
       levelId: { $in: levels.map((level) => level._id) },
       ...(isClass1Demo ? CLASS1_DEMO_LESSON_FILTER : { status: levelStatus }),
+      ...(curriculumClass.grade===1?{'settings.spokenV2Release':{$exists:false}}:{}),
     })
       .select('_id levelId settings')
       .lean()
@@ -1678,6 +1679,7 @@ export const ProgressService = {
 
           status:
             curriculumStatus,
+          'settings.spokenV2Release':{$exists:false},
         },
       )
 

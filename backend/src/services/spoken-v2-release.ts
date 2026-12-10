@@ -1,4 +1,5 @@
 import { Types } from 'mongoose'
+import { createHash } from 'node:crypto'
 import { Student } from '../models/Student'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Level } from '../models/Level'
@@ -8,6 +9,7 @@ import { ApiError } from '../utils/ApiError'
 import { helloPreviewPrompt,helloPreviewPrompts } from '../curriculum/spoken-v2/hello-preview'
 export const HELLO_RELEASE='spoken-v2-g01-l01-r1'
 export const HELLO_EXPERIENCE='spoken-v2-g01-l01'
+export function helloReleaseLessonId(levelId:Types.ObjectId){return new Types.ObjectId(createHash('sha256').update(String(levelId)+':'+HELLO_RELEASE).digest('hex').slice(0,24))}
 export const HELLO_RELEASE_FILTER={
  status:'active' as const,'settings.experienceId':HELLO_EXPERIENCE,
  'settings.spokenV2Release':HELLO_RELEASE,'settings.narrationRevision':'v2',
@@ -27,7 +29,7 @@ export async function publishedHelloForStudent(studentId:string,schoolId?:string
  return {classId:grade._id,levelId:level._id,lessonId:lessons[0]._id}
 }
 export type HelloRelease=NonNullable<Awaited<ReturnType<typeof publishedHelloForStudent>>>
-export async function resolveHelloBookmark(studentId:string,schoolId:string,lessonId:string){
+export async function resolveHelloBookmark(studentId:string,schoolId:string|undefined,lessonId:string){
  if(!Types.ObjectId.isValid(lessonId))return null
  const release=await publishedHelloForStudent(studentId,schoolId)
  if(!release)return null

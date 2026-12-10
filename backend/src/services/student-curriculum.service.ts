@@ -21,6 +21,7 @@ import {
 import {
   KG_CURRICULUM_VERSION,
 } from './kg-pilot-access'
+import { publishedHelloForStudent,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
 import { isMissingKGPilotPicture, presentKGPilotActivity } from './kg-pilot-presentation'
 import {
   CLASS1_DEMO_ACTIVITY_FILTER,
@@ -141,9 +142,11 @@ export const StudentCurriculumService = {
             })
             .lean()
         : []
+    const hello = student.grade===1?await publishedHelloForStudent(studentId):null
+    const helloPractice = hello?await helloPracticeState(studentId,hello):null
     const lessons = isClass1Demo
       ? preferClass1FirstDayLesson(lessonCandidates)
-      : lessonCandidates
+      : lessonCandidates.filter(lesson=>!lesson.settings?.spokenV2Release || (hello&&String(lesson._id)===String(hello.lessonId)))
 
     /* =====================================================
        ACTIVITIES
@@ -314,10 +317,8 @@ export const StudentCurriculumService = {
           const unitId =
             unit._id.toString()
 
-          const unitLessons =
-            lessonsByUnit.get(
-              unitId,
-            ) ?? []
+          const helloUnit = !!hello && unitId===String(hello.levelId)
+          const unitLessons = (lessonsByUnit.get(unitId) ?? []).filter(lesson=>!helloUnit||String(lesson._id)===String(hello?.lessonId))
 
           const unitActivities =
             unitLessons.flatMap(
@@ -379,7 +380,7 @@ export const StudentCurriculumService = {
                 ),
             ).length
 
-          const completionPercent =
+          const completionPercent = helloUnit ? Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
             requiredActivities.length >
             0
               ? Math.round(
@@ -405,7 +406,11 @@ export const StudentCurriculumService = {
            * Anything other than explicitly PUBLISHED
            * must not become playable.
            */
-          if (isKGPilot
+          if (helloUnit) {
+            status='CURRENT'
+          } else if(hello) {
+            status='UPCOMING'
+          } else if (isKGPilot
             ? unit.curriculumVersion !== KG_CURRICULUM_VERSION || unit.status !== 'draft' || unit.availability !== 'UPCOMING'
             : isClass1Demo
               ? unit.curriculumVersion !== CLASS1_DEMO_VERSION || unit.number !== 1 || unit.status !== 'draft' || unit.availability !== 'UPCOMING'
@@ -496,13 +501,13 @@ export const StudentCurriculumService = {
              * Curriculum title remains authoritative.
              */
             title:
-              hasPoem ? 'My First Day — English Poem' : hasFirstDay ? 'My First Day — School Adventure' : unit.title,
+              helloUnit ? 'Hello and Me' : hasPoem ? 'My First Day — English Poem' : hasFirstDay ? 'My First Day — School Adventure' : unit.title,
 
             /*
              * Product world label stays separate.
              */
             worldName:
-              hasPoem ? 'Poem Garden' : hasFirstDay ? 'School Garden' : unit.place,
+              helloUnit ? 'Hello and Me' : hasPoem ? 'Poem Garden' : hasFirstDay ? 'School Garden' : unit.place,
 
             term:
               unit.term,
@@ -511,10 +516,10 @@ export const StudentCurriculumService = {
               unit.unitType,
 
             curriculumVersion:
-              unit.curriculumVersion,
+              helloUnit?HELLO_EXPERIENCE:unit.curriculumVersion,
 
             availability:
-              unit.availability,
+              hello&&!helloUnit?'UPCOMING' as const:unit.availability,
 
             status,
 
@@ -522,9 +527,7 @@ export const StudentCurriculumService = {
               completionPercent,
 
             accuracy:
-              unitProgress
-                ?.accuracy ??
-              0,
+              helloUnit?0:unitProgress?.accuracy??0,
 
             totalTimeMs:
               unitProgress
@@ -532,9 +535,7 @@ export const StudentCurriculumService = {
               0,
 
             completedAt:
-              unitProgress
-                ?.completedAt ??
-              null,
+              helloUnit?null:unitProgress?.completedAt??null,
 
             unlockedAt:
               unitProgress
@@ -545,7 +546,7 @@ export const StudentCurriculumService = {
               unit.badge,
 
             learningObjectives:
-              hasFirstDay
+              helloUnit?['Practise greetings and simple school English']:hasFirstDay
                 ? (hasPoem ? ['Listen and recite My First Day in two-line pairs and as a full poem'] : ['Listen to and speak the First Day school actions in English'])
                 : (unit.learningObjectives ?? []),
 
@@ -555,10 +556,10 @@ export const StudentCurriculumService = {
                 : (unit.speakingGoals ?? []),
 
             lessonCount:
-              unitLessons.length,
+              hello&&!helloUnit?0:unitLessons.length,
 
             lessons:
-              lessonSummary,
+              hello&&!helloUnit?[]:lessonSummary,
 
             source: {
               pdf:

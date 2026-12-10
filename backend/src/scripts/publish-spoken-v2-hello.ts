@@ -4,7 +4,7 @@ import { env } from '../config/env'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Level } from '../models/Level'
 import { Lesson } from '../models/Lesson'
-import { HELLO_RELEASE,HELLO_EXPERIENCE } from '../services/spoken-v2-release'
+import { HELLO_RELEASE,HELLO_EXPERIENCE,helloReleaseLessonId } from '../services/spoken-v2-release'
 import { readHelloNarration } from '../services/spoken-v2-fixed-narration'
 import { helloPreviewPrompts } from '../curriculum/spoken-v2/hello-preview'
 async function main(){
@@ -33,7 +33,7 @@ async function main(){
   if(env.speechProvider!=='sarvam'||env.sarvamSttModel!=='saaras:v4'||!env.sarvamApiKey.trim()||!env.azureSpeechKey.trim())throw Error('Existing Sarvam v4 and Azure credentials required')
   const lesson={levelId:level._id,title:'Hello and Me',subtitle:'Spoken English • Class 1',order:1,estimatedMinutes:7,xpReward:0,status:'active' as const,settings:{experienceId:HELLO_EXPERIENCE,spokenV2Release:HELLO_RELEASE,narrationRevision:'v2',studentPlayable:true,practiceOnly:true}}
   if(previous[0])await Lesson.updateOne({_id:previous[0]._id,...identity},{$set:lesson})
-  else await Lesson.create(lesson)
+  else await Lesson.updateOne({_id:helloReleaseLessonId(level._id),...identity},{$set:lesson},{upsert:true,runValidators:true,setDefaultsOnInsert:true})
   console.log('PUBLISHED Hello and Me for existing Class 1 PINs; historical records untouched')
  }finally{await mongoose.disconnect()}
 }

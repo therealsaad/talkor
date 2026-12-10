@@ -64,7 +64,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const feedback=helloPreviewFeedback(sessionId,result.transcript,locale)
  const coachingLocale=feedback.retry?locale:'en'
  // Student practice never awards mastery; independent tasks receive no model help.
- const coached=feedback.heard?await spokenPreviewCoach(sessionId,coachingLocale,feedback.retry,abort.signal):null
+ const coached=feedback.heard?await spokenPreviewCoach(sessionId,coachingLocale,feedback.retry,abort.signal,req.auth?.role==='STUDENT'?'published':'staff'):null
  if(res.destroyed||abort.signal.aborted)return
  const message=coached||feedback.message
  const audio=await azure(message,feedback.language,abort.signal)
