@@ -19,7 +19,11 @@ jobs:
         run: node --test tools/tests/run-ci-locally.test.mjs
       - name: Keep lesson videos and images light for slow connections
         run: node tools/check-asset-budget.mjs
-      - name: Validate all 110 level workspaces and mapping boundaries
+      - name: Validate active 64-level Spoken V2 development scope and generated manifest
+        run: node tools/sync-spoken-v2-manifest.cjs --check
+      - name: Verify V2 scope, localized content and legacy isolation
+        run: node --test tools/tests/spoken-v2-scope.test.cjs
+      - name: Legacy regression - validate all 110 level workspaces and mapping boundaries
         run: node tools/verify-110-levels.cjs
   frontend:
     runs-on: ubuntu-latest
@@ -176,6 +180,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: backend
       - run: pnpm build
+        working-directory: backend
+      - name: Validate Spoken V2 curriculum contract and multilingual overlay
+        run: pnpm exec jest --runInBand tests/unit/spokenV2Curriculum.test.ts tests/unit/spokenV2Localization.test.ts
         working-directory: backend
       - name: Verify real KG latency report only aggregates correlated timings and cannot leak speech
         run: node --test tests/kg-turn-latency-report.node.test.mjs

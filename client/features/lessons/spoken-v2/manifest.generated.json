@@ -1,0 +1,1781 @@
+{
+  "version": "spoken-v2",
+  "localizationRevision": "localization-1",
+  "developmentScope": {
+    "grades": 8,
+    "levelsPerGrade": 8,
+    "levels": 64,
+    "legacyWorkspaces": 110,
+    "legacyOutsideScope": 46
+  },
+  "grades": [
+    {
+      "grade": 1,
+      "profile": {
+        "grade": 1,
+        "cefr": "Pre-A1",
+        "minutesMin": 5,
+        "minutesMax": 7,
+        "sessionsPerWeek": 4,
+        "marathi": "high"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g01-l01",
+          "grade": 1,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "Hello and Me",
+            "mr": "नमस्कार आणि मी",
+            "hi": "नमस्ते और मैं"
+          },
+          "theme": {
+            "scene": "school-welcome",
+            "layout": "storybook",
+            "motion": "wave",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "reference-plan",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g01-l02",
+          "grade": 1,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "Colours",
+            "mr": "रंग",
+            "hi": "रंग"
+          },
+          "theme": {
+            "scene": "rainbow-studio",
+            "layout": "gallery",
+            "motion": "paint",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g01-l03",
+          "grade": 1,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "My Body",
+            "mr": "माझे शरीर",
+            "hi": "मेरा शरीर"
+          },
+          "theme": {
+            "scene": "movement-garden",
+            "layout": "stage",
+            "motion": "bounce",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g01-l04",
+          "grade": 1,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Animals",
+            "mr": "प्राणी",
+            "hi": "जानवर"
+          },
+          "theme": {
+            "scene": "animal-farm",
+            "layout": "explore",
+            "motion": "float",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g01-l05",
+          "grade": 1,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "My Family",
+            "mr": "माझे कुटुंब",
+            "hi": "मेरा परिवार"
+          },
+          "theme": {
+            "scene": "family-storybook",
+            "layout": "storybook",
+            "motion": "slide",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g01-l06",
+          "grade": 1,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "Fruits and Food",
+            "mr": "फळे आणि अन्न",
+            "hi": "फल और भोजन"
+          },
+          "theme": {
+            "scene": "fruit-picnic",
+            "layout": "market",
+            "motion": "pop",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g01-l07",
+          "grade": 1,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "Numbers 1 to 10",
+            "mr": "एक ते दहा अंक",
+            "hi": "एक से दस तक गिनती"
+          },
+          "theme": {
+            "scene": "counting-train",
+            "layout": "journey",
+            "motion": "bounce",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g01-l08",
+          "grade": 1,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "My School Things",
+            "mr": "माझ्या शाळेच्या वस्तू",
+            "hi": "मेरी स्कूल की चीजें"
+          },
+          "theme": {
+            "scene": "school-supply-shop",
+            "layout": "market",
+            "motion": "slide",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    },
+    {
+      "grade": 2,
+      "profile": {
+        "grade": 2,
+        "cefr": "Pre-A1",
+        "minutesMin": 5,
+        "minutesMax": 7,
+        "sessionsPerWeek": 4,
+        "marathi": "high"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g02-l01",
+          "grade": 2,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "Greetings and Manners",
+            "mr": "अभिवादन आणि शिष्टाचार",
+            "hi": "अभिवादन और शिष्टाचार"
+          },
+          "theme": {
+            "scene": "classroom-door",
+            "layout": "stage",
+            "motion": "wave",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g02-l02",
+          "grade": 2,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "My Home",
+            "mr": "माझे घर",
+            "hi": "मेरा घर"
+          },
+          "theme": {
+            "scene": "dollhouse",
+            "layout": "explore",
+            "motion": "slide",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g02-l03",
+          "grade": 2,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "Toys and Play",
+            "mr": "खेळणी आणि खेळ",
+            "hi": "खिलौने और खेल"
+          },
+          "theme": {
+            "scene": "toy-playground",
+            "layout": "gallery",
+            "motion": "bounce",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g02-l04",
+          "grade": 2,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Vegetables and Fruits",
+            "mr": "भाज्या आणि फळे",
+            "hi": "सब्जियाँ और फल"
+          },
+          "theme": {
+            "scene": "vegetable-market",
+            "layout": "market",
+            "motion": "pop",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g02-l05",
+          "grade": 2,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "Days and Time",
+            "mr": "वार आणि वेळ",
+            "hi": "दिन और समय"
+          },
+          "theme": {
+            "scene": "calendar-clock",
+            "layout": "journey",
+            "motion": "slide",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g02-l06",
+          "grade": 2,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "Clothes",
+            "mr": "कपडे",
+            "hi": "कपड़े"
+          },
+          "theme": {
+            "scene": "wardrobe",
+            "layout": "gallery",
+            "motion": "float",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g02-l07",
+          "grade": 2,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "Birds and Pets",
+            "mr": "पक्षी आणि पाळीव प्राणी",
+            "hi": "पक्षी और पालतू जानवर"
+          },
+          "theme": {
+            "scene": "bird-sanctuary",
+            "layout": "explore",
+            "motion": "float",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g02-l08",
+          "grade": 2,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "Weather and Seasons",
+            "mr": "हवामान आणि ऋतू",
+            "hi": "मौसम और ऋतुएँ"
+          },
+          "theme": {
+            "scene": "weather-window",
+            "layout": "stage",
+            "motion": "drift",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 16,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    },
+    {
+      "grade": 3,
+      "profile": {
+        "grade": 3,
+        "cefr": "A1",
+        "minutesMin": 10,
+        "minutesMax": 10,
+        "sessionsPerWeek": 3,
+        "marathi": "medium"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g03-l01",
+          "grade": 3,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "About Me",
+            "mr": "माझ्याबद्दल",
+            "hi": "मेरे बारे में"
+          },
+          "theme": {
+            "scene": "intro-badge",
+            "layout": "storybook",
+            "motion": "pop",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g03-l02",
+          "grade": 3,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "My Family and Home",
+            "mr": "माझे कुटुंब आणि घर",
+            "hi": "मेरा परिवार और घर"
+          },
+          "theme": {
+            "scene": "home-floorplan",
+            "layout": "explore",
+            "motion": "slide",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g03-l03",
+          "grade": 3,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "Food and Meals",
+            "mr": "अन्न आणि जेवण",
+            "hi": "खाना और भोजन"
+          },
+          "theme": {
+            "scene": "meal-table",
+            "layout": "gallery",
+            "motion": "pop",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g03-l04",
+          "grade": 3,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Daily Routine",
+            "mr": "दिनक्रम",
+            "hi": "दैनिक दिनचर्या"
+          },
+          "theme": {
+            "scene": "routine-clock",
+            "layout": "journey",
+            "motion": "slide",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g03-l05",
+          "grade": 3,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "Clothes and Shopping",
+            "mr": "कपडे आणि खरेदी",
+            "hi": "कपड़े और खरीदारी"
+          },
+          "theme": {
+            "scene": "clothes-stall",
+            "layout": "market",
+            "motion": "slide",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g03-l06",
+          "grade": 3,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "My Neighbourhood",
+            "mr": "माझा परिसर",
+            "hi": "मेरा पड़ोस"
+          },
+          "theme": {
+            "scene": "neighbourhood-map",
+            "layout": "explore",
+            "motion": "slide",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g03-l07",
+          "grade": 3,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "Festivals",
+            "mr": "सण",
+            "hi": "त्योहार"
+          },
+          "theme": {
+            "scene": "festival-square",
+            "layout": "storybook",
+            "motion": "float",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g03-l08",
+          "grade": 3,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "Animals and Nature",
+            "mr": "प्राणी आणि निसर्ग",
+            "hi": "जानवर और प्रकृति"
+          },
+          "theme": {
+            "scene": "forest-trail",
+            "layout": "journey",
+            "motion": "float",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    },
+    {
+      "grade": 4,
+      "profile": {
+        "grade": 4,
+        "cefr": "A1",
+        "minutesMin": 10,
+        "minutesMax": 10,
+        "sessionsPerWeek": 3,
+        "marathi": "medium"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g04-l01",
+          "grade": 4,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "Likes and Dislikes",
+            "mr": "आवडी आणि नावडी",
+            "hi": "पसंद और नापसंद"
+          },
+          "theme": {
+            "scene": "hobby-club",
+            "layout": "stage",
+            "motion": "pop",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g04-l02",
+          "grade": 4,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "Market and Money",
+            "mr": "बाजार आणि पैसे",
+            "hi": "बाज़ार और पैसे"
+          },
+          "theme": {
+            "scene": "bazaar",
+            "layout": "market",
+            "motion": "slide",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g04-l03",
+          "grade": 4,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "Transport",
+            "mr": "वाहतूक",
+            "hi": "यातायात"
+          },
+          "theme": {
+            "scene": "transit-station",
+            "layout": "journey",
+            "motion": "slide",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g04-l04",
+          "grade": 4,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Weather and Seasons",
+            "mr": "हवामान आणि ऋतू",
+            "hi": "मौसम और ऋतुएँ"
+          },
+          "theme": {
+            "scene": "weather-desk",
+            "layout": "stage",
+            "motion": "drift",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g04-l05",
+          "grade": 4,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "My Day at School",
+            "mr": "शाळेतील माझा दिवस",
+            "hi": "स्कूल में मेरा दिन"
+          },
+          "theme": {
+            "scene": "school-timetable",
+            "layout": "journey",
+            "motion": "slide",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g04-l06",
+          "grade": 4,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "Health and Habits",
+            "mr": "आरोग्य आणि सवयी",
+            "hi": "स्वास्थ्य और आदतें"
+          },
+          "theme": {
+            "scene": "habit-garden",
+            "layout": "gallery",
+            "motion": "pop",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g04-l07",
+          "grade": 4,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "Festivals in Maharashtra",
+            "mr": "महाराष्ट्रातील सण",
+            "hi": "महाराष्ट्र के त्योहार"
+          },
+          "theme": {
+            "scene": "rangoli-courtyard",
+            "layout": "explore",
+            "motion": "float",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g04-l08",
+          "grade": 4,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "Story Time",
+            "mr": "गोष्टींची वेळ",
+            "hi": "कहानी का समय"
+          },
+          "theme": {
+            "scene": "story-theatre",
+            "layout": "storybook",
+            "motion": "slide",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    },
+    {
+      "grade": 5,
+      "profile": {
+        "grade": 5,
+        "cefr": "A2",
+        "minutesMin": 10,
+        "minutesMax": 12,
+        "sessionsPerWeek": 3,
+        "marathi": "low"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g05-l01",
+          "grade": 5,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "Describing People",
+            "mr": "व्यक्तींचे वर्णन",
+            "hi": "लोगों का वर्णन"
+          },
+          "theme": {
+            "scene": "character-gallery",
+            "layout": "gallery",
+            "motion": "slide",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g05-l02",
+          "grade": 5,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "Health and the Doctor",
+            "mr": "आरोग्य आणि डॉक्टर",
+            "hi": "स्वास्थ्य और डॉक्टर"
+          },
+          "theme": {
+            "scene": "clinic-dialogue",
+            "layout": "stage",
+            "motion": "wave",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g05-l03",
+          "grade": 5,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "Shopping and Bargaining",
+            "mr": "खरेदी आणि घासाघीस",
+            "hi": "खरीदारी और मोलभाव"
+          },
+          "theme": {
+            "scene": "shopping-counter",
+            "layout": "market",
+            "motion": "slide",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g05-l04",
+          "grade": 5,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Hobbies and Free Time",
+            "mr": "छंद आणि मोकळा वेळ",
+            "hi": "शौक और खाली समय"
+          },
+          "theme": {
+            "scene": "hobby-workshop",
+            "layout": "gallery",
+            "motion": "float",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g05-l05",
+          "grade": 5,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "My Town",
+            "mr": "माझे शहर",
+            "hi": "मेरा शहर"
+          },
+          "theme": {
+            "scene": "town-model",
+            "layout": "explore",
+            "motion": "slide",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g05-l06",
+          "grade": 5,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "Jobs and Work",
+            "mr": "व्यवसाय आणि काम",
+            "hi": "पेशे और काम"
+          },
+          "theme": {
+            "scene": "career-fair",
+            "layout": "gallery",
+            "motion": "pop",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g05-l07",
+          "grade": 5,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "Past Events",
+            "mr": "भूतकाळातील घटना",
+            "hi": "बीती घटनाएँ"
+          },
+          "theme": {
+            "scene": "holiday-album",
+            "layout": "storybook",
+            "motion": "slide",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g05-l08",
+          "grade": 5,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "Plans and the Future",
+            "mr": "योजना आणि भविष्य",
+            "hi": "योजनाएँ और भविष्य"
+          },
+          "theme": {
+            "scene": "future-board",
+            "layout": "journey",
+            "motion": "float",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    },
+    {
+      "grade": 6,
+      "profile": {
+        "grade": 6,
+        "cefr": "A2",
+        "minutesMin": 12,
+        "minutesMax": 15,
+        "sessionsPerWeek": 3,
+        "marathi": "low"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g06-l01",
+          "grade": 6,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "Story Retelling",
+            "mr": "गोष्ट पुन्हा सांगणे",
+            "hi": "कहानी दोबारा सुनाना"
+          },
+          "theme": {
+            "scene": "adventure-comic",
+            "layout": "storybook",
+            "motion": "slide",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g06-l02",
+          "grade": 6,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "Giving Directions",
+            "mr": "दिशा सांगणे",
+            "hi": "दिशाएँ बताना"
+          },
+          "theme": {
+            "scene": "street-map",
+            "layout": "explore",
+            "motion": "slide",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g06-l03",
+          "grade": 6,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "Nature and Environment",
+            "mr": "निसर्ग आणि पर्यावरण",
+            "hi": "प्रकृति और पर्यावरण"
+          },
+          "theme": {
+            "scene": "eco-lab",
+            "layout": "gallery",
+            "motion": "float",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g06-l04",
+          "grade": 6,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Sports and Games",
+            "mr": "क्रीडा आणि खेळ",
+            "hi": "खेलकूद"
+          },
+          "theme": {
+            "scene": "sports-arena",
+            "layout": "stage",
+            "motion": "slide",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g06-l05",
+          "grade": 6,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "School Life and Rules",
+            "mr": "शालेय जीवन आणि नियम",
+            "hi": "स्कूली जीवन और नियम"
+          },
+          "theme": {
+            "scene": "school-council",
+            "layout": "stage",
+            "motion": "wave",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g06-l06",
+          "grade": 6,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "Culture and Traditions",
+            "mr": "संस्कृती आणि परंपरा",
+            "hi": "संस्कृति और परंपराएँ"
+          },
+          "theme": {
+            "scene": "heritage-gallery",
+            "layout": "gallery",
+            "motion": "float",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g06-l07",
+          "grade": 6,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "Technology Around Us",
+            "mr": "आपल्या भोवतीचे तंत्रज्ञान",
+            "hi": "हमारे आसपास की तकनीक"
+          },
+          "theme": {
+            "scene": "technology-lab",
+            "layout": "explore",
+            "motion": "pop",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g06-l08",
+          "grade": 6,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "Safety and Helping Others",
+            "mr": "सुरक्षितता आणि इतरांना मदत",
+            "hi": "सुरक्षा और दूसरों की मदद"
+          },
+          "theme": {
+            "scene": "help-desk",
+            "layout": "stage",
+            "motion": "wave",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    },
+    {
+      "grade": 7,
+      "profile": {
+        "grade": 7,
+        "cefr": "A2+",
+        "minutesMin": 15,
+        "minutesMax": 15,
+        "sessionsPerWeek": 3,
+        "marathi": "minimal"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g07-l01",
+          "grade": 7,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "Opinions and Reasons",
+            "mr": "मते आणि कारणे",
+            "hi": "राय और कारण"
+          },
+          "theme": {
+            "scene": "discussion-circle",
+            "layout": "stage",
+            "motion": "slide",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g07-l02",
+          "grade": 7,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "Technology and Social Media",
+            "mr": "तंत्रज्ञान आणि समाजमाध्यमे",
+            "hi": "तकनीक और सोशल मीडिया"
+          },
+          "theme": {
+            "scene": "digital-studio",
+            "layout": "gallery",
+            "motion": "pop",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g07-l03",
+          "grade": 7,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "Travel and Tourism",
+            "mr": "प्रवास आणि पर्यटन",
+            "hi": "यात्रा और पर्यटन"
+          },
+          "theme": {
+            "scene": "travel-board",
+            "layout": "journey",
+            "motion": "slide",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g07-l04",
+          "grade": 7,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Community and Helping",
+            "mr": "समुदाय आणि मदत",
+            "hi": "समुदाय और सहायता"
+          },
+          "theme": {
+            "scene": "community-park",
+            "layout": "explore",
+            "motion": "float",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g07-l05",
+          "grade": 7,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "Food and Health",
+            "mr": "अन्न आणि आरोग्य",
+            "hi": "भोजन और स्वास्थ्य"
+          },
+          "theme": {
+            "scene": "recipe-studio",
+            "layout": "gallery",
+            "motion": "slide",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g07-l06",
+          "grade": 7,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "Inventions and Scientists",
+            "mr": "शोध आणि शास्त्रज्ञ",
+            "hi": "आविष्कार और वैज्ञानिक"
+          },
+          "theme": {
+            "scene": "invention-museum",
+            "layout": "explore",
+            "motion": "pop",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g07-l07",
+          "grade": 7,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "The One-Minute Talk",
+            "mr": "एक मिनिटाचे भाषण",
+            "hi": "एक मिनट का भाषण"
+          },
+          "theme": {
+            "scene": "speaker-podium",
+            "layout": "stage",
+            "motion": "slide",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g07-l08",
+          "grade": 7,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "Dreams and Careers",
+            "mr": "स्वप्ने आणि कारकीर्द",
+            "hi": "सपने और करियर"
+          },
+          "theme": {
+            "scene": "career-compass",
+            "layout": "journey",
+            "motion": "float",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    },
+    {
+      "grade": 8,
+      "profile": {
+        "grade": 8,
+        "cefr": "B1",
+        "minutesMin": 15,
+        "minutesMax": 15,
+        "sessionsPerWeek": 3,
+        "marathi": "on-request"
+      },
+      "levels": [
+        {
+          "id": "spoken-v2-g08-l01",
+          "grade": 8,
+          "level": 1,
+          "term": 1,
+          "title": {
+            "en": "Formal Self-Introduction",
+            "mr": "औपचारिक स्वपरिचय",
+            "hi": "औपचारिक आत्मपरिचय"
+          },
+          "theme": {
+            "scene": "interview-lounge",
+            "layout": "stage",
+            "motion": "slide",
+            "palette": [
+              "#334155",
+              "#C084FC",
+              "#F8FAFC"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g08-l02",
+          "grade": 8,
+          "level": 2,
+          "term": 1,
+          "title": {
+            "en": "Current Issues and Debate",
+            "mr": "समकालीन मुद्दे आणि वादविवाद",
+            "hi": "समसामयिक मुद्दे और वाद-विवाद"
+          },
+          "theme": {
+            "scene": "debate-hall",
+            "layout": "stage",
+            "motion": "pop",
+            "palette": [
+              "#2563EB",
+              "#FBBF24",
+              "#FDF4FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g08-l03",
+          "grade": 8,
+          "level": 3,
+          "term": 1,
+          "title": {
+            "en": "Media and Advertising",
+            "mr": "माध्यमे आणि जाहिराती",
+            "hi": "मीडिया और विज्ञापन"
+          },
+          "theme": {
+            "scene": "media-newsroom",
+            "layout": "gallery",
+            "motion": "slide",
+            "palette": [
+              "#7C3AED",
+              "#34D399",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g08-l04",
+          "grade": 8,
+          "level": 4,
+          "term": 1,
+          "title": {
+            "en": "Careers and Interviews",
+            "mr": "कारकीर्द आणि मुलाखती",
+            "hi": "करियर और साक्षात्कार"
+          },
+          "theme": {
+            "scene": "career-interview",
+            "layout": "stage",
+            "motion": "wave",
+            "palette": [
+              "#0369A1",
+              "#FB923C",
+              "#EFF6FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g08-l05",
+          "grade": 8,
+          "level": 5,
+          "term": 2,
+          "title": {
+            "en": "Values and Ethics",
+            "mr": "मूल्ये आणि नीतिमत्ता",
+            "hi": "मूल्य और नैतिकता"
+          },
+          "theme": {
+            "scene": "values-circle",
+            "layout": "storybook",
+            "motion": "slide",
+            "palette": [
+              "#BE185D",
+              "#FACC15",
+              "#FFF1F2"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g08-l06",
+          "grade": 8,
+          "level": 6,
+          "term": 2,
+          "title": {
+            "en": "Environment and Sustainability",
+            "mr": "पर्यावरण आणि शाश्वतता",
+            "hi": "पर्यावरण और सतत विकास"
+          },
+          "theme": {
+            "scene": "green-city",
+            "layout": "explore",
+            "motion": "float",
+            "palette": [
+              "#0F766E",
+              "#F97316",
+              "#F0FDFA"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g08-l07",
+          "grade": 8,
+          "level": 7,
+          "term": 2,
+          "title": {
+            "en": "Story and Speech Performance",
+            "mr": "कथाकथन आणि भाषण",
+            "hi": "कहानी और भाषण प्रस्तुति"
+          },
+          "theme": {
+            "scene": "performance-stage",
+            "layout": "storybook",
+            "motion": "slide",
+            "palette": [
+              "#4338CA",
+              "#A3E635",
+              "#EEF2FF"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        },
+        {
+          "id": "spoken-v2-g08-l08",
+          "grade": 8,
+          "level": 8,
+          "term": 2,
+          "title": {
+            "en": "Presentation Showcase",
+            "mr": "सादरीकरणाचा सोहळा",
+            "hi": "प्रस्तुति समारोह"
+          },
+          "theme": {
+            "scene": "showcase-auditorium",
+            "layout": "stage",
+            "motion": "pop",
+            "palette": [
+              "#B45309",
+              "#38BDF8",
+              "#FFFBEB"
+            ],
+            "assetStatus": "planned"
+          },
+          "contentStatus": "planned",
+          "sessionCount": 12,
+          "vocabularyCount": 10,
+          "studentPlayable": false
+        }
+      ]
+    }
+  ]
+}

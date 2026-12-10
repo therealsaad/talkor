@@ -20,9 +20,11 @@ import {
 } from 'lucide-react'
 
 import { homeForRole, useAuth } from '@/components/auth/auth-provider'
+import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import './school-login.css'
 
 export default function SchoolLoginPage() {
+  const { t } = useLanguage()
   const router = useRouter()
   const { loginSchool } = useAuth()
 
@@ -50,7 +52,7 @@ export default function SchoolLoginPage() {
       const message =
         err instanceof Error
           ? err.message
-          : 'Invalid school credentials. Please check your school code and password.'
+          : t("Invalid school credentials. Please check your school code and password.")
 
       setError(message)
     } finally {
@@ -73,17 +75,18 @@ export default function SchoolLoginPage() {
           </div>
 
           {/* HEADER */}
+          <LanguageSelector />
           <div className="school-portal__heading">
             <span className="school-portal__badge">
-              SCHOOL ADMIN PORTAL
+              {t("SCHOOL ADMIN PORTAL")}
             </span>
 
             <h1 id="school-login-title">
-              Welcome Back!
+              {t("Welcome Back!")}
             </h1>
 
             <p>
-              Login to your School Dashboard
+              {t("Login to your School Dashboard")}
             </p>
           </div>
 
@@ -96,7 +99,7 @@ export default function SchoolLoginPage() {
             {/* SCHOOL CODE */}
             <div className="school-portal__field">
               <label htmlFor="school-code">
-                School Code
+                {t("School Code")}
               </label>
 
               <div className="school-portal__input-wrap">
@@ -108,7 +111,7 @@ export default function SchoolLoginPage() {
                   type="text"
                   autoFocus
                   autoComplete="username"
-                  placeholder="Enter School Code"
+                  placeholder={t("Enter School Code")}
                   value={code}
                   required
                   disabled={loading}
@@ -123,7 +126,7 @@ export default function SchoolLoginPage() {
             {/* PASSWORD */}
             <div className="school-portal__field">
               <label htmlFor="school-password">
-                Password
+                {t("Password")}
               </label>
 
               <div className="school-portal__input-wrap">
@@ -133,7 +136,7 @@ export default function SchoolLoginPage() {
                   id="school-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Enter Password"
+                  placeholder={t("Enter Password")}
                   value={password}
                   required
                   disabled={loading}
@@ -149,8 +152,8 @@ export default function SchoolLoginPage() {
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={
                     showPassword
-                      ? 'Hide password'
-                      : 'Show password'
+                      ? t("Hide password")
+                      : t("Show password")
                   }
                   aria-pressed={showPassword}
                 >
@@ -178,10 +181,10 @@ export default function SchoolLoginPage() {
               disabled={loading}
             >
               {loading ? (
-                <span>Logging in...</span>
+                <span>{t("Logging in...")}</span>
               ) : (
                 <>
-                  <span>Login as School</span>
+                  <span>{t("Login as School")}</span>
                   <ArrowRight size={22} />
                 </>
               )}
@@ -191,25 +194,25 @@ export default function SchoolLoginPage() {
 
           {/* OTHER LOGIN LINKS */}
           <div className="school-portal__divider">
-            <span>OR CONTINUE AS</span>
+            <span>{t("OR CONTINUE AS")}</span>
           </div>
 
           <div className="school-portal__links">
             <Link href="/login/teacher">
               <GraduationCap size={19} />
-              <span>Teacher</span>
+              <span>{t("Teacher")}</span>
             </Link>
 
             <Link href="/login/student">
               <UserRound size={19} />
-              <span>Student</span>
+              <span>{t("Student")}</span>
             </Link>
           </div>
 
           {/* SECURITY MESSAGE */}
           <p className="school-portal__security">
             <ShieldCheck size={16} />
-            Secure School Administration Login
+            {t("Secure School Administration Login")}
           </p>
 
         </section>

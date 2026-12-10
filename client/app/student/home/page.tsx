@@ -15,6 +15,7 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react'
+import { useLanguage } from '@/components/i18n/language-provider'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService, type StudentCurriculum } from '@/services/curriculum-service'
 import { memoryService, type StudentMemoryItem } from '@/services/memory-service'
@@ -26,6 +27,7 @@ import { useMissJulieVoice } from '@/hooks/use-miss-julie-voice'
 import { Volume2 } from 'lucide-react'
 
 export default function StudentHomePage() {
+  const { t } = useLanguage()
   const { session } = useAuth()
   const [curriculum, setCurriculum] = useState<StudentCurriculum | null>(null)
   const [curriculumError, setCurriculumError] = useState('')
@@ -113,7 +115,7 @@ export default function StudentHomePage() {
   }, [loading, student, curriculumError, julieGreeting, currentUnitNumber, firstName, julieVoice.speak])
 
   if (loading) {
-    return <TalkoraLoader compact message="Preparing your English Adventure..." />
+    return <TalkoraLoader compact message={t("Preparing your English Adventure...")} />
   }
 
   return (
@@ -128,13 +130,13 @@ export default function StudentHomePage() {
       <div className="talkora-home-welcome-row">
         <div>
           <span className="talkora-kicker">
-            <Sparkles size={16} /> TALKORA ADVENTURE HUB
+            <Sparkles size={16} /> {t("TALKORA ADVENTURE HUB")}
           </span>
           <h1 className="talkora-home-title">
-            Hi <em>{firstName}</em>! ✨
+            {t('Hi')} <em>{firstName}</em>! ✨
           </h1>
           <p className="talkora-home-subtitle">
-            Every sentence you speak makes your English superpowers stronger.
+            {t("Every sentence you speak makes your English superpowers stronger.")}
           </p>
         </div>
       </div>
@@ -152,20 +154,20 @@ export default function StudentHomePage() {
           <div className="talkora-home-hero-content">
             <div className="talkora-home-hero-badge">
               <Zap size={15} />
-              <span>CONTINUE LEARNING</span>
+              <span>{t("CONTINUE LEARNING")}</span>
             </div>
 
             <h2 className="talkora-home-hero-unit-title">
-              {currentUnit ? `Unit ${currentUnitNumber}: ${currentUnit.title}` : 'Your next lesson'}
+              {currentUnit ? `${t('Unit')} ${currentUnitNumber}: ${currentUnit.title}` : t("Your next lesson")}
             </h2>
             {currentUnit ? <p className="talkora-home-hero-stage-desc">
-              Stage {currentLessonNumber} of {Math.max(1, currentUnit.lessonCount || currentUnit.lessons?.length || 1)} — <strong>{currentLesson?.title || 'Continue learning'}</strong>
-            </p> : <p role="status" className="talkora-home-hero-stage-desc">{curriculumError || 'Your next lesson will appear here after your school publishes the curriculum.'}</p>}
+              {t("Stage")} {currentLessonNumber} {t("of")} {Math.max(1, currentUnit.lessonCount || currentUnit.lessons?.length || 1)} — <strong>{currentLesson?.title || t("Continue learning")}</strong>
+            </p> : <p role="status" className="talkora-home-hero-stage-desc">{curriculumError || t("Your next lesson will appear here after your school publishes the curriculum.")}</p>}
 
             {/* Progress bar */}
             {currentUnit ? <div className="talkora-home-hero-progress-wrap">
               <div className="talkora-home-hero-progress-labels">
-                <span>Adventure Progress</span>
+                <span>{t("Adventure Progress")}</span>
                 <strong>{unitProgress}%</strong>
               </div>
               <div className="talkora-home-hero-progress-track">
@@ -183,7 +185,7 @@ export default function StudentHomePage() {
               href={continueHref}
               className="talkora-primary-cta-btn"
             >
-              <span>{currentUnit ? 'Continue Adventure' : 'Check for lessons'}</span>
+              <span>{currentUnit ? t("Continue Adventure") : t("Check for lessons")}</span>
               <ArrowRight size={20} />
             </Link>
           </div>
@@ -197,8 +199,8 @@ export default function StudentHomePage() {
                   type="button"
                   onClick={() => void julieVoice.replay()}
                   className="talkora-replay-btn"
-                  title="Listen to Miss Julie again"
-                  aria-label="Listen to Miss Julie again"
+                  title={t("Listen to Miss Julie again")}
+                  aria-label={t("Listen to Miss Julie again")}
                 >
                   <Volume2 size={16} />
                 </button>
@@ -213,7 +215,7 @@ export default function StudentHomePage() {
             <div className="talkora-home-julie-figure">
               <Image
                 src={julieVoice.isSpeaking ? (talkoraAssets.julie.speaking || talkoraAssets.julie.welcome) : talkoraAssets.julie.welcome}
-                alt="Miss Julie welcoming you"
+                alt={t("Miss Julie welcoming you")}
                 width={260}
                 height={340}
                 className="talkora-home-julie-img"
@@ -235,13 +237,13 @@ export default function StudentHomePage() {
               <Gift size={22} />
             </span>
             <div>
-              <small>TODAY&apos;S GOAL</small>
-              <h3>Complete 2 Conversations</h3>
+              <small>{t("Today's goal")}</small>
+              <h3>{t("Complete 2 Conversations")}</h3>
             </div>
           </div>
 
           <div className="talkora-goal-body">
-            <p>Speak clearly with Miss Julie to earn today&apos;s special reward!</p>
+            <p>{t("Speak clearly with Miss Julie to earn today's special reward!")}</p>
 
             <div className="talkora-goal-progress">
               <div className="talkora-goal-progress-bar">
@@ -253,14 +255,14 @@ export default function StudentHomePage() {
 
           <div className="talkora-goal-reward-pill">
             <Star size={16} fill="currentColor" />
-            <span>+50 Bonus XP on completion</span>
+            <span>{t("+50 Bonus XP on completion")}</span>
           </div>
         </motion.div>
       </div>
 
       {/* Quick Action Cards Grid (Daily Quest, Quick Practice, Talk to Julie) */}
       <div className="talkora-home-actions-section">
-        <h3 className="talkora-section-label">Quick Actions</h3>
+        <h3 className="talkora-section-label">{t("Quick Actions")}</h3>
 
         <div className="talkora-home-actions-grid">
           {/* Action 1: Adventure Map */}
@@ -270,8 +272,8 @@ export default function StudentHomePage() {
                 <Map size={28} />
               </div>
               <div className="talkora-action-card__text">
-                <strong>Adventure Map</strong>
-                <small>Explore 8 English worlds</small>
+                <strong>{t("Adventure Map")}</strong>
+                <small>{t("Explore 8 English worlds")}</small>
               </div>
               <ArrowRight size={18} className="talkora-action-card__arrow" />
             </Link>
@@ -287,8 +289,8 @@ export default function StudentHomePage() {
                 <Mic2 size={28} />
               </div>
               <div className="talkora-action-card__text">
-                <strong>Quick Practice</strong>
-                <small>Speaking & pronunciation drills</small>
+                <strong>{t("Quick Practice")}</strong>
+                <small>{t("Speaking & pronunciation drills")}</small>
               </div>
               <ArrowRight size={18} className="talkora-action-card__arrow" />
             </Link>
@@ -304,8 +306,8 @@ export default function StudentHomePage() {
                 <MessageCircle size={28} />
               </div>
               <div className="talkora-action-card__text">
-                <strong>Talk to Julie</strong>
-                <small>Real-time conversational partner</small>
+                <strong>{t("Talk to Julie")}</strong>
+                <small>{t("Real-time conversational partner")}</small>
               </div>
               <ArrowRight size={18} className="talkora-action-card__arrow" />
             </Link>

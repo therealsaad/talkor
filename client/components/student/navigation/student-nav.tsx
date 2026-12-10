@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion } from 'framer-motion'
+import { useLanguage, type MessageKey } from '@/components/i18n/language-provider'
 
 import {
   LayoutDashboard,
@@ -63,6 +64,7 @@ function isStudentNavItemActive(href: string, pathname: string) {
 }
 
 export function StudentNav({ showRewards = true }: { showRewards?: boolean }) {
+  const { t } = useLanguage()
   const pathname =
     usePathname()
 
@@ -82,7 +84,7 @@ export function StudentNav({ showRewards = true }: { showRewards?: boolean }) {
 
       <aside
         className="talkora-desktop-rail talkora-hover-rail"
-        aria-label="Main Navigation"
+        aria-label={t("Main Navigation")}
       >
         {/* ---------------------------------------------------
             BRAND
@@ -92,7 +94,7 @@ export function StudentNav({ showRewards = true }: { showRewards?: boolean }) {
           <Link
             href="/student/home"
             className="talkora-brand-mark"
-            aria-label="Talkora Home"
+            aria-label={t("Talkora Home")}
           >
             <TalkoraLogo
               className="talkora-logo--rail talkora-hover-logo"
@@ -128,7 +130,7 @@ export function StudentNav({ showRewards = true }: { showRewards?: boolean }) {
                       ? 'page'
                       : undefined
                   }
-                  title={label}
+                  title={t(label as MessageKey)}
                 >
                   {isActive && (
                     <motion.div
@@ -149,7 +151,7 @@ export function StudentNav({ showRewards = true }: { showRewards?: boolean }) {
                   </span>
 
                   <span className="talkora-rail-label talkora-hover-label">
-                    {label}
+                    {t(label as MessageKey)}
                   </span>
                 </Link>
               )
@@ -180,7 +182,7 @@ export function StudentNav({ showRewards = true }: { showRewards?: boolean }) {
 
       <nav
         className="student-bottom-nav"
-        aria-label="Mobile Navigation"
+        aria-label={t("Mobile Navigation")}
       >
           {studentNavItems.filter(({ href }) => href !== '/student/rewards' || showRewards).map(
           ({
@@ -221,7 +223,7 @@ export function StudentNav({ showRewards = true }: { showRewards?: boolean }) {
                 />
 
                 <span>
-                  {label}
+                  {t(label as MessageKey)}
                 </span>
               </Link>
             )

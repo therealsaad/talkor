@@ -58,3 +58,28 @@ test('retired Class 1 volume links return to the canonical lesson flow', () => {
   assert.match(catalog, /redirect\('\/student\/continue'\)/)
   assert.match(volume, /redirect\('\/student\/continue'\)/)
 })
+
+test('shared multilingual message catalog contains both support languages',()=>{
+  const messages=JSON.parse(read('../components/i18n/messages.json'))
+  assert.ok(Object.keys(messages).length>70)
+  for(const item of Object.values(messages)){
+    assert.match(item.mr,/[\u0900-\u097f]/)
+    assert.match(item.hi,/[\u0900-\u097f]/)
+  }
+  const provider=read('../components/i18n/language-provider.tsx')
+  assert.match(provider,/document\.documentElement\.lang=locale/)
+  assert.doesNotMatch(provider,/localStorage|sessionStorage/)
+  assert.match(read('../app/layout.tsx'),/<AuthProvider><LanguageProvider>/)
+})
+
+test('KG and other legacy grades retain existing student UI locale and no V2 selector',()=>{
+  const provider=read('../components/i18n/language-provider.tsx')
+  const shell=read('../components/student/shell/student-portal-shell.tsx')
+  const layout=read('../app/student/layout.tsx')
+  assert.match(provider,/student\.grade>=1&&student\.grade<=8/)
+  assert.match(provider,/studentRoute&&!spokenGrade/)
+  assert.match(provider,/locale:AppLocale=legacyRoute\?'en':selectedLocale/)
+  assert.match(shell,/\{spokenGrade && <LanguageSelector \/>\}/)
+  assert.match(layout,/message="Miss Julie is opening your letter garden\.\.\."/)
+  assert.doesNotMatch(layout,/useLanguage/)
+})

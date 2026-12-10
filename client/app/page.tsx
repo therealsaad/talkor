@@ -22,9 +22,11 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '@/components/auth/auth-provider'
+import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import './home-login.css'
 
 export default function HomePage() {
+  const { t } = useLanguage()
   const router = useRouter()
   const { loginStudentByPin } = useAuth()
 
@@ -73,7 +75,7 @@ export default function HomePage() {
       router.replace('/student/continue')
     } catch {
       setError(
-        'Invalid PIN. Please ask your teacher for help.'
+        t("Invalid PIN. Please ask your teacher for help.")
       )
 
       setPin('')
@@ -96,6 +98,7 @@ export default function HomePage() {
           aria-labelledby="talkora-login-title"
         >
 
+          <LanguageSelector />
           {/* GRADUATION CAP */}
           <div className="talkora-home__cap">
             <GraduationCap
@@ -107,10 +110,10 @@ export default function HomePage() {
           {/* HEADING */}
           <div className="talkora-home__heading">
             <h1 id="talkora-login-title">
-              Welcome to <span>Talkora</span>
+              {t("Welcome to")} <span>Talkora</span>
             </h1>
 
-            <p>Student Login</p>
+            <p>{t("Student Login")}</p>
           </div>
 
           {/* LOGIN FORM */}
@@ -123,7 +126,7 @@ export default function HomePage() {
               className="talkora-home__label"
               htmlFor="talkora-pin"
             >
-              Enter your 5-digit student PIN
+              {t("Enter your 5-digit student PIN")}
             </label>
 
             {/* PIN INPUT */}
@@ -142,7 +145,7 @@ export default function HomePage() {
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={5}
-                placeholder="Student PIN"
+                placeholder={t("Student PIN")}
                 value={pin}
                 disabled={loading}
                 required
@@ -170,7 +173,7 @@ export default function HomePage() {
                   pinInputRef.current?.focus()
                 }}
                 aria-label={
-                  showPin ? 'Hide PIN' : 'Show PIN'
+                  showPin ? t("Hide PIN") : t("Show PIN")
                 }
                 aria-pressed={showPin}
               >
@@ -186,7 +189,7 @@ export default function HomePage() {
             {/* HELP TEXT */}
             <p className="talkora-home__help">
               <Sparkles size={16} />
-              Your teacher will provide your PIN
+              {t("Your teacher will provide your PIN")}
             </p>
 
             {/* ERROR MESSAGE */}
@@ -208,7 +211,7 @@ export default function HomePage() {
             >
               <LogIn size={27} />
 
-              {loading ? 'Logging in...' : 'Login'}
+              {loading ? t("Logging in...") : t("Login")}
             </button>
 
           </form>
@@ -218,12 +221,12 @@ export default function HomePage() {
 
             <Link href="/login/teacher">
               <GraduationCap size={18} />
-              Teacher Login
+              {t("Teacher Login")}
             </Link>
 
             <Link href="/login/school">
               <School size={18} />
-              School Login
+              {t("School Login")}
             </Link>
 
           </div>
