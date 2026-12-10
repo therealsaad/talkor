@@ -22,7 +22,7 @@ jobs:
       - name: Validate active 64-level Spoken V2 development scope and generated manifest
         run: node tools/sync-spoken-v2-manifest.cjs --check
       - name: Verify V2 scope, localized content and legacy isolation
-        run: node --test tools/tests/spoken-v2-scope.test.cjs
+        run: node --test tools/tests/spoken-v2-scope.test.cjs tools/tests/spoken-v2-story.test.cjs
       - name: Legacy regression - validate all 110 level workspaces and mapping boundaries
         run: node tools/verify-110-levels.cjs
   frontend:
@@ -40,6 +40,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: client
       - run: pnpm build
+        working-directory: client
+      - name: Verify Spoken V2 story navigation and independent practice boundaries
+        run: node --test tests/ui/spoken-v2-story-state.test.mjs
         working-directory: client
       - name: Guard development-only classroom preview and static asset
         run: node --test tests/ui/classroom-preview-production-gate.test.mjs
