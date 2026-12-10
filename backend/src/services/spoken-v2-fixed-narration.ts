@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { helloNarration } from '../curriculum/spoken-v2/hello-narration'
+import { activeHelloNarration } from '../curriculum/spoken-v2/hello-narration'
 import { S3Service } from './S3Service'
 import { createFixedLineCache } from './fixed-line-cache'
 import { hasExpectedAudioHeader } from './voice-audio-format'
@@ -7,7 +7,7 @@ import { ApiError } from '../utils/ApiError'
 const cache=createFixedLineCache<Buffer>({maxItems:16,ttlMs:6*60*60*1000})
 /** Read only, never generate on a learner request or cache live responses. */
 export async function readHelloNarration(id:string){
- const line=helloNarration.find(x=>x.id===id)
+ const line=activeHelloNarration().find(x=>x.id===id)
  if(!line)throw ApiError.notFound()
  const audio=await cache.getOrCreate(line.s3Key,async()=>{
   const head=await S3Service.headAudio(line.s3Key)
