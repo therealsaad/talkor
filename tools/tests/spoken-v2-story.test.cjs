@@ -51,14 +51,3 @@ test('automatic retry is bounded and follows teacher audio',()=>{
  assert.match(voice,/await play\(reply\)[\s\S]*?await listen\(\)/)
  assert.match(voice,/if\(!heard\|\|durationMs<250/)
 })
-
-test('early primary Priya narration is slower without altering live Azure or mic timing',()=>{
- const pace=read('client/features/lessons/spoken-v2/runtime/story-voice-pace.ts')
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
- assert.match(pace,/rate:0\.85/)
- assert.match(pace,/kind==='fixed'\?SPOKEN_V2_PRIYA_PLAYBACK_PROFILE\.rate:1/)
- assert.match(voice,/audio\.preservesPitch=true/)
- assert.match(voice,/audio\.playbackRate=storyVoicePlaybackRate\(kind\)/)
- assert.match(voice,/30000\/storyVoicePlaybackRate\(kind\)/)
- assert.match(voice,/await play\(prompt,'fixed'\)[\s\S]*?if\(current\(\)\)await listen\(\)/)
-})

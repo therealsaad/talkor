@@ -3,7 +3,6 @@ import { useEffect,useRef,useState } from 'react'
 import { apiClient,getStoredToken } from '@/lib/api-client'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { createSilentUnlockWav } from '@/services/silent-audio-unlock'
-import { storyVoicePlaybackRate } from './story-voice-pace'
 import type { AppLocale } from '@/components/i18n/language-provider'
 
 export type StoryVoicePhase='idle'|'loading'|'speaking'|'listening'|'thinking'|'feedback'|'retry'|'error'
@@ -58,9 +57,6 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
    const audio=r.audio!
    const url=URL.createObjectURL(new Blob([bytes],{type:reply.contentType}));r.url=url
    audio.src=url
-   audio.preservesPitch=true
-   audio.defaultPlaybackRate=storyVoicePlaybackRate(kind)
-   audio.playbackRate=storyVoicePlaybackRate(kind)
    try{
     await new Promise<void>((resolve,reject)=>{
      let timeout:number
@@ -68,7 +64,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
      r.cancelPlayback=()=>finish(Error('cancelled'))
      audio.onended=()=>finish()
      audio.onerror=()=>finish(Error('audio unavailable'))
-     timeout=window.setTimeout(()=>finish(Error('audio timeout')),Math.ceil(30000/storyVoicePlaybackRate(kind)))
+     timeout=window.setTimeout(()=>finish(Error('audio timeout')),30000)
      void audio.play().catch(()=>finish(Error('playback blocked')))
     })
    }finally{if(r.url===url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}}
