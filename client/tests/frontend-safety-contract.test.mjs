@@ -58,3 +58,16 @@ test('retired Class 1 volume links return to the canonical lesson flow', () => {
   assert.match(catalog, /redirect\('\/student\/continue'\)/)
   assert.match(volume, /redirect\('\/student\/continue'\)/)
 })
+
+test('shared multilingual message catalog contains both support languages',()=>{
+  const messages=JSON.parse(read('../components/i18n/messages.json'))
+  assert.ok(Object.keys(messages).length>70)
+  for(const item of Object.values(messages)){
+    assert.match(item.mr,/[\u0900-\u097f]/)
+    assert.match(item.hi,/[\u0900-\u097f]/)
+  }
+  const provider=read('../components/i18n/language-provider.tsx')
+  assert.match(provider,/document\.documentElement\.lang=locale/)
+  assert.doesNotMatch(provider,/localStorage|sessionStorage/)
+  assert.match(read('../app/layout.tsx'),/<LanguageProvider><AuthProvider>/)
+})

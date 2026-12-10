@@ -11,11 +11,13 @@ import { kgAlphabetService } from '@/features/lessons/grades/kg/level-01/service
 import { StudentNav } from '@/components/student/navigation/student-nav'
 import { accountAvatar, learnerAvatar } from '@/config/talkora-assets'
 import { TalkoraLogo } from '@/components/brand/talkora-logo'
+import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import { useAuth } from '@/components/auth/auth-provider'
 import { KGRewardCelebration } from '@/features/lessons/grades/kg/components/KGRewardCelebration'
 import type { KGRewardCollection } from '@/services/kg-rewards-service'
 
 export function StudentPortalShell({ children }: { children: ReactNode }) {
+  const { t } = useLanguage()
   const pathname = usePathname()
   const router = useRouter()
   const { session } = useAuth()
@@ -86,8 +88,8 @@ export function StudentPortalShell({ children }: { children: ReactNode }) {
   }, [session?.student?.id, session?.student?.grade, pathname, isLesson])
 
   const student = session?.student
-  const studentName = student?.fullName?.split(' ')[0] || 'Explorer'
-  const studentGrade = student?.className || (student?.grade === 0 ? 'Kindergarten' : student?.grade !== undefined ? `Class ${student.grade}` : 'Student')
+  const studentName = student?.fullName?.split(' ')[0] || t("Explorer")
+  const studentGrade = student?.className || (student?.grade === 0 ? t("Kindergarten") : student?.grade !== undefined ? `${t('Class')} ${student.grade}` : t("Student"))
   const avatarUrl = accountAvatar(student?.avatar) || learnerAvatar(student?.avatarType)
 
   return (
@@ -109,21 +111,22 @@ export function StudentPortalShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="talkora-hud-right">
+              <LanguageSelector />
               {/* XP Counter */}
-              <div className="talkora-hud-pill talkora-hud-pill--xp" title="Total XP Earned">
+              <div className="talkora-hud-pill talkora-hud-pill--xp" title={t("Total XP Earned")}>
                 <span className="talkora-hud-pill__icon">⭐</span>
                 <span className="talkora-hud-pill__val">{stats.xp ?? 0}</span>
                 <span className="talkora-hud-pill__unit">XP</span>
               </div>
 
               {/* Stars Counter */}
-              <div className="talkora-hud-pill talkora-hud-pill--stars" title="Stars Collected">
+              <div className="talkora-hud-pill talkora-hud-pill--stars" title={t("Stars Collected")}>
                 <Star size={16} className="talkora-hud-pill__star-icon" />
                 <span className="talkora-hud-pill__val">{stats.stars ?? 0}</span>
               </div>
 
               {/* Streak Counter */}
-              <div className="talkora-hud-pill talkora-hud-pill--streak" title="Learning Streak">
+              <div className="talkora-hud-pill talkora-hud-pill--streak" title={t("Learning Streak")}>
                 <Flame size={16} className="talkora-hud-pill__flame-icon" />
                 <span className="talkora-hud-pill__val">{stats.streak ?? 0}</span>
                 <span className="talkora-hud-pill__unit">d</span>

@@ -23,9 +23,11 @@ import {
 } from 'lucide-react'
 
 import { homeForRole, useAuth } from '@/components/auth/auth-provider'
+import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import './teacher-login.css'
 
 export default function TeacherLoginPage() {
+  const { t } = useLanguage()
   const router = useRouter()
   const { loginTeacher } = useAuth()
 
@@ -64,7 +66,7 @@ export default function TeacherLoginPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Invalid teacher credentials. Please check your details.'
+          : t("Invalid teacher credentials. Please check your details.")
       )
     } finally {
       setLoading(false)
@@ -84,19 +86,19 @@ export default function TeacherLoginPage() {
             <GraduationCap size={30} strokeWidth={2.2} />
           </div>
 
+          <LanguageSelector />
           <div className="teacher-portal__heading">
             <span className="teacher-portal__badge">
               <Sparkles size={14} />
-              TEACHER PORTAL
+              {t("TEACHER PORTAL")}
             </span>
 
             <h1 id="teacher-login-heading">
-              Welcome, Teacher!
+              {t("Welcome, Teacher!")}
             </h1>
 
             <p>
-              Sign in to manage your classroom
-              and track student progress.
+              {t("Sign in to manage your classroom and track student progress.")}
             </p>
           </div>
 
@@ -108,7 +110,7 @@ export default function TeacherLoginPage() {
             {/* SCHOOL CODE */}
             <div className="teacher-portal__field">
               <label htmlFor="teacher-school-code">
-                School Code
+                {t("School Code")}
               </label>
 
               <div className="teacher-portal__input-wrap">
@@ -120,7 +122,7 @@ export default function TeacherLoginPage() {
                   type="text"
                   autoFocus
                   autoComplete="organization"
-                  placeholder="Enter School Code"
+                  placeholder={t("Enter School Code")}
                   value={schoolCode}
                   disabled={loading}
                   required
@@ -137,7 +139,7 @@ export default function TeacherLoginPage() {
             {/* TEACHER EMAIL */}
             <div className="teacher-portal__field">
               <label htmlFor="teacher-email">
-                Teacher Email
+                {t("Teacher Email")}
               </label>
 
               <div className="teacher-portal__input-wrap">
@@ -162,7 +164,7 @@ export default function TeacherLoginPage() {
             {/* PASSWORD */}
             <div className="teacher-portal__field">
               <label htmlFor="teacher-password">
-                Password
+                {t("Password")}
               </label>
 
               <div className="teacher-portal__input-wrap">
@@ -172,7 +174,7 @@ export default function TeacherLoginPage() {
                   id="teacher-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Enter Password"
+                  placeholder={t("Enter Password")}
                   value={password}
                   disabled={loading}
                   required
@@ -187,8 +189,8 @@ export default function TeacherLoginPage() {
                   className="teacher-portal__eye"
                   aria-label={
                     showPassword
-                      ? 'Hide password'
-                      : 'Show password'
+                      ? t("Hide password")
+                      : t("Show password")
                   }
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
@@ -216,10 +218,10 @@ export default function TeacherLoginPage() {
               disabled={loading}
             >
               {loading ? (
-                'Signing in...'
+                t("Signing in...")
               ) : (
                 <>
-                  Login as Teacher
+                  {t("Login as Teacher")}
                   <ArrowRight size={21} />
                 </>
               )}
@@ -227,27 +229,27 @@ export default function TeacherLoginPage() {
           </form>
 
           <div className="teacher-portal__divider">
-            <span>OR CONTINUE AS</span>
+            <span>{t("OR CONTINUE AS")}</span>
           </div>
 
           <nav
             className="teacher-portal__links"
-            aria-label="Other login options"
+            aria-label={t("Other login options")}
           >
             <Link href="/login/school">
               <School size={18} />
-              School
+              {t("School")}
             </Link>
 
             <Link href="/login/student">
               <UserRound size={18} />
-              Student
+              {t("Student")}
             </Link>
           </nav>
 
           <p className="teacher-portal__security">
             <ShieldCheck size={16} />
-            Secure Teacher Workspace
+            {t("Secure Teacher Workspace")}
           </p>
 
         </section>

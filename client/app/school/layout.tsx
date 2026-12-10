@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
+import { useLanguage } from '@/components/i18n/language-provider'
 import { useRouter } from 'next/navigation'
 import { usePathname } from 'next/navigation'
 
 import { homeForRole, useAuth } from '@/components/auth/auth-provider'
 
 export default function SchoolLayout({ children }: { children: ReactNode }) {
+  const { t } = useLanguage()
   const router = useRouter()
   const pathname = usePathname()
   const { status, role } = useAuth()
@@ -47,7 +49,7 @@ export default function SchoolLayout({ children }: { children: ReactNode }) {
   }, [adminOnTeacherOnlyRoute, role, roleDashboardMismatch, router, status, teacherOnAdminOnlyRoute])
 
   if (status !== 'authenticated' || !isEducator || teacherOnAdminOnlyRoute || adminOnTeacherOnlyRoute || roleDashboardMismatch) {
-    return <div className="educator-loading"><i /><span>Opening Educator OS...</span></div>
+    return <div className="educator-loading"><i /><span>{t("Opening Educator OS...")}</span></div>
   }
 
   return children
