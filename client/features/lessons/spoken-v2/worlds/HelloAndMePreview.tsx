@@ -1,5 +1,5 @@
 'use client'
-import { useReducer, type ComponentType, type ReactNode } from 'react'
+import { useReducer, useState, type ComponentType, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -8,6 +8,8 @@ import { talkoraAssets } from '@/config/talkora-assets'
 import { canShowModel,initialStoryState,storyTransition } from '../runtime/story-state'
 import plan from './hello-and-me.json'
 import { VoicePractice } from './VoicePractice'
+import { JulieActor } from './JulieActor'
+import type { StoryVoicePhase } from '../runtime/use-story-voice'
 import styles from './hello-and-me.module.css'
 
 type Step=typeof plan.sessions[number]
@@ -30,6 +32,7 @@ function StoryPlayer(){
  const {locale}=useLanguage()
  const l=labels[locale]
  const [state,send]=useReducer((s:typeof initialStoryState,e:Parameters<typeof storyTransition>[1])=>storyTransition(s,e,plan.sessions),initialStoryState)
+ const [voicePhase,setVoicePhase]=useState<StoryVoicePhase>('idle')
  const step=plan.sessions[state.index]
  const Scene=sceneLayouts[step.scene]
  const selected=plan.vocabulary.find(w=>w.en===state.selected)
@@ -39,7 +42,7 @@ function StoryPlayer(){
   <div className={styles.chapter}><div><small>{l.week} {step.week} · {l.step} {state.index+1}/{plan.sessions.length}</small><h1 lang="en">Hello and Me</h1><p>{step.titleText[locale]}</p></div><progress aria-label={l.step} value={state.index+1} max={plan.sessions.length}/></div>
   {state.finished?<div className={styles.finish}><Image src={talkoraAssets.julie.celebrating} width={280} height={350} alt="" className={styles.finishedJulie}/><h2>{l.done}</h2><p>{l.disclaimer}</p><button type="button" onClick={()=>send({type:'RESET'})}>{l.restart}</button></div>:
    <Scene key={step.id} step={step} locale={locale}>
-    <div className={styles.julie}><Image src={talkoraAssets.julie[step.independent?'listening':'welcome']} width={280} height={350} alt="Miss Julie" priority className={styles.julieImage}/></div>
+    <div className={styles.julie}><JulieActor key={step.id} phase={voicePhase}/></div>
     <div className={styles.speech}><small>MISS JULIE</small><h2 lang="en">{step.instruction.en}</h2>{locale!=='en'&&<p>{step.instruction[locale]}</p>}</div>
     <div className={styles.activity}>
      <h3>{visual?l.choose:l.mission}</h3>
@@ -48,7 +51,7 @@ function StoryPlayer(){
      {state.selected&&(step.recall||step.independent)&&<p aria-live="polite">{l.speak}</p>}
      {canShowModel(step)&&<button type="button" className={styles.hint} aria-expanded={state.support} onClick={()=>send({type:'SUPPORT'})}>{state.support?l.hide:l.show}</button>}
      {state.support&&canShowModel(step)&&<p className={styles.model} lang="en">{step.model}</p>}
-     <VoicePractice key={step.id} sessionId={step.id} locale={locale}/>
+     <VoicePractice key={step.id} sessionId={step.id} locale={locale} onPhase={setVoicePhase}/>
     </div>
    </Scene>}
   <footer className={styles.footer}><p>{l.disclaimer}</p><div><button type="button" disabled={state.index===0&&!state.finished} onClick={()=>send({type:'BACK'})}>{l.prev}</button>{!state.finished&&<button type="button" onClick={()=>send({type:'NEXT'})}>{state.index===plan.sessions.length-1?l.end:l.next}</button>}</div></footer>

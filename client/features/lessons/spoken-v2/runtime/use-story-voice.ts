@@ -32,7 +32,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale){
  useEffect(()=>{
   let alive=true
   const abort=new AbortController()
-  setAvailable(false)
+  setAvailable(false);setPhase('idle');setMessage('')
   void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive)setAvailable(r.available===true)}).catch(()=>{})
   const halt=()=>{cleanup();setPhase('idle');setMessage('')}
   const hidden=()=>{if(document.hidden)halt()}

@@ -41,5 +41,6 @@ test('live rehearsal uses isolated opt-in staff API and existing original Julie 
  assert.match(voice,/if\(current\(\)\)await listen\(\)/)
  assert.match(voice,/watchVoiceActivity/)
  assert.match(voice,/stopTracks/)
- assert.match(panel,/miss-julie-animations/)
+ assert.match(panel,/onPhase\(v.phase\)/)
+ assert.match(read('client/features/lessons/spoken-v2/worlds/JulieActor.tsx'),/miss-julie-animations/)
 })
