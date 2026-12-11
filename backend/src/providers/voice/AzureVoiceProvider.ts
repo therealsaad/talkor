@@ -42,7 +42,7 @@ export class AzureVoiceProvider implements VoiceProvider {
     }
   }
 
-  private buildSsml(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false): string {
+  private buildSsml(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, englishReturn?: string): string {
     const s = this.settings()
     if (!s.key) throw ApiError.provider('Azure Speech is not configured')
     const selected = chooseTalkoraBilingualVoice(text, s.voice, class1Lesson, language)
@@ -73,15 +73,17 @@ export class AzureVoiceProvider implements VoiceProvider {
           .map((line, index) =>
             voiceNode(/[\u0900-\u097F]/u.test(line) ? selected.voice : s.voice, line, index > 0))
           .join('')
+      : class1Lesson && englishReturn && (selected.locale === 'hi-IN' || selected.locale === 'mr-IN')
+        ? voiceNode(selected.voice, text) + voiceNode(s.voice, englishReturn, true)
       : practice && practice[1].trim()
         ? voiceNode(selected.voice, practice[1].trim()) + voiceNode('en-IN-NeerjaNeural', practice[2].trim())
         : voiceNode(selected.voice, text)
     return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${selected.locale}">${content}</speak>`
   }
 
-  private async requestAudio(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal): Promise<Response> {
+  private async requestAudio(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal, englishReturn?: string): Promise<Response> {
     const s = this.settings()
-    const ssml = this.buildSsml(text, kindergarten, class1Lesson, language, poemRecitation)
+    const ssml = this.buildSsml(text, kindergarten, class1Lesson, language, poemRecitation, englishReturn)
     const url = `https://${s.region}.tts.speech.microsoft.com/cognitiveservices/v1`
 
     const timeout = AbortSignal.timeout(kindergarten ? Math.max(5000, Math.min(45000, Number(process.env.KG_AZURE_TTS_TIMEOUT_MS || 25000))) : s.timeoutMs)
@@ -117,8 +119,8 @@ export class AzureVoiceProvider implements VoiceProvider {
     catch (error) { lease?.(); await response.body?.cancel().catch(() => undefined); throw error }
   }
 
-  private async generate(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal): Promise<Buffer> {
-    const response = await this.requestAudio(text, kindergarten, class1Lesson, language, poemRecitation, signal)
+  private async generate(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal, englishReturn?: string): Promise<Buffer> {
+    const response = await this.requestAudio(text, kindergarten, class1Lesson, language, poemRecitation, signal, englishReturn)
     const audio = Buffer.from(await response.arrayBuffer())
     // A 200 response is not enough: an empty payload produces a silent student
     // screen even though the provider appears healthy in API/network logs.
@@ -175,7 +177,7 @@ export class AzureVoiceProvider implements VoiceProvider {
     }
   }
 
-  async synthesizeStream(text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean; progressive?: boolean; persistent?: boolean; signal?: AbortSignal }): Promise<VoiceStreamResult> {
+  async synthesizeStream(text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean; progressive?: boolean; persistent?: boolean; signal?: AbortSignal; englishReturn?: string }): Promise<VoiceStreamResult> {
     const normalized = text.trim()
     if (!normalized) throw ApiError.badRequest('text is required')
     if (!this.settings().key) throw ApiError.provider('Azure Speech is not configured')
@@ -183,14 +185,14 @@ export class AzureVoiceProvider implements VoiceProvider {
     const persistent = options?.persistent && options.conversation && persistentAzureEnabled()
     const settings = this.settings()
     const prepared = persistent ? await azureSpeechPool.synthesize(settings,
-      this.buildSsml(normalized, false, options?.class1Lesson === true, options?.language, options?.poemRecitation === true),
+      this.buildSsml(normalized, false, options?.class1Lesson === true, options?.language, options?.poemRecitation === true, options?.englishReturn),
       settings.timeoutMs, options?.signal) : null
     if (options?.signal?.aborted) throw ApiError.provider('TTS_CANCELLED')
     const body = prepared ? streamFromBuffer(prepared) : options?.progressive && options.conversation
       ? await openAzureAudioStream(await this.requestAudio(normalized, false, options.class1Lesson === true,
-          options.language, options.poemRecitation === true, options.signal), this.contentType())
+          options.language, options.poemRecitation === true, options.signal, options.englishReturn), this.contentType())
       : streamFromBuffer(await this.generate(normalized, false, options?.class1Lesson === true,
-          options?.language, options?.poemRecitation === true, options?.signal))
+          options?.language, options?.poemRecitation === true, options?.signal, options?.englishReturn))
 
     return {
       body,
