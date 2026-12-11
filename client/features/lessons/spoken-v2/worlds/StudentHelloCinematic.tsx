@@ -3,7 +3,6 @@ import { useReducer, useState } from 'react'
 import Image from 'next/image'
 import { useAuth } from '@/components/auth/auth-provider'
 import { useLanguage } from '@/components/i18n/language-provider'
-import { talkoraAssets } from '@/config/talkora-assets'
 import { canShowModel, initialStoryState, storyTransition } from '../runtime/story-state'
 import { useStoryVoice, type HelloPractice } from '../runtime/use-story-voice'
 import { JulieActor } from './JulieActor'
@@ -17,12 +16,16 @@ const copy={
  hi:{title:'नमस्ते और मैं',class:'कक्षा १ • स्तर १',listen:'सुनो',speak:'बोलो',act:'करके देखो',try:'कोशिश करो',journey:'मेरा सफर',rewards:'मेरा अभ्यास',settings:'सेटिंग्स',close:'बंद करें',previous:'पीछे',next:'आगे',finish:'पूरा करें',restart:'फिर शुरू करें',sessions:'अभ्यास हुए',progress:'तुम्हारा अभ्यास',privacy:'आवाज़ की जानकारी',notice:'काल्पनिक नाम बोलो। आवाज़ Sarvam को और उत्तर Azure से। Talkora ऑडियो या कथन सहेजता नहीं; केवल अभ्यास की स्थिति सहेजता है।',logout:'लॉग आउट',idle:'बोलने के लिए दबाओ',loading:'तैयारी हो रही है…',speaking:'मिस जूली बोल रही हैं',listening:'अब तुम्हारी बारी — बोलो!',thinking:'उत्तर सुन रहे हैं…',feedback:'बहुत अच्छा अभ्यास!',retry:'फिर कोशिश करो',error:'आवाज़ उपलब्ध नहीं। माइक या कनेक्शन जाँचें।',unavailable:'अभी आवाज़ उपलब्ध नहीं है।',stop:'रोकें',example:'उदाहरण',pictures:'चित्रों को देखो',noModel:'यह कोशिश खुद करो।',done:'बहुत अच्छा बोलने का अभ्यास!',saved:'अभ्यास सहेजा जाता है; यह अंतिम मूल्यांकन नहीं है।',completed:'अभ्यास हुआ',notCompleted:'अभ्यास बाकी'}
 } as const
 
-const backdrop='/spoken-v2/hello-and-me/garden-stage.webp'
+const backdrop='/spoken-v2/hello-and-me/garden-stage-v3.webp'
+const sceneCopy={en:{lesson:'Lesson',activities:'Today’s activities',understands:'Understands English · हिंदी · मराठी',helper:'Auto language help',start:'Start speaking',return:'Listen, practise, and speak English',art:'New garden artwork is unavailable.',reply:'Julie is speaking'},hi:{lesson:'पाठ',activities:'आज की गतिविधियाँ',understands:'English · हिंदी · मराठी',helper:'स्वचालित भाषा सहायता',start:'बोलना शुरू करो',return:'सुनो, अभ्यास करो और अंग्रेज़ी बोलो',art:'नया बगीचा उपलब्ध नहीं है।',reply:'जूली बोल रही हैं'},mr:{lesson:'पाठ',activities:'आजचे उपक्रम',understands:'English · हिंदी · मराठी',helper:'स्वयंचलित भाषा मदत',start:'बोलायला सुरुवात करा',return:'ऐका, सराव करा आणि इंग्रजी बोला',art:'नवीन बाग उपलब्ध नाही.',reply:'ज्युली बोलत आहेत'}} as const
+const replyLanguages={en:'English',hi:'हिंदी',mr:'मराठी'} as const
+function ActivityIcon({kind}:{kind:'listen'|'speak'|'act'|'try'}){return <svg className={s.activityIcon} viewBox="0 0 96 96" fill="none" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">{kind==='listen'?<><path d="M19 52V43a29 29 0 0 1 58 0v9" stroke="#5148c8" strokeWidth="11"/><path d="M19 44a29 29 0 0 1 58 0" stroke="#c7b9ff" strokeWidth="4"/><rect x="11" y="44" width="22" height="33" rx="11" fill="#6555e8" stroke="#4430a6" strokeWidth="3"/><rect x="63" y="44" width="22" height="33" rx="11" fill="#6555e8" stroke="#4430a6" strokeWidth="3"/><path d="M20 51v15m52-15v15" stroke="#e8ddff" strokeWidth="4"/></>:kind==='speak'?<><rect x="33" y="12" width="30" height="48" rx="15" transform="rotate(20 48 36)" fill="#8950d9" stroke="#5530a5" strokeWidth="4"/><path d="M32 44a22 22 0 0 0 40 14M47 71v13m-13 0h28" stroke="#5f3eb5" strokeWidth="7"/><path d="m42 22 13 5m-16 5 13 5" stroke="#e7caff" strokeWidth="3"/></>:kind==='act'?<><rect x="17" y="36" width="62" height="44" rx="8" fill="#41415e" stroke="#25263f" strokeWidth="4"/><path d="m17 36-3-15 60-12 4 15Z" fill="#41415e" stroke="#25263f" strokeWidth="3"/><path d="m25 20 10 13m10-17 10 13m10-17 9 11" stroke="#fff1bf" strokeWidth="7"/><path d="m42 48 18 11-18 11Z" fill="#ffcd48"/></>:<><circle cx="46" cy="49" r="34" fill="#fff4f9" stroke="#a74cc3" strokeWidth="6"/><circle cx="46" cy="49" r="23" fill="#ed70bd"/><circle cx="46" cy="49" r="11" fill="#fff4f9"/><path d="m47 49 34-34" stroke="#ffbc41" strokeWidth="8"/><path d="m81 4 2 10 10 3-8 6-10-1-1-10Z" fill="#ffdf6a" stroke="#c9871b" strokeWidth="2"/></>}</svg>}
 function Mic(){return <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><rect x="15" y="4" width="10" height="21" rx="5"/><path d="M10 19a10 10 0 0 0 20 0M20 29v6M15 35h10"/></svg>}
 export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloPractice}){
  const {locale}=useLanguage()
  const {logout}=useAuth()
  const t=copy[locale]
+ const design=sceneCopy[locale]
  const [practice,setPractice]=useState(initialPractice)
  const [state,send]=useReducer((old:typeof initialStoryState,event:Parameters<typeof storyTransition>[1])=>storyTransition(old,event,plan.sessions),{...initialStoryState,index:Math.max(0,plan.sessions.findIndex(step=>step.id===initialPractice?.nextSessionId))})
  const [panel,setPanel]=useState<'journey'|'practice'|'settings'|'act'|null>(null)
@@ -41,31 +44,35 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
  const dialogue=voice.message||step.instruction.en
  const showSupport=locale!=='en'&&voice.messageKind!=='feedback'
  return <main className={s.world} lang={locale}>
-  <section className={s.stage} data-art={artFailed?'fallback':'garden'} data-session-id={step.id} data-phase={voice.phase} aria-label={t.title}>
-   <Image className={s.backdrop} src={artFailed?talkoraAssets.environments.landing:backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>
+  <section className={s.stage} data-art={artFailed?'unavailable':'garden-v3'} data-session-id={step.id} data-phase={voice.phase} aria-label={t.title}>
+   {!artFailed&&<Image className={s.backdrop} src={backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>}
+   {artFailed&&<p className={s.artWarning} role="status">{design.art}</p>}
    <div className={s.magic} aria-hidden="true">{[0,1,2,3,4,5,6,7].map(i=><i key={i} style={{left:(24+(i*11)%48)+'%',top:(18+(i*17)%57)+'%',animationDelay:(i*.42)+'s'}}>✦</i>)}</div>
    <header className={s.hud}>
     <strong className={s.brand}><span aria-hidden="true">✦</span> Talkora</strong>
-    <span className={s.pill}>{count} / {plan.sessions.length} {t.sessions}</span>
-    <span className={s.pill}>{t.class}</span>
+    <span className={s.pill}><span aria-hidden="true">✦</span> {t.class}</span>
+    <span className={`${s.pill} ${s.progressPill}`}><span>{count} / {plan.sessions.length} {t.sessions}</span><progress value={count} max={plan.sessions.length} aria-label={t.progress}/></span>
+    <span className={`${s.pill} ${s.languagePill}`}><span aria-hidden="true">◈</span> {design.understands}</span>
     <button type="button" className={s.settings} aria-label={t.settings} aria-expanded={panel==='settings'} onClick={()=>open('settings')}><span aria-hidden="true">⚙</span></button>
    </header>
-   <div className={s.chalk}><h1>{t.title}</h1><p>{step.titleText[locale]}</p></div>
+   <div className={s.chalk}><small>{design.lesson}</small><h1>{t.title}</h1><p>{step.titleText[locale]}</p></div>
    <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieActor phase={voice.phase}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
-    <div className={s.bubbleName}><span lang="en">Miss Julie</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
-    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true"><p lang={state.finished?locale:voice.message?voice.messageLocale:'en'}>{state.finished?t.done:dialogue}</p>{!state.finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!state.finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{state.finished&&<small>{t.saved}</small>}</div>
+    <div className={s.bubbleName}><span lang="en">✦ Miss Julie</span><span className={s.autoHelp}>{design.helper}</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
+    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind==='feedback'&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={state.finished?locale:voice.message?voice.messageLocale:'en'}>{state.finished?t.done:dialogue}</p>{!state.finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!state.finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{state.finished&&<small>{t.saved}</small>}</div>
    </div>
+   <div className={s.boardHeading}>{design.activities}</div>
    <div className={s.board} data-phase={voice.phase}>
-    <button type="button" className={s.listen} disabled={busy||!voice.available||state.finished} onClick={()=>start('listen')}><Image src={talkoraAssets.julie.teaching} alt="" width={110} height={90}/><b>{t.listen}</b></button>
-    <button type="button" className={s.speak} disabled={busy||!voice.available||state.finished} onClick={()=>start('practice')}><Image src={talkoraAssets.students.BOY} alt="" width={110} height={90}/><b>{t.speak}</b></button>
-    <button type="button" className={s.act} disabled={busy||state.finished} aria-expanded={panel==='act'} onClick={()=>open('act')}><Image src={talkoraAssets.students.GIRL} alt="" width={110} height={90}/><b>{t.act}</b></button>
-    <button type="button" className={s.try} disabled={busy||!voice.available||state.finished} onClick={()=>start('practice')}><span className={s.tileIcon} aria-hidden="true"><svg viewBox="0 0 70 70" fill="none"><rect x="16" y="10" width="40" height="52" rx="7" fill="#fff9df" stroke="#80592d" strokeWidth="3"/><rect x="26" y="6" width="20" height="10" rx="4" fill="#b9c3dc"/><path d="m23 28 5 5 9-10m-14 22 5 5 9-10" stroke="#4a9e39" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M41 31h9m-9 17h9" stroke="#a4b6ba" strokeWidth="3" strokeLinecap="round"/></svg></span><b>{t.try}</b></button>
+    <button type="button" className={s.listen} disabled={busy||!voice.available||state.finished} onClick={()=>start('listen')}><ActivityIcon kind="listen"/><b>{t.listen}</b></button>
+    <button type="button" className={s.speak} disabled={busy||!voice.available||state.finished} onClick={()=>start('practice')}><ActivityIcon kind="speak"/><b>{t.speak}</b></button>
+    <button type="button" className={s.act} disabled={busy||state.finished} aria-expanded={panel==='act'} onClick={()=>open('act')}><ActivityIcon kind="act"/><b>{t.act}</b></button>
+    <button type="button" className={s.try} disabled={busy||!voice.available||state.finished} onClick={()=>start('practice')}><ActivityIcon kind="try"/><b>{t.try}</b></button>
    </div>
    <div className={s.controls}>
     <button type="button" className={s.side} aria-expanded={panel==='journey'} disabled={busy} onClick={()=>open('journey')}><span aria-hidden="true">🗺️</span>{t.journey}</button>
     <div className={s.voiceArea}>
-     {state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.dockWave} aria-hidden="true">{[0,1,2,3,4,5,6].map(i=><i key={i} style={{animationDelay:(i*85)+'ms'}}/>)}</span><span className={s.voiceText} aria-live="polite"><strong>{!voice.available&&!busy?t.unavailable:t[voice.phase]}</strong><small>{busy?t.stop:t.speak}</small></span></button>}
+     {state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.dockWave} aria-hidden="true">{[0,1,2,3,4,5,6].map(i=><i key={i} style={{animationDelay:(i*85)+'ms'}}/>)}</span><span className={s.voiceText} aria-live="polite"><strong>{!voice.available&&!busy?t.unavailable:t[voice.phase]}</strong><small>{busy?t.stop:design.start}</small></span></button>}
+     <p className={s.voiceGuide}>{design.return}</p>
      <div className={s.navigation}><button type="button" disabled={busy||(state.index===0&&!state.finished)} onClick={()=>go({type:'BACK'})}>‹ {t.previous}</button><span>{state.index+1} / {plan.sessions.length}</span>{!state.finished&&<button type="button" disabled={busy} onClick={()=>go({type:'NEXT'})}>{state.index===plan.sessions.length-1?t.finish:t.next} ›</button>}</div>
     </div>
     <button type="button" className={s.side} aria-expanded={panel==='practice'} disabled={busy} onClick={()=>open('practice')}><span aria-hidden="true">⭐</span>{t.rewards}</button>
