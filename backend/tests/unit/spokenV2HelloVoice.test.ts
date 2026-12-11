@@ -1,4 +1,4 @@
-import { helloPreviewPrompt,helloPreviewFeedback,helloPreviewPrompts,helloAdaptiveFeedback } from '../../src/curriculum/spoken-v2/hello-preview'
+import { helloPreviewPrompt,helloPreviewFeedback,helloPreviewPrompts,helloAdaptiveFeedback,helloSpeechLocale } from '../../src/curriculum/spoken-v2/hello-preview'
 describe('Hello and Me staff voice rehearsal',()=>{
  it('uses only the 16 versioned prompts, no legacy identity',()=>{
   expect(helloPreviewPrompts).toHaveLength(16)
@@ -33,5 +33,26 @@ describe('published Hello automatic multilingual speech',()=>{
   expect(result.englishReturn).toBe('Try in English.')
   expect(result.message).not.toContain('PRIVATE')
   expect(helloAdaptiveFeedback(id,null,'mr-IN').heard).toBe(false)
+ })
+})
+
+describe('published speech fallback when recognition metadata is incomplete',()=>{
+ const id='spoken-v2-g01-l01-s01'
+ it.each([
+  ['मुझे इंग्लिश नहीं आती।',undefined,'hi-IN'],
+  ['मला इंग्रजी येत नाही.',undefined,'mr-IN'],
+  ['mujhe english nahi aati','en-IN','hi-IN'],
+  ['mala english yet nahi','en-IN','mr-IN'],
+  ['hello','en-IN','en-IN'],
+  ['नमस्कार',undefined,'en-IN'],
+  ['My name is Mala','en-IN','en-IN']
+ ] as const)('routes %s to %s metadata with %s reply',(utterance,detected,language)=>{
+  const result=helloAdaptiveFeedback(id,utterance,detected)
+  expect(result.language).toBe(language)
+  expect(result.englishReturn.length>0).toBe(language!=='en-IN')
+ })
+ it('does not treat a shared script or mixed conflicting words as a language certainty',()=>{
+  expect(helloSpeechLocale('मुझे काय',undefined)).toBe('en')
+  expect(helloSpeechLocale('नमस्कार','mr-IN')).toBe('mr')
  })
 })
