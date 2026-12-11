@@ -119,3 +119,19 @@ test('published language uses server speech detection and one bilingual Azure re
  assert.match(stt,/input.detectLanguage === true \? 'unknown'/)
  assert.match(azure,/voiceNode\(selected.voice, text\) \+ voiceNode\(s.voice, englishReturn, true\)/)
 })
+
+test('new garden art is packaged and old landing artwork is never used for the student',()=>{
+ const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
+ const relative='client/public/spoken-v2/hello-and-me/garden-stage-v3.webp'
+ assert.match(player,/garden-stage-v3\.webp/)
+ assert.doesNotMatch(player,/talkoraAssets\.environments\.landing/)
+ assert.match(player,/data-art=\{artFailed\?'unavailable':'garden-v3'\}/)
+ assert.match(player,/voice\.messageLocale/)
+ assert.match(player,/ActivityIcon/)
+ assert.ok(fs.existsSync(path.join(root,relative)), 'Missing reviewed V3 artwork; install and commit the new garden WebP before release')
+ const bytes=fs.readFileSync(path.join(root,relative))
+ assert.equal(bytes.subarray(0,4).toString(),'RIFF')
+ assert.equal(bytes.subarray(8,12).toString(),'WEBP')
+ assert.ok(bytes.length<700000,'New garden must stay below 700 KB')
+ assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),'34928046c1d09fa5ab8d9ba085e7557a77104b1110bdfb3c7691884c635de19f','Wrong garden artwork; use the reviewed asset')
+})
