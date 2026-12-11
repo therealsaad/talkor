@@ -16,6 +16,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const endpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
+ const [messageKind,setMessageKind]=useState<'prompt'|'feedback'|null>(null)
  const [available,setAvailable]=useState(false)
  const generation=useRef(0)
  const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null})
@@ -34,23 +35,23 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  useEffect(()=>{
   let alive=true
   const abort=new AbortController()
-  setAvailable(false);setPhase('idle');setMessage('')
+  setAvailable(false);setPhase('idle');setMessage('');setMessageKind(null)
   void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive)setAvailable(r.available===true)}).catch(()=>{})
-  const halt=()=>{cleanup();setPhase('idle');setMessage('')}
+  const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null)}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
   window.addEventListener('talkora:auth-invalidated',halt)
   window.addEventListener('pagehide',halt)
   return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt)}
  },[sessionId,locale,endpoint])
- const start=async()=>{
+ const start=async(mode:'practice'|'listen'='practice')=>{
   if(!available||document.hidden)return
   cleanup()
   const seq=generation.current,token=getStoredToken(),r=resources.current
   const current=()=>generation.current===seq&&!document.hidden&&!!token&&token===getStoredToken()
   if(!token)return
   const abort=new AbortController();r.abort=abort
-  setPhase('loading');setMessage('')
+  setPhase('loading');setMessage('');setMessageKind(null)
   const fail=()=>{if(current()){cleanup();setPhase('error')}}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
@@ -105,7 +106,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(async reply=>{
      if(!current())return
      if(reply.practice)onPractice?.(reply.practice)
-     setMessage(reply.message);setPhase('speaking');await play(reply)
+     setMessage(reply.message);setMessageKind('feedback');setPhase('speaking');await play(reply)
      if(!current())return
      // One automatic supported retry after full teacher playback; no silent or unbounded recording.
      if(reply.retry&&reply.heard&&attempts<2){await listen();return}
@@ -117,21 +118,21 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    r.timer=window.setTimeout(stop,10000)
   }
   try{
-   if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')throw Error('mic unavailable')
+   if(mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw Error('mic unavailable')
    const audio=new Audio();r.audio=audio
    const url=URL.createObjectURL(createSilentUnlockWav());r.url=url;audio.src=url
    // A user gesture explicitly starts an adult test. Never listen during Julie playback.
    const unlock=audio.play().then(()=>{audio.pause()})
-   const permission=navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(stream=>stopTracks(stream))
+   const permission=mode==='practice'?navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(stream=>stopTracks(stream)):Promise.resolve()
    await Promise.all([unlock,permission])
    if(!current())return
    URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')
    const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale}),signal:abort.signal})
    if(!current())return
-   setMessage(prompt.text);setPhase('speaking');await play(prompt,'fixed')
-   if(current())await listen()
+   setMessage(prompt.text);setMessageKind('prompt');setPhase('speaking');await play(prompt,'fixed')
+   if(current()){if(mode==='practice')await listen();else setPhase('idle')}
   }catch{fail()}
  }
- const stop=()=>{cleanup();setPhase('idle');setMessage('')}
- return {phase,message,available,start,stop}
+ const stop=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null)}
+ return {phase,message,messageKind,available,start,stop}
 }
