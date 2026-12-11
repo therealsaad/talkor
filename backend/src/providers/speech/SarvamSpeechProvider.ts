@@ -10,7 +10,7 @@ const SARVAM_STT_URL = 'https://api.sarvam.ai/speech-to-text'
 export class SarvamSpeechProvider implements SpeechRecognitionProvider {
   name = 'sarvam'
 
-  async transcribe(input: { audioBase64: string; mimeType?: string; durationMs?: number }) {
+  async transcribe(input: { audioBase64: string; mimeType?: string; durationMs?: number; detectLanguage?: boolean }) {
     if (!env.sarvamApiKey.trim()) throw ApiError.provider('Sarvam speech recognition is not configured')
     const audioBase64 = input.audioBase64?.trim()
     if (!audioBase64 || audioBase64.length > 8_000_000) throw ApiError.badRequest('Audio payload is missing or too large')
@@ -20,9 +20,9 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     if (!isSupportedVoiceAudioMimeType(mimeType)) throw ApiError.badRequest('Unsupported audio type')
     const extensions: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/opus': 'ogg', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/x-m4a': 'm4a' }
     const extension = extensions[mimeType] || mimeType.split('/')[1]
-    const language = ['auto', ''].includes(env.sarvamSttLanguage.trim().toLowerCase()) ? 'unknown' : env.sarvamSttLanguage.trim()
+    const language = input.detectLanguage === true ? 'unknown' : ['auto', ''].includes(env.sarvamSttLanguage.trim().toLowerCase()) ? 'unknown' : env.sarvamSttLanguage.trim()
     if (!['unknown', 'en-IN', 'hi-IN', 'mr-IN'].includes(language)) throw ApiError.provider('Invalid Sarvam STT language configuration')
-    const mode = env.sarvamSttMode.trim()
+    const mode = input.detectLanguage === true ? 'codemix' : env.sarvamSttMode.trim()
     if (!['codemix', 'transcribe', 'verbatim'].includes(mode)) throw ApiError.provider('Invalid Sarvam STT mode configuration')
 
     const controller = new AbortController()
