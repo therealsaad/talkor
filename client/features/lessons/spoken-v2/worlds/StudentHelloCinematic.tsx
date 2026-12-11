@@ -5,7 +5,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { useLanguage } from '@/components/i18n/language-provider'
 import { canShowModel, initialStoryState, storyTransition } from '../runtime/story-state'
 import { useStoryVoice, type HelloPractice } from '../runtime/use-story-voice'
-import { JulieActor } from './JulieActor'
+import { JulieGardenActor } from './JulieGardenActor'
 import { StoryProp } from './StoryProp'
 import plan from './hello-and-me.json'
 import s from './hello-cinematic.module.css'
@@ -56,7 +56,7 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
     <button type="button" className={s.settings} aria-label={t.settings} aria-expanded={panel==='settings'} onClick={()=>open('settings')}><span aria-hidden="true">⚙</span></button>
    </header>
    <div className={s.chalk}><small>{design.lesson}</small><h1>{t.title}</h1><p>{step.titleText[locale]}</p></div>
-   <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieActor phase={voice.phase}/></div>
+   <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieGardenActor phase={voice.phase}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
     <div className={s.bubbleName}><span lang="en">✦ Miss Julie</span><span className={s.autoHelp}>{design.helper}</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
     <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind==='feedback'&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={state.finished?locale:voice.message?voice.messageLocale:'en'}>{state.finished?t.done:dialogue}</p>{!state.finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!state.finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{state.finished&&<small>{t.saved}</small>}</div>
