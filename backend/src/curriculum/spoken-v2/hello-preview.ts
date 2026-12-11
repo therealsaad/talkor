@@ -20,3 +20,21 @@ export function helloPreviewFeedback(id:string,transcript:string|null,locale:Pre
  if(home||!any)return {heard:true,retry:true,message:locale==='mr'?'छान प्रयत्न. आता इंग्रजीत बोला.':locale==='hi'?'अच्छी कोशिश। अब अंग्रेज़ी में बोलो।':'Nice try! Say it in English.',language:locale==='mr'?'mr-IN':locale==='hi'?'hi-IN':'en-IN'} as const
  return {heard:true,retry:false,message:'Good try! Keep speaking English.',language:'en-IN'} as const
 }
+
+/** Published speech uses the server's STT metadata, never the UI locale.
+ * Unknown language must not be guessed from Devanagari. No learner words
+ * are echoed or passed to the bounded coach. */
+export function helloAdaptiveFeedback(id:string,transcript:string|null,detectedLanguage:unknown){
+ const locale:PreviewLocale=detectedLanguage==='hi-IN'?'hi':detectedLanguage==='mr-IN'?'mr':'en'
+ const p=helloPreviewPrompt(id)
+ if(!p)throw new Error('Unknown Hello session')
+ if(locale==='en')return {...helloPreviewFeedback(id,transcript,'en'),coachingLocale:locale,englishReturn:''}
+ const language=locale==='hi'?'hi-IN':'mr-IN'
+ if(!transcript?.trim())return {...helloPreviewFeedback(id,null,locale),coachingLocale:locale,englishReturn:''}
+ const encouragement=locale==='hi'?'बहुत अच्छा प्रयास!':'छान प्रयत्न!'
+ const cue=locale==='hi'?'अब अंग्रेज़ी में बोलकर देखो।':'आता इंग्रजीत बोलून पाहा.'
+ // Independent and recall sessions must not disclose the model.
+ const englishReturn=p.independent?'Try in English.':p.model?'Try in English: '+p.model:'Try in English.'
+ const message=[encouragement,p.locale[locale],cue].join(' ')
+ return {heard:true,retry:true,message,language,coachingLocale:locale,englishReturn} as const
+}
