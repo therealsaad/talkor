@@ -28,14 +28,16 @@ export function helloSpeechLocale(transcript:string|null,detectedLanguage:unknow
  if(detectedLanguage==='mr-IN')return 'mr'
  const text=(transcript||'').normalize('NFC').toLowerCase()
  const tokens=new Set(text.split(/[^\p{L}\p{M}]+/u).filter(Boolean))
- const hindi=['मुझे','मुझको','नहीं','क्या','कैसे','समझाओ','बताओ','आती','mujhe','mujhko','nahin','nahi','kya','kaise','samjhao','batao','aati']
- const marathi=['मला','माझं','माझे','माझं','नाही','काय','कसं','कसे','आहे','येत','सांगा','बोला','mala','majha','majhe','kaay','kasa','ahe','aahe','yet','sanga','bola']
- // Latin "nahi" and "bola" are ambiguous; require another distinct marker.
- const ambiguous=new Set(['nahi','bola','बोला','yet'])
- const score=(words:string[])=>words.filter(word=>!ambiguous.has(word)&&tokens.has(word)).length
- const hi=score(hindi),mr=score(marathi)
- if(hi>0&&mr===0)return 'hi'
- if(mr>0&&hi===0)return 'mr'
+ const hindiNative=['मुझे','मुझको','नहीं','क्या','कैसे','समझाओ','बताओ','आती']
+ const marathiNative=['मला','माझं','माझे','नाही','काय','कसं','कसे','आहे','येत','सांगा']
+ const hindiLatin=['mujhe','mujhko','nahin','kya','kaise','samjhao','batao','aati']
+ const marathiLatin=['mala','majha','majhe','kaay','kasa','ahe','aahe','sanga','yetay']
+ const score=(words:string[])=>words.filter(word=>tokens.has(word)).length
+ const hi=score(hindiNative)>0||score(hindiLatin)>=2||(tokens.has('mujhe')&&(tokens.has('nahi')||tokens.has('english')))
+ const mr=score(marathiNative)>0||score(marathiLatin)>=2||(tokens.has('mala')&&(tokens.has('nahi')||tokens.has('english')))
+ // Shared words and ambiguous Latin names are insufficient on their own.
+ if(hi&&!mr)return 'hi'
+ if(mr&&!hi)return 'mr'
  return 'en'
 }
 /** Published speech uses verified STT metadata, with a narrow lexical fallback.
