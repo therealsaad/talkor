@@ -203,7 +203,7 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   await f.page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Hello and Me'))
   assert.match(f.page.url(),/student\/lesson\/666666666666666666666666/)
   assert.equal(await f.page.$eval('[data-session-id]',el=>el.dataset.sessionId),'spoken-v2-g01-l01-s02')
-  await f.page.waitForFunction(()=>{const img=document.querySelector('img[src*="garden-stage-v3.webp"]');return img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0})
+  await f.page.waitForFunction(()=>{const stage=document.querySelector('[data-session-id]');const img=document.querySelector('img[src*="garden-stage-v3.webp"]');return stage?.getAttribute('data-art')==='unavailable'||(img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0)})
   assert.equal(await f.page.$eval('[data-session-id]',el=>el.dataset.art),'garden-v3')
   assert.equal(await f.page.$('img[src*="talkora-world-approved.webp"]'),null)
   assert.equal(await f.page.$eval('[data-session-id] button',buttons=>buttons.filter(b=>['Listen','Speak','Act','Try'].includes(b.textContent.trim())).length),4)
