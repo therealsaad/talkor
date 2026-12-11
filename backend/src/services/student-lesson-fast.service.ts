@@ -19,6 +19,7 @@ import {
 } from './class1-demo-access'
 import { omitClass2LessonContract, resolveClass2StudentContract } from './class2-student-lesson-contract'
 import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
+import { publishedHelloForStudent,resolveHelloBookmark,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
 import { VoiceSession } from '../models/VoiceSession'
 
 async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
@@ -36,6 +37,8 @@ async function class2DraftRehearsedActivities(studentId: string, lessonId: strin
  */
 export const StudentLessonFastService = {
   async next(studentId: string) {
+    const hello=await publishedHelloForStudent(studentId)
+    if(hello)return {grade:1,lessonId:String(hello.lessonId),unitTitle:'Hello and Me',activityId:null,complete:false}
     const access = await CurriculumAccessService.context(studentId)
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     if (access.isClass2DraftAcceptance && access.class2DraftContract) {
@@ -140,6 +143,12 @@ export const StudentLessonFastService = {
 
   async lesson(studentId: string, lessonId: string) {
     if (!Types.ObjectId.isValid(lessonId)) throw ApiError.badRequest('Invalid lesson link')
+    const hello=await resolveHelloBookmark(studentId,undefined,lessonId)
+    if(hello){
+      const [level,lesson,practice]=await Promise.all([Level.findById(hello.levelId).lean(),Lesson.findById(hello.lessonId).lean(),helloPracticeState(studentId,hello)])
+      if(!level||!lesson)throw ApiError.activityUnavailable('Hello and Me is no longer published')
+      return {grade:1,experienceId:HELLO_EXPERIENCE,curriculumClass:{id:String(hello.classId),grade:1,name:'Class 1',order:1},level:{...level,title:'Hello and Me',place:'Hello and Me',id:String(level._id),classId:String(level.classId)},lesson:{...lesson,id:String(lesson._id),levelId:String(lesson.levelId)},activities:[],completedActivityIds:[],spokenV2Practice:practice}
+    }
     const access = await CurriculumAccessService.context(studentId)
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     const requested = await CurriculumAccessService.assertLesson(studentId, lessonId)

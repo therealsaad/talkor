@@ -23,3 +23,12 @@ test('preview navigation clears support, rejects unrelated words and never expos
  assert.equal(storyTransition(s,{type:'RESET'},steps).index,0)
  assert.equal(storyTransition(s,{type:'BACK'},steps).finished,false)
 })
+
+test('staff scene jumps reject invalid indices and clear previous activity state',()=>{
+ const prior={index:0,selected:'hello',support:true,finished:false}
+ const next=storyTransition(prior,{type:'JUMP',index:1},steps)
+ assert.equal(next.index,1);assert.equal(next.support,false);assert.equal(next.selected,null);assert.equal(next.finished,false)
+ assert.equal(storyTransition(prior,{type:'JUMP',index:2},steps),prior)
+ assert.equal(storyTransition(prior,{type:'JUMP',index:0.5},steps),prior)
+ assert.equal(storyTransition({...next,finished:true},{type:'JUMP',index:0},steps).finished,false)
+})

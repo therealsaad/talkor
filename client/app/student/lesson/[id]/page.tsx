@@ -6,6 +6,8 @@ import { ActivityEngine } from '@/components/lessons/activity-engine'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService, type FastLessonPackage } from '@/services/curriculum-service'
+import { StoryPlayer } from '@/features/lessons/spoken-v2/worlds/HelloAndMePreview'
+import type { HelloPractice } from '@/features/lessons/spoken-v2/runtime/use-story-voice'
 import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Class1Immersion'
 
 /** A single grade-authoritative request replaces the old five-request waterfall.
@@ -15,26 +17,39 @@ import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Cla
 export default function StudentLessonPage() {
   const params = useParams()
   const router = useRouter()
-  const { session, student } = useAuth()
+  const { session, student, status, token } = useAuth()
   const lessonId = useMemo(() => {
     const id = params?.id
     return typeof id === 'string' ? id : Array.isArray(id) ? (id[0] || '') : ''
   }, [params])
   const [lesson, setLesson] = useState<FastLessonPackage | null>(null)
   const [error, setError] = useState('')
+  const [hello,setHello]=useState<{token:string;practice:HelloPractice}|null>(null)
 
   useEffect(() => {
     let live = true
+    if(status!=='authenticated'||!student||!token)return
     if (!lessonId) { setError('This lesson link is missing.'); return }
     setLesson(null)
+    setHello(null)
     setError('')
-    curriculumService.getLessonPackage(lessonId)
-      .then(data => { if (live) setLesson(data) })
+    const load=async()=>{
+      const data=await curriculumService.getLessonPackage(lessonId)
+      if(!live)return
+      if(student.grade===1&&data.grade===1&&data.experienceId==='spoken-v2-g01-l01'){
+        const practice=data.spokenV2Practice
+        if(!practice||practice.experienceId!==data.experienceId||practice.lessonId!==data.lesson.id)throw Error('The speaking classroom is not ready')
+        if(practice.lessonId!==lessonId){router.replace('/student/lesson/'+encodeURIComponent(practice.lessonId));return}
+        setHello({token,practice});return
+      }
+      if(live)setLesson(data)
+    }
+    void load()
       .catch(err => {
         if (live) setError(err instanceof Error ? err.message : 'Unable to load your lesson. Please ask your teacher for help.')
       })
     return () => { live = false }
-  }, [lessonId])
+  }, [lessonId,status,student?.id,student?.grade,token,router])
 
   if (error) {
     return <main className="talkora-error" style={{ textAlign: 'center', padding: 32 }}>
@@ -43,6 +58,7 @@ export default function StudentLessonPage() {
       <button type="button" onClick={() => router.replace('/student/continue')}>Try my next lesson</button>
     </main>
   }
+  if(hello&&hello.token===token&&student?.grade===1&&hello.practice.lessonId===lessonId)return <StoryPlayer key={lessonId} audience="student" initialPractice={hello.practice}/>
   if (!lesson || !session?.student) return <TalkoraLoader message="Miss Julie is getting your lesson ready..." />
   if (!lesson.activities.length) {
     return <main className="talkora-error"><h1>This lesson has no activities yet.</h1>

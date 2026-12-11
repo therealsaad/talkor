@@ -42,7 +42,7 @@ before(async () => {
 })
 after(async () => { await browser?.close(); server?.kill('SIGTERM') })
 
-async function fixture({ resumed = false, failStart = false, blockAutoplay = false } = {}) {
+async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false } = {}) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   await page.setViewport({ width: 1366, height: 768 })
@@ -88,7 +88,10 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       if (p === '/auth/student/pin-login') { signedIn = true; return await json({ token, student, school }) }
       if (p === '/auth/me') return await json(signedIn ? { role: 'STUDENT', student, school } : 'Sign in required', signedIn ? 200 : 401)
       if (p === '/students/me/progress') return await json({ xp: 0, stars: 0, streak: 0 })
-      if (p === '/students/me/next-lesson') return await json({ grade: 1, lessonId, activityId: activities[resumed ? 2 : 0].id, complete: false })
+      const helloId='666666666666666666666666'
+      if (p === '/students/me/next-lesson') return await json({ grade: 1, lessonId:publishedHello&&!oldBookmark?helloId:lessonId, activityId: publishedHello?null:activities[resumed ? 2 : 0].id, complete: false })
+      if(publishedHello&&(p==='/students/me/lessons/'+helloId||p==='/students/me/lessons/'+lessonId))return await json({grade:1,experienceId:'spoken-v2-g01-l01',lesson:{id:helloId,title:'Hello and Me'},activities:[],completedActivityIds:[],spokenV2Practice:{lessonId:helloId,experienceId:'spoken-v2-g01-l01',practisedSessionIds:['spoken-v2-g01-l01-s01'],nextSessionId:'spoken-v2-g01-l01-s02'}})
+      if(publishedHello&&p==='/spoken-v2-student/availability')return await json({available:true})
       if (p === '/students/me/lessons/' + lessonId) return await json({ grade: 1, experienceId: 'g01-l01',
         curriculumClass: { id: '222222222222222222222222', grade: 1, name: 'Class 1', order: 1 },
         level: { id: '555555555555555555555555', title: 'My First Day', place: 'First Day Meadow', number: 1, unitNumber: 1 },
@@ -188,4 +191,21 @@ test('a browser blocking sound-on autoplay shows one-tap recovery without skippi
     assert.equal(await f.page.evaluate(() => window.__introMicCalls), 0)
     assert.deepEqual(f.errors, [])
   } finally { await f.context.close() }
+})
+
+for(const oldBookmark of [false,true])test('published Hello and Me opens with existing PIN '+(oldBookmark?'and resolves legacy bookmark':'and resumes saved speaking practice'),{timeout:60000},async()=>{
+ const f=await fixture({publishedHello:true,oldBookmark})
+ try{
+  await f.page.goto(base+'/login/student',{waitUntil:'domcontentloaded'})
+  await f.page.waitForSelector('input[inputmode="numeric"]')
+  await f.page.type('input[inputmode="numeric"]','00000')
+  await f.page.click('form button[type="submit"]')
+  await f.page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Hello and Me'))
+  assert.match(f.page.url(),/student\/lesson\/666666666666666666666666/)
+  assert.equal(await f.page.$eval('#hello-scene-picker',el=>el.value),'1')
+  assert.equal(await f.page.$('.class1-intro-video'),null)
+  assert.equal(await f.page.evaluate(()=>window.__introMicCalls),0)
+  assert.equal(f.starts(),0)
+  assert.deepEqual(f.errors,[])
+ }finally{await f.context.close()}
 })

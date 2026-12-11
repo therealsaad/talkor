@@ -37,6 +37,7 @@ import {
   isClass1DemoLesson,
   isClass1DemoLevel,
 } from './class1-demo-access'
+import { publishedHelloForStudent } from './spoken-v2-release'
 import { assertFirstDayIntro } from './class1-intro-eligibility'
 import {
   isAuthorizedClass2DraftAcceptanceStudent,
@@ -339,6 +340,7 @@ export const CurriculumAccessService = {
         activity.lessonId.toString(),
       )
 
+    if(access.student.grade===1&&level.number===1&&await publishedHelloForStudent(studentId))throw ApiError.activityUnavailable('Open the published Hello and Me speaking classroom')
     await assertFirstDayIntro({ studentId, schoolId: String(access.student.schoolId),
       authVersion: access.student.authVersion || 0, grade: access.student.grade,
       lessonId: String(lesson._id), settings: lesson.settings, activityKey: activity.activityKey })
