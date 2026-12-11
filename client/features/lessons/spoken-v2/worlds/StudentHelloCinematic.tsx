@@ -40,7 +40,7 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
  const dialogue=voice.message||step.instruction.en
  const showSupport=locale!=='en'&&voice.messageKind!=='feedback'
  return <main className={s.world} lang={locale}>
-  <section className={s.stage} data-art={artFailed?'fallback':'garden'} aria-label={t.title}>
+  <section className={s.stage} data-art={artFailed?'fallback':'garden'} data-session-id={step.id} aria-label={t.title}>
    <Image className={s.backdrop} src={artFailed?talkoraAssets.environments.landing:backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>
    <header className={s.hud}>
     <strong className={s.brand}><span aria-hidden="true">✦</span> Talkora</strong>
@@ -52,7 +52,7 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
    <div className={s.teacher}><JulieActor phase={voice.phase}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
     <div className={s.bubbleName}><span lang="en">Miss Julie</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
-    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true"><p lang={voice.messageKind==='feedback'?locale:'en'}>{state.finished?t.done:dialogue}</p>{!state.finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{state.finished&&<small>{t.saved}</small>}</div>
+    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true"><p lang={state.finished?locale:voice.message?voice.messageLocale:'en'}>{state.finished?t.done:dialogue}</p>{!state.finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{state.finished&&<small>{t.saved}</small>}</div>
    </div>
    <div className={s.board}>
     <button type="button" className={s.listen} disabled={busy||!voice.available||state.finished} onClick={()=>start('listen')}><Image src={talkoraAssets.julie.teaching} alt="" width={110} height={90}/><b>{t.listen}</b></button>
@@ -63,7 +63,7 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
    <div className={s.controls}>
     <button type="button" className={s.side} aria-expanded={panel==='journey'} disabled={busy} onClick={()=>open('journey')}><span aria-hidden="true">🗺️</span>{t.journey}</button>
     <div className={s.voiceArea}>
-     {state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.voiceText}><strong>{!voice.available&&!busy?t.unavailable:t[voice.phase]}</strong><small>{busy?t.stop:t.speak}</small></span></button>}
+     {state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.voiceText} aria-live="polite"><strong>{!voice.available&&!busy?t.unavailable:t[voice.phase]}</strong><small>{busy?t.stop:t.speak}</small></span></button>}
      <div className={s.navigation}><button type="button" disabled={busy||(state.index===0&&!state.finished)} onClick={()=>go({type:'BACK'})}>‹ {t.previous}</button><span>{state.index+1} / {plan.sessions.length}</span>{!state.finished&&<button type="button" disabled={busy} onClick={()=>go({type:'NEXT'})}>{state.index===plan.sessions.length-1?t.finish:t.next} ›</button>}</div>
     </div>
     <button type="button" className={s.side} aria-expanded={panel==='practice'} disabled={busy} onClick={()=>open('practice')}><span aria-hidden="true">⭐</span>{t.rewards}</button>
@@ -76,6 +76,6 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
     {panel==='act'&&<><p>{step.instruction[locale]}</p>{visual&&<div className={s.objects}>{step.words.map(word=><button type="button" key={word} aria-label={word} aria-pressed={state.selected===word} onClick={()=>send({type:'SELECT',word})}><StoryProp word={word}/>{!step.recall&&!step.independent&&<b lang="en">{word}</b>}</button>)}</div>}{selected&&!step.recall&&!step.independent&&<p><strong lang="en">{selected.en}</strong>{locale!=='en'&&' · '+selected[locale]}</p>}{canShowModel(step)?<><button type="button" aria-expanded={state.support} onClick={()=>send({type:'SUPPORT'})}>{t.example}</button>{state.support&&<p lang="en">{step.model}</p>}</>:<p>{t.noModel}</p>}</>}
    </aside>}
   </section>
-  <details className={s.privacy}><summary>{t.privacy}</summary><p>{t.notice}</p></details>
+  <details className={s.privacy} open><summary>{t.privacy}</summary><p>{t.notice}</p></details>
  </main>
 }
