@@ -21,11 +21,27 @@ export function helloPreviewFeedback(id:string,transcript:string|null,locale:Pre
  return {heard:true,retry:false,message:'Good try! Keep speaking English.',language:'en-IN'} as const
 }
 
-/** Published speech uses the server's STT metadata, never the UI locale.
- * Unknown language must not be guessed from Devanagari. No learner words
- * are echoed or passed to the bounded coach. */
+/** Distinctive expressions are a bounded fallback, not a general language classifier.
+ * Hindi and Marathi share Devanagari: script alone never chooses a voice. */
+export function helloSpeechLocale(transcript:string|null,detectedLanguage:unknown):PreviewLocale{
+ if(detectedLanguage==='hi-IN')return 'hi'
+ if(detectedLanguage==='mr-IN')return 'mr'
+ const text=(transcript||'').normalize('NFC').toLowerCase()
+ const tokens=new Set(text.split(/[^\p{L}\p{M}]+/u).filter(Boolean))
+ const hindi=['मुझे','मुझको','नहीं','क्या','कैसे','समझाओ','बताओ','आती','mujhe','mujhko','nahin','nahi','kya','kaise','samjhao','batao','aati']
+ const marathi=['मला','माझं','माझे','माझं','नाही','काय','कसं','कसे','आहे','येत','सांगा','बोला','mala','majha','majhe','kaay','kasa','ahe','aahe','yet','sanga','bola']
+ // Latin "nahi" and "bola" are ambiguous; require another distinct marker.
+ const ambiguous=new Set(['nahi','bola','बोला','yet'])
+ const score=(words:string[])=>words.filter(word=>!ambiguous.has(word)&&tokens.has(word)).length
+ const hi=score(hindi),mr=score(marathi)
+ if(hi>0&&mr===0)return 'hi'
+ if(mr>0&&hi===0)return 'mr'
+ return 'en'
+}
+/** Published speech uses verified STT metadata, with a narrow lexical fallback.
+ * No learner words are echoed or passed to the bounded coach. */
 export function helloAdaptiveFeedback(id:string,transcript:string|null,detectedLanguage:unknown){
- const locale:PreviewLocale=detectedLanguage==='hi-IN'?'hi':detectedLanguage==='mr-IN'?'mr':'en'
+ const locale=helloSpeechLocale(transcript,detectedLanguage)
  const p=helloPreviewPrompt(id)
  if(!p)throw new Error('Unknown Hello session')
  if(locale==='en')return {...helloPreviewFeedback(id,transcript,'en'),coachingLocale:locale,englishReturn:''}
