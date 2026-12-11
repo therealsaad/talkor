@@ -9,7 +9,7 @@ import { env } from '../config/env'
 import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
-import { helloPreviewPrompt,helloPreviewFeedback } from '../curriculum/spoken-v2/hello-preview'
+import { helloPreviewPrompt,helloPreviewFeedback,helloAdaptiveFeedback } from '../curriculum/spoken-v2/hello-preview'
 import { spokenPreviewCoach } from '../services/spoken-v2-preview-coach'
 import { readHelloNarration } from '../services/spoken-v2-fixed-narration'
 
@@ -26,8 +26,8 @@ function parse(body:unknown){
 function checkProvider(){
  if(env.speechProvider!=='sarvam'||env.sarvamSttModel!=='saaras:v4'||!env.sarvamApiKey.trim()||!process.env.AZURE_SPEECH_KEY?.trim())throw ApiError.serviceUnavailable('Sarvam v4 and Azure must be configured for the preview')
 }
-async function azure(text:string,language:string,signal:AbortSignal){
- const stream=await new AzureVoiceProvider().synthesizeStream(text,{conversation:true,class1Lesson:true,language,persistent:true,signal})
+async function azure(text:string,language:string,signal:AbortSignal,englishReturn?:string){
+ const stream=await new AzureVoiceProvider().synthesizeStream(text,{conversation:true,class1Lesson:true,language,persistent:true,signal,...(englishReturn?{englishReturn}:{})})
  const reader=stream.body.getReader()
  const chunks:Uint8Array[]=[]
  let total=0
@@ -58,22 +58,26 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
- const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs})
+ const published=req.auth?.role==='STUDENT'
+ const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,...(published?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
- const feedback=helloPreviewFeedback(sessionId,result.transcript,locale)
- const coachingLocale=feedback.retry?locale:'en'
+ const feedback=published?helloAdaptiveFeedback(sessionId,result.transcript,result.languageCode):{...helloPreviewFeedback(sessionId,result.transcript,locale),coachingLocale:locale,englishReturn:''}
+ const coachingLocale=feedback.retry?feedback.coachingLocale:'en'
  // Student practice never awards mastery; independent tasks receive no model help.
  const coached=feedback.heard?await spokenPreviewCoach(sessionId,coachingLocale,feedback.retry,abort.signal,req.auth?.role==='STUDENT'?'published':'staff'):null
  if(res.destroyed||abort.signal.aborted)return
- const message=coached||feedback.message
- const audio=await azure(message,feedback.language,abort.signal)
+ // Native-language coaching must retain an authored lesson bridge even if Qwen is offline or returns the wrong script.
+ const nativeBridge=published&&!!feedback.englishReturn
+ const usableCoach=coached&&(!nativeBridge||/[\u0900-\u097f]/.test(coached))?coached:null
+ const message=nativeBridge?(usableCoach?usableCoach+' '+feedback.message:feedback.message):usableCoach||feedback.message
+ const audio=await azure(message,feedback.language,abort.signal,feedback.englishReturn||undefined)
  let practice:Awaited<ReturnType<typeof recordHelloPractice>>|undefined
  if(req.auth?.role==='STUDENT'&&feedback.heard&&!abort.signal.aborted&&!res.destroyed){
   const release=await publishedHelloForStudent(req.auth.id,req.auth.schoolId)
   if(!release)throw ApiError.forbidden('Lesson is no longer published')
   practice=await recordHelloPractice(req.auth.id,release,sessionId)
  }
- if(!res.destroyed){res.setHeader('Cache-Control','no-store');ok(res,{...feedback,message,teachingSource:coached?'QWEN':'AUTHORED',...audio,...(practice?{practice}: {})})}
+ if(!res.destroyed){res.setHeader('Cache-Control','no-store');ok(res,{...feedback,message,teachingSource:usableCoach?'QWEN':'AUTHORED',...audio,...(practice?{practice}: {})})}
 }))
 export default router
