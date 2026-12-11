@@ -135,3 +135,18 @@ test('new garden art is packaged and old landing artwork is never used for the s
  assert.ok(bytes.length<700000,'New garden must stay below 700 KB')
  assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),'34928046c1d09fa5ab8d9ba085e7557a77104b1110bdfb3c7691884c635de19f','Wrong garden artwork; use the reviewed asset')
 })
+
+test('garden actor follows real voice phases and retains safe static fallback',()=>{
+ const base='client/features/lessons/spoken-v2/worlds/'
+ const player=read(base+'StudentHelloCinematic.tsx')
+ const actor=read(base+'JulieGardenActor.tsx')
+ const css=read(base+'julie-garden-actor.module.css')
+ assert.match(player,/<JulieGardenActor phase=\{voice.phase\}/)
+ assert.match(actor,/speaking: \{ still: 'speaking', clip: 'speaking'/)
+ assert.match(actor,/listening: \{ still: 'listening', clip: 'listening'/)
+ assert.match(actor,/onPlaying=/)
+ assert.match(actor,/onError=/)
+ assert.match(actor,/visibilitychange/)
+ assert.match(css,/prefers-reduced-motion/)
+ assert.match(css,/@keyframes encourage/)
+})
