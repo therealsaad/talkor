@@ -10,6 +10,7 @@ import plan from './hello-and-me.json'
 import { VoicePractice } from './VoicePractice'
 import { StoryProp } from './StoryProp'
 import { JulieActor } from './JulieActor'
+import { StudentHelloCinematic } from './StudentHelloCinematic'
 import type { StoryVoicePhase, StoryVoiceAudience, HelloPractice } from '../runtime/use-story-voice'
 import styles from './hello-and-me.module.css'
 
@@ -38,6 +39,9 @@ function Showcase({children}:SceneProps){return <div className={styles.showcase}
 const sceneLayouts:Record<string,ComponentType<SceneProps>>={gate:Gate,classroom:Classroom,playground:Playground,showcase:Showcase}
 
 export function StoryPlayer({audience='staff',initialPractice}:{audience?:StoryVoiceAudience;initialPractice?:HelloPractice}){
+ return audience==='student'?<StudentHelloCinematic initialPractice={initialPractice}/>:<LegacyStoryPlayer audience={audience} initialPractice={initialPractice}/>
+}
+function LegacyStoryPlayer({audience='staff',initialPractice}:{audience?:StoryVoiceAudience;initialPractice?:HelloPractice}){
  const {locale}=useLanguage()
  const {logout}=useAuth()
  const [practice,setPractice]=useState(initialPractice)
