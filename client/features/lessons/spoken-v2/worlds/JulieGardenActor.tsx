@@ -1,0 +1,45 @@
+'use client'
+import { useEffect, useState } from 'react'
+import Image from 'next/image'
+import type { StoryVoicePhase } from '../runtime/use-story-voice'
+import styles from './julie-garden-actor.module.css'
+
+// The garden uses a separate choreography layer; other lessons keep their actor.
+const poses = {
+ idle: { still: 'welcome', clip: 'idle', gesture: 'welcome' },
+ loading: { still: 'thinking', clip: 'thinking', gesture: 'think' },
+ speaking: { still: 'speaking', clip: 'speaking', gesture: 'teach' },
+ listening: { still: 'listening', clip: 'listening', gesture: 'listen' },
+ thinking: { still: 'thinking', clip: 'thinking', gesture: 'think' },
+ feedback: { still: 'encouraging', clip: 'encouraging', gesture: 'encourage' },
+ retry: { still: 'retry', clip: 'encouraging', gesture: 'retry' },
+ error: { still: 'resting', clip: 'idle', gesture: 'rest' },
+} as const satisfies Record<StoryVoicePhase, { still: string; clip: string; gesture: string }>
+
+function PoseLayer({phase, motion}: {phase: StoryVoicePhase; motion: boolean}) {
+ const pose = poses[phase]
+ const [playing, setPlaying] = useState(false)
+ const [failed, setFailed] = useState(false)
+ const showVideo = motion && playing && !failed
+ return <div className={styles.pose} data-gesture={pose.gesture} data-motion={motion?'on':'off'} data-video={showVideo?'playing':'still'}>
+  <Image src={'/miss-julie/'+pose.still+'.webp'} alt="Miss Julie" width={560} height={700} sizes="(max-width: 700px) 45vw, 31vw" unoptimized className={styles.still} style={{opacity:showVideo?0:1}}/>
+  {motion&&!failed&&<video src={'/miss-julie-animations/transparent/'+pose.clip+'.webm'} className={styles.clip} muted autoPlay loop playsInline preload="metadata" disablePictureInPicture aria-hidden="true" tabIndex={-1} onPlaying={()=>setPlaying(true)} onWaiting={()=>setPlaying(false)} onStalled={()=>setPlaying(false)} onPause={()=>setPlaying(false)} onError={()=>{setFailed(true);setPlaying(false)}} style={{opacity:showVideo?1:0}}/>}
+ </div>
+}
+
+export function JulieGardenActor({phase}:{phase:StoryVoicePhase}){
+ const [motion,setMotion]=useState(false)
+ useEffect(()=>{
+  const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
+  const sync=()=>setMotion(!preference.matches&&!document.hidden)
+  sync()
+  preference.addEventListener('change',sync)
+  document.addEventListener('visibilitychange',sync)
+  return ()=>{preference.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)}
+ },[])
+ const pose=poses[phase]
+ return <div className={styles.actor} data-julie-phase={phase} data-julie-gesture={pose.gesture} data-julie-motion={motion?'on':'off'}>
+  <PoseLayer key={phase+':'+(motion?'motion':'still')} phase={phase} motion={motion}/>
+  {phase==='feedback'&&motion&&<div className={styles.encouragement} aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>}
+ </div>
+}
