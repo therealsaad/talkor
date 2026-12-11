@@ -10,7 +10,7 @@ type AudioReply={audioBase64:string;contentType:string;provider:string}
 type Prompt=AudioReply&{text:string}
 export type HelloPractice={lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
 export type StoryVoiceAudience='staff'|'student'
-type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;practice?:HelloPractice}
+type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
 export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void){
  const endpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
@@ -18,6 +18,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [message,setMessage]=useState('')
  const [messageKind,setMessageKind]=useState<'prompt'|'feedback'|null>(null)
  const [messageLocale,setMessageLocale]=useState<AppLocale>('en')
+ const [englishReturn,setEnglishReturn]=useState('')
  const [available,setAvailable]=useState(false)
  const generation=useRef(0)
  const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null})
@@ -36,9 +37,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  useEffect(()=>{
   let alive=true
   const abort=new AbortController()
-  setAvailable(false);setPhase('idle');setMessage('');setMessageKind(null)
+  setAvailable(false);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
   void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive)setAvailable(r.available===true)}).catch(()=>{})
-  const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null)}
+  const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
   window.addEventListener('talkora:auth-invalidated',halt)
@@ -52,7 +53,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   const current=()=>generation.current===seq&&!document.hidden&&!!token&&token===getStoredToken()
   if(!token)return
   const abort=new AbortController();r.abort=abort
-  setPhase('loading');setMessage('');setMessageKind(null)
+  setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
   const fail=()=>{if(current()){cleanup();setPhase('error')}}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
@@ -107,7 +108,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(async reply=>{
      if(!current())return
      if(reply.practice)onPractice?.(reply.practice)
-     setMessage(reply.message);setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking');await play(reply)
+     setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking');await play(reply)
      if(!current())return
      // One automatic supported retry after full teacher playback; no silent or unbounded recording.
      if(reply.retry&&reply.heard&&attempts<2){await listen();return}
@@ -134,6 +135,6 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(current()){if(mode==='practice')await listen();else setPhase('idle')}
   }catch{fail()}
  }
- const stop=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null)}
- return {phase,message,messageKind,messageLocale,available,start,stop}
+ const stop=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
+ return {phase,message,messageKind,messageLocale,englishReturn,available,start,stop}
 }
