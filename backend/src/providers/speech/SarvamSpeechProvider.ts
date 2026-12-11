@@ -58,7 +58,7 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
       // Preserve Sarvam's explicit language code when recognized. Hindi and
       // Marathi use the same script, so do not guess from Devanagari text.
       // This metadata is a coaching-language hint, never assessment evidence.
-      const languageCode = payload.language_code === 'en-IN' ||
+      const languageCode: 'en-IN' | 'hi-IN' | 'mr-IN' | undefined = payload.language_code === 'en-IN' ||
         payload.language_code === 'hi-IN' || payload.language_code === 'mr-IN'
         ? payload.language_code
         : undefined
