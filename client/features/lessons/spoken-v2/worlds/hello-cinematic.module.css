@@ -124,3 +124,72 @@
  .hud{font-size:10px}.brand{font-size:20px}.settings{width:36px;height:36px}.languagePill{font-size:9px}.bubble{max-height:43%;padding:1.4cqw}.dialogue p{font-size:15px}.englishReturn{font-size:12px}.board b{font-size:13px}.voice{min-height:38px}.mic{min-width:36px;min-height:36px}.voiceGuide{font-size:10px}.voiceText{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.world *, .world *:before,.world *:after{animation:none!important;transition:none!important}}
+
+/* V4: one child-friendly stage for every authorized Class 1 lesson.
+   Backgrounds are independent assets; all copy and controls remain live DOM. */
+.world{background:#193e43}
+.stage{background:#d9ead5}
+.stage:after{background:linear-gradient(180deg,#102f2730,transparent 17%,transparent 65%,#25351d35)}
+.hud{gap:.75cqw}
+.brand{background:#fffdf4;color:#211b54;text-shadow:none;border:2px solid #fff;border-radius:999px;padding:.2em .55em;box-shadow:0 3px 10px #263c4266;margin-right:0}
+.brand span{color:#6f3cc0;text-shadow:none}
+.lessonTitle{min-width:0;max-width:27%;font-size:clamp(12px,1.42cqw,24px);line-height:1.15;color:#211b54;background:#fffdf4;border:2px solid white;border-radius:999px;padding:.48em .8em;text-align:center;margin:0;overflow-wrap:anywhere;font-weight:900;box-shadow:0 3px 8px #263c4240}
+.progressPill{margin-left:auto;min-width:13cqw}
+.progressDots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:24cqw}
+.progressDots i{width:clamp(5px,.65cqw,11px);height:clamp(5px,.65cqw,11px);border-radius:50%;background:#c8c4ce;border:1px solid transparent}
+.progressDots i[data-saved=true]{background:#249d57}.progressDots i[data-current=true]{outline:2px solid #215b82;outline-offset:1px}
+.progressPill progress{width:100%}
+.teacher{left:2%;bottom:14%;width:35%;height:77%}
+.chalk{left:auto;right:5.2%;top:32%;width:18%;height:15%;transform:none;background:#19534aef;border:3px solid #d39b58;border-radius:1.3cqw;box-shadow:0 5px 12px #18392d55;padding:.55cqw}
+.chalk p{font-size:clamp(13px,1.75cqw,30px);line-height:1.2;font-weight:900;color:#fff9e5}
+.bubble{left:31%;top:12%;width:43%;min-height:18%;max-height:31%;border-radius:3.6cqw;background:linear-gradient(150deg,#fffdf5,#fff2d7);border:2px solid #ffdf92;box-shadow:0 6px 20px #183d3a40;padding:1.1cqw 1.8cqw}
+.bubble:before{background:#fff2d7}
+.bubbleName{justify-content:flex-start;gap:.6cqw}
+.bubbleName>span:first-child{background:linear-gradient(#9250db,#5930a9);color:white;border:2px solid #fff}
+.dialogue p{font-size:clamp(16px,2.65cqw,44px);color:#211b54;line-height:1.22}
+.boardHeading{right:3%;top:49%;width:22%;font-size:clamp(10px,1.2cqw,20px)}
+.board{left:75%;top:55%;width:22%;height:28%;gap:.6cqw;transform:none}
+.board button{border-radius:1.2cqw;border:2px solid #fff;box-shadow:0 4px 10px #41352c40}
+.board b{font-size:clamp(11px,1.32cqw,22px)}
+.controls{inset:auto 2% 2%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1.3fr);gap:1cqw;align-items:end;z-index:3}
+.controls:before{content:'';position:absolute;inset:auto 0 0;height:11cqw;max-height:19dvh;background:#fff6e5ed;border:2px solid white;border-radius:2.3cqw;z-index:-1;box-shadow:0 3px 14px #594a2855}
+.side{min-height:48px;background:linear-gradient(#fffdf5,#ffe6ac);color:#261d50;border:2px solid #fff;box-shadow:0 3px 8px #3c2b2440}
+.sideActions{display:grid;gap:.45cqw;min-width:0}
+.sideActions .side{font-size:clamp(11px,1.1cqw,19px);min-height:42px;padding:.3em}
+.voiceArea{position:relative;margin-top:0;background:none;border:none;box-shadow:none;display:grid;justify-items:center;padding:.45cqw;gap:.45cqw}
+.voice{display:grid;justify-items:center;gap:.45cqw;background:none;border:none;box-shadow:none;color:#251b4d;text-align:center;padding:0;width:100%;min-height:0;transform:none!important}
+.voice .mic{width:clamp(76px,12.2cqw,210px);height:clamp(76px,12.2cqw,210px);background:radial-gradient(circle at 36% 24%,#8cf576,#16ad48 53%,#08783a);box-shadow:0 0 0 .5cqw #ffffffd9,0 0 0 .85cqw #a7ffb0a0,0 9px 23px #204b3a55;border:3px solid white;color:white}
+.voice[data-phase=listening] .mic{background:radial-gradient(circle at 32% 25%,#ffcf6b,#ef7930 55%,#bc451c);box-shadow:0 0 0 .5cqw #fff8e4,0 0 1.6cqw #ffba67;animation:pulse 1.6s ease-in-out infinite}
+.voice[data-phase=speaking] .mic,.voice[data-phase=loading] .mic,.voice[data-phase=thinking] .mic{background:radial-gradient(circle at 32% 25%,#a2d7ff,#5966ce 70%);box-shadow:0 0 0 .4cqw #f4edff,0 6px 20px #503f8e66}
+.voice[data-phase=error] .mic,.voice[data-phase=retry] .mic{background:radial-gradient(circle at 32% 25%,#ffd287,#b86a30)}
+.voice .dockWave{display:none}
+.voiceText{width:fit-content;max-width:100%;background:#fffbee;border:2px solid #fff;border-radius:999px;padding:.35em .85em;box-shadow:0 4px 12px #3d2a3044;font-size:clamp(14px,1.65cqw,28px);line-height:1.15}
+.voiceText small{color:#634797;font-size:.7em}
+.voiceGuide{background:#fff6e8;color:#493968;border-radius:999px;padding:.22em .65em}
+.navigation{gap:.35cqw;width:100%}
+.navigation button,.navigation span{min-height:44px;white-space:normal}
+.sessionList button{display:grid;grid-template-columns:2.2em 1fr auto;text-align:left}
+.sessionNumber{display:grid;place-items:center;background:#fff;border-radius:50%;aspect-ratio:1;font-weight:900;color:#4e2e83}
+.panel{border-color:#fff3d7;background:#fff9ed;box-shadow:0 10px 35px #1a253c75}
+.panel[aria-label]{overscroll-behavior:contain}
+.stage[data-art=unavailable] .chalk{background:#19534a}
+@media(min-width:701px) and (max-width:1000px){.languagePill{display:none}.lessonTitle{max-width:29%}.sideActions .side{min-height:36px}.navigation button,.navigation span{min-height:36px}.voiceGuide{font-size:10px}}
+@media(max-width:700px) and (orientation:portrait){
+ .stage{min-height:100dvh;grid-template-rows:auto auto minmax(200px,auto) auto auto auto;gap:9px;padding:10px;overflow:hidden}
+ .hud{position:relative;inset:auto;gap:5px;flex-wrap:wrap}
+ .brand{font-size:20px}.lessonTitle{max-width:none;order:3;flex-basis:100%;font-size:18px}.progressPill{margin-left:0;min-width:0}.progressDots{max-width:100px}.languagePill{display:none}
+ .chalk{position:relative;inset:auto;width:auto;height:auto;grid-row:2;grid-column:1/-1;padding:6px;min-height:0;border-radius:14px}.chalk p{font-size:17px}
+ .teacher{position:relative;inset:auto;width:100%;height:245px;grid-row:3;grid-column:1}
+ .bubble{position:relative;inset:auto;width:auto;min-height:0;max-height:285px;padding:12px;grid-row:3;grid-column:2;border-radius:24px}
+ .dialogue p{font-size:19px}.bubbleName{font-size:12px;gap:3px}
+ .boardHeading{position:relative;inset:auto;width:auto;grid-row:5;grid-column:1/-1;font-size:15px;padding:4px}
+ .board{position:relative;inset:auto;width:auto;height:auto;grid-row:6;grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:80px;padding:5px;gap:5px;background:#fff6e6;border:2px solid white}
+ .board b{font-size:13px}.board button{border-radius:12px}.activityIcon{width:55%;height:52%}
+ .controls{position:relative;inset:auto;grid-row:4;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:8px;padding:8px;background:#fff6e5e8;border-radius:20px}
+ .controls:before{display:none}.voiceArea{grid-row:1;grid-column:1/-1;padding:5px;gap:7px}.voice .mic{width:100px;height:100px}.voiceText{font-size:16px}.side{grid-row:2;min-height:48px;font-size:15px}.sideActions{grid-row:2;gap:6px}.sideActions .side{font-size:13px;min-height:44px}.navigation{gap:5px}.voiceGuide{font-size:11px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .stage{min-height:360px;aspect-ratio:16/9;max-width:177.78dvh}
+ .languagePill{display:none}.teacher{height:75%;bottom:16%}.bubble{top:13%;max-height:30%;padding:7px}.dialogue p{font-size:16px}.dialogue small{font-size:11px}.voice .mic{width:65px;height:65px;min-width:65px;min-height:65px}.voiceText{font-size:13px}.voiceGuide{font-size:10px}.side,.sideActions .side{min-height:36px;font-size:11px}.navigation button,.navigation span{min-height:34px;font-size:10px}.board b{font-size:11px}.chalk p{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.voice .mic,.magic i,.teacherAura{animation:none!important}}
