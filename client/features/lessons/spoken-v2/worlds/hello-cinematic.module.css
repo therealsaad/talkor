@@ -218,3 +218,8 @@
  .sideActions .side{min-height:32px}
  .voiceGuide{line-height:1.1}
 }
+
+/* Draft-only colour studio: no generated production plate is implied. */
+.stage[data-art="draft-rainbow-studio"]{background:radial-gradient(ellipse at 50% 22%,#fff7d8 0%,#f3e6ff 43%,#bfe6df 100%)}
+.previewNotice{position:absolute;left:1%;bottom:1%;z-index:6;max-width:28%;font-size:clamp(10px,1.1cqw,16px);color:#3f2566;background:#fff9ed;border:1px solid #a893d1;border-radius:12px;padding:.4em .65em;pointer-events:none}
+@media(max-width:700px) and (orientation:portrait){.previewNotice{position:relative;inset:auto;grid-column:1/-1;max-width:none;grid-row:7}}
