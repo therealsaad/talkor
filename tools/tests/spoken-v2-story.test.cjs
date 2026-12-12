@@ -122,18 +122,38 @@ test('published language uses server speech detection and one bilingual Azure re
 
 test('new garden art is packaged and old landing artwork is never used for the student',()=>{
  const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
- const relative='client/public/spoken-v2/hello-and-me/garden-stage-v3.webp'
- assert.match(player,/garden-stage-v3\.webp/)
+ const relative='client/public/spoken-v2/hello-and-me/garden-stage-v4.webp'
+ assert.match(player,/garden-stage-v4\.webp/)
  assert.doesNotMatch(player,/talkoraAssets\.environments\.landing/)
- assert.match(player,/data-art=\{artFailed\?'unavailable':'garden-v3'\}/)
+ assert.match(player,/data-art=\{artFailed\?'unavailable':presentation.artId\}/)
  assert.match(player,/voice\.messageLocale/)
  assert.match(player,/ActivityIcon/)
- assert.ok(fs.existsSync(path.join(root,relative)), 'Missing reviewed V3 artwork; install and commit the new garden WebP before release')
- const bytes=fs.readFileSync(path.join(root,relative))
- assert.equal(bytes.subarray(0,4).toString(),'RIFF')
- assert.equal(bytes.subarray(8,12).toString(),'WEBP')
- assert.ok(bytes.length<700000,'New garden must stay below 700 KB')
- assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),'34928046c1d09fa5ab8d9ba085e7557a77104b1110bdfb3c7691884c635de19f','Wrong garden artwork; use the reviewed asset')
+ const assets=[
+  [relative,'12b6e6c56231b8a5d9a36546e85f44ade82d68d89c170ba65014a9714f768ffc'],
+  ['client/public/spoken-v2/hello-and-me/garden-stage-v3.webp','34928046c1d09fa5ab8d9ba085e7557a77104b1110bdfb3c7691884c635de19f']
+ ]
+ for(const [asset,sha] of assets){
+  assert.ok(fs.existsSync(path.join(root,asset)), 'Missing versioned garden artwork: '+asset)
+  const bytes=fs.readFileSync(path.join(root,asset))
+  assert.equal(bytes.subarray(0,4).toString(),'RIFF')
+  assert.equal(bytes.subarray(8,12).toString(),'WEBP')
+  assert.ok(bytes.length<700000,'Garden must stay below 700 KB')
+  assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),sha,'Wrong garden artwork: '+asset)
+ }
+})
+
+test('Class 1 presentation is parameterized, My Journey uses the real class map and progress remains server-owned',()=>{
+ const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
+ assert.match(player,/<Class1AdventurePlayer key=\{plan.levelId\} plan=\{plan\} presentation=\{helloPresentation\}/)
+ const shared=player.slice(player.indexOf('export function Class1AdventurePlayer'))
+ assert.match(shared,/backdrop=presentation.backdrop/)
+ assert.match(shared,/presentation.title\[locale\]/)
+ assert.match(shared,/presentation.renderWord\(word\)/)
+ assert.match(shared,/voice.stop\(\);router.push\('\/student\/levels'\)/)
+ assert.match(shared,/data-saved=\{practised.has\(item.id\)\}/)
+ assert.match(shared,/step.recall\|\|step.independent\?/)
+ assert.match(shared,/!step.recall&&!step.independent/)
+ assert.doesNotMatch(shared,/localStorage|sessionStorage|fetch\(/)
 })
 
 test('garden actor follows real voice phases and retains safe static fallback',()=>{
@@ -144,6 +164,8 @@ test('garden actor follows real voice phases and retains safe static fallback',(
  assert.match(player,/<JulieGardenActor phase=\{voice.phase\}/)
  assert.match(actor,/speaking: \{ still: 'speaking', clip: 'speaking'/)
  assert.match(actor,/listening: \{ still: 'listening', clip: 'listening'/)
+ assert.match(actor,/pointingPose=\{still:'pointing',clip:'pointing',gesture:'point'\}/)
+ assert.match(actor,/pointing&&phase==='idle'/)
  assert.match(actor,/onPlaying=/)
  assert.match(actor,/onError=/)
  assert.match(actor,/visibilitychange/)
