@@ -9,7 +9,7 @@ import { env } from '../config/env'
 import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
-import { helloPreviewPrompt,helloPreviewFeedback,helloAdaptiveFeedback } from '../curriculum/spoken-v2/hello-preview'
+import { helloPreviewPrompt,helloPreviewFeedback,helloAdaptiveFeedback,helloSpeechLocale } from '../curriculum/spoken-v2/hello-preview'
 import { spokenPreviewCoach } from '../services/spoken-v2-preview-coach'
 import { readHelloNarration } from '../services/spoken-v2-fixed-narration'
 
@@ -69,7 +69,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(res.destroyed||abort.signal.aborted)return
  // Native-language coaching must retain an authored lesson bridge even if Qwen is offline or returns the wrong script.
  const nativeBridge=published&&!!feedback.englishReturn
- const usableCoach=coached&&(!nativeBridge||/[\u0900-\u097f]/.test(coached))?coached:null
+ const usableCoach=coached&&(!nativeBridge||helloSpeechLocale(coached,undefined)===coachingLocale)?coached:null
  const message=nativeBridge?(usableCoach?usableCoach+' '+feedback.message:feedback.message):usableCoach||feedback.message
  const audio=await azure(message,feedback.language,abort.signal,feedback.englishReturn||undefined)
  let practice:Awaited<ReturnType<typeof recordHelloPractice>>|undefined

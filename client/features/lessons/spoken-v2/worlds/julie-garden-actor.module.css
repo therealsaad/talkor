@@ -1,0 +1,21 @@
+.actor{position:relative;isolation:isolate;width:100%;height:100%;min-width:0;min-height:0;pointer-events:none}
+.pose{position:absolute;inset:0;transform-origin:50% 96%;will-change:transform}
+.still,.clip{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 10px #172f4760);transition:opacity .18s ease;pointer-events:none}
+.clip{z-index:1}
+.pose[data-motion=on][data-gesture=welcome]{animation:welcome 3.8s ease-in-out infinite}
+.pose[data-motion=on][data-gesture=teach]{animation:teach 2.6s ease-in-out infinite}
+.pose[data-motion=on][data-gesture=listen]{animation:listen .65s cubic-bezier(.2,.7,.25,1) both}
+.pose[data-motion=on][data-gesture=think]{animation:think 3.3s ease-in-out infinite}
+.pose[data-motion=on][data-gesture=encourage]{animation:encourage .8s cubic-bezier(.2,.7,.25,1) both}
+.pose[data-motion=on][data-gesture=retry]{animation:retry .85s ease-out both}
+.encouragement{position:absolute;inset:20% 8% 35%;pointer-events:none;z-index:2}
+.encouragement i{position:absolute;top:18%;left:13%;font-style:normal;color:#ffe485;text-shadow:0 0 12px #fff5be;font-size:clamp(18px,2.5vw,42px);animation:spark .9s ease-out both}
+.encouragement i:nth-child(2){left:82%;top:37%;animation-delay:.1s}.encouragement i:nth-child(3){left:72%;top:2%;animation-delay:.2s}
+@keyframes welcome{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-.6%) rotate(.5deg)}}
+@keyframes teach{0%,100%{transform:rotate(-.45deg)}45%{transform:translateY(-.45%) rotate(.55deg)}}
+@keyframes listen{from{transform:rotate(0)}to{transform:translateX(1%) rotate(1.6deg)}}
+@keyframes think{0%,100%{transform:rotate(-.4deg)}50%{transform:rotate(1.15deg)}}
+@keyframes encourage{0%{transform:scale(1)}35%{transform:translateY(-1.5%) scale(1.025)}100%{transform:scale(1)}}
+@keyframes retry{0%,100%{transform:rotate(0)}45%{transform:rotate(-1.3deg)}}
+@keyframes spark{0%{opacity:0;transform:translateY(8px) scale(.5)}35%{opacity:1;transform:translateY(-9px) scale(1.1)}100%{opacity:0;transform:translateY(-24px) scale(.8)}}
+@media(prefers-reduced-motion:reduce){.pose,.encouragement i{animation:none!important;will-change:auto}.still,.clip{transition:none!important}.clip,.encouragement{display:none}}

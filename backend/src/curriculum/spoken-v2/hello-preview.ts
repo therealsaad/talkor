@@ -21,11 +21,29 @@ export function helloPreviewFeedback(id:string,transcript:string|null,locale:Pre
  return {heard:true,retry:false,message:'Good try! Keep speaking English.',language:'en-IN'} as const
 }
 
-/** Published speech uses the server's STT metadata, never the UI locale.
- * Unknown language must not be guessed from Devanagari. No learner words
- * are echoed or passed to the bounded coach. */
+/** Distinctive expressions are a bounded fallback, not a general language classifier.
+ * Hindi and Marathi share Devanagari: script alone never chooses a voice. */
+export function helloSpeechLocale(transcript:string|null,detectedLanguage:unknown):PreviewLocale{
+ if(detectedLanguage==='hi-IN')return 'hi'
+ if(detectedLanguage==='mr-IN')return 'mr'
+ const text=(transcript||'').normalize('NFC').toLowerCase()
+ const tokens=new Set(text.split(/[^\p{L}\p{M}]+/u).filter(Boolean))
+ const hindiNative=['मुझे','मुझको','नहीं','क्या','कैसे','समझाओ','बताओ','आती']
+ const marathiNative=['मला','माझं','माझे','नाही','काय','कसं','कसे','आहे','येत','सांगा']
+ const hindiLatin=['mujhe','mujhko','nahin','kya','kaise','samjhao','batao','aati']
+ const marathiLatin=['mala','majha','majhe','kaay','kasa','ahe','aahe','sanga','yetay']
+ const score=(words:string[])=>words.filter(word=>tokens.has(word)).length
+ const hi=score(hindiNative)>0||score(hindiLatin)>=2||(tokens.has('mujhe')&&(tokens.has('nahi')||tokens.has('english')))
+ const mr=score(marathiNative)>0||score(marathiLatin)>=2||(tokens.has('mala')&&(tokens.has('nahi')||tokens.has('english')))
+ // Shared words and ambiguous Latin names are insufficient on their own.
+ if(hi&&!mr)return 'hi'
+ if(mr&&!hi)return 'mr'
+ return 'en'
+}
+/** Published speech uses verified STT metadata, with a narrow lexical fallback.
+ * No learner words are echoed or passed to the bounded coach. */
 export function helloAdaptiveFeedback(id:string,transcript:string|null,detectedLanguage:unknown){
- const locale:PreviewLocale=detectedLanguage==='hi-IN'?'hi':detectedLanguage==='mr-IN'?'mr':'en'
+ const locale=helloSpeechLocale(transcript,detectedLanguage)
  const p=helloPreviewPrompt(id)
  if(!p)throw new Error('Unknown Hello session')
  if(locale==='en')return {...helloPreviewFeedback(id,transcript,'en'),coachingLocale:locale,englishReturn:''}
