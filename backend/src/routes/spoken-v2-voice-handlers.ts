@@ -42,6 +42,7 @@ router.get('/availability',catchAsync(async(_req,res)=>{checkProvider();res.setH
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
+ if(res.destroyed)return
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
@@ -55,6 +56,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const fields=upload.voiceFields||{}
  const {sessionId,locale,session}=parse({sessionId:fields.sessionId,locale:fields.locale})
  const access=await resolveTeachingAccess(session,req.auth)
+ if(res.destroyed)return
  checkProvider()
  const file=upload.voiceFile
  const durationMs=Number(fields.durationMs)
