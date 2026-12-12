@@ -193,3 +193,28 @@
  .languagePill{display:none}.teacher{height:75%;bottom:16%}.bubble{top:13%;max-height:30%;padding:7px}.dialogue p{font-size:16px}.dialogue small{font-size:11px}.voice .mic{width:65px;height:65px;min-width:65px;min-height:65px}.voiceText{font-size:13px}.voiceGuide{font-size:10px}.side,.sideActions .side{min-height:36px;font-size:11px}.navigation button,.navigation span{min-height:34px;font-size:10px}.board b{font-size:11px}.chalk p{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.voice .mic,.magic i,.teacherAura{animation:none!important}}
+
+/* V4 interaction zones: the full-stage controls layer must never intercept
+   clicks on the activity board. Only its actual interactive children hit-test. */
+@media (min-width:701px), (orientation:landscape){
+ .controls{inset:0;display:block;pointer-events:none}
+ .controls:before{inset:auto 2% 2%;height:12%;max-height:none;pointer-events:none}
+ .controls>.side{position:absolute;left:2.5%;bottom:3%;width:22%;min-width:0}
+ .sideActions{position:absolute;right:2.5%;bottom:3%;width:21%;gap:.45cqw}
+ .voiceArea{position:absolute;left:34%;right:28%;top:44%;bottom:3%;align-content:end;min-width:0}
+ .voice{width:auto;max-width:100%;justify-self:center}
+ .controls button{pointer-events:auto}
+ .board{left:75%;top:48%;width:22%;height:29%;z-index:2}
+ .boardHeading{top:42%;right:3%;width:22%}
+ .chalk{top:17%;height:23%}
+ .sideActions .side{min-height:clamp(36px,3cqw,48px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .board{top:46%;height:27%}
+ .boardHeading{top:39%}
+ .chalk{top:15%;height:22%}
+ .voiceArea{top:43%}
+ .sideActions{bottom:2.5%;gap:3px}
+ .sideActions .side{min-height:32px}
+ .voiceGuide{line-height:1.1}
+}
