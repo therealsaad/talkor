@@ -3,13 +3,15 @@ import { authenticate,requireRole } from '../middleware/auth'
 import { voiceLimiter } from '../middleware/rateLimit'
 import { catchAsync } from '../utils/catchAsync'
 import { ApiError } from '../utils/ApiError'
-import { publishedHelloForStudent } from '../services/spoken-v2-release'
+import { hasPublishedTeachingAccess } from '../services/spoken-v2-teaching-access'
 import handlers from './spoken-v2-voice-handlers'
 const router=Router()
 router.use(authenticate,requireRole('STUDENT'))
-router.use(catchAsync(async(req,_res,next)=>{
- if(!await publishedHelloForStudent(req.auth!.id,req.auth!.schoolId))throw ApiError.forbidden('Hello and Me is not published for your class')
+router.use(voiceLimiter)
+// Availability is an existing no-session capability check. Prompt/turn authorize the actual session.
+router.get('/availability',catchAsync(async(req,_res,next)=>{
+ if(!req.auth||!await hasPublishedTeachingAccess(req.auth))throw ApiError.forbidden('Speaking lesson is not published for your class')
  next()
-}),voiceLimiter)
+}))
 router.use(handlers)
 export default router

@@ -185,7 +185,7 @@ jobs:
       - run: pnpm build
         working-directory: backend
       - name: Validate Spoken V2 curriculum contract and multilingual overlay
-        run: pnpm exec jest --runInBand tests/unit/spokenV2Curriculum.test.ts tests/unit/spokenV2Localization.test.ts tests/unit/spokenV2HelloVoice.test.ts tests/unit/spokenV2Media.test.ts
+        run: pnpm exec jest --runInBand tests/unit/spokenV2Curriculum.test.ts tests/unit/spokenV2Localization.test.ts tests/unit/spokenV2HelloVoice.test.ts tests/unit/spokenV2Media.test.ts tests/unit/spokenV2TeachingRegistry.test.ts
         working-directory: backend
       - name: Verify real KG latency report only aggregates correlated timings and cannot leak speech
         run: node --test tests/kg-turn-latency-report.node.test.mjs
