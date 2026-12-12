@@ -233,7 +233,17 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   await f.page.waitForSelector('[data-session-target="spoken-v2-g01-l01-s03"]',{visible:true})
   await f.page.click('[data-session-target="spoken-v2-g01-l01-s03"]')
   await f.page.waitForSelector('[data-session-id="spoken-v2-g01-l01-s03"]')
+  // Check actual hit-testing before clicking; an invisible full-width mic
+  // wrapper must never intercept the picture activity tile.
+  await f.page.waitForSelector('[data-activity="act"]:not(:disabled)',{visible:true})
+  const hit=await f.page.$eval('[data-activity="act"]',el=>{
+   const rect=el.getBoundingClientRect()
+   const target=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)
+   return {reachable:!!target&&el.contains(target),interceptor:target?.outerHTML.slice(0,300)}
+  })
+  assert.ok(hit.reachable,'Act must receive pointer input; hit '+hit.interceptor)
   await f.page.click('[data-activity="act"]')
+  await f.page.waitForSelector('[data-activity="act"][aria-expanded="true"]')
   await f.page.waitForSelector('[data-julie-gesture="point"]')
   assert.equal(await f.page.$eval('[data-julie-phase] video',el=>el.getAttribute('src')),'/miss-julie-animations/transparent/pointing.webm')
   await f.page.click('button[aria-label="Close"]')
