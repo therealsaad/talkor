@@ -20,7 +20,7 @@ const copy={
 
 type Localized = Readonly<Record<'en'|'hi'|'mr',string>>
 export type Class1AdventurePlan = Readonly<{levelId:string; sessions:readonly (StoryStep & {titleText:Localized;instruction:Localized})[];vocabulary:readonly (Localized & {en:string})[]}>
-export type Class1AdventurePresentation = Readonly<{title:Localized;gradeLevel:Localized;backdrop:string;artId:string;renderWord:(word:string)=>ReactNode}>
+export type Class1AdventurePresentation = Readonly<{title:Localized;gradeLevel:Localized;backdrop:string|null;artId:string;showWordCards?:boolean;renderWord:(word:string)=>ReactNode}>
 const helloPresentation:Class1AdventurePresentation={title:{en:'Hello and Me',hi:'नमस्ते और मैं',mr:'नमस्कार आणि मी'},gradeLevel:{en:'Class 1 • Level 1',hi:'कक्षा १ • स्तर १',mr:'इयत्ता १ • स्तर १'},backdrop:'/spoken-v2/hello-and-me/garden-stage-v4.webp',artId:'garden-v4',renderWord:word=><StoryProp word={word}/>}
 const navigationCopy={en:{sessions:'Lesson activities',allLevels:'My Journey',start:'Tap to listen and speak',listening:'Speak now',selectPicture:'Picture',home:'Back to the learning map'},hi:{sessions:'पाठ के अभ्यास',allLevels:'मेरा सफर',start:'सुनने और बोलने के लिए दबाओ',listening:'अब बोलो',selectPicture:'चित्र',home:'सीखने के नक्शे पर लौटें'},mr:{sessions:'पाठाचे उपक्रम',allLevels:'माझा प्रवास',start:'ऐकण्यासाठी आणि बोलण्यासाठी दाबा',listening:'आता बोला',selectPicture:'चित्र',home:'शिकण्याच्या नकाशावर परत जा'}} as const
 const sceneCopy={en:{lesson:'Lesson',activities:'Today’s activities',understands:'Understands English · हिंदी · मराठी',helper:'Auto language help',start:'Start speaking',return:'Listen, practise, and speak English',art:'Lesson artwork is unavailable.',reply:'Julie is speaking'},hi:{lesson:'पाठ',activities:'आज की गतिविधियाँ',understands:'English · हिंदी · मराठी',helper:'स्वचालित भाषा सहायता',start:'बोलना शुरू करो',return:'सुनो, अभ्यास करो और अंग्रेज़ी बोलो',art:'पाठ का चित्र उपलब्ध नहीं है।',reply:'जूली बोल रही हैं'},mr:{lesson:'पाठ',activities:'आजचे उपक्रम',understands:'English · हिंदी · मराठी',helper:'स्वयंचलित भाषा मदत',start:'बोलायला सुरुवात करा',return:'ऐका, सराव करा आणि इंग्रजी बोला',art:'पाठाचे चित्र उपलब्ध नाही.',reply:'ज्युली बोलत आहेत'}} as const
@@ -32,13 +32,14 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
 }
 
 /** Shared presentation; the server must authorize each new lesson before it can use the student voice runtime. */
-export function Class1AdventurePlayer({plan,presentation,initialPractice}:{plan:Class1AdventurePlan;presentation:Class1AdventurePresentation;initialPractice?:HelloPractice}){
+export function Class1AdventurePlayer({plan,presentation,initialPractice,visualPreview=false}:{plan:Class1AdventurePlan;presentation:Class1AdventurePresentation;initialPractice?:HelloPractice;visualPreview?:boolean}){
  const router=useRouter()
  const {locale}=useLanguage()
  const {logout}=useAuth()
  const t=copy[locale]
  const design=sceneCopy[locale]
  const nav=navigationCopy[locale]
+ const previewNotice={en:'Staff draft preview · no audio or saved practice',hi:'शिक्षक पूर्वावलोकन · आवाज़ या प्रगति दर्ज नहीं',mr:'शिक्षक नमुना · आवाज किंवा सराव नोंद नाही'}[locale]
  const [practice,setPractice]=useState(initialPractice)
  const [state,send]=useReducer((old:typeof initialStoryState,event:Parameters<typeof storyTransition>[1])=>storyTransition(old,event,plan.sessions),{...initialStoryState,index:Math.max(0,plan.sessions.findIndex(step=>step.id===initialPractice?.nextSessionId))})
  const [panel,setPanel]=useState<'journey'|'practice'|'settings'|'act'|null>(null)
@@ -46,11 +47,11 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice}:{plan:
  const backdrop=presentation.backdrop
  const step=plan.sessions[state.index]
  // The app locale controls visual accessibility only. Student speech is auto-detected on the server.
- const voice=useStoryVoice(step.id,'en','student',setPractice)
+ const voice=useStoryVoice(step.id,'en','student',setPractice,!visualPreview)
  const busy=['loading','speaking','listening','thinking'].includes(voice.phase)
  const practised=new Set(practice?.practisedSessionIds??[])
  const count=plan.sessions.filter(item=>practised.has(item.id)).length
- const visual=step.module==='visual_vocabulary'||step.module==='assessment'
+ const visual=presentation.showWordCards===true||step.module==='visual_vocabulary'||step.module==='assessment'
  const point=visual&&panel==='act'&&!busy&&!state.finished
  const selected=plan.vocabulary.find(word=>word.en===state.selected)
  const go=(event:Parameters<typeof storyTransition>[1])=>{if(busy)return;voice.stop();setPanel(null);send(event)}
@@ -59,23 +60,24 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice}:{plan:
  const dialogue=voice.message||step.instruction.en
  const showSupport=locale!=='en'&&voice.messageKind!=='feedback'
  return <main className={s.world} lang={locale}>
-  <section className={s.stage} data-art={artFailed?'unavailable':presentation.artId} data-session-id={step.id} data-phase={voice.phase} aria-label={presentation.title[locale]}>
-   {!artFailed&&<Image className={s.backdrop} src={backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>}
+  <section className={s.stage} data-art={artFailed?'unavailable':presentation.artId} data-visual-preview={visualPreview} data-session-id={step.id} data-phase={voice.phase} aria-label={presentation.title[locale]}>
+   {!artFailed&&backdrop&&<Image className={s.backdrop} src={backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>}
+   {visualPreview&&<p className={s.previewNotice} role="status">{previewNotice}</p>}
    {artFailed&&<p className={s.artWarning} role="status">{design.art}</p>}
    <div className={s.magic} aria-hidden="true">{[0,1,2,3,4,5,6,7].map(i=><i key={i} style={{left:(24+(i*11)%48)+'%',top:(18+(i*17)%57)+'%',animationDelay:(i*.42)+'s'}}>✦</i>)}</div>
    <header className={s.hud}>
     <strong className={s.brand}><span aria-hidden="true">✦</span> Talkora</strong>
     <span className={s.pill}><span aria-hidden="true">✦</span> {presentation.gradeLevel[locale]}</span>
     <h1 className={s.lessonTitle}>{presentation.title[locale]}</h1>
-    <span className={`${s.pill} ${s.progressPill}`}><span>{count} / {plan.sessions.length} {t.sessions}</span><span className={s.progressDots} aria-hidden="true">{plan.sessions.map((item,i)=><i key={item.id} data-saved={practised.has(item.id)} data-current={i===state.index}/>)}</span><progress value={count} max={plan.sessions.length} aria-label={t.progress}/></span>
-    <span className={`${s.pill} ${s.languagePill}`}><span aria-hidden="true">◈</span> {design.understands}</span>
+    <span className={`${s.pill} ${s.progressPill}`}><span>{visualPreview?state.index+1:count} / {plan.sessions.length} {visualPreview?nav.sessions:t.sessions}</span><span className={s.progressDots} aria-hidden="true">{plan.sessions.map((item,i)=><i key={item.id} data-saved={practised.has(item.id)} data-current={i===state.index}/>)}</span><progress value={visualPreview?state.index+1:count} max={plan.sessions.length} aria-label={visualPreview?nav.sessions:t.progress}/></span>
+    <span className={`${s.pill} ${s.languagePill}`}><span aria-hidden="true">◈</span> {visualPreview?previewNotice:design.understands}</span>
     <button type="button" className={s.settings} aria-label={t.settings} aria-expanded={panel==='settings'} onClick={()=>open('settings')}><span aria-hidden="true">⚙</span></button>
    </header>
    <div className={s.chalk}><small>{design.lesson}</small><p>{step.titleText[locale]}</p></div>
    <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieGardenActor phase={voice.phase} pointing={point}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
-    <div className={s.bubbleName}><span lang="en">✦ Miss Julie</span><span className={s.autoHelp}>{design.helper}</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
-    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind==='feedback'&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={state.finished?locale:voice.message?voice.messageLocale:'en'}>{state.finished?t.done:dialogue}</p>{!state.finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!state.finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{state.finished&&<small>{t.saved}</small>}</div>
+    <div className={s.bubbleName}><span lang="en">✦ Miss Julie</span><span className={s.autoHelp}>{visualPreview?'':design.helper}</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
+    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind==='feedback'&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={state.finished?locale:voice.message?voice.messageLocale:'en'}>{state.finished?t.done:dialogue}</p>{!state.finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!state.finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{state.finished&&<small>{visualPreview?previewNotice:t.saved}</small>}</div>
    </div>
    <div className={s.boardHeading}>{design.activities}</div>
    <div className={s.board} data-phase={voice.phase}>
@@ -85,22 +87,22 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice}:{plan:
     <button type="button" className={s.try} disabled={busy||!voice.available||state.finished} onClick={()=>start('practice')}><ActivityIcon kind="try"/><b>{t.try}</b></button>
    </div>
    <div className={s.controls}>
-    <button type="button" className={s.side} data-journey-map onClick={()=>{voice.stop();router.push('/student/levels')}}><span aria-hidden="true">🗺️</span>{nav.allLevels}</button>
+    <button type="button" className={s.side} data-journey-map onClick={()=>{voice.stop();router.push(visualPreview?'/school/curriculum-map?curriculum=spoken-v2':'/student/levels')}}><span aria-hidden="true">🗺️</span>{nav.allLevels}</button>
     <div className={s.voiceArea}>
-     {state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.dockWave} aria-hidden="true">{[0,1,2,3,4,5,6].map(i=><i key={i} style={{animationDelay:(i*85)+'ms'}}/>)}</span><span className={s.voiceText} aria-live="polite"><strong>{!voice.available&&!busy?t.unavailable:voice.phase==='idle'?nav.start:voice.phase==='listening'?nav.listening:t[voice.phase]}</strong><small>{busy?t.stop:voice.phase==='idle'?t.speak:design.start}</small></span></button>}
-     <p className={s.voiceGuide}>{design.return}</p>
+     {state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.dockWave} aria-hidden="true">{[0,1,2,3,4,5,6].map(i=><i key={i} style={{animationDelay:(i*85)+'ms'}}/>)}</span><span className={s.voiceText} aria-live="polite"><strong>{visualPreview?previewNotice:!voice.available&&!busy?t.unavailable:voice.phase==='idle'?nav.start:voice.phase==='listening'?nav.listening:t[voice.phase]}</strong>{!visualPreview&&<small>{busy?t.stop:voice.phase==='idle'?t.speak:design.start}</small>}</span></button>}
+     <p className={s.voiceGuide}>{visualPreview?previewNotice:design.return}</p>
      <div className={s.navigation}><button type="button" disabled={busy||(state.index===0&&!state.finished)} onClick={()=>go({type:'BACK'})}>‹ {t.previous}</button><span>{state.index+1} / {plan.sessions.length}</span>{!state.finished&&<button type="button" disabled={busy} onClick={()=>go({type:'NEXT'})}>{state.index===plan.sessions.length-1?t.finish:t.next} ›</button>}</div>
     </div>
     <div className={s.sideActions}><button type="button" className={s.side} data-lesson-activities aria-expanded={panel==='journey'} disabled={busy} onClick={()=>open('journey')}><span aria-hidden="true">📚</span>{nav.sessions}</button><button type="button" className={s.side} aria-expanded={panel==='practice'} disabled={busy} onClick={()=>open('practice')}><span aria-hidden="true">⭐</span>{t.rewards}</button></div>
    </div>
    {panel&&<aside className={s.panel} aria-label={panel==='journey'?nav.sessions:panel==='practice'?t.progress:panel==='settings'?t.settings:t.act}>
     <div className={s.panelTop}><h2>{panel==='journey'?nav.sessions:panel==='practice'?t.progress:panel==='settings'?t.settings:t.act}</h2><button type="button" aria-label={t.close} onClick={()=>setPanel(null)}>×</button></div>
-    {panel==='journey'&&<ol className={s.sessionList}>{plan.sessions.map((item,i)=><li key={item.id}><button type="button" disabled={busy} data-session-target={item.id} aria-current={i===state.index?'step':undefined} onClick={()=>go({type:'JUMP',index:i})}><span className={s.sessionNumber} aria-hidden="true">{practised.has(item.id)?'✓':i+1}</span><span>{item.titleText[locale]}</span><small>{practised.has(item.id)?t.completed:t.notCompleted}</small></button></li>)}</ol>}
-    {panel==='practice'&&<><strong>{count} / {plan.sessions.length} {t.sessions}</strong><progress value={count} max={plan.sessions.length} aria-label={t.progress}/><p>{t.saved}</p></>}
-    {panel==='settings'&&<><details><summary>{t.privacy}</summary><p>{t.notice}</p></details><button type="button" disabled={busy} onClick={()=>void logout()}>{t.logout}</button></>}
+    {panel==='journey'&&<ol className={s.sessionList}>{plan.sessions.map((item,i)=><li key={item.id}><button type="button" disabled={busy} data-session-target={item.id} aria-current={i===state.index?'step':undefined} onClick={()=>go({type:'JUMP',index:i})}><span className={s.sessionNumber} aria-hidden="true">{practised.has(item.id)?'✓':i+1}</span><span>{item.titleText[locale]}</span><small>{visualPreview?'':practised.has(item.id)?t.completed:t.notCompleted}</small></button></li>)}</ol>}
+    {panel==='practice'&&(visualPreview?<p>{previewNotice}</p>:<><strong>{count} / {plan.sessions.length} {t.sessions}</strong><progress value={count} max={plan.sessions.length} aria-label={t.progress}/><p>{t.saved}</p></>)}
+    {panel==='settings'&&<><details><summary>{t.privacy}</summary><p>{visualPreview?previewNotice:t.notice}</p></details><button type="button" disabled={busy} onClick={()=>void logout()}>{t.logout}</button></>}
     {panel==='act'&&<><p>{step.instruction[locale]}</p>{visual&&<div className={s.objects}>{step.words.map((word,i)=><button type="button" key={word} aria-label={step.recall||step.independent?`${nav.selectPicture} ${i+1}`:word} aria-pressed={state.selected===word} onClick={()=>send({type:'SELECT',word})}>{presentation.renderWord(word)}{!step.recall&&!step.independent&&<b lang="en">{word}</b>}</button>)}</div>}{selected&&!step.recall&&!step.independent&&<p><strong lang="en">{selected.en}</strong>{locale!=='en'&&' · '+selected[locale]}</p>}{canShowModel(step)?<><button type="button" aria-expanded={state.support} onClick={()=>send({type:'SUPPORT'})}>{t.example}</button>{state.support&&<p lang="en">{step.model}</p>}</>:<p>{t.noModel}</p>}</>}
    </aside>}
   </section>
-  <details className={s.privacy}><summary>{t.privacy}</summary><p>{t.notice}</p></details>
+  <details className={s.privacy}><summary>{t.privacy}</summary><p>{visualPreview?previewNotice:t.notice}</p></details>
  </main>
 }
