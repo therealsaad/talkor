@@ -12,7 +12,7 @@ export type HelloPractice={lessonId:string;experienceId:string;practisedSessionI
 export type StoryVoiceAudience='staff'|'student'
 type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
-export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void){
+export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true){
  const endpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
@@ -35,6 +35,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(r.url)URL.revokeObjectURL(r.url);r.url=null
  }
  useEffect(()=>{
+  if(!enabled){cleanup();setAvailable(false);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('');return}
   let alive=true
   const abort=new AbortController()
   setAvailable(false);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
@@ -45,9 +46,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   window.addEventListener('talkora:auth-invalidated',halt)
   window.addEventListener('pagehide',halt)
   return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt)}
- },[sessionId,locale,endpoint])
+ },[sessionId,locale,endpoint,enabled])
  const start=async(mode:'practice'|'listen'='practice')=>{
-  if(!available||document.hidden)return
+  if(!enabled||!available||document.hidden)return
   cleanup()
   const seq=generation.current,token=getStoredToken(),r=resources.current
   const current=()=>generation.current===seq&&!document.hidden&&!!token&&token===getStoredToken()
