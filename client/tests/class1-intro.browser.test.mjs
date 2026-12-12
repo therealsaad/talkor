@@ -203,8 +203,8 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   await f.page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Hello and Me'))
   assert.match(f.page.url(),/student\/lesson\/666666666666666666666666/)
   assert.equal(await f.page.$eval('[data-session-id]',el=>el.dataset.sessionId),'spoken-v2-g01-l01-s02')
-  await f.page.waitForFunction(()=>{const stage=document.querySelector('[data-session-id]');const img=document.querySelector('img[src*="garden-stage-v3.webp"]');return stage?.getAttribute('data-art')==='unavailable'||(img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0)})
-  assert.equal(await f.page.$eval('[data-session-id]',el=>el.dataset.art),'garden-v3')
+  await f.page.waitForFunction(()=>{const stage=document.querySelector('[data-session-id]');const img=document.querySelector('img[src*="garden-stage-v4.webp"]');return stage?.getAttribute('data-art')==='unavailable'||(img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0)})
+  assert.equal(await f.page.$eval('[data-session-id]',el=>el.dataset.art),'garden-v4')
   assert.equal(await f.page.$('img[src*="talkora-world-approved.webp"]'),null)
   assert.deepEqual(await f.page.$$eval('[data-session-id] button',buttons=>buttons.map(b=>b.textContent.trim()).filter(label=>['Listen','Speak','Act','Try'].includes(label))),['Listen','Speak','Act','Try'])
   assert.equal(await f.page.$eval('[data-julie-phase]',el=>el.dataset.juliePhase),'idle')
@@ -227,5 +227,30 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   assert.equal(await f.page.evaluate(()=>window.__introMicCalls),0)
   assert.equal(f.starts(),0)
   assert.deepEqual(f.errors,[])
+  // Open the lesson activity trail, then verify the original pointing pose.
+  await f.page.setViewport({width:1366,height:768})
+  await f.page.click('[data-lesson-activities]')
+  await f.page.waitForSelector('[data-session-target="spoken-v2-g01-l01-s03"]',{visible:true})
+  await f.page.click('[data-session-target="spoken-v2-g01-l01-s03"]')
+  await f.page.waitForSelector('[data-session-id="spoken-v2-g01-l01-s03"]')
+  // Check actual hit-testing before clicking; an invisible full-width mic
+  // wrapper must never intercept the picture activity tile.
+  await f.page.waitForSelector('[data-activity="act"]:not(:disabled)',{visible:true})
+  const hit=await f.page.$eval('[data-activity="act"]',el=>{
+   const rect=el.getBoundingClientRect()
+   const target=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)
+   return {reachable:!!target&&el.contains(target),interceptor:target?.outerHTML.slice(0,300)}
+  })
+  assert.ok(hit.reachable,'Act must receive pointer input; hit '+hit.interceptor)
+  await f.page.click('[data-activity="act"]')
+  await f.page.waitForSelector('[data-activity="act"][aria-expanded="true"]')
+  await f.page.waitForSelector('[data-julie-gesture="point"]')
+  assert.equal(await f.page.$eval('[data-julie-phase] video',el=>el.getAttribute('src')),'/miss-julie-animations/transparent/pointing.webm')
+  await f.page.click('button[aria-label="Close"]')
+  await f.page.waitForSelector('[data-julie-gesture="welcome"]')
+  assert.equal(await f.page.evaluate(()=>window.__introMicCalls),0,'navigation and picture exploration never record')
+  // My Journey must open the existing authenticated class map, not the activity panel.
+  await f.page.click('[data-journey-map]')
+  await f.page.waitForFunction(()=>location.pathname==='/student/levels')
  }finally{await f.context.close()}
 })

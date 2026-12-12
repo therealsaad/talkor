@@ -19,3 +19,8 @@
 @keyframes retry{0%,100%{transform:rotate(0)}45%{transform:rotate(-1.3deg)}}
 @keyframes spark{0%{opacity:0;transform:translateY(8px) scale(.5)}35%{opacity:1;transform:translateY(-9px) scale(1.1)}100%{opacity:0;transform:translateY(-24px) scale(.8)}}
 @media(prefers-reduced-motion:reduce){.pose,.encouragement i{animation:none!important;will-change:auto}.still,.clip{transition:none!important}.clip,.encouragement{display:none}}
+
+/* The original pointing WebM owns the actual gesture; only a short emphasis is added. */
+.pose[data-motion=on][data-gesture=point]{animation:pointEmphasis .55s ease-out both}
+@keyframes pointEmphasis{0%,100%{transform:translateX(0)}50%{transform:translateX(1.2%)}}
+@media(prefers-reduced-motion:reduce){.pose[data-gesture=point]{animation:none!important}}
