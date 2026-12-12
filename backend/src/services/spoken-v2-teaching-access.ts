@@ -19,6 +19,7 @@ export type TeachingAccess=
 /** Authorization uses the server registry plus the current student/school release;
  * no session prefix, browser curriculum payload or catalog entry grants access. */
 export async function resolveTeachingAccess(session:TeachingSession,actor:Actor|undefined):Promise<TeachingAccess>{
+ if(spokenTeachingRegistry.getSession(session.prompt.id)!==session)throw ApiError.forbidden('Speaking lesson is not published for your class')
  if(actor?.role==='TEACHER'||actor?.role==='SCHOOL_ADMIN')return {audience:'staff',session}
  if(actor?.role!=='STUDENT')throw ApiError.forbidden('Speaking practice requires authentication')
  const adapter=releases[session.unit.levelId]
