@@ -16,8 +16,11 @@ const poses = {
  error: { still: 'resting', clip: 'idle', gesture: 'rest' },
 } as const satisfies Record<StoryVoicePhase, { still: string; clip: string; gesture: string }>
 
-function PoseLayer({phase, motion}: {phase: StoryVoicePhase; motion: boolean}) {
- const pose = poses[phase]
+const pointingPose={still:'pointing',clip:'pointing',gesture:'point'} as const
+const selectPose=(phase:StoryVoicePhase,pointing:boolean)=>pointing&&phase==='idle'?pointingPose:poses[phase]
+
+function PoseLayer({phase, motion, pointing}: {phase: StoryVoicePhase; motion: boolean; pointing:boolean}) {
+ const pose = selectPose(phase,pointing)
  const [playing, setPlaying] = useState(false)
  const [failed, setFailed] = useState(false)
  const showVideo = motion && playing && !failed
@@ -27,7 +30,7 @@ function PoseLayer({phase, motion}: {phase: StoryVoicePhase; motion: boolean}) {
  </div>
 }
 
-export function JulieGardenActor({phase}:{phase:StoryVoicePhase}){
+export function JulieGardenActor({phase,pointing=false}:{phase:StoryVoicePhase;pointing?:boolean}){
  const [motion,setMotion]=useState(false)
  useEffect(()=>{
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -37,9 +40,9 @@ export function JulieGardenActor({phase}:{phase:StoryVoicePhase}){
   document.addEventListener('visibilitychange',sync)
   return ()=>{preference.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)}
  },[])
- const pose=poses[phase]
+ const pose=selectPose(phase,pointing)
  return <div className={styles.actor} data-julie-phase={phase} data-julie-gesture={pose.gesture} data-julie-motion={motion?'on':'off'}>
-  <PoseLayer key={phase+':'+(motion?'motion':'still')} phase={phase} motion={motion}/>
+  <PoseLayer key={phase+':'+pose.gesture+':'+(motion?'motion':'still')} phase={phase} motion={motion} pointing={pointing}/>
   {phase==='feedback'&&motion&&<div className={styles.encouragement} aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>}
  </div>
 }
