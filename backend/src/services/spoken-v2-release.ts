@@ -7,8 +7,9 @@ import { Lesson } from '../models/Lesson'
 import { Progress } from '../models/Progress'
 import { ApiError } from '../utils/ApiError'
 import { helloPreviewPrompt,helloPreviewPrompts } from '../curriculum/spoken-v2/hello-preview'
-export const HELLO_RELEASE='spoken-v2-g01-l01-r1'
-export const HELLO_EXPERIENCE='spoken-v2-g01-l01'
+import { HELLO_TEACHING_RELEASE,HELLO_TEACHING_EXPERIENCE } from '../curriculum/spoken-v2/teaching-registry'
+export const HELLO_RELEASE=HELLO_TEACHING_RELEASE
+export const HELLO_EXPERIENCE=HELLO_TEACHING_EXPERIENCE
 export function helloReleaseLessonId(levelId:Types.ObjectId){return new Types.ObjectId(createHash('sha256').update(String(levelId)+':'+HELLO_RELEASE).digest('hex').slice(0,24))}
 export const HELLO_RELEASE_FILTER={
  status:'active' as const,'settings.experienceId':HELLO_EXPERIENCE,
