@@ -249,10 +249,22 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   assert.equal(await f.page.$('fieldset select'),null,'student speech is automatically detected, not selected')
   await f.page.click('button[aria-label="Close"]')
   await f.page.waitForFunction(()=>document.querySelector('h1')?.textContent==='Hello and Me')
+  for(const [width,height] of [[1280,800],[844,390],[667,300]]){
+   await f.page.setViewport({width,height})
+   await f.page.waitForFunction(()=>{const stage=document.querySelector('[data-session-id]')?.getBoundingClientRect();return stage&&Math.abs(stage.width-innerWidth)<=1&&Math.abs(stage.height-innerHeight)<=1&&Math.abs(stage.x)<=1&&Math.abs(stage.y)<=1})
+   assert.ok(await f.page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'immersive viewport must not overflow horizontally')
+   assert.equal(await f.page.$eval('[data-rotate-hint]',el=>getComputedStyle(el).display),'none')
+  }
   await f.page.setViewport({width:390,height:844})
+  await f.page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-rotate-hint]')).display!=='none')
   assert.ok(await f.page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'portrait must not overflow horizontally')
   await f.page.setViewport({width:844,height:390})
-  assert.ok(await f.page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'landscape must not overflow horizontally')
+  await f.page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-rotate-hint]')).display==='none')
+  assert.ok(await f.page.$('[data-classroom-fullscreen]'))
+  // Simulate browsers where arbitrary element fullscreen is denied.
+  await f.page.evaluate(()=>{document.querySelector('[data-immersive=true]').requestFullscreen=()=>Promise.reject(new DOMException('Denied','NotAllowedError'))})
+  await f.page.click('[data-classroom-fullscreen]')
+  assert.equal(await f.page.$eval('[data-classroom-fullscreen]',el=>el.getAttribute('aria-pressed')),'false')
   assert.equal(await f.page.$('.class1-intro-video'),null)
   assert.equal(await f.page.evaluate(()=>window.__introMicCalls),0)
   assert.equal(f.starts(),0)
