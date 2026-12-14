@@ -7,11 +7,12 @@ After code review and green CI, use a test Class 1 student with access to the pu
 $env:TALKORA_GUIDED_PILOT_ENABLED='YES'
 $env:TALKORA_GUIDED_PILOT_STUDENT_IDS='<test student MongoDB _id>'
 $env:TALKORA_GUIDED_PILOT_REVIEW_HASH='<reviewHash from verified narration batch>'
+pnpm exec tsx -r dotenv/config src/scripts/check-guided-classroom.ts
 pnpm dev
 ```
 The server verifies the exact ordered S3 metadata batch against that hash and checks each fetched WAV's actual SHA-256 before returning it. Review hash is integrity evidence, not a human pedagogical sign-off. Use an explicitly reviewed batch and permission to run the pilot. No new upload or database migration is required. The pilot writes a separate revision-scoped cursor only when a step is acknowledged; the prior 16-session practice stays intact.
 
-To enable contextual action selection, deploy the matching private Python guided coach endpoint on local port 8002 and configure the existing matching service key of at least 32 characters. Set TALKORA_GUIDED_QWEN_ENABLED=true in BOTH processes. The Qwen model sees authored prompt, target goals, observed category and support language, not the learner transcript. It may select only approved actions. Node alone decides whether evidence meets the current target; this is not a general semantic or pronunciation assessment. On timeout/error, Julie uses authored feedback.
+To enable contextual action selection, deploy the matching private Python guided coach endpoint on local port 8002 and configure the existing matching service key of at least 32 characters. Set TALKORA_GUIDED_QWEN_ENABLED=true in BOTH processes. The Qwen model sees authored prompt, target goals, observed category and support language, not the learner transcript. It may select only approved actions. Node alone decides whether evidence meets the current target; this is not a general semantic or pronunciation assessment. On timeout/error, Julie uses authored feedback. To check actual local Qwen without student speech or paid speech synthesis, run `pnpm exec tsx -r dotenv/config src/scripts/check-guided-classroom.ts --qwen` before starting Node. It uses the existing shared service key without printing it.
 
 ## Acceptance
 - Sign in with allowlisted test student and see 1/95 or the persisted next step.
@@ -22,3 +23,16 @@ To enable contextual action selection, deploy the matching private Python guided
 - Test desktop and real phone landscape, including native fullscreen restrictions, first-tap browser permission, no echo during Julie speech.
 - Run the entire 95-step sequence and validate progress plus latency on a real microphone. Confirm other students and KG still use existing flows.
 Disable the pilot flag to return to the existing published lesson without deleting guided progress. Do not enable broadly until CI, educator/media review and live acceptance pass.
+
+## Remaining small release tasks
+| Task | Implementation / gate |
+|---|---|
+| 1. Activate one authorized test account | Local pilot flags and read-only readiness command; confirm 95-step view |
+| 2. Verify Qwen | Private AI endpoint and live categorical action preflight |
+| 3. Reduce transition latency | Bounded read-only prefetch of the next approved Priya WAV; existing cache; verify latency with real S3 |
+| 4. Verify exact resume | Client waits for server cursor; synthetic browser pause/reload test and signed receipt regressions |
+| 5. Validate teaching and multilingual audio | Full real-device 95-step walkthrough with school reviewer, assess all 58 prompts, Hindi/Marathi/Hinglish support, and review pronunciation |
+| 6. Measure response latency | Record browser end-of-speech to audible response, including STT, Qwen, TTS and playback; no transcripts in logs |
+| 7. Natural interruptions | Separate acoustic barge-in design, echo and device acceptance; current guided flow is intentionally turn-taking with mic closed during teacher audio |
+| 8. Completion and school release | Validate teacher-facing evidence, release review, permissions, scoped rollout and rollback before any broader publication |
+The pilot reads existing media; no further generation or upload needed. The preflight makes no learning progress changes, and checks current WAV bytes plus the 95-entry reviewed S3 manifest (not a new full byte-by-byte verification of all 95 clips). CI uses synthetic audio and mocked provider responses; real school acceptance is separate. Do not mark the level production-ready from a passing source test or provider-only smoke test.
