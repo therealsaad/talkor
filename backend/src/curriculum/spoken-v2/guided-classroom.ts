@@ -27,7 +27,7 @@ export function guidedPublicState(cursor:number){
 export function classifyGuidedAnswer(step:GuidedStep,transcript:string|null):'accepted'|'partial'|'help'|'silence'{
  if(!transcript?.trim())return 'silence'
  const words=transcript.toLowerCase().match(/[a-z]+/g)??[],text=words.join(' '),tokens=new Set(words)
- if(/\b(?:don t|do not|cannot|can t|not|no|help|understand|what is|how to)\b/.test(text))return 'help'
+ if(/\b(?:don t|do not|cannot|can t|not|no|help|understand|what is|how to)\b/.test(text)||/^(?:why|what|how|where|when|who|which|can you|could you|please explain)\b/.test(text))return 'help'
  const name=/(?:^| )(?:my name is|i am|i m) [a-z]+(?: |$)/.test(text)
  const match=(target:string)=>{
   if(target==='name sentence')return name
