@@ -29,6 +29,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [availabilityFailed,setAvailabilityFailed]=useState(false)
  const spokenPreference=useRef<{selected:AppLocale;active:AppLocale}>({selected:locale,active:locale})
  const generation=useRef(0)
+ const audioUnlocked=useRef(false)
+ const [activeSpokenLocale,setActiveSpokenLocale]=useState<AppLocale>(locale)
  const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null})
  const cleanup=()=>{
   generation.current++
@@ -43,7 +45,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(r.url)URL.revokeObjectURL(r.url);r.url=null
  }
  useEffect(()=>{
-  if(spokenPreference.current.selected!==locale)spokenPreference.current={selected:locale,active:locale}
+  if(spokenPreference.current.selected!==locale){spokenPreference.current={selected:locale,active:locale};setActiveSpokenLocale(locale)}
   if(!enabled){cleanup();setAvailableFor(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('');return}
   let alive=true
   const abort=new AbortController()
@@ -64,7 +66,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(!token)return
   const abort=new AbortController();r.abort=abort
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
-  const fail=()=>{if(current()){cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
+  const fail=()=>{if(current()){audioUnlocked.current=false;cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
    if(!(kind==='fixed'?reply.provider==='priya-v7':['azure-neerja','azure'].includes(reply.provider))||!['audio/mpeg','audio/wav'].includes(reply.contentType)||!reply.audioBase64||reply.audioBase64.length>3*1024*1024)throw Error('invalid audio')
@@ -85,6 +87,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }finally{if(r.url===url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}}
   }
   let attempts=0
+  let silentTurns=0
   const spokenLocale=()=>audience==='student'?spokenPreference.current.active:locale
   let promptTicket:string|undefined
   const ack=async(ticket:string|undefined)=>{
@@ -94,7 +97,11 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }
   const handleReply=async(reply:Feedback)=>{
    if(!current())return
-   if(audience==='student'&&reply.heard&&(reply.language==='hi-IN'||reply.language==='mr-IN'))spokenPreference.current.active=reply.language==='hi-IN'?'hi':'mr'
+   if(audience==='student'&&reply.heard&&['en-IN','hi-IN','mr-IN'].includes(reply.language||'')){
+    const observed=reply.language==='hi-IN'?'hi':reply.language==='mr-IN'?'mr':'en'
+    spokenPreference.current.active=observed;setActiveSpokenLocale(observed)
+   }
+   silentTurns=reply.heard?0:silentTurns+1
    if(!guided&&reply.practice)onPractice?.(reply.practice)
    setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking')
    await play(reply)
@@ -104,7 +111,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
      onPractice?.(reply.practice);setCompletedSession(sessionId);setPhase('feedback');return
     }
-    if(attempts<3){await listen();return}
+    if(micro?(silentTurns<3&&attempts<12):attempts<3){await listen();return}
     setPhase('retry');return
    }
    // Existing staff rehearsal keeps its original bounded retry.
@@ -157,13 +164,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   try{
    if(!micro&&mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw Error('mic unavailable')
    const audio=r.audio??new Audio();r.audio=audio
-   const url=URL.createObjectURL(createSilentUnlockWav());r.url=url;audio.src=url
-   // A user gesture explicitly starts an adult test. Never listen during Julie playback.
-   const unlock=audio.play().then(()=>{audio.pause()})
+   // Reuse the same unlocked media element across all teaching steps.
+   // A first browser gesture may still be required. Never record during audio.
+   const url=audioUnlocked.current?null:URL.createObjectURL(createSilentUnlockWav())
+   if(url){r.url=url;audio.src=url}
+   const unlock=url?audio.play().then(()=>{audio.pause();if(current())audioUnlocked.current=true}):Promise.resolve()
    const permission=mode==='practice'&&preparePermission?navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(stream=>stopTracks(stream)):Promise.resolve()
    await Promise.all([unlock,permission])
    if(!current())return
-   URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')
+   if(url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}
    const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale()}),signal:abort.signal})
    if(!current())return
    promptTicket=prompt.ticket
@@ -180,5 +189,5 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }catch{fail()}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
- return {phase,message,messageKind,messageLocale,englishReturn,available,availabilityFailed,recheck:()=>setAvailabilityAttempt(n=>n+1),completedSession,start,stop}
+ return {phase,message,messageKind,messageLocale,activeSpokenLocale,englishReturn,available,availabilityFailed,recheck:()=>setAvailabilityAttempt(n=>n+1),completedSession,start,stop}
 }
