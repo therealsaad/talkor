@@ -108,10 +108,12 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  // The legacy route remains available to non-pilot learners, but never
  // silently presents a generic practice response as an AI greeting.
  const social=published?classroomGreeting(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null
- if(social&&!guidedResponseAccepted(session.prompt,result.transcript)){
+ if(social){
+  const socialAccepted=social.locale==='en'&&guidedResponseAccepted(session.prompt,result.transcript)
   const language=spokenLanguage(social.locale)
   const audio=await azure(social.fallback,language,abort.signal)
-  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message:social.fallback,language,englishReturn:'',coachingLocale:social.locale,heard:true,retry:true,advance:false,teachingSource:'AUTHORED_GREETING',...audio})}
+  const practice=socialAccepted&&!res.destroyed&&!abort.signal.aborted?await recordTeachingPractice(access):undefined
+  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message:social.fallback,language,englishReturn:'',coachingLocale:social.locale,heard:true,retry:!practice,advance:!!practice,teachingSource:'AUTHORED_GREETING',...audio,...(practice?{practice}:{})})}
   return
  }
  // A vocabulary question is a teaching opportunity, not an answer to grade.
@@ -201,7 +203,7 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
  const social=classroomGreeting(result.transcript,observed)
  if(social){
-  const accepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
+  const socialAccepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
   const spoken=await timer.time('llm',()=>guidedSocialReply(step,social,abort.signal))
   if(res.destroyed||abort.signal.aborted)return
   // A natural social reply stands alone. Reopen the mic after it, without
@@ -218,9 +220,9 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
   if(!res.destroyed&&!abort.signal.aborted){
    const timing=timer.finish().steps
    res.setHeader('Server-Timing',serverTimingHeader(timing))
-   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted})
+   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted:socialAccepted})
    res.setHeader('Cache-Control','no-store')
-   ok(res,{message,language,englishReturn:'',heard:true,retry:!accepted,advance:accepted,teachingSource,...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+   ok(res,{message,language,englishReturn:'',heard:true,retry:!socialAccepted,advance:socialAccepted,teachingSource,...audio,...(socialAccepted?{ticket:guidedTicket(access,'accepted')}:{})})
   }
   return
  }
