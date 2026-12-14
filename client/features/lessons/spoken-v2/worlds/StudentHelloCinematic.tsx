@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { useLanguage } from '@/components/i18n/language-provider'
 import { canShowModel, initialStoryState, storyTransition } from '../runtime/story-state'
 import { useStoryVoice, type HelloPractice } from '../runtime/use-story-voice'
+import { useClassroomDisplay } from '../runtime/use-classroom-display'
 import { JulieGardenActor } from './JulieGardenActor'
 import { StoryProp } from './StoryProp'
 import plan from './hello-and-me.json'
@@ -34,6 +35,7 @@ export function StudentHelloCinematic({initialPractice}:{initialPractice?:HelloP
 /** Shared presentation; the server must authorize each new lesson before it can use the student voice runtime. */
 export function Class1AdventurePlayer({plan,presentation,initialPractice,visualPreview=false}:{plan:Class1AdventurePlan;presentation:Class1AdventurePresentation;initialPractice?:HelloPractice;visualPreview?:boolean}){
  const router=useRouter()
+ const display=useClassroomDisplay(!visualPreview)
  const {locale}=useLanguage()
  const {logout}=useAuth()
  const t=copy[locale]
@@ -68,6 +70,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
   if(!voice.available){startedFor.current=null;voice.recheck();return}
   startedFor.current=step.id
   void voice.start('practice',true)
+  display.enterOnStart()
  }
  const open=(next:typeof panel)=>{if(!visualPreview&&next)pause();setPanel(old=>old===next?null:next)}
  // The school device can auto-start after PIN if microphone permission was
@@ -115,7 +118,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
  const phaseLabel=voice.availabilityFailed?handsFreeCopy.error:voice.phase==='listening'?handsFreeCopy.speak:voice.phase==='speaking'?handsFreeCopy.listen:voice.phase==='loading'||voice.phase==='thinking'?handsFreeCopy.think:voice.phase==='feedback'?handsFreeCopy.nice:voice.phase==='retry'?handsFreeCopy.retry:voice.phase==='error'?handsFreeCopy.error:running?handsFreeCopy.ready:hasStarted?handsFreeCopy.paused:handsFreeCopy.ready
  const dialogue=voice.message||step.instruction.en
  const showSupport=locale!=='en'&&voice.messageKind!=='feedback'
- return <main className={s.world} lang={locale}>
+ return <main ref={display.root} className={s.world} data-immersive={!visualPreview} data-fullscreen={display.fullscreen} lang={locale}>
   <section className={s.stage} data-art={artFailed?'unavailable':presentation.artId} data-visual-preview={visualPreview} data-hands-free={!visualPreview} data-running={running} data-session-id={step.id} data-phase={voice.phase} aria-label={presentation.title[locale]}>
    {!artFailed&&backdrop&&<Image className={s.backdrop} src={backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>}
    {visualPreview&&<p className={s.previewNotice} role="status">{previewNotice}</p>}
@@ -127,8 +130,10 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
     <h1 className={s.lessonTitle}>{presentation.title[locale]}</h1>
     <span className={`${s.pill} ${s.progressPill}`}><span>{visualPreview?state.index+1:count} / {plan.sessions.length} {visualPreview?nav.sessions:t.sessions}</span><span className={s.progressDots} aria-hidden="true">{plan.sessions.map((item,i)=><i key={item.id} data-saved={practised.has(item.id)} data-current={i===state.index}/>)}</span><progress value={visualPreview?state.index+1:count} max={plan.sessions.length} aria-label={visualPreview?nav.sessions:t.progress}/></span>
     <span className={`${s.pill} ${s.languagePill}`}><span aria-hidden="true">◈</span> {visualPreview?previewNotice:design.understands}</span>
+    {!visualPreview&&<button type="button" className={s.settings} data-classroom-fullscreen aria-label={display.fullscreen?({en:'Exit fullscreen',hi:'पूर्ण स्क्रीन से बाहर निकलें',mr:'पूर्ण स्क्रीन बंद करा'}[locale]):({en:'Enter fullscreen',hi:'पूर्ण स्क्रीन',mr:'पूर्ण स्क्रीन'}[locale])} aria-pressed={display.fullscreen} onClick={()=>void display.toggle()}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{display.fullscreen?<path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/>:<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>}</svg></button>}
     <button type="button" className={s.settings} aria-label={t.settings} aria-expanded={panel==='settings'} onClick={()=>open('settings')}><span aria-hidden="true">⚙</span></button>
    </header>
+   {!visualPreview&&<div className={s.rotateHint} data-rotate-hint role="status"><span aria-hidden="true">↻</span> {({en:'Turn your phone sideways for the big classroom.',hi:'बड़ी कक्षा के लिए फोन आड़ा करें।',mr:'मोठ्या वर्गासाठी फोन आडवा करा.'}[locale])}</div>}
    <div className={s.chalk}><small>{design.lesson}</small><p>{step.titleText[locale]}</p></div>
    <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieGardenActor phase={voice.phase} pointing={point}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
@@ -155,7 +160,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
     <div className={s.panelTop}><h2>{panel==='journey'?nav.sessions:panel==='practice'?t.progress:panel==='settings'?t.settings:t.act}</h2><button type="button" aria-label={t.close} onClick={()=>setPanel(null)}>×</button></div>
     {panel==='journey'&&<ol className={s.sessionList}>{plan.sessions.map((item,i)=><li key={item.id}><button type="button" disabled={busy} data-session-target={item.id} aria-current={i===state.index?'step':undefined} onClick={()=>go({type:'JUMP',index:i})}><span className={s.sessionNumber} aria-hidden="true">{practised.has(item.id)?'✓':i+1}</span><span>{item.titleText[locale]}</span><small>{visualPreview?'':practised.has(item.id)?t.completed:t.notCompleted}</small></button></li>)}</ol>}
     {panel==='practice'&&(visualPreview?<p>{previewNotice}</p>:<><strong>{count} / {plan.sessions.length} {t.sessions}</strong><progress value={count} max={plan.sessions.length} aria-label={t.progress}/><p>{t.saved}</p></>)}
-    {panel==='settings'&&<>{!visualPreview&&<p>{handsFreeCopy.paused}</p>}<details><summary>{t.privacy}</summary><p>{visualPreview?previewNotice:t.notice}</p></details><button type="button" disabled={busy} onClick={()=>void logout()}>{t.logout}</button></>}
+    {panel==='settings'&&<>{!visualPreview&&<><p>{handsFreeCopy.paused}</p>{display.failed&&<p role="status">{({en:'Fullscreen is unavailable in this browser. Rotate your phone or use the browser fullscreen option.',hi:'इस ब्राउज़र में पूर्ण स्क्रीन उपलब्ध नहीं है। फोन आड़ा करें।',mr:'या ब्राउझरमध्ये पूर्ण स्क्रीन उपलब्ध नाही. फोन आडवा करा.'}[locale])}</p>}</>}<details><summary>{t.privacy}</summary><p>{visualPreview?previewNotice:t.notice}</p></details><button type="button" disabled={busy} onClick={()=>void logout()}>{t.logout}</button></>}
     {panel==='act'&&<><p>{step.instruction[locale]}</p>{visual&&<div className={s.objects}>{step.words.map((word,i)=><button type="button" key={word} aria-label={step.recall||step.independent?`${nav.selectPicture} ${i+1}`:word} aria-pressed={state.selected===word} onClick={()=>send({type:'SELECT',word})}>{presentation.renderWord(word)}{!step.recall&&!step.independent&&<b lang="en">{word}</b>}</button>)}</div>}{selected&&!step.recall&&!step.independent&&<p><strong lang="en">{selected.en}</strong>{locale!=='en'&&' · '+selected[locale]}</p>}{canShowModel(step)?<><button type="button" aria-expanded={state.support} onClick={()=>send({type:'SUPPORT'})}>{t.example}</button>{state.support&&<p lang="en">{step.model}</p>}</>:<p>{t.noModel}</p>}</>}
    </aside>}
   </section>

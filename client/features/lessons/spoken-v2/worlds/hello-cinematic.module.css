@@ -249,3 +249,41 @@
  .autoPicture{border-radius:12px;padding:4px}
 }
 @media(max-height:550px) and (orientation:landscape){.autoPictures{top:46%;height:27%;grid-template-columns:repeat(auto-fit,minmax(min(55px,100%),1fr))}.stage[data-hands-free=true] .boardHeading{top:39%}.flowControl{min-height:38px;font-size:13px}.flowProgress{font-size:11px}}
+
+/* Immersive student-only layout. Keep staff preview and all KG layouts unchanged. */
+.rotateHint{display:none}
+.world[data-immersive=true]:fullscreen{width:100%;height:100%;background:#193e43;overflow:auto}
+@media (orientation:landscape), (min-width:701px) and (pointer:fine){
+ .world[data-immersive=true]{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-height:none;overflow:hidden;z-index:20;justify-content:stretch}
+ .world[data-immersive=true] .stage{width:100%;height:100%;min-height:0;max-width:none;aspect-ratio:auto;flex:1 1 auto;display:block}
+ .world[data-immersive=true]>.privacy{display:none}
+ .world[data-immersive=true] .hud{left:max(1.8%,env(safe-area-inset-left));right:max(1.8%,env(safe-area-inset-right));top:max(1.8%,env(safe-area-inset-top))}
+ .world[data-immersive=true] .controls{bottom:env(safe-area-inset-bottom,0px)}
+ .world[data-immersive=true] .voice .mic{width:clamp(54px,20dvh,210px);height:clamp(54px,20dvh,210px);min-width:0;min-height:0}
+ .world[data-immersive=true] .dialogue p{font-size:clamp(15px,min(2.65cqw,4.6dvh),44px)}
+ .world[data-immersive=true] .bubble{max-height:34%}
+}
+@media (orientation:landscape) and (max-height:550px){
+ .world[data-immersive=true] .hud{gap:5px}
+ .world[data-immersive=true] .brand{font-size:clamp(15px,2.8cqw,23px)}
+ .world[data-immersive=true] .pill,.world[data-immersive=true] .lessonTitle{font-size:clamp(10px,1.6cqw,15px);padding:.32em .55em}
+ .world[data-immersive=true] .settings{width:36px;height:36px}
+ .world[data-immersive=true] .progressDots{gap:2px}
+ .world[data-immersive=true] .bubble{top:15%;max-height:36%;padding:6px}
+ .world[data-immersive=true] .bubbleName{font-size:12px;flex-wrap:wrap}
+ .world[data-immersive=true] .voiceArea{top:46%;gap:3px}
+ .world[data-immersive=true] .voice .mic{width:clamp(42px,17dvh,75px);height:clamp(42px,17dvh,75px)}
+ .world[data-immersive=true] .voiceText{font-size:12px}
+ .world[data-immersive=true] .flowControl{min-height:36px;padding:.25em .65em;font-size:12px}
+ .world[data-immersive=true] .flowProgress{font-size:10px}
+}
+@media (orientation:portrait) and (max-width:700px){
+ .world[data-immersive=true] .rotateHint{display:flex;align-items:center;justify-content:center;gap:8px;grid-column:1/-1;grid-row:2;background:#fff6db;color:#281c54;border:2px solid white;border-radius:12px;text-align:center;padding:8px;font-weight:750;font-size:13px}
+ .world[data-immersive=true] .rotateHint span{font-size:24px}
+ .world[data-immersive=true] .stage{grid-template-rows:auto auto auto minmax(200px,auto) auto auto auto;align-content:start}
+ .world[data-immersive=true] .chalk{grid-row:3}
+ .world[data-immersive=true] .teacher,.world[data-immersive=true] .bubble{grid-row:4}
+ .world[data-immersive=true] .controls{grid-row:5}
+ .world[data-immersive=true] .boardHeading{grid-row:6}
+ .world[data-immersive=true] .autoPictures{grid-row:7}
+}
