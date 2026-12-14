@@ -195,7 +195,7 @@ test('student lesson advances only after server acceptance and complete spoken f
  const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
  const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  assert.match(voice,/await play\(reply\)[\s\S]*?reply.advance===true&&!reply.retry&&reply.practice\?\.practisedSessionIds.includes\(sessionId\)/)
- assert.match(voice,/if\(attempts<3\)\{await listen\(\);return\}/)
+ assert.match(voice,/if\(micro\?\(silentTurns<3&&attempts<12\):attempts<3\)\{await listen\(\);return\}/)
  assert.match(voice,/endpoint\+'\/retry'/)
  assert.match(voice,/stopTracks\(stream\);r.stream=null/)
  assert.match(player,/voice.completedSession!==step.id/)
