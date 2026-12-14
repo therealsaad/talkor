@@ -25,3 +25,12 @@ export async function readHelloNarration(id:string,revision?:'v1'|'v2'){
  if(!line)throw ApiError.notFound()
  return readSpokenNarration(line)
 }
+
+// Warm only the next server-owned English WAV. Never synthesize, write to S3,
+// or accept a client-provided key. The existing read cache coalesces demand.
+const warming=new Set<string>()
+export function prefetchSpokenNarration(line:FixedNarrationLine){
+ if(cache.peek(line.s3Key)||warming.has(line.s3Key)||warming.size>=2)return
+ warming.add(line.s3Key)
+ void readSpokenNarration(line).catch(()=>undefined).finally(()=>warming.delete(line.s3Key))
+}
