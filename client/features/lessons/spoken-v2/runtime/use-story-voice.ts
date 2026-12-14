@@ -48,7 +48,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(!micro||!!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(!ready)}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
+  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
   const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
