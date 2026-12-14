@@ -307,3 +307,15 @@ test('guided voice preserves automatic progression and records only opt-in timin
  assert.match(handlers,/translation\?\.englishReturn/)
  assert.match(handlers,/accepted=detectedLocale==='en'&&category==='accepted'/)
 })
+
+test('both classroom routes answer vocabulary doubts before grading or issuing a receipt',()=>{
+ const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ const legacy=handlers.slice(handlers.indexOf("router.post('/turn'"),handlers.indexOf('// Pilot endpoints'))
+ const guided=handlers.slice(handlers.indexOf("router.post('/guided/turn'"))
+ for(const route of [legacy,guided]){
+  assert.match(route,/const meaning=[^\n]*vocabularyQuestion/)
+  assert.match(route,/if\(meaning\)\{[\s\S]*?deferVocabularyQuestion[\s\S]*?await (?:timer.time\('tts',\(\)=>)?azure[\s\S]*?advance:false[\s\S]*?return/)
+ }
+ assert.ok(legacy.indexOf('if(meaning)')<legacy.indexOf('recordTeachingPractice(access)'))
+ assert.ok(guided.indexOf('if(meaning)')<guided.indexOf('const accepted='))
+})
