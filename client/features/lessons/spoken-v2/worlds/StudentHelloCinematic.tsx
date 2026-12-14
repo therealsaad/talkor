@@ -76,7 +76,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
   manualIntent.current=true;setHasStarted(true);setPanel(null);setRunning(true)
   if(!voice.available){startedFor.current=null;voice.recheck();return}
   startedFor.current=voiceId
-  void voice.start('practice',true)
+  void voice.start('practice',!microStep||microStep.listenAfter)
   display.enterOnStart()
  }
  const open=(next:typeof panel)=>{if(!visualPreview&&next)pause();setPanel(old=>old===next?null:next)}
@@ -143,7 +143,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
    </header>
    {!visualPreview&&<div className={s.rotateHint} data-rotate-hint role="status"><span aria-hidden="true">↻</span> {({en:'Turn your phone sideways for the big classroom.',hi:'बड़ी कक्षा के लिए फोन आड़ा करें।',mr:'मोठ्या वर्गासाठी फोन आडवा करा.'}[locale])}</div>}
    <div className={s.chalk}><small>{design.lesson}</small><p>{step.titleText[locale]}</p></div>
-   <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieGardenActor phase={voice.phase} pointing={point} teachingGesture={microStep?.gesture}/></div>
+   <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieGardenActor phase={voice.phase} pointing={point} teachingGesture={voice.messageKind==='prompt'?microStep?.gesture:undefined}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
     <div className={s.bubbleName}><span lang="en">✦ Miss Julie</span><span className={s.autoHelp}>{visualPreview?'':design.helper}</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
     <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind==='feedback'&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={finished?locale:voice.message?voice.messageLocale:'en'}>{finished?t.done:dialogue}</p>{!finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{finished&&<small>{visualPreview?previewNotice:t.saved}</small>}</div>
