@@ -53,8 +53,8 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
  const step=plan.sessions[currentIndex]
  const voiceId=microStep?.id??step.id
  const finished=guidedState?guidedState.step===null:state.finished
- // The app locale controls visual accessibility only. Student speech is auto-detected on the server.
- const voice=useStoryVoice(voiceId,'en','student',setPractice,!visualPreview&&(!guidedState||!!microStep),!visualPreview,!!microStep,setGuidedState)
+ // Starting spoken support follows the chosen language; detected speech can switch it automatically.
+ const voice=useStoryVoice(voiceId,locale,'student',setPractice,!visualPreview&&(!guidedState||!!microStep),!visualPreview,!!microStep,setGuidedState)
  const [running,setRunning]=useState(false)
  const startedFor=useRef<string|null>(null)
  const permissionChecked=useRef(false)
@@ -125,7 +125,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
  }[locale]
  const phaseLabel=voice.availabilityFailed?handsFreeCopy.error:voice.phase==='listening'?handsFreeCopy.speak:voice.phase==='speaking'?handsFreeCopy.listen:voice.phase==='loading'||voice.phase==='thinking'?handsFreeCopy.think:voice.phase==='feedback'?handsFreeCopy.nice:voice.phase==='retry'?handsFreeCopy.retry:voice.phase==='error'?handsFreeCopy.error:running?handsFreeCopy.ready:hasStarted?handsFreeCopy.paused:handsFreeCopy.ready
  const dialogue=voice.message||microStep?.text||step.instruction.en
- const showSupport=!microStep&&locale!=='en'&&voice.messageKind!=='feedback'
+ const showSupport=!microStep&&locale!=='en'&&!voice.messageKind
  return <main ref={display.root} className={s.world} data-immersive={!visualPreview} data-fullscreen={display.fullscreen} lang={locale}>
   <section className={s.stage} data-art={artFailed?'unavailable':presentation.artId} data-visual-preview={visualPreview} data-hands-free={!visualPreview} data-running={running} data-session-id={step.id} data-guided-step={microStep?.id} data-guided-kind={microStep?.kind} data-phase={voice.phase} aria-label={presentation.title[locale]}>
    {!artFailed&&backdrop&&<Image className={s.backdrop} src={backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>}
@@ -146,7 +146,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
    <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieGardenActor phase={voice.phase} pointing={point} teachingGesture={voice.messageKind==='prompt'?microStep?.gesture:undefined}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
     <div className={s.bubbleName}><span lang="en">✦ Miss Julie</span><span className={s.autoHelp}>{visualPreview?'':design.helper}</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
-    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind==='feedback'&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={finished?locale:voice.message?voice.messageLocale:'en'}>{finished?t.done:dialogue}</p>{!finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{finished&&<small>{visualPreview?previewNotice:t.saved}</small>}</div>
+    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={finished?locale:voice.message?voice.messageLocale:'en'}>{finished?t.done:dialogue}</p>{!finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{finished&&<small>{visualPreview?previewNotice:t.saved}</small>}</div>
    </div>
    <div className={s.boardHeading}>{visualPreview?design.activities:handsFreeCopy.picture}</div>
    {visualPreview?<div className={s.board} data-phase={voice.phase}>
