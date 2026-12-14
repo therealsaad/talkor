@@ -41,7 +41,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
  const nav=navigationCopy[locale]
  const previewNotice={en:'Staff draft preview · no audio or saved practice',hi:'शिक्षक पूर्वावलोकन · आवाज़ या प्रगति दर्ज नहीं',mr:'शिक्षक नमुना · आवाज किंवा सराव नोंद नाही'}[locale]
  const [practice,setPractice]=useState(initialPractice)
- const [state,send]=useReducer((old:typeof initialStoryState,event:Parameters<typeof storyTransition>[1])=>storyTransition(old,event,plan.sessions),{...initialStoryState,index:Math.max(0,plan.sessions.findIndex(step=>step.id===initialPractice?.nextSessionId))})
+ const [state,send]=useReducer((old:typeof initialStoryState,event:Parameters<typeof storyTransition>[1])=>storyTransition(old,event,plan.sessions),{...initialStoryState,index:Math.max(0,plan.sessions.findIndex(step=>step.id===initialPractice?.nextSessionId)),finished:!visualPreview&&!!initialPractice&&initialPractice.nextSessionId===null&&plan.sessions.every(step=>initialPractice.practisedSessionIds.includes(step.id))})
  const [panel,setPanel]=useState<'journey'|'practice'|'settings'|'act'|null>(null)
  const [artFailed,setArtFailed]=useState(false)
  const backdrop=presentation.backdrop
@@ -50,7 +50,9 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
  const voice=useStoryVoice(step.id,'en','student',setPractice,!visualPreview,!visualPreview)
  const [running,setRunning]=useState(false)
  const startedFor=useRef<string|null>(null)
- const [permissionChecked,setPermissionChecked]=useState(false)
+ const permissionChecked=useRef(false)
+ const manualIntent=useRef(false)
+ const [hasStarted,setHasStarted]=useState(false)
  const busy=['loading','speaking','listening','thinking'].includes(voice.phase)
  const practised=new Set(practice?.practisedSessionIds??[])
  const count=plan.sessions.filter(item=>practised.has(item.id)).length
@@ -59,22 +61,22 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
  const selected=plan.vocabulary.find(word=>word.en===state.selected)
  const go=(event:Parameters<typeof storyTransition>[1])=>{if(busy)return;voice.stop();setPanel(null);send(event)}
  const start=(mode:'practice'|'listen')=>{if(busy||!voice.available||state.finished)return;setPanel(null);void voice.start(mode)}
- const pause=()=>{setRunning(false);startedFor.current=null;voice.stop()}
+ const pause=()=>{manualIntent.current=true;setRunning(false);startedFor.current=null;voice.stop()}
  const resume=()=>{
   if(visualPreview||!voice.available||state.finished)return
-  setPanel(null);setRunning(true);startedFor.current=step.id
+  manualIntent.current=true;setHasStarted(true);setPanel(null);setRunning(true);startedFor.current=step.id
   void voice.start('practice',true)
  }
- const open=(next:typeof panel)=>{if(!visualPreview&&next&&running)pause();setPanel(old=>old===next?null:next)}
+ const open=(next:typeof panel)=>{if(!visualPreview&&next)pause();setPanel(old=>old===next?null:next)}
  // The school device can auto-start after PIN if microphone permission was
  // previously granted. A browser permission/autoplay restriction needs one
  // explicit adult/student start; subsequent turns never request a button tap.
  useEffect(()=>{
-  if(visualPreview||permissionChecked||!voice.available)return
+  if(visualPreview||permissionChecked.current||!voice.available||state.finished)return
   let active=true
-  setPermissionChecked(true)
+  permissionChecked.current=true
   if(navigator.permissions)void navigator.permissions.query({name:'microphone' as PermissionName}).then(result=>{
-   if(active&&result.state==='granted'&&!document.hidden)setRunning(true)
+   if(active&&!manualIntent.current&&result.state==='granted'&&!document.hidden){setHasStarted(true);setRunning(true)}
   }).catch(()=>{})
   return ()=>{active=false}
  },[visualPreview,voice.available])
@@ -96,7 +98,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
   if(running&&(voice.phase==='retry'||voice.phase==='error')){setRunning(false);startedFor.current=null}
  },[running,voice.phase])
  useEffect(()=>{
-  const halt=()=>{setRunning(false);startedFor.current=null}
+  const halt=()=>{manualIntent.current=true;setRunning(false);startedFor.current=null}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
   window.addEventListener('talkora:auth-invalidated',halt)
@@ -108,7 +110,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
   hi:{begin:'पाठ शुरू करो',resume:'पाठ फिर शुरू करो',pause:'पाठ रोकें',ready:'सीखने को तैयार?',listen:'मिस जूली को सुनो',speak:'अब तुम्हारी बारी है!',think:'मिस जूली सोच रही हैं…',nice:'बहुत अच्छा!',retry:'शिक्षक से मदद लो या फिर कोशिश करो।',error:'आवाज़ और माइक जाँचो।',paused:'पाठ रुका है',picture:'देखो और बोलो',map:'मेरा सफर'},
   mr:{begin:'पाठ सुरू करा',resume:'पाठ पुन्हा सुरू करा',pause:'पाठ थांबवा',ready:'शिकायला तयार?',listen:'मिस ज्युलींना ऐका',speak:'आता तुमची पाळी!',think:'मिस ज्युली विचार करत आहेत…',nice:'छान!',retry:'शिक्षकांची मदत घ्या किंवा पुन्हा प्रयत्न करा.',error:'आवाज आणि माईक तपासा.',paused:'पाठ थांबला',picture:'पाहा आणि बोला',map:'माझा प्रवास'}
  }[locale]
- const phaseLabel=voice.phase==='listening'?handsFreeCopy.speak:voice.phase==='speaking'?handsFreeCopy.listen:voice.phase==='loading'||voice.phase==='thinking'?handsFreeCopy.think:voice.phase==='feedback'?handsFreeCopy.nice:voice.phase==='retry'?handsFreeCopy.retry:voice.phase==='error'?handsFreeCopy.error:running?handsFreeCopy.ready:startedFor.current?handsFreeCopy.paused:handsFreeCopy.ready
+ const phaseLabel=voice.phase==='listening'?handsFreeCopy.speak:voice.phase==='speaking'?handsFreeCopy.listen:voice.phase==='loading'||voice.phase==='thinking'?handsFreeCopy.think:voice.phase==='feedback'?handsFreeCopy.nice:voice.phase==='retry'?handsFreeCopy.retry:voice.phase==='error'?handsFreeCopy.error:running?handsFreeCopy.ready:hasStarted?handsFreeCopy.paused:handsFreeCopy.ready
  const dialogue=voice.message||step.instruction.en
  const showSupport=locale!=='en'&&voice.messageKind!=='feedback'
  return <main className={s.world} lang={locale}>
@@ -141,7 +143,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,visualP
    <div className={s.controls}>
     <button type="button" className={s.side} data-journey-map onClick={()=>{pause();router.push(visualPreview?'/school/curriculum-map?curriculum=spoken-v2':'/student/levels')}}><span aria-hidden="true">🗺️</span>{nav.allLevels}</button>
     <div className={s.voiceArea}>
-     {!visualPreview?<><div className={s.voice} data-phase={voice.phase} role="status" aria-live="polite"><span className={s.mic}><Mic/></span><span className={s.voiceText}><strong>{state.finished?t.done:phaseLabel}</strong></span></div>{!state.finished&&(running?<button className={s.flowControl} type="button" data-pause-lesson aria-label={handsFreeCopy.pause} onClick={pause}>Ⅱ</button>:<button className={s.flowControl} type="button" data-start-lesson disabled={!voice.available} onClick={resume}>▶ {voice.phase==='retry'||voice.phase==='error'?handsFreeCopy.resume:handsFreeCopy.begin}</button>)}<span className={s.flowProgress}>{state.index+1} / {plan.sessions.length}</span></>:<>{state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.dockWave} aria-hidden="true">{[0,1,2,3,4,5,6].map(i=><i key={i} style={{animationDelay:(i*85)+'ms'}}/>)}</span><span className={s.voiceText} aria-live="polite"><strong>{visualPreview?previewNotice:!voice.available&&!busy?t.unavailable:voice.phase==='idle'?nav.start:voice.phase==='listening'?nav.listening:t[voice.phase]}</strong>{!visualPreview&&<small>{busy?t.stop:voice.phase==='idle'?t.speak:design.start}</small>}</span></button>}
+     {!visualPreview?<><div className={s.voice} data-phase={voice.phase} role="status" aria-live="polite"><span className={s.mic}><Mic/></span><span className={s.voiceText}><strong>{state.finished?t.done:phaseLabel}</strong></span></div>{!state.finished&&(running?<button className={s.flowControl} type="button" data-pause-lesson aria-label={handsFreeCopy.pause} onClick={pause}>Ⅱ</button>:<button className={s.flowControl} type="button" data-start-lesson disabled={!voice.available||!!panel} onClick={resume}>▶ {hasStarted?handsFreeCopy.resume:handsFreeCopy.begin}</button>)}<span className={s.flowProgress}>{state.index+1} / {plan.sessions.length}</span></>:<>{state.finished?<button type="button" className={s.voice} onClick={()=>go({type:'RESET'})}>{t.restart}</button>:<button type="button" className={s.voice} data-phase={voice.phase} disabled={!busy&&!voice.available} onClick={()=>busy?voice.stop():start('practice')}><span className={s.mic}><Mic/></span><span className={s.dockWave} aria-hidden="true">{[0,1,2,3,4,5,6].map(i=><i key={i} style={{animationDelay:(i*85)+'ms'}}/>)}</span><span className={s.voiceText} aria-live="polite"><strong>{visualPreview?previewNotice:!voice.available&&!busy?t.unavailable:voice.phase==='idle'?nav.start:voice.phase==='listening'?nav.listening:t[voice.phase]}</strong>{!visualPreview&&<small>{busy?t.stop:voice.phase==='idle'?t.speak:design.start}</small>}</span></button>}
      <p className={s.voiceGuide}>{visualPreview?previewNotice:design.return}</p>
      <div className={s.navigation}><button type="button" disabled={busy||(state.index===0&&!state.finished)} onClick={()=>go({type:'BACK'})}>‹ {t.previous}</button><span>{state.index+1} / {plan.sessions.length}</span>{!state.finished&&<button type="button" disabled={busy} onClick={()=>go({type:'NEXT'})}>{state.index===plan.sessions.length-1?t.finish:t.next} ›</button>}</div></>}
     </div>
