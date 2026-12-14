@@ -107,8 +107,9 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  // A vocabulary question is a teaching opportunity, not an answer to grade.
  const meaning=published?vocabularyQuestion(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null
  if(meaning){
-  const message=session.prompt.independent?deferVocabularyQuestion(meaning.locale):meaning.message
-  const englishReturn=session.prompt.independent?'':meaning.englishReturn
+  const example=session.prompt.independent?'':meaning.englishReturn
+  const message=session.prompt.independent?deferVocabularyQuestion(meaning.locale):meaning.message+(meaning.locale==='en'?' '+example+' '+session.prompt.question:'')
+  const englishReturn=meaning.locale==='en'?'':example
   const language=spokenLanguage(meaning.locale)
   const audio=await azure(message,language,abort.signal,englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn,coachingLocale:meaning.locale,heard:true,retry:true,advance:false,teachingSource:'AUTHORED_VOCABULARY',...audio})}
@@ -117,7 +118,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const baseFeedback=published?adaptiveTeachingFeedback(session.prompt,result.transcript,result.languageCode):{...teachingFeedback(session.prompt,result.transcript,locale),coachingLocale:locale,englishReturn:''}
  const guided=published&&fields.guided==='1'
  const accepted=guided&&baseFeedback.heard&&baseFeedback.coachingLocale==='en'&&guidedResponseAccepted(session.prompt,result.transcript)
- const supportLocale=published?spokenSupportLocale(result.transcript,result.languageCode,locale):locale
+ const supportLocale=guided?automaticSpokenLocale(result.transcript,result.languageCode,locale):published?spokenSupportLocale(result.transcript,result.languageCode,locale):locale
  const feedback=guided&&supportLocale!=='en'?{...baseFeedback,retry:!accepted,...localizedCheckpointFeedback(supportLocale,accepted,session.prompt.independent,legacySpokenSupport(session.prompt,supportLocale),session.prompt.model??session.prompt.question)}:guided?{...baseFeedback,retry:!accepted,message:accepted?'Well done!':baseFeedback.coachingLocale!=='en'?baseFeedback.message:session.prompt.independent?'Take your time. Try once more.':"Let's try again. "+(session.prompt.model??session.prompt.question)}:baseFeedback
  const coachingLocale=feedback.coachingLocale
  // Student practice never awards mastery; independent tasks receive no model help.
@@ -196,8 +197,9 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
   if(res.destroyed||abort.signal.aborted)return
   const allowed=meaning.locale==='hi'?['अच्छा सवाल!','ज़रूर!']:meaning.locale==='mr'?['छान प्रश्न!','नक्की!']:['Good question!','Of course!','Great question!']
   const acknowledgement=!step.independent&&generated&&allowed.includes(generated)?generated:''
-  const message=step.independent?deferVocabularyQuestion(meaning.locale):[acknowledgement,meaning.message].filter(Boolean).join(' ')
-  const englishReturn=step.independent?'':meaning.englishReturn+' '+(meaning.locale==='en'?step.text:'Now try in English.')
+  const example=step.independent?'':meaning.englishReturn+' '+(meaning.locale==='en'?step.text:'Now try in English.')
+  const message=step.independent?deferVocabularyQuestion(meaning.locale):[acknowledgement,meaning.message,meaning.locale==='en'?example:''].filter(Boolean).join(' ')
+  const englishReturn=meaning.locale==='en'?'':example
   const language=spokenLanguage(meaning.locale)
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
   if(!res.destroyed&&!abort.signal.aborted){
