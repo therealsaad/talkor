@@ -10,6 +10,7 @@ import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
+import { guidedConversation,conversationEnabled,isSalaam,salaamReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
@@ -175,17 +176,36 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
- const action=!accepted&&(category==='partial'||category==='help')?await chooseGuidedCoachAction(step,locale,category,!!model,abort.signal):null
+ // Only nonaccepted, non-independent speaking turns can receive an open reply.
+ // No raw utterance, identity or model text is persisted or returned as a transcript.
+ const conversational=!accepted&&!step.independent&&category!=='silence'&&conversationEnabled()
+ const generated=conversational?await guidedConversation(step,result.transcript,locale,abort.signal):null
+ if(res.destroyed||abort.signal.aborted)return
+ const greeting=conversational&&isSalaam(result.transcript)?salaamReply(locale):null
+ const naturalReply=generated||greeting
+ // Do not incur a second Qwen inference after a conversation timeout.
+ const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await chooseGuidedCoachAction(step,locale,category,!!model,abort.signal):null
  if(res.destroyed||abort.signal.aborted)return
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
  const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):null
- const message=localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
+ const authoredMessage=localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
+ const message=naturalReply?naturalReply+' '+(locale==='en'?step.text:guidedSpokenSupport(step,locale)):authoredMessage
  const language=spokenLanguage(locale)
  const englishReturn=localized?.englishReturn??''
- const audio=await azure(message,language,abort.signal,englishReturn||undefined)
+ // If Azure rejects generated text, use the reviewed fallback rather than
+ // break the lesson. Never advance on a conversational response.
+ let spokenMessage=message
+ let usedGenerated=!!generated
+ let audio
+ try{audio=await azure(message,language,abort.signal,englishReturn||undefined)}
+ catch(error){
+  if(!naturalReply||abort.signal.aborted)throw error
+  spokenMessage=authoredMessage;usedGenerated=false
+  audio=await azure(authoredMessage,language,abort.signal,englishReturn||undefined)
+ }
  if(!res.destroyed&&!abort.signal.aborted){
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource:action?'QWEN':'AUTHORED',...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource:usedGenerated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED',...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router
