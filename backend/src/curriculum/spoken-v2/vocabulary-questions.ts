@@ -26,7 +26,8 @@ export function vocabularyQuestion(transcript:string|null,observed:PreviewLocale
  // words are supported in order, but a long unrelated statement is not.
  const tokens=raw.toLowerCase().match(/[\p{L}\p{M}]+/gu)||[]
  if(tokens.length>20)return null
- const terms=' '+tokens.join(' ')+' '
+ // Treat the compound school bag as one object, not two vocabulary requests.
+ const terms=' '+tokens.join(' ').replace(/\bschool bag\b/g,'bag')+' '
  const asked=Object.entries(glossary).map(([key,word])=>({key,word,index:Math.min(...word.aliases.map(alias=>terms.indexOf(' '+alias.normalize('NFKC')+' ')).filter(index=>index>=0))})).filter(x=>Number.isFinite(x.index)).sort((a,b)=>a.index-b.index).slice(0,2)
  if(!asked.length)return null
  const locale:PreviewLocale=/\b(?:in hindi|hindi|hindee)\b|हिंदी|हिन्दी/iu.test(raw)?'hi':/\b(?:in marathi|marathi|marathit)\b|मराठी|मराठीत/iu.test(raw)?'mr':marathiIntent.test(raw)?'mr':hindiIntent.test(raw)?'hi':observed
