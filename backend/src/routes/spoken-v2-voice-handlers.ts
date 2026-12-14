@@ -9,6 +9,7 @@ import { env } from '../config/env'
 import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
+import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
@@ -48,7 +49,7 @@ router.get('/availability',catchAsync(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');ok(res,{available:true,...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
- const {session}=parse(req.body)
+ const {session,locale}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
  if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
@@ -58,11 +59,13 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const line=teachingNarrationLine(session,access.audience)
  if(!line)throw ApiError.serviceUnavailable('Fixed Priya narration is not ready')
  const audio=await readSpokenNarration(line)
- if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,audio)}
+ const supportText=access.audience==='published'&&locale!=='en'?legacySpokenSupport(session.prompt,locale):null
+ const supportAudio=supportText?await azure(supportText,spokenLanguage(locale),abort.signal):null
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{...audio,...(supportAudio?{support:{...supportAudio,text:supportText,language:spokenLanguage(locale)}}:{})})}
 }))
 // Silence is handled without uploading empty audio or writing practice.
 router.post('/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
- const {session}=parse(req.body)
+ const {session,locale}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
  if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(access.audience!=='published')throw ApiError.forbidden('Student retry only')
@@ -70,9 +73,9 @@ router.post('/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- const message='Take your time. Try saying it again.'
- const audio=await azure(message,'en-IN',abort.signal)
- if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language:'en-IN',heard:false,retry:true,...audio})}
+ const message=spokenRetry(locale),language=spokenLanguage(locale)
+ const audio=await azure(message,language,abort.signal)
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,heard:false,retry:true,...audio})}
 }))
 router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const upload=req as VoiceUploadRequest
@@ -96,10 +99,11 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const baseFeedback=published?adaptiveTeachingFeedback(session.prompt,result.transcript,result.languageCode):{...teachingFeedback(session.prompt,result.transcript,locale),coachingLocale:locale,englishReturn:''}
  const guided=published&&fields.guided==='1'
  const accepted=guided&&baseFeedback.heard&&baseFeedback.coachingLocale==='en'&&guidedResponseAccepted(session.prompt,result.transcript)
- const feedback=guided?{...baseFeedback,retry:!accepted,message:accepted?'Well done!':baseFeedback.coachingLocale!=='en'?baseFeedback.message:session.prompt.independent?'Take your time. Try once more.':"Let's try again. "+(session.prompt.model??session.prompt.question)}:baseFeedback
- const coachingLocale=feedback.retry?feedback.coachingLocale:'en'
+ const supportLocale=published?spokenSupportLocale(result.transcript,result.languageCode,locale):locale
+ const feedback=guided&&supportLocale!=='en'?{...baseFeedback,retry:!accepted,...localizedCheckpointFeedback(supportLocale,accepted,session.prompt.independent,legacySpokenSupport(session.prompt,supportLocale),session.prompt.model??session.prompt.question)}:guided?{...baseFeedback,retry:!accepted,message:accepted?'Well done!':baseFeedback.coachingLocale!=='en'?baseFeedback.message:session.prompt.independent?'Take your time. Try once more.':"Let's try again. "+(session.prompt.model??session.prompt.question)}:baseFeedback
+ const coachingLocale=feedback.coachingLocale
  // Student practice never awards mastery; independent tasks receive no model help.
- const coached=feedback.heard?await spokenPreviewCoach(sessionId,coachingLocale,feedback.retry,abort.signal,access.audience):null
+ const coached=feedback.heard&&!(guided&&(accepted||supportLocale!=='en'))?await spokenPreviewCoach(sessionId,coachingLocale,feedback.retry,abort.signal,access.audience):null
  if(res.destroyed||abort.signal.aborted)return
  // Native-language coaching must retain an authored lesson bridge even if Qwen is offline or returns the wrong script.
  const nativeBridge=published&&!!feedback.englishReturn
@@ -121,7 +125,11 @@ router.post('/guided/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
  const audio=await readSpokenNarration(step.line)
  verifyGuidedAudio(access,step,audio.audioBase64)
- if(!res.destroyed){res.setHeader('Cache-Control','no-store');ok(res,{...audio,listenAfter:step.listenAfter,ticket:guidedTicket(access,step.listenAfter?'prompt':'taught')})}
+ const abort=new AbortController()
+ res.once('close',()=>{if(!res.writableEnded)abort.abort()})
+ const supportText=input.locale!=='en'?guidedSpokenSupport(step,input.locale):null
+ const supportAudio=supportText?await azure(supportText,spokenLanguage(input.locale),abort.signal):null
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{...audio,...(supportAudio?{support:{...supportAudio,text:supportText,language:spokenLanguage(input.locale)}}:{}),listenAfter:step.listenAfter,ticket:guidedTicket(access,step.listenAfter?'prompt':'taught')})}
 }))
 router.post('/guided/ack',catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
@@ -138,9 +146,9 @@ router.post('/guided/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- const message='Take your time. I am here to help. Try once more.'
- const audio=await azure(message,'en-IN',abort.signal)
- if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language:'en-IN',...audio})}
+ const message=spokenRetry(input.locale),language=spokenLanguage(input.locale)
+ const audio=await azure(message,language,abort.signal)
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,...audio})}
 }))
 router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
@@ -158,18 +166,20 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
- const locale=teachingSpeechLocale(result.transcript,result.languageCode)
+ const detectedLocale=teachingSpeechLocale(result.transcript,result.languageCode)
+ const locale=spokenSupportLocale(result.transcript,result.languageCode,input.locale)
  const category=classifyGuidedAnswer(step,result.transcript)
- const accepted=locale==='en'&&category==='accepted'
+ const accepted=detectedLocale==='en'&&category==='accepted'
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
  const action=!accepted&&(category==='partial'||category==='help')?await chooseGuidedCoachAction(step,locale,category,!!model,abort.signal):null
  if(res.destroyed||abort.signal.aborted)return
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
- const message=accepted?'Well done!':locale==='hi'?(step.independent?'कोई बात नहीं। फिर से कोशिश करो।':'कोई बात नहीं। '+step.support.hi):locale==='mr'?(step.independent?'काही हरकत नाही. पुन्हा प्रयत्न कर.':'काही हरकत नाही. '+step.support.mr):category==='silence'?'Take your time. Try once more.':step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text
- const language=accepted||locale==='en'?'en-IN':locale==='hi'?'hi-IN':'mr-IN'
- const englishReturn=!accepted&&locale!=='en'?(step.independent?'Try in English.':(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):''
+ const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):null
+ const message=localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
+ const language=spokenLanguage(locale)
+ const englishReturn=localized?.englishReturn??''
  const audio=await azure(message,language,abort.signal,englishReturn||undefined)
  if(!res.destroyed&&!abort.signal.aborted){
   res.setHeader('Cache-Control','no-store')
