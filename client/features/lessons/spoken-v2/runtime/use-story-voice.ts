@@ -23,6 +23,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [availableFor,setAvailableFor]=useState<string|null>(null)
  const available=availableFor===key
  const [completedSession,setCompletedSession]=useState<string|null>(null)
+ const [availabilityAttempt,setAvailabilityAttempt]=useState(0)
+ const [availabilityFailed,setAvailabilityFailed]=useState(false)
  const generation=useRef(0)
  const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null})
  const cleanup=()=>{
@@ -41,15 +43,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(!enabled){cleanup();setAvailableFor(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('');return}
   let alive=true
   const abort=new AbortController()
-  setAvailableFor(null);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive)setAvailableFor(r.available===true?key:null)}).catch(()=>{})
+  setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
+  void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setAvailableFor(r.available===true?key:null);setAvailabilityFailed(r.available!==true)}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
   const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
   window.addEventListener('talkora:auth-invalidated',halt)
   window.addEventListener('pagehide',halt)
   return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt)}
- },[sessionId,locale,endpoint,enabled])
+ },[sessionId,locale,endpoint,enabled,availabilityAttempt])
  const start=async(mode:'practice'|'listen'='practice',preparePermission=true)=>{
   if(!enabled||!available||document.hidden)return
   cleanup()
@@ -134,7 +136,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(handleReply).catch(fail)
    }
    recorder.start(150);setPhase('listening')
-   const unwatch=watchVoiceActivity(stream,()=>stop(),{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true},...(guided?{onUnavailable:fail}:{})})
+   const unwatch=watchVoiceActivity(stream,()=>stop(),{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch
    r.timer=window.setTimeout(stop,10000)
@@ -156,5 +158,5 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }catch{fail()}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
- return {phase,message,messageKind,messageLocale,englishReturn,available,completedSession,start,stop}
+ return {phase,message,messageKind,messageLocale,englishReturn,available,availabilityFailed,recheck:()=>setAvailabilityAttempt(n=>n+1),completedSession,start,stop}
 }
