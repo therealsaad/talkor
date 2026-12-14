@@ -1,5 +1,6 @@
 import {env} from '../config/env'
 import {GUIDED_REVISION,type GuidedStep} from '../curriculum/spoken-v2/guided-classroom'
+import {hasFalsePraise} from '../curriculum/spoken-v2/guided-teaching-bridge'
 import type {PreviewLocale} from '../curriculum/spoken-v2/teaching-feedback'
 
 export function conversationEnabled(){
@@ -40,7 +41,7 @@ export async function guidedConversation(step:GuidedStep,transcript:string|null,
  if(!conversationEnabled()||!step.listenAfter||signal.aborted||!transcript?.trim())return null
  // No identifying name sentence or independent answer goes to the free-form model.
  // A neutral observation still lets Qwen acknowledge the student.
- const restricted=step.independent||!safeConversationInput(transcript)||/^(?:i am|i'm|my name is)\s+/i.test(transcript.trim())
+ const restricted=step.independent||!safeConversationInput(transcript)||step.targets.some(target=>target.includes('name')||target.includes('i am'))||/\b(?:i am|i'm|my name is)\s+/i.test(transcript.trim())
  const utterance=restricted?(accepted?'The learner completed the speaking task.':'The learner made a speaking attempt.'):safeConversationInput(transcript)
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  if(!utterance||key.length<32)return null
@@ -48,6 +49,7 @@ export async function guidedConversation(step:GuidedStep,transcript:string|null,
   const response=await fetch('http://127.0.0.1:8002/v1/brain/guided-conversation',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),body:JSON.stringify({revision:GUIDED_REVISION,stepId:step.id,prompt:restricted?'Give only brief encouragement without answers.':step.text,utterance,locale,mode:restricted?'encouragement':accepted?'accepted':'conversation'})})
   if(!response.ok)return null
   const reply=validateConversationReply(await response.json(),locale)
+  if(!accepted&&reply&&hasFalsePraise(reply))return null
   if(restricted&&reply&&!restrictedReplies[locale][accepted?'accepted':'retry'].includes(reply))return null
   // A recognized salaam must receive a respectful response, never an unrelated answer.
   if(!restricted&&isSalaam(utterance)&&reply&&!(/wa\s+a?lai?kum\s+as+sala+m|वालेकुम\s+अस्सलाम|वा\s+अलैकुम\s+अस्सलाम/iu.test(reply)))return null
