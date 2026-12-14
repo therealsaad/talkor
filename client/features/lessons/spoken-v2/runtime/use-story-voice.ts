@@ -2,6 +2,8 @@
 import { useEffect,useRef,useState } from 'react'
 import { apiClient,getStoredToken } from '@/lib/api-client'
 import { watchVoiceActivity } from '@/lib/voice-activity'
+import { requestKGMicrophone } from '@/lib/kg-microphone'
+import { lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
 import { createSilentUnlockWav } from '@/services/silent-audio-unlock'
 import type { AppLocale } from '@/components/i18n/language-provider'
 
@@ -67,6 +69,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   const abort=new AbortController();r.abort=abort
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
   const fail=()=>{if(current()){audioUnlocked.current=false;cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
+  let timingId:string|undefined
+  let messageIsFeedback=false
+  const mark=(stage:Parameters<typeof lessonTurnTelemetry.markFor>[1])=>{if(timingId)lessonTurnTelemetry.markFor(timingId,stage)}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
    if(!(kind==='fixed'?reply.provider==='priya-v7':['azure-neerja','azure'].includes(reply.provider))||!['audio/mpeg','audio/wav'].includes(reply.contentType)||!reply.audioBase64||reply.audioBase64.length>3*1024*1024)throw Error('invalid audio')
@@ -77,9 +82,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    try{
     await new Promise<void>((resolve,reject)=>{
      let timeout:number
-     const finish=(error?:Error)=>{window.clearTimeout(timeout);audio.onended=null;audio.onerror=null;r.cancelPlayback=null;error?reject(error):resolve()}
+     const finish=(error?:Error)=>{window.clearTimeout(timeout);audio.onended=null;audio.onerror=null;audio.onplaying=null;r.cancelPlayback=null;error?reject(error):resolve()}
      r.cancelPlayback=()=>finish(Error('cancelled'))
-     audio.onended=()=>finish()
+     audio.onended=()=>{if(messageIsFeedback)mark('audioEnded');finish()}
+     audio.onplaying=()=>{if(messageIsFeedback)mark('audioPlaying')}
      audio.onerror=()=>finish(Error('audio unavailable'))
      timeout=window.setTimeout(()=>finish(Error('audio timeout')),30000)
      void audio.play().catch(()=>finish(Error('playback blocked')))
@@ -93,7 +99,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   const ack=async(ticket:string|undefined)=>{
    if(!ticket||!current())throw Error('missing teaching playback ticket')
    const state=await apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:abort.signal})
-   if(current()){setPhase('feedback');onGuidedState?.(state)}
+   if(current()){mark('ackDone');setPhase('feedback');onGuidedState?.(state)}
   }
   const handleReply=async(reply:Feedback)=>{
    if(!current())return
@@ -104,7 +110,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    silentTurns=reply.heard?0:silentTurns+1
    if(!guided&&reply.practice)onPractice?.(reply.practice)
    setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking')
+   messageIsFeedback=true
    await play(reply)
+   messageIsFeedback=false
    if(!current())return
    if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);return}
    if(guided){
@@ -125,7 +133,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }
   const listen=async():Promise<void>=>{
    if(!current())return
-   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+   timingId=undefined
+   const stream=await requestKGMicrophone(abort.signal)
    if(!current()){stopTracks(stream);return}
    attempts+=1
    r.stream=stream
@@ -134,7 +143,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    r.recorder=recorder
    const chunks:Blob[]=[]
    const started=performance.now()
-   let heard=false,stopping=false
+   let heard=false,stopping=false,detectorUnavailable=false,lastVoiceAt:number|undefined
    const stop=()=>{
     if(stopping)return
     stopping=true;r.watch?.();r.watch=null
@@ -148,15 +157,20 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     const durationMs=Math.round(performance.now()-started)
     r.recorder=null
     if(!current())return
-    if(!heard||durationMs<250||!chunks.length){silenceRetry();return}
+    if((!heard&&!detectorUnavailable)||durationMs<250||!chunks.length){silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if(micro&&promptTicket)form.append('ticket',promptTicket)
+    if(micro){
+     if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd','class1-l1',lastVoiceAt)
+     lessonTurnTelemetry.mark('recorderStop','class1-l1')
+     timingId=crypto.randomUUID();lessonTurnTelemetry.bind(timingId);mark('requestStart')
+    }
     setPhase('thinking')
-    void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(handleReply).catch(fail)
+    void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(reply=>{mark('apiResponse');return handleReply(reply)}).catch(fail)
    }
    recorder.start(150);setPhase('listening')
-   const unwatch=watchVoiceActivity(stream,()=>stop(),{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true}})
+   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch
    r.timer=window.setTimeout(stop,micro?12000:10000)
@@ -169,7 +183,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    const url=audioUnlocked.current?null:URL.createObjectURL(createSilentUnlockWav())
    if(url){r.url=url;audio.src=url}
    const unlock=url?audio.play().then(()=>{audio.pause();if(current())audioUnlocked.current=true}):Promise.resolve()
-   const permission=mode==='practice'&&preparePermission?navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(stream=>stopTracks(stream)):Promise.resolve()
+   const permission=mode==='practice'&&preparePermission?requestKGMicrophone(abort.signal).then(stream=>stopTracks(stream)):Promise.resolve()
    await Promise.all([unlock,permission])
    if(!current())return
    if(url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}
