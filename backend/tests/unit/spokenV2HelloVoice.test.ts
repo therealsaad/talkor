@@ -1,3 +1,4 @@
+import { guidedResponseAccepted } from '../../src/curriculum/spoken-v2/guided-response'
 import { helloPreviewPrompt,helloPreviewFeedback,helloPreviewPrompts,helloAdaptiveFeedback,helloSpeechLocale } from '../../src/curriculum/spoken-v2/hello-preview'
 describe('Hello and Me staff voice rehearsal',()=>{
  it('uses only the 16 versioned prompts, no legacy identity',()=>{
@@ -54,5 +55,32 @@ describe('published speech fallback when recognition metadata is incomplete',()=
  it('does not treat a shared script or mixed conflicting words as a language certainty',()=>{
   expect(helloSpeechLocale('मुझे काय',undefined)).toBe('en')
   expect(helloSpeechLocale('नमस्कार','mr-IN')).toBe('mr')
+ })
+})
+
+describe('guided spoken checkpoints',()=>{
+ const accepts=(n:number,text:string|null)=>guidedResponseAccepted(helloPreviewPrompt('spoken-v2-g01-l01-s'+String(n).padStart(2,'0'))!,text)
+ it('requires actual requested vocabulary, not any topic word',()=>{
+  expect(accepts(3,'boy')).toBe(false)
+  expect(accepts(3,'teacher')).toBe(true)
+  expect(accepts(4,'book')).toBe(false)
+  expect(accepts(4,'book and bag')).toBe(true)
+  expect(accepts(1,'Hello')).toBe(false)
+  expect(accepts(1,'Hello goodbye')).toBe(true)
+  expect(accepts(5,'goodbye')).toBe(false)
+ })
+ it('requires a short name sentence without storing its content',()=>{
+  expect(accepts(2,'name')).toBe(false)
+  expect(accepts(2,'My name is')).toBe(false)
+  expect(accepts(2,'My name is Sam')).toBe(true)
+  expect(accepts(8,'Hi I am Sam')).toBe(true)
+  expect(accepts(8,'I am Sam')).toBe(false)
+ })
+ it('does not treat silence or partial independent recall as completion',()=>{
+  expect(accepts(13,null)).toBe(false)
+  expect(accepts(13,'teacher')).toBe(false)
+  expect(accepts(13,'boy girl teacher friend school book bag')).toBe(true)
+  expect(accepts(16,'hello goodbye my name is Sam book')).toBe(false)
+  expect(accepts(16,'hello goodbye my name is Sam book bag')).toBe(true)
  })
 })

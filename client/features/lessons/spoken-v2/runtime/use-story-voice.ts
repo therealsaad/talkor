@@ -10,16 +10,21 @@ type AudioReply={audioBase64:string;contentType:string;provider:string}
 type Prompt=AudioReply&{text:string}
 export type HelloPractice={lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
 export type StoryVoiceAudience='staff'|'student'
-type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice}
+type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
-export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true){
+export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false){
  const endpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
  const [messageKind,setMessageKind]=useState<'prompt'|'feedback'|null>(null)
  const [messageLocale,setMessageLocale]=useState<AppLocale>('en')
  const [englishReturn,setEnglishReturn]=useState('')
- const [available,setAvailable]=useState(false)
+ const key=endpoint+':'+sessionId+':'+locale
+ const [availableFor,setAvailableFor]=useState<string|null>(null)
+ const available=availableFor===key
+ const [completedSession,setCompletedSession]=useState<string|null>(null)
+ const [availabilityAttempt,setAvailabilityAttempt]=useState(0)
+ const [availabilityFailed,setAvailabilityFailed]=useState(false)
  const generation=useRef(0)
  const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null})
  const cleanup=()=>{
@@ -35,26 +40,26 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(r.url)URL.revokeObjectURL(r.url);r.url=null
  }
  useEffect(()=>{
-  if(!enabled){cleanup();setAvailable(false);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('');return}
+  if(!enabled){cleanup();setAvailableFor(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('');return}
   let alive=true
   const abort=new AbortController()
-  setAvailable(false);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive)setAvailable(r.available===true)}).catch(()=>{})
+  setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
+  void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setAvailableFor(r.available===true?key:null);setAvailabilityFailed(r.available!==true)}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
   const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
   window.addEventListener('talkora:auth-invalidated',halt)
   window.addEventListener('pagehide',halt)
   return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt)}
- },[sessionId,locale,endpoint,enabled])
- const start=async(mode:'practice'|'listen'='practice')=>{
+ },[sessionId,locale,endpoint,enabled,availabilityAttempt])
+ const start=async(mode:'practice'|'listen'='practice',preparePermission=true)=>{
   if(!enabled||!available||document.hidden)return
   cleanup()
   const seq=generation.current,token=getStoredToken(),r=resources.current
   const current=()=>generation.current===seq&&!document.hidden&&!!token&&token===getStoredToken()
   if(!token)return
   const abort=new AbortController();r.abort=abort
-  setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
+  setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
   const fail=()=>{if(current()){cleanup();setPhase('error')}}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
@@ -76,7 +81,29 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }finally{if(r.url===url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}}
   }
   let attempts=0
-  const listen=async()=>{
+  const handleReply=async(reply:Feedback)=>{
+   if(!current())return
+   if(!guided&&reply.practice)onPractice?.(reply.practice)
+   setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking')
+   await play(reply)
+   if(!current())return
+   if(guided){
+    if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
+     onPractice?.(reply.practice);setCompletedSession(sessionId);setPhase('feedback');return
+    }
+    if(attempts<3){await listen();return}
+    setPhase('retry');return
+   }
+   // Existing staff rehearsal keeps its original bounded retry.
+   if(reply.retry&&reply.heard&&attempts<2){await listen();return}
+   setPhase(reply.retry?'retry':'feedback')
+  }
+  const silenceRetry=()=>{
+   if(!guided){setPhase('retry');return}
+   setPhase('thinking')
+   void apiClient<Feedback>(endpoint+'/retry',{method:'POST',body:JSON.stringify({sessionId,locale}),signal:abort.signal}).then(handleReply).catch(fail)
+  }
+  const listen=async():Promise<void>=>{
    if(!current())return
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
    if(!current()){stopTracks(stream);return}
@@ -101,32 +128,26 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     const durationMs=Math.round(performance.now()-started)
     r.recorder=null
     if(!current())return
-    if(!heard||durationMs<250||!chunks.length){setPhase('retry');return}
+    if(!heard||durationMs<250||!chunks.length){silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
-    if(!audio.size||audio.size>4*1024*1024){setPhase('retry');return}
-    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',locale)
+    if(!audio.size||audio.size>4*1024*1024){silenceRetry();return}
+    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',locale);if(guided)form.append('guided','1')
     setPhase('thinking')
-    void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(async reply=>{
-     if(!current())return
-     if(reply.practice)onPractice?.(reply.practice)
-     setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking');await play(reply)
-     if(!current())return
-     // One automatic supported retry after full teacher playback; no silent or unbounded recording.
-     if(reply.retry&&reply.heard&&attempts<2){await listen();return}
-     setPhase(reply.retry?'retry':'feedback')
-    }).catch(fail)
+    void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(handleReply).catch(fail)
    }
    recorder.start(150);setPhase('listening')
-   r.watch=watchVoiceActivity(stream,()=>stop(),{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true}})
+   const unwatch=watchVoiceActivity(stream,()=>stop(),{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true}})
+   if(!current()){unwatch();return}
+   r.watch=unwatch
    r.timer=window.setTimeout(stop,10000)
   }
   try{
    if(mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw Error('mic unavailable')
-   const audio=new Audio();r.audio=audio
+   const audio=r.audio??new Audio();r.audio=audio
    const url=URL.createObjectURL(createSilentUnlockWav());r.url=url;audio.src=url
    // A user gesture explicitly starts an adult test. Never listen during Julie playback.
    const unlock=audio.play().then(()=>{audio.pause()})
-   const permission=mode==='practice'?navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(stream=>stopTracks(stream)):Promise.resolve()
+   const permission=mode==='practice'&&preparePermission?navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(stream=>stopTracks(stream)):Promise.resolve()
    await Promise.all([unlock,permission])
    if(!current())return
    URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')
@@ -136,6 +157,6 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(current()){if(mode==='practice')await listen();else setPhase('idle')}
   }catch{fail()}
  }
- const stop=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
- return {phase,message,messageKind,messageLocale,englishReturn,available,start,stop}
+ const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
+ return {phase,message,messageKind,messageLocale,englishReturn,available,availabilityFailed,recheck:()=>setAvailabilityAttempt(n=>n+1),completedSession,start,stop}
 }
