@@ -7,6 +7,7 @@ export interface IKGContinuationAttempt {
   submissionId: string
   index: number
   letter: string
+  stage?: 'first-letter' | 'second-letter' | 'whole-word'
   outcome: 'correct' | 'incorrect' | 'unclear'
   feedbackText: string
   feedbackLanguageCode?: 'en-IN' | 'hi-IN' | 'mr-IN'
@@ -16,10 +17,11 @@ export interface IKGContinuationAttempt {
 const schema = new Schema<IKGContinuationAttempt>({
   studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true, index: true },
   schoolId: { type: Schema.Types.ObjectId, ref: 'School', required: true },
-  level: { type: Number, enum: [3, 4, 5], required: true },
+  level: { type: Number, enum: [3, 4, 5, 7], required: true },
   submissionId: { type: String, required: true },
   index: { type: Number, required: true, min: 0, max: 5 },
-  letter: { type: String, required: true, match: /^[K-Z]$/ },
+  letter: { type: String, required: true, match: /^[A-Z]{1,12}$/ },
+  stage: { type: String, enum: ['first-letter', 'second-letter', 'whole-word'] },
   outcome: { type: String, enum: ['correct', 'incorrect', 'unclear'], required: true },
   feedbackText: { type: String, required: true, maxlength: 240 },
   feedbackLanguageCode: { type: String, enum: ['en-IN', 'hi-IN', 'mr-IN'] },

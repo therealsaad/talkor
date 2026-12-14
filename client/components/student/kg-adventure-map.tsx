@@ -13,6 +13,7 @@ import styles from './kg-adventure-map.module.css'
 const LEVEL_POSITIONS = [
   { left: 22.5, top: 34 }, { left: 42.4, top: 31.5 }, { left: 67.2, top: 34.5 },
   { left: 86.4, top: 46.4 }, { left: 38.2, top: 53.7 },
+  { left: 68, top: 62 },
 ] as const
 
 type GardenStatus = 'locked' | 'available' | 'in_progress' | 'completed'
@@ -23,12 +24,13 @@ function lessonHref(level: number, status: GardenStatus) {
   if (level >= 2 && level <= 5) {
     return status === 'completed' ? `/student/kg/review/${level}` : `/student/kg/level-${level}`
   }
+  if (level === 7) return status === 'completed' ? undefined : '/student/kg/level-7'
   return undefined
 }
 
-function displayStatus(status: GardenStatus) {
+function displayStatus(status: GardenStatus, level: number) {
   if (status === 'available' || status === 'in_progress') return 'Continue'
-  if (status === 'completed') return 'Review'
+  if (status === 'completed') return level === 7 ? 'Complete' : 'Review'
   return 'Locked'
 }
 
@@ -53,8 +55,11 @@ export function KGAdventureMap({
   homeworkBusy?: boolean
   homeworkError?: string
 }) {
-  const levels = LEVEL_POSITIONS.map((position, index) => {
-    const number = index + 1
+  const levelNumbers = kgContinuation?.levels.some((level) => level.level === 7)
+    ? [1, 2, 3, 4, 5, 7]
+    : [1, 2, 3, 4, 5]
+  const levels = levelNumbers.map((number, index) => {
+    const position = LEVEL_POSITIONS[index]
     const continuationLevel = kgContinuation?.levels.find((level) => level.level === number)
     let status: GardenStatus = 'locked'
     let progress = 0
@@ -64,7 +69,7 @@ export function KGAdventureMap({
     } else if (number === 2 && kgLevel1State?.completed && kgLevel2State) {
       status = kgLevel2State.completed ? 'completed' : 'available'
       progress = Math.min(100, Math.round((kgLevel2State.currentIndex / Math.max(1, kgLevel2State.totalActivities)) * 100))
-    } else if (number >= 3 && number <= 5 && kgLevel2State?.completed && continuationLevel) {
+    } else if ((number >= 3 && number <= 5 || number === 7) && kgLevel2State?.completed && continuationLevel) {
       status = continuationLevel.status === 'COMPLETED' ? 'completed'
         : continuationLevel.status === 'CURRENT'
           ? continuationLevel.currentIndex > 0 ? 'in_progress' : 'available'
@@ -129,11 +134,11 @@ export function KGAdventureMap({
         {loading || error || !kgLevel1State ? <div className={styles.message} role={error ? 'alert' : 'status'}>
           {error ? <><span>{error}</span>{onRetry ? <button type="button" onClick={onRetry}>Try again</button> : null}</>
             : <span>{loading ? 'Loading your garden...' : 'Your class levels are not available yet. Please ask your teacher.'}</span>}
-        </div> : <ol className={styles.levels} aria-label="Five KG learning levels">
+        </div> : <ol className={styles.levels} aria-label={`${levels.length} KG learning levels`}>
           {levels.map((level) => {
             const Icon = level.status === 'available' || level.status === 'in_progress'
               ? Sprout : level.status === 'completed' ? Check : LockKeyhole
-            const statusLabel = displayStatus(level.status)
+            const statusLabel = displayStatus(level.status, level.number)
             const style = { left: `${level.position.left}%`, top: `${level.position.top}%` } satisfies CSSProperties
             const ringStyle = { background: `conic-gradient(#48a66c ${level.progress}%, rgba(255, 255, 255, .88) 0)` } satisfies CSSProperties
             const label = `Level ${level.number}${level.title ? `, ${level.title}` : ', not available yet'}; ${statusLabel}${level.status === 'completed' ? ', tap to review' : ''}${level.progress ? `, ${level.progress}% complete` : ''}`
@@ -146,7 +151,7 @@ export function KGAdventureMap({
                 </button>}
               </div>
               {level.status === 'available' || level.status === 'in_progress' ? <span className={styles.readyLabel}>Continue</span> : null}
-              {level.status === 'completed' ? <span className={styles.readyLabel}>Review</span> : null}
+              {level.status === 'completed' && level.number !== 7 ? <span className={styles.readyLabel}>Review</span> : null}
             </li>
           })}
         </ol>}
@@ -154,7 +159,7 @@ export function KGAdventureMap({
 
       <footer className={styles.footer}>
         <span><Sprout size={15} aria-hidden="true" /> Continue or review a level</span>
-        {kgLevel1State ? <span>{completedLevelCount} of {LEVEL_POSITIONS.length} levels complete</span> : null}
+        {kgLevel1State ? <span>{completedLevelCount} of {levels.length} levels complete</span> : null}
       </footer>
     </main>
   )

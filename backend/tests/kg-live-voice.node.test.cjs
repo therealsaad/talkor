@@ -116,6 +116,10 @@ test('staff preview routes audio through STT and returns manifest-selected Priya
     '../kg/level3-content': level3Content,
     '../kg/level4-content': level4Content,
     '../kg/level5-content': level5Content,
+    '../kg/student-continuation-catalog': {
+      gradeLevel7StageTranscription: () => 'incorrect',
+      LEVEL7_STAGE_NARRATION: {},
+    },
     '../kg/level-progression': loadTestTS('kg/level-progression.ts', {
       './level2-content': level2Content,
       './level3-content': level3Content,

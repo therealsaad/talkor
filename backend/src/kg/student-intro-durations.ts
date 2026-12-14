@@ -9,4 +9,5 @@ export const KG_STUDENT_INTRO_MINIMUM_MS = {
   3: 90_000,
   4: 90_000,
   5: 60_000,
+  7: 90_000,
 } as const

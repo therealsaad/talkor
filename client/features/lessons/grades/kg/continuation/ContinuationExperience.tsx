@@ -11,20 +11,24 @@ import { nextKGStudentRoute } from '@/services/kg-resume-service'
 import { LatencyReportButton } from '@/components/latency-report-button'
 import { KGRewardCelebration } from '../components/KGRewardCelebration'
 import { kgRewardsService, type KGRewardCollection } from '@/services/kg-rewards-service'
-import { AnimatedMissJulie } from '../level-01/components/AnimatedMissJulie'
+import { AnimatedMissJulie, type MissJulieState } from '../level-01/components/AnimatedMissJulie'
+import { Level7MissJulie } from '../level-07/Level7MissJulie'
 import { KindergartenWorld } from '../components/KindergartenWorld'
 import { LetterWordPicture } from '../components/LetterWordPicture'
 import { microphoneFailureMessage } from '../level-02/level2-flow'
-import { kgContinuationStudentService, type KGContinuationState, type KGContinuationLevel } from './continuation-service'
+import { kgContinuationStudentService, type KGContinuationState, type KGContinuationLevel, type KGContinuationSpeechLanguage } from './continuation-service'
+import { LEVEL7_SPEECH_LANGUAGES, type Level7SpeechLanguage, level7StageTarget } from '../level-07/level7-activities'
 import '../level-01/styles/kg-alphabet.css'
 import '../level-01/styles/kg-level1-polish.css'
 import '../components/kindergarten-world.css'
 import '../level-02/level-02.css'
+import '../level-07/level-07-classroom.css'
 
 const WORDS: Record<string, string> = {
   K: 'kite', L: 'lion', M: 'monkey', N: 'nest', O: 'orange', P: 'parrot',
   Q: 'queen', R: 'rabbit', S: 'sun', T: 'tiger', U: 'umbrella', V: 'van',
   W: 'wolf', X: 'xylophone', Y: 'yak', Z: 'zebra',
+  MY: 'MY', NO: 'NO', OF: 'OF', SO: 'SO', TO: 'TO', WE: 'WE',
 }
 const PICTURES: Record<string, string> = {
   K: '/kg/pictures/level-3/kite.svg', L: '/kg/pictures/level-3/lion.svg',
@@ -36,6 +40,7 @@ const PICTURES: Record<string, string> = {
 const EMOJI: Record<string, string> = { Q: '👑', R: '🐇', S: '☀️', T: '🐅', U: '☂️', V: '🚐' }
 const LEVEL_SETS: Record<KGContinuationLevel, readonly string[]> = {
   3: ['K','L','M','N','O','P'], 4: ['Q','R','S','T','U','V'], 5: ['W','X','Y','Z'],
+  7: ['MY','NO','OF','SO','TO','WE'],
 }
 type Phase = 'narrating' | 'requesting' | 'listening' | 'checking' | 'feedback' | 'error' | 'finished'
 
@@ -47,14 +52,20 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
   const [newReward, setNewReward] = useState<KGRewardCollection | null>(null)
   const [phase, setPhase] = useState<Phase>(initial.completed ? 'finished' : 'narrating')
   const [message, setMessage] = useState('')
+  const [lastOutcome, setLastOutcome] = useState<'correct' | 'incorrect' | 'unclear' | null>(null)
   const [cycle, setCycle] = useState(0)
+  const wordStage = initial.level === 7 ? state.currentStage || 'first-letter' : 'whole-word'
+  const [speechLanguage, setSpeechLanguage] = useState<Level7SpeechLanguage>('auto')
+  const speechLanguageRef = useRef<Level7SpeechLanguage>('auto')
+  const responseLanguageRef = useRef<KGContinuationSpeechLanguage>(initial.languageCode || 'en-IN')
+  const greetingPlayedRef = useRef(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const letter = state.activity?.letter
   const index = state.currentIndex
   const pendingId = state.pendingFeedback?.submissionId
 
   useEffect(() => {
-    if (state.completed || !letter) { setPhase('finished'); return }
+    if (state.completed || !letter) return
     // Capture the guarded letter before nested async recording callbacks.
     const currentLetter: string = letter
     const controller = new AbortController()
@@ -81,6 +92,9 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
       if (!live || controller.signal.aborted) return
       const updated = await kgContinuationStudentService.acknowledge(state.level, submissionId, controller.signal)
       if (!live || controller.signal.aborted) return
+      if (state.level === 7 && speechLanguageRef.current === 'auto' && updated.languageCode) {
+        responseLanguageRef.current = updated.languageCode
+      }
       setState(updated)
       if (updated.completed) {
         try { router.replace(await nextKGStudentRoute()) }
@@ -135,10 +149,21 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
         if (!live || controller.signal.aborted) return
         setPhase('checking')
         void kgContinuationStudentService.submit(state.level, {
-          letter: currentLetter, submissionId: window.crypto.randomUUID(), audio: blob, durationMs,
+          letter: currentLetter, submissionId: window.crypto.randomUUID(),
+          stage: state.level === 7 ? wordStage : 'whole-word',
+          languageCode: state.level === 7 && speechLanguageRef.current !== 'auto'
+            ? speechLanguageRef.current
+            : undefined,
+          audio: blob, durationMs,
           noSpeech: (vadAvailable && !heardSpeech) || blob.size < 800,
           signal: controller.signal,
-        }).then((result) => deliverFeedback(result.submissionId, result.feedbackText)).catch(fail)
+        }).then(async (result) => {
+          setLastOutcome(result.outcome)
+          if (state.level === 7 && speechLanguageRef.current === 'auto' && result.languageCode) {
+            responseLanguageRef.current = result.languageCode
+          }
+          await deliverFeedback(result.submissionId, result.feedbackText)
+        }).catch(fail)
       }
       recorder.start()
       setPhase('listening')
@@ -155,11 +180,53 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
     }
     async function run() {
       if (state.pendingFeedback) {
+        setLastOutcome(state.pendingFeedback.outcome)
         await deliverFeedback(state.pendingFeedback.submissionId, state.pendingFeedback.feedbackText)
       } else {
         setPhase('narrating')
-        setMessage('Listen, then say the letter ' + letter + '!')
-        await kgContinuationStudentService.playNarration(state.level, currentLetter, audio, controller.signal)
+        if (state.level === 7) {
+          setMessage(wordStage === 'first-letter'
+            ? `The first letter of ${currentLetter} is ${level7StageTarget(currentLetter, wordStage)}. Say ${level7StageTarget(currentLetter, wordStage)}.`
+            : wordStage === 'second-letter'
+              ? `The second letter of ${currentLetter} is ${level7StageTarget(currentLetter, wordStage)}. Say ${level7StageTarget(currentLetter, wordStage)}.`
+              : `Listen, then say the word ${currentLetter}!`)
+          if (wordStage === 'first-letter') {
+            if (index === 0) {
+              await kgContinuationStudentService.playFixedNarration(
+                state.level, 'kg07-greeting', audio, controller.signal,
+                responseLanguageRef.current,
+              )
+              greetingPlayedRef.current = true
+            }
+            await kgContinuationStudentService.playFixedNarration(
+              state.level,
+              `kg07-stage-first-${currentLetter.toLowerCase()}`,
+              audio,
+              controller.signal,
+              responseLanguageRef.current,
+            )
+          } else if (wordStage === 'second-letter') {
+            await kgContinuationStudentService.playFixedNarration(
+              state.level,
+              `kg07-stage-second-${currentLetter.toLowerCase()}`,
+              audio,
+              controller.signal,
+              responseLanguageRef.current,
+            )
+          } else {
+            await kgContinuationStudentService.playNarration(
+              state.level,
+              currentLetter,
+              audio,
+              controller.signal,
+              false,
+              responseLanguageRef.current,
+            )
+          }
+        } else {
+          setMessage('Listen, then say the letter ' + letter + '!')
+          await kgContinuationStudentService.playNarration(state.level, currentLetter, audio, controller.signal)
+        }
         if (!live || controller.signal.aborted) return
         await beginListening()
       }
@@ -177,7 +244,7 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
       audio.pause()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, pendingId, cycle, state.completed, letter])
+  }, [index, pendingId, cycle, wordStage, state.completed, letter])
 
   async function retry() {
     setPhase('requesting')
@@ -185,6 +252,9 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
     try {
       // Retry saved feedback rather than submitting an answer twice.
       const fresh = await kgContinuationStudentService.state(state.level)
+      if (state.level === 7 && speechLanguageRef.current === 'auto' && fresh.languageCode) {
+        responseLanguageRef.current = fresh.languageCode
+      }
       setState(fresh)
       setCycle((old) => old + 1)
     } catch {
@@ -198,8 +268,19 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
     catch { setMessage('Your progress is saved. Check your connection and try again.') }
   }
   const busy = phase === 'narrating' || phase === 'requesting' || phase === 'checking'
+  const characterState: MissJulieState = phase === 'listening'
+    ? 'listening'
+    : phase === 'checking'
+      ? 'thinking'
+      : phase === 'narrating'
+        ? 'speaking'
+        : state.completed
+          ? 'celebrating'
+          : phase === 'feedback'
+            ? lastOutcome === 'correct' ? 'celebrating' : 'encouraging'
+            : 'idle'
   const display = state.completed ? 'Wonderful! You finished Level ' + state.level + '!'
-    : phase === 'listening' ? 'Your turn! Say ' + letter + '!'
+    : phase === 'listening' ? 'Your turn! Say ' + (state.level === 7 && letter ? level7StageTarget(letter, wordStage) : letter) + '!'
     : phase === 'narrating' ? 'Listen to Miss Julie first.'
     : phase === 'checking' ? 'Miss Julie is checking your answer.'
     : phase === 'requesting' ? 'Opening your microphone…' : message
@@ -215,11 +296,31 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
           </div>
         </div>
         <span className="kg-level2-play__badge"><Sparkles size={15} /> Miss Julie&apos;s class</span>
+        {state.level === 7 ? (
+          <label className="kg7-language-picker">
+            Speech language
+            <select
+              aria-label="Speech language"
+              value={speechLanguage}
+              onChange={(event) => {
+                const next = event.target.value as Level7SpeechLanguage
+                speechLanguageRef.current = next
+                if (next !== 'auto') responseLanguageRef.current = next
+                setSpeechLanguage(next)
+              }}
+            >
+              {LEVEL7_SPEECH_LANGUAGES.map((language) => (
+                <option key={language.value} value={language.value}>{language.label}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </header>
       <div className="kg-level2-play__scene">
         <aside className="kg-level2-play__teacher">
-          <AnimatedMissJulie state={phase === 'listening' ? 'listening' : busy ? 'speaking' : state.completed ? 'celebrating' : phase === 'feedback' ? 'encouraging' : 'idle'}
-            reducedMotion={Boolean(reduceMotion)} />
+          {state.level === 7
+            ? <Level7MissJulie state={characterState} reducedMotion={Boolean(reduceMotion)} />
+            : <AnimatedMissJulie state={characterState} reducedMotion={Boolean(reduceMotion)} />}
           <div className="kg-level2-play__speech" role={phase === 'error' ? 'alert' : 'status'} aria-live="polite">{display}</div>
         </aside>
         <section className="kg-level2-play__board" aria-label={"Miss Julie's Level " + state.level + ' teaching board'}>
@@ -237,6 +338,15 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
             </div>
           ) : letter ? (
             <>
+              {state.level === 7 && wordStage === 'whole-word' ? (
+                <div className="kg7-joining-demo" aria-label={`Join ${letter[0]} and ${letter[1]} to make ${letter}`}>
+                  <span>{letter[0]}</span>
+                  <span aria-hidden="true">+</span>
+                  <span>{letter[1]}</span>
+                  <span aria-hidden="true">=</span>
+                  <strong>{letter}</strong>
+                </div>
+              ) : null}
               {PICTURES[letter] ? <LetterWordPicture letter={letter} word={WORDS[letter]} pictureSrc={PICTURES[letter]} reducedMotion={Boolean(reduceMotion)} className="kg-level2-letter-word-picture" /> : (
                 <div className="kg-level2-play__finished" aria-label={letter + ' for ' + WORDS[letter]}>
                   <div className="kg-level2-play__letter">{letter}</div>

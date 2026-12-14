@@ -16,6 +16,6 @@ if(require.main===module){
  const target=path.join(root,'client/features/lessons/spoken-v2/manifest.generated.json')
  const content=JSON.stringify(project(read('backend/src/curriculum/spoken-v2/catalog.json'),read('backend/src/curriculum/spoken-v2/localization.json')),null,2)+'\n'
  if(args[0]==='--write'){fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,content)}
- else if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==content)throw Error('Spoken V2 manifest stale: run node tools/sync-spoken-v2-manifest.cjs --write')
+ else if(!fs.existsSync(target)||fs.readFileSync(target,'utf8').replace(/\r\n/g,'\n')!==content)throw Error('Spoken V2 manifest stale: run node tools/sync-spoken-v2-manifest.cjs --write')
  console.log('Spoken V2: 64 scoped plans, 64 scenes, 640 multilingual vocabulary entries; no student publication')
 }

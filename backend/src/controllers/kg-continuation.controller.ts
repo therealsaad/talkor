@@ -13,7 +13,7 @@ import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { getKGAzureNarrationAudio } from '../services/kg-azure-narration.service'
 import { issueKGFeedbackReceipt, verifyKGFeedbackReceipt } from '../services/kg-feedback-receipt'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
-import { KG_CONTINUATION_LEVELS, isKGContinuationLevel, continuationLesson, getKGContinuationNarration, type KGContinuationLevel } from '../kg/student-continuation-catalog'
+import { KG_CONTINUATION_LEVELS, KG_LEVEL7_STUDENT_ENABLED, isKGContinuationLevel, continuationLesson, getKGContinuationNarration, gradeLevel7StageTranscription, type KGContinuationLevel, type Level7Locale } from '../kg/student-continuation-catalog'
 import { composeKGTeachingTurn, type KGTeachingLocale } from '../teaching/kg-teaching-turn'
 import { stableKGTeachingLanguage } from '../services/kg-teaching-language'
 import { ApiError } from '../utils/ApiError'
@@ -56,6 +56,12 @@ async function completedPrerequisite(studentId: Types.ObjectId, schoolId: Types.
     const kg2 = await KGLevel2Progress.findOne({ studentId, schoolId }).select('currentIndex').lean()
     return kg2?.currentIndex === 6
   }
+  if (level === 7) {
+    if (!KG_LEVEL7_STUDENT_ENABLED) return false
+    const previous = await KGContinuationProgress.findOne({ studentId, schoolId, level: 5 })
+      .select('currentIndex completedAt').lean()
+    return Boolean(previous?.completedAt && previous.currentIndex === continuationLesson(5).letters.length)
+  }
   const previous = await KGContinuationProgress.findOne({ studentId, schoolId, level: level - 1 })
     .select('currentIndex completedAt').lean()
   return Boolean(previous?.completedAt && previous.currentIndex === continuationLesson((level - 1) as KGContinuationLevel).letters.length)
@@ -67,11 +73,21 @@ async function access(req: Request) {
   return { studentId, schoolId, level }
 }
 async function row(studentId: Types.ObjectId, schoolId: Types.ObjectId, level: KGContinuationLevel) {
-  const existing = await KGContinuationProgress.findOneAndUpdate(
-    { studentId, level }, { $setOnInsert: { studentId, schoolId, level, currentIndex: 0 } },
+  let existing = await KGContinuationProgress.findOneAndUpdate(
+    { studentId, level }, { $setOnInsert: {
+      studentId, schoolId, level, currentIndex: 0,
+      ...(level === 7 ? { currentStage: 'first-letter' } : {}),
+    } },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   ).select('+introTicketHash')
   if (!existing || existing.schoolId.toString() !== schoolId.toString()) throw ApiError.forbidden('KG progress school mismatch')
+  if (level === 7 && !existing.currentStage) {
+    await KGContinuationProgress.updateOne(
+      { _id: existing._id, currentStage: { $exists: false } },
+      { $set: { currentStage: 'first-letter' } },
+    )
+    existing.currentStage = 'first-letter'
+  }
   return existing
 }
 function ticket(req: Request, record: IKGContinuationProgress) {
@@ -88,6 +104,7 @@ function publicState(record: IKGContinuationProgress, pending: IKGContinuationAt
   const lesson = continuationLesson(record.level as KGContinuationLevel)
   return {
     level: record.level, title: lesson.title, currentIndex: record.currentIndex,
+    ...(record.level === 7 ? { currentStage: record.currentStage || 'first-letter' } : {}),
     totalActivities: lesson.letters.length,
     completed: record.currentIndex === lesson.letters.length && Boolean(record.completedAt),
     completedAt: record.completedAt || null,
@@ -100,16 +117,47 @@ function publicState(record: IKGContinuationProgress, pending: IKGContinuationAt
   }
 }
 async function state(record: IKGContinuationProgress) {
-  const pending = record.completedAt ? null : await KGContinuationAttempt.findOne({
-    studentId: record.studentId, schoolId: record.schoolId, level: record.level,
-    index: record.currentIndex, feedbackAcknowledgedAt: { $exists: false },
-  }).sort({ createdAt: -1 })
-  return publicState(record, pending)
+  const [pending, latestAttempt] = await Promise.all([
+    record.completedAt ? null : KGContinuationAttempt.findOne({
+      studentId: record.studentId, schoolId: record.schoolId, level: record.level,
+      index: record.currentIndex, feedbackAcknowledgedAt: { $exists: false },
+    }).sort({ createdAt: -1 }),
+    KGContinuationAttempt.findOne({
+      studentId: record.studentId, schoolId: record.schoolId, level: record.level,
+    }).sort({ createdAt: -1 }).select('feedbackLanguageCode'),
+  ])
+  return {
+    ...publicState(record, pending),
+    ...(record.level === 7 && latestAttempt?.feedbackLanguageCode
+      ? { languageCode: latestAttempt.feedbackLanguageCode }
+      : {}),
+  }
 }
 function feedback(letter: string, verdict: IKGContinuationAttempt['outcome']) {
   if (verdict === 'correct') return 'Wonderful! You said ' + letter + '! You are learning English!'
   if (verdict === 'unclear') return 'I am listening. Take your time and say the letter ' + letter + '.'
   return 'Good try! Listen again and say the letter ' + letter + '.'
+}
+function level7Feedback(
+  word: string,
+  stage: 'first-letter' | 'second-letter' | 'whole-word',
+  outcome: IKGContinuationAttempt['outcome'],
+  language: KGTeachingLocale,
+) {
+  const target = stage === 'first-letter' ? word[0] : stage === 'second-letter' ? word[1] : word
+  if (language === 'hi-IN') {
+    if (outcome === 'correct') return `शाबाश! आपने ${target} सही कहा।`
+    if (outcome === 'unclear') return `मैं सुन नहीं पाई। आराम से फिर से ${target} बोलो।`
+    return `अच्छी कोशिश! फिर से सुनो और ${target} बोलो।`
+  }
+  if (language === 'mr-IN') {
+    if (outcome === 'correct') return `शाब्बास! तुम्ही ${target} छान म्हटले.`
+    if (outcome === 'unclear') return `मला नीट ऐकू आले नाही. पुन्हा ${target} म्हणा.`
+    return `छान प्रयत्न! पुन्हा ऐका आणि ${target} म्हणा.`
+  }
+  if (outcome === 'correct') return `Excellent! You said ${target}.`
+  if (outcome === 'unclear') return `I could not hear ${target} clearly. Let’s try again.`
+  return `Good try! Listen once more and say ${target}.`
 }
 async function voice(res: Response, text: string, receipt?: string, timer?: TurnTimer, language?: KGTeachingLocale) {
   const voiceStartedAt = Date.now()
@@ -140,8 +188,8 @@ async function voice(res: Response, text: string, receipt?: string, timer?: Turn
 }
 
 export const KGContinuationController = {
-  // One server-owned progression projection for every KG stone. Level 6–10
-  // remain locked until authored and explicitly listed in the pilot catalog.
+  // One server-owned progression projection for every KG stone. Unpublished
+  // levels remain locked until explicitly listed in the pilot catalog.
   overview: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId } = await identity(req)
     const [kg1, kg2, rows] = await Promise.all([
@@ -167,7 +215,10 @@ export const KGContinuationController = {
       : kg2?.currentIndex !== 6 ? '/student/kg/level-2'
         : nextLevel ? '/student/kg/level-' + nextLevel : '/student/kg/map'
     res.setHeader('Cache-Control', 'private, no-store')
-    ok(res, { nextLevel, nextStudentRoute, levels, unavailableLevels: [6, 7, 8, 9, 10] })
+    const unavailableLevels = KG_LEVEL7_STUDENT_ENABLED
+      ? [6, 8, 9, 10]
+      : [6, 7, 8, 9, 10]
+    ok(res, { nextLevel, nextStudentRoute, levels, unavailableLevels })
   }),
   getState: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
@@ -202,7 +253,10 @@ export const KGContinuationController = {
   narration: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
     ticket(req, await row(studentId, schoolId, level))
-    const narration = getKGContinuationNarration(level, req.params.id)
+    const localized = level === 7 ? /^(.*)-(en-IN|hi-IN|mr-IN)$/.exec(req.params.id) : null
+    const narrationId = localized ? localized[1] : req.params.id
+    const language = localized ? localized[2] as Level7Locale : 'en-IN'
+    const narration = getKGContinuationNarration(level, narrationId, language)
     if (!narration) throw ApiError.notFound('Unapproved narration')
     // Only checked-in, server-owned fixed narration may use the optional
     // content-addressed Azure/S3 cache. Feedback remains uncached and signed.
@@ -220,7 +274,7 @@ export const KGContinuationController = {
       res.send(audio.audio)
       return
     }
-    await voice(res, narration)
+    await voice(res, narration, undefined, undefined, level === 7 ? language : undefined)
   }),
   /** Only fully completed, authorized KG pilot levels have read-only revision.
    * No progress row upsert, intro ticket, STT, feedback receipt or award.
@@ -233,7 +287,10 @@ export const KGContinuationController = {
       completedAt: { $exists: true },
     })
     if (!completed) throw ApiError.forbidden('Finish this level before revising it')
-    const narration = getKGContinuationNarration(level, req.params.id)
+    const localized = level === 7 ? /^(.*)-(en-IN|hi-IN|mr-IN)$/.exec(req.params.id) : null
+    const narrationId = localized ? localized[1] : req.params.id
+    const language = localized ? localized[2] as Level7Locale : 'en-IN'
+    const narration = getKGContinuationNarration(level, narrationId, language)
     if (!narration) throw ApiError.notFound('Unknown reviewed narration')
     // Same provider policy as the regular narration, but never let a
     // replay trigger the grading/ACK endpoints or change the saved cursor.
@@ -251,7 +308,7 @@ export const KGContinuationController = {
       res.send(audio.audio)
       return
     }
-    await voice(res, narration)
+    await voice(res, narration, undefined, undefined, level === 7 ? language : undefined)
   }),
   attempt: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
@@ -266,11 +323,26 @@ export const KGContinuationController = {
     const expected = lesson.letters[index]
     const id = safeId(req.body?.submissionId)
     if (req.body?.letter !== expected) throw ApiError.conflict('Continue with Miss Julie’s current letter')
+    const level7Stage = level === 7 ? req.body?.stage : undefined
+    if (level === 7 && level7Stage !== 'first-letter' &&
+        level7Stage !== 'second-letter' && level7Stage !== 'whole-word') {
+      throw ApiError.badRequest('A valid Level 7 speaking stage is required')
+    }
     const existing = await KGContinuationAttempt.findOne({ studentId, schoolId, level, submissionId: id })
     if (existing) {
-      if (existing.index !== index) throw ApiError.conflict('Attempt belongs to a previous letter')
+      if (existing.index !== index || (level === 7 && existing.stage !== level7Stage)) {
+        throw ApiError.conflict('Attempt belongs to a previous word stage')
+      }
       return ok(res, { ...publicState(progress, existing), submissionId: id, outcome: existing.outcome,
         feedbackText: existing.feedbackText, duplicate: true })
+    }
+    if (level === 7 && level7Stage !== (progress.currentStage || 'first-letter')) {
+      throw ApiError.conflict('Continue with the current word stage')
+    }
+    const requestedLanguage = req.body?.languageCode
+    if (requestedLanguage !== undefined &&
+        requestedLanguage !== 'en-IN' && requestedLanguage !== 'hi-IN' && requestedLanguage !== 'mr-IN') {
+      throw ApiError.badRequest('Unsupported speech language')
     }
     if (await KGContinuationAttempt.exists({ studentId, schoolId, level, index,
       feedbackAcknowledgedAt: { $exists: false } })) throw ApiError.conflict('Listen to the last response first')
@@ -287,7 +359,10 @@ export const KGContinuationController = {
           !/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64) || audioBase64.length % 4 === 1) {
         throw ApiError.badRequest('Valid short microphone audio is required')
       }
-      const stt = await timing.time('stt', () => KGSpeechService.transcribe({ mimeType, audioBase64, durationMs }))
+      const stt = await timing.time('stt', () => KGSpeechService.transcribe({
+        mimeType, audioBase64, durationMs,
+        ...(requestedLanguage ? { languageCode: requestedLanguage } : {}),
+      }))
       if (!stt.available) throw ApiError.provider('Speech recognition temporarily unavailable')
       const confidence = 'confidence' in stt ? stt.confidence : undefined
       const uncertain = ('uncertain' in stt && stt.uncertain === true) ||
@@ -295,21 +370,36 @@ export const KGContinuationController = {
       transcript = String(stt.transcript || '').slice(0, 240)
       const locale = 'languageCode' in stt ? stt.languageCode : undefined
       if (locale === 'en-IN' || locale === 'hi-IN' || locale === 'mr-IN') detectedLanguage = locale
-      verdict = lesson.grade(transcript, expected, uncertain)
+      if (level === 7 && level7Stage) {
+        verdict = gradeLevel7StageTranscription(transcript, expected, level7Stage, uncertain)
+      } else {
+        verdict = lesson.grade(transcript, expected, uncertain)
+      }
     }
     const recentLocales = await KGContinuationAttempt.find({ studentId, schoolId, level,
       createdAt: { $gte: progress.introStartedAt || new Date() },
     }).sort({ createdAt: -1 }).limit(2).select('feedbackLanguageCode').lean()
-    const coachingLanguage = stableKGTeachingLanguage(detectedLanguage,
-      recentLocales.map((attempt) => attempt.feedbackLanguageCode))
-    const teaching = await composeKGTeachingTurn({ level, letter: expected,
-      transcript, outcome: verdict, detectedLanguage: coachingLanguage, noSpeech: req.body?.noSpeech === true,
-      uncertain: verdict === 'unclear', existingFeedbackText: feedback(expected, verdict) })
+    const languageCode = requestedLanguage as KGTeachingLocale | undefined
+    const coachingLanguage = level === 7
+      ? languageCode || detectedLanguage || stableKGTeachingLanguage(undefined,
+        recentLocales.map((attempt) => attempt.feedbackLanguageCode))
+      : stableKGTeachingLanguage(detectedLanguage, recentLocales.map((attempt) => attempt.feedbackLanguageCode))
+    const teaching = level === 7
+      ? {
+          source: 'guided' as const,
+          feedbackText: level7Feedback(expected, level7Stage as 'first-letter' | 'second-letter' | 'whole-word',
+            verdict, coachingLanguage),
+          languageCode: coachingLanguage,
+        }
+      : await composeKGTeachingTurn({ level, letter: expected,
+          transcript, outcome: verdict, detectedLanguage: coachingLanguage, noSpeech: req.body?.noSpeech === true,
+          uncertain: verdict === 'unclear', existingFeedbackText: feedback(expected, verdict) })
     timing.note('feedbackSource', teaching.source)
     let saved: IKGContinuationAttempt
     try {
       saved = await timing.time('save', () => KGContinuationAttempt.create({
         studentId, schoolId, level, index, submissionId: id, letter: expected,
+        ...(level === 7 && level7Stage ? { stage: level7Stage } : {}),
         outcome: verdict, feedbackText: teaching.feedbackText, feedbackLanguageCode: teaching.languageCode,
       }))
     } catch (err) {
@@ -326,7 +416,7 @@ export const KGContinuationController = {
       { submissionId: id, outcome: saved.outcome, mode: 'speak' },
       { enabled: process.env.KG_TURN_TIMING_LOG !== 'false', slowMs: parseSlowTurnMs(process.env.KG_SLOW_TURN_MS) })
     ok(res, { outcome: saved.outcome, submissionId: id, feedbackText: saved.feedbackText,
-      state: updated })
+      state: updated, ...(level === 7 ? { languageCode: teaching.languageCode } : {}) })
   }),
   feedbackAudio: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
@@ -358,12 +448,34 @@ export const KGContinuationController = {
     await KGContinuationAttempt.updateOne({ studentId, schoolId, level, submissionId: id,
       feedbackAcknowledgedAt: { $exists: false } }, { $set: { feedbackAcknowledgedAt: new Date() } })
     // Crash recovery: an ACK may persist before the cursor update. Replaying
-    // that signed ACK may finish this exact index once, but CAS prevents
-    // additional credit after the cursor has advanced.
+    // that signed ACK may finish its exact stage once, but CAS prevents
+    // additional credit after the stage or word has advanced.
     if (saved.outcome === 'correct') {
-      const final = saved.index + 1 === continuationLesson(level).letters.length
-      await KGContinuationProgress.updateOne({ studentId, schoolId, level, currentIndex: saved.index },
-        { $inc: { currentIndex: 1 }, ...(final ? { $set: { completedAt: new Date() } } : {}) })
+      if (level === 7) {
+        const stage = saved.stage || 'whole-word'
+        if (progress.currentStage === stage) {
+          if (stage === 'whole-word') {
+            const final = saved.index + 1 === continuationLesson(level).letters.length
+            await KGContinuationProgress.updateOne(
+              { studentId, schoolId, level, currentIndex: saved.index, currentStage: stage },
+              {
+                $inc: { currentIndex: 1 },
+                $set: { currentStage: 'first-letter', ...(final ? { completedAt: new Date() } : {}) },
+              },
+            )
+          } else {
+            const nextStage = stage === 'first-letter' ? 'second-letter' : 'whole-word'
+            await KGContinuationProgress.updateOne(
+              { studentId, schoolId, level, currentIndex: saved.index, currentStage: stage },
+              { $set: { currentStage: nextStage } },
+            )
+          }
+        }
+      } else {
+        const final = saved.index + 1 === continuationLesson(level).letters.length
+        await KGContinuationProgress.updateOne({ studentId, schoolId, level, currentIndex: saved.index },
+          { $inc: { currentIndex: 1 }, ...(final ? { $set: { completedAt: new Date() } } : {}) })
+      }
     }
     const fresh = await row(studentId, schoolId, level)
     res.setHeader('Cache-Control', 'private, no-store')

@@ -18,10 +18,12 @@ test('five distinct KG6–10 drafts have 8 original safe activities each and sta
   assert.match(shared, /evidence: 'Spoken homework/)
   assert.match(shared, /no family evidence submission|non-recorded speaking homework|no family recording/)
   for (let level = 6; level <= 10; level++) {
-    const next = level === 10 ? ']\n\nexport function kgFutureDraft' : '  {\n    level: ' + (level + 1) + ','
-    const start = shared.indexOf('  {\n    level: ' + level + ',')
+    const next = level === 10 ? ']\n\nexport function kgFutureDraft' : '    level: ' + (level + 1) + ','
+    const start = shared.indexOf('    level: ' + level + ',')
     assert.ok(start >= 0, 'missing level ' + level)
-    const end = shared.indexOf(next, start + 10)
+    const end = level === 10
+      ? shared.indexOf('export function kgFutureDraft', start + 10)
+      : shared.indexOf(next, start + 10)
     assert.ok(end > start, 'missing next stage ' + level)
     const section = shared.slice(start, end)
     assert.equal((section.match(/\{ mode: '/g) || []).length, 8, 'need 8 real authored beats at KG' + level)
@@ -41,13 +43,19 @@ test('five distinct KG6–10 drafts have 8 original safe activities each and sta
     assert.match(config, /"syllabusVerified": false/)
     assert.match(config, /"introMustComplete": true/)
     assert.match(interactions, /"guided-dialogue"/)
-    assert.match(assets, /"introVideo": null/)
-    assert.match(assets, /"images": \[\]/)
+    if (level === 7) {
+      assert.match(assets, /"introVideo": "\/lessons\/kg\/level-07\/two-letter-words-intro\.mp4"/)
+      assert.match(assets, /"images": \[\s*"\/lessons\/kg\/level-07\/classroom-background\.png"\s*\]/)
+    } else {
+      assert.match(assets, /"introVideo": null/)
+      assert.match(assets, /"images": \[\]/)
+    }
   }
 })
 
 test('KG6–10 authorship never bypasses the authenticated 3–5 student pilot catalog', () => {
-  assert.match(kgCatalog, /KG_CONTINUATION_LEVELS = \[3, 4, 5\]/)
+  assert.match(kgCatalog, /KG_LEVEL7_STUDENT_ENABLED = process\.env\.KG_LEVEL7_STUDENT_ENABLED !== 'false'/)
+  assert.match(kgCatalog, /KG_CONTINUATION_LEVELS = \(KG_LEVEL7_STUDENT_ENABLED \? \[3, 4, 5, 7\] : \[3, 4, 5\]\)/)
   assert.match(studentResume, /nextKGStudentRoute\(\)/)
   assert.doesNotMatch(kgCatalog, /KG_CONTINUATION_LEVELS = \[3, 4, 5, 6/)
 })

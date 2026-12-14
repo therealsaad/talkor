@@ -20,7 +20,7 @@ async function completedLevels(studentId: Types.ObjectId, schoolId: Types.Object
   if (level1?.currentIndex === 8) completed.add(1)
   if (level2?.currentIndex === 6 && level2.completedAt) completed.add(2)
   for (const row of continuation) {
-    if (row.completedAt && row.currentIndex === continuationLesson(row.level as 3 | 4 | 5).letters.length) {
+    if (row.completedAt && row.currentIndex === continuationLesson(row.level as 3 | 4 | 5 | 7).letters.length) {
       completed.add(row.level)
     }
   }

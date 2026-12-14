@@ -36,9 +36,209 @@ import { createTurnTimer, logTurnTiming, parseSlowTurnMs, serverTimingHeader, ty
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { requireKGATeacher } from '../services/teacher-student-access.service'
+import { gradeLevel7StageTranscription, LEVEL7_STAGE_NARRATION } from '../kg/student-continuation-catalog'
 
 // Student access remains deliberately limited to the currently released level.
 const STUDENT_READY_KG_LEVELS: readonly KGLevelNumber[] = [1]
+
+const KG_LEVEL7_PREVIEW_ACTIVITY_WORDS = {
+  'kg07-listen-find-my': 'MY',
+  'kg07-repeat-no': 'NO',
+  'kg07-speak-of': 'OF',
+  'kg07-match-so': 'SO',
+  'kg07-missing-to': 'TO',
+  'kg07-identify-we': 'WE',
+} as const
+
+const KG_LEVEL7_PREVIEW_SCRIPTS: Record<string, string> = {
+  'kg07-greeting': 'Hello children! Welcome to the Two-Letter Words garden. I am Miss Julie. Let’s learn together!',
+  'kg07-stage-first': 'Let us learn the first letter. Listen carefully and say the letter.',
+  'kg07-stage-second': 'Now learn the second letter. Listen carefully and say the letter.',
+  ...LEVEL7_STAGE_NARRATION,
+  'kg07-teach-my': 'Hello children! Today we are learning a new word. This word is MY. Listen carefully. MY.',
+  'kg07-explain-my': 'MY tells us that something belongs to me. This is MY book!',
+  'kg07-prompt-my': 'Very good! Now you tell me. Can you say MY?',
+  'kg07-teach-no': 'Hello children! Today we are learning a new word. This word is NO. Listen carefully. NO.',
+  'kg07-explain-no': 'NO is a word we use when we do not want something. We can say, NO, thank you.',
+  'kg07-prompt-no': 'Very good! Now you tell me. Can you say NO?',
+  'kg07-teach-of': 'Hello children! Today we are learning a new word. This word is OF. Listen carefully. OF.',
+  'kg07-explain-of': 'OF joins words to tell us about something. A cup OF tea!',
+  'kg07-prompt-of': 'Very good! Now you tell me. Can you say OF?',
+  'kg07-teach-so': 'Hello children! Today we are learning a new word. This word is SO. Listen carefully. SO.',
+  'kg07-explain-so': 'SO can tell us how someone feels. I am SO happy!',
+  'kg07-prompt-so': 'Very good! Now you tell me. Can you say SO?',
+  'kg07-teach-to': 'Hello children! Today we are learning a new word. This word is TO. Listen carefully. TO.',
+  'kg07-explain-to': 'TO can show where someone is going. We go TO school.',
+  'kg07-prompt-to': 'Very good! Now you tell me. Can you say TO?',
+  'kg07-teach-we': 'Hello children! Today we are learning a new word. This word is WE. Listen carefully. WE.',
+  'kg07-explain-we': 'WE means you and I together. WE play together!',
+  'kg07-prompt-we': 'Very good! Now you tell me. Can you say WE?',
+  'kg07-correct': 'Excellent! Very well done!',
+  'kg07-retry': "That's okay! Let's try again.",
+  'kg07-language-switch': "Of course! I'll teach you in English. Let's try this one again.",
+  ...Object.fromEntries(
+    Object.values(KG_LEVEL7_PREVIEW_ACTIVITY_WORDS).flatMap((word) =>
+      (['first-letter', 'second-letter', 'whole-word'] as const).map((stage) => [
+        `kg07-help-${word.toLowerCase()}-${stage}`,
+        `Let's learn ${word} together. Listen carefully, then say ${stage === 'first-letter'
+          ? word.slice(0, 1)
+          : stage === 'second-letter' ? word.slice(1, 2) : word}.`,
+      ]),
+    ),
+  ),
+}
+
+const KG_LEVEL7_PREVIEW_WORD_TRANSLATIONS = {
+  MY: {
+    'hi-IN': 'MY का मतलब है कि कोई चीज़ मेरी है। यह MY किताब है।',
+    'mr-IN': 'MY म्हणजे एखादी वस्तू माझी आहे. हे MY पुस्तक आहे.',
+  },
+  NO: {
+    'hi-IN': 'NO का इस्तेमाल तब करते हैं जब हमें कोई चीज़ नहीं चाहिए। हम प्यार से कह सकते हैं, NO, thank you.',
+    'mr-IN': 'NO म्हणजे आपल्याला एखादी गोष्ट नको आहे. आपण प्रेमाने म्हणू शकतो, NO, thank you.',
+  },
+  OF: {
+    'hi-IN': 'OF शब्द दो शब्दों को जोड़ता है। एक कप OF चाय।',
+    'mr-IN': 'OF हा शब्द दोन शब्द जोडतो. एक कप OF चहा.',
+  },
+  SO: {
+    'hi-IN': 'SO शब्द भावना बताने में मदद करता है। मैं SO खुश हूँ।',
+    'mr-IN': 'SO आपल्या भावना सांगायला मदत करतो. मी SO आनंदी आहे.',
+  },
+  TO: {
+    'hi-IN': 'TO शब्द बताता है कि कोई कहाँ जा रहा है। हम TO school जाते हैं।',
+    'mr-IN': 'TO शब्द आपण कुठे जात आहोत हे सांगतो. आपण TO school जातो.',
+  },
+  WE: {
+    'hi-IN': 'WE का मतलब है तुम और मैं साथ में। WE साथ खेलते हैं।',
+    'mr-IN': 'WE म्हणजे तू आणि मी मिळून. WE एकत्र खेळतो.',
+  },
+} as const
+
+type Level7PreviewLanguage = 'en-IN' | 'hi-IN' | 'mr-IN'
+
+function localizedLevel7PreviewScript(id: string, language: Level7PreviewLanguage): string | null {
+  const english = KG_LEVEL7_PREVIEW_SCRIPTS[id]
+  if (!english) return null
+  if (language === 'en-IN') return english
+  if (id === 'kg07-language-switch') {
+    return language === 'hi-IN'
+      ? 'ज़रूर! अब मैं तुम्हें हिंदी में सिखाऊँगी। चलो फिर से कोशिश करें।'
+      : 'नक्की! आता मी तुम्हाला मराठीत शिकवेन. चला पुन्हा प्रयत्न करूया.'
+  }
+  if (id === 'kg07-greeting') {
+    return language === 'hi-IN'
+      ? 'नमस्ते बच्चों! दो अक्षर वाले शब्दों के बगीचे में आपका स्वागत है। मैं मिस जूली हूँ। चलो साथ में सीखें!'
+      : 'नमस्कार मुलांनो! दोन अक्षरी शब्दांच्या बागेत तुमचे स्वागत आहे. मी मिस जुली आहे. चला, आपण एकत्र शिकूया!'
+  }
+  if (id === 'kg07-correct') {
+    return language === 'hi-IN' ? 'शाबाश! बहुत बढ़िया।' : 'शाब्बास! खूप छान!'
+  }
+  if (id === 'kg07-retry') {
+    return language === 'hi-IN'
+      ? 'कोई बात नहीं! चलो एक बार फिर कोशिश करते हैं।'
+      : 'काही हरकत नाही! चला, पुन्हा एकदा प्रयत्न करूया.'
+  }
+
+  const stage = /^kg07-stage-(first|second)-([a-z]+)$/.exec(id)
+  if (stage) {
+    const word = Object.values(KG_LEVEL7_PREVIEW_ACTIVITY_WORDS)
+      .find((candidate) => candidate.toLowerCase() === stage[2])
+    if (!word) return null
+    const letter = stage[1] === 'first' ? word.slice(0, 1) : word.slice(1, 2)
+    const name = ({
+      M: language === 'hi-IN' ? 'एम' : 'एम',
+      Y: language === 'hi-IN' ? 'वाई' : 'वाय',
+      N: 'एन',
+      O: 'ओ',
+      F: 'एफ',
+      S: 'एस',
+      T: 'टी',
+      W: 'डब्ल्यू',
+      E: 'ई',
+    } as Record<string, string>)[letter]
+    if (!name) return null
+    const ordinal = language === 'hi-IN'
+      ? stage[1] === 'first' ? 'पहला' : 'दूसरा'
+      : stage[1] === 'first' ? 'पहिले' : 'दुसरे'
+    const instruction = language === 'hi-IN'
+      ? `${ordinal} अक्षर ${name} है। ध्यान से सुनो, फिर बोलो। Say ${letter}.`
+      : `${ordinal} अक्षर ${name} आहे. लक्ष देऊन ऐका आणि मग बोला. Say ${letter}.`
+    return instruction
+  }
+
+  if (id === 'kg07-stage-first') {
+    return language === 'hi-IN'
+      ? 'पहला अक्षर सीखते हैं। ध्यान से सुनो और दोहराओ।'
+      : 'पहिले अक्षर शिकूया. लक्ष देऊन ऐका आणि पुन्हा बोला.'
+  }
+  if (id === 'kg07-stage-second') {
+    return language === 'hi-IN'
+      ? 'अब दूसरा अक्षर सीखते हैं। ध्यान से सुनो और दोहराओ।'
+      : 'आता दुसरे अक्षर शिकूया. लक्ष देऊन ऐका आणि पुन्हा बोला.'
+  }
+
+  const helpScript = /^kg07-help-([a-z]+)-(first-letter|second-letter|whole-word)$/.exec(id)
+  if (helpScript) {
+    const word = Object.values(KG_LEVEL7_PREVIEW_ACTIVITY_WORDS)
+      .find((candidate) => candidate.toLowerCase() === helpScript[1])
+    if (!word) return null
+    const target = helpScript[2] === 'first-letter'
+      ? word.slice(0, 1)
+      : helpScript[2] === 'second-letter' ? word.slice(1, 2) : word
+    const meaning = KG_LEVEL7_PREVIEW_WORD_TRANSLATIONS[word as keyof typeof KG_LEVEL7_PREVIEW_WORD_TRANSLATIONS][language]
+    return language === 'hi-IN'
+      ? `कोई बात नहीं! ${meaning} ध्यान से सुनो। अब बोलो। Say ${target}.`
+      : `काही हरकत नाही! ${meaning} लक्ष देऊन ऐका. आता बोला. Say ${target}.`
+  }
+
+  const wordScript = /^kg07-(teach|explain|prompt)-([a-z]+)$/.exec(id)
+  if (!wordScript) return null
+  const word = Object.keys(KG_LEVEL7_PREVIEW_WORD_TRANSLATIONS)
+    .find((candidate) => candidate.toLowerCase() === wordScript[2])
+  if (!word) return null
+  const details = KG_LEVEL7_PREVIEW_WORD_TRANSLATIONS[word as keyof typeof KG_LEVEL7_PREVIEW_WORD_TRANSLATIONS][language]
+  if (wordScript[1] === 'teach') {
+    return language === 'hi-IN'
+      ? `आज हम दो अक्षर वाला अंग्रेज़ी शब्द सीखेंगे। यह शब्द ${word} है। ध्यान से सुनो। Say ${word}.`
+      : `आज आपण दोन अक्षरी इंग्रजी शब्द शिकणार आहोत. हा शब्द ${word} आहे. लक्ष देऊन ऐका. Say ${word}.`
+  }
+  if (wordScript[1] === 'explain') return `${details} Say ${word}.`
+  return language === 'hi-IN'
+    ? `बहुत अच्छा! अब तुम बोलो। Say ${word}.`
+    : `खूप छान! आता तुम्ही बोला. Say ${word}.`
+}
+
+function level7PreviewAudioRequest(id: string): { text: string; language: Level7PreviewLanguage } | null {
+  const localized = /^(.*)-(en-IN|hi-IN|mr-IN)$/.exec(id)
+  const baseId = localized ? localized[1] : id
+  const language = localized ? localized[2] as Level7PreviewLanguage : 'en-IN'
+  const text = localizedLevel7PreviewScript(baseId, language)
+  return text ? { text, language } : null
+}
+
+function isLevel7SupportRequest(transcript: string): boolean {
+  const raw = transcript.toLowerCase().replace(/[।,!?]/g, ' ')
+  const romanized = raw.replace(/[^\p{L}\p{M}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+  return /(?:समझ|समझा|समझी).*(?:नहीं|नही)|(?:नहीं|नही).*(?:समझ)/u.test(raw) ||
+    /(?:समज|समजलं|समजले|समजत).*(?:नाही|नाय)|(?:नाही|नाय).*(?:समज)/u.test(raw) ||
+    /\b(?:samajh|samaj|samjha|samajla|samajle|samjat)\b.*\b(?:nahi|nahin|nai)\b/.test(romanized) ||
+    /\b(?:nahi|nahin|nai)\b.*\b(?:samajh|samaj|samjha|samajla|samajle|samjat)\b/.test(romanized) ||
+    /\b(?:i do not understand|i don't understand|dont understand|don't understand)\b/.test(romanized)
+}
+
+function detectLevel7LanguageSwitch(transcript: string): Level7PreviewLanguage | null {
+  const spoken = transcript.toLowerCase().replace(/[।,!?]/g, ' ')
+    .replace(/[^\p{L}\p{M}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const englishRequest = /\b(?:teach|speak|talk|explain|switch|change|use|want|prefer|learn)\b/.test(spoken) ||
+    /\b(?:sikhao|sikha|shikva|shika|padhao|padhai|batao|bolo|bolna|samjhao|samjha)\b/.test(spoken) ||
+    /(?:सिख|पढ़ा|बोल|समझ|शिकव|शिक|समजाव)/u.test(spoken)
+  if (!englishRequest) return null
+  if (/\b(?:english|angrezi|ingraji|inglish)\b|(?:अंग्रेज़ी|अंग्रेजी|इंग्रजी|इंग्लिश)/u.test(spoken)) return 'en-IN'
+  if (/\b(?:hindi)\b|(?:हिंदी|हिन्दी)/u.test(spoken)) return 'hi-IN'
+  if (/\b(?:marathi)\b|(?:मराठी)/u.test(spoken)) return 'mr-IN'
+  return null
+}
 
 async function studentContext(req: Request) {
   if (req.auth?.role !== 'STUDENT') throw ApiError.forbidden('Student login required')
@@ -511,6 +711,103 @@ async function previewOutcome(input: Record<string, unknown>): Promise<KGPreview
   return { activity, outcome, transcript }
 }
 
+function level7PreviewStageTarget(expectedWord: string, stage: unknown): string {
+  if (stage === 'first-letter') return expectedWord.slice(0, 1)
+  if (stage === 'second-letter') return expectedWord.slice(1, 2)
+  return expectedWord
+}
+
+async function previewLevel7Outcome(input: Record<string, unknown>) {
+  const activityId = String(input.activityId || '')
+  if (!Object.prototype.hasOwnProperty.call(KG_LEVEL7_PREVIEW_ACTIVITY_WORDS, activityId)) {
+    throw ApiError.badRequest('Unknown KG Level 7 preview activity')
+  }
+  const expectedWord = KG_LEVEL7_PREVIEW_ACTIVITY_WORDS[activityId as keyof typeof KG_LEVEL7_PREVIEW_ACTIVITY_WORDS]
+  const stage = input.stage
+  if (stage !== undefined && stage !== 'first-letter' && stage !== 'second-letter' && stage !== 'whole-word') {
+    throw ApiError.badRequest('Invalid Level 7 word stage')
+  }
+  const wordStage = stage === 'first-letter' || stage === 'second-letter' ? stage : 'whole-word'
+  const stageTarget = level7PreviewStageTarget(expectedWord, wordStage)
+  const durationMs = Number(input.durationMs)
+  if (!Number.isFinite(durationMs) || durationMs < 250 || durationMs > 12000) {
+    throw ApiError.badRequest('Recording duration must be 0.25–12 seconds')
+  }
+  if (input.noSpeech === true) {
+    return { outcome: 'unclear' as const, transcript: '', advance: false, feedbackAudioId: 'kg07-retry', preview: true }
+  }
+
+  const languageCode = input.languageCode
+  if (languageCode !== undefined &&
+      languageCode !== 'en-IN' && languageCode !== 'hi-IN' && languageCode !== 'mr-IN') {
+    throw ApiError.badRequest('Unsupported speech language')
+  }
+
+  const mimeType = String(input.mimeType || '')
+  const audioBase64 = input.audioBase64
+  if (!isSupportedVoiceAudioMimeType(mimeType) || typeof audioBase64 !== 'string' ||
+      audioBase64.length < 128 || audioBase64.length > 11_000_000 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64)) {
+    throw ApiError.badRequest('A valid short microphone recording is required')
+  }
+
+  const stt = await KGSpeechService.transcribe({
+    audioBase64,
+    mimeType,
+    durationMs,
+    ...(languageCode ? { languageCode } : {}),
+  })
+  if (!stt.available) throw ApiError.provider('Speech recognition is temporarily unavailable')
+  const transcript = String(stt.transcript || '').slice(0, 240)
+  const detectedLanguage = 'languageCode' in stt &&
+    (stt.languageCode === 'en-IN' || stt.languageCode === 'hi-IN' || stt.languageCode === 'mr-IN')
+    ? stt.languageCode
+    : undefined
+  const confidence = 'confidence' in stt ? stt.confidence : undefined
+  const uncertain = 'uncertain' in stt && stt.uncertain === true
+  const lowConfidence = typeof confidence === 'number' && confidence < 0.5
+  const resolvedLanguage = languageCode || detectedLanguage
+  const requestedLanguageCode = detectLevel7LanguageSwitch(transcript)
+  if (requestedLanguageCode) {
+    return {
+      outcome: 'unclear' as const,
+      transcript,
+      advance: false,
+      feedbackAudioId: 'kg07-language-switch',
+      languageChangeRequested: true,
+      requestedLanguageCode,
+      languageCode: resolvedLanguage,
+      preview: true,
+    }
+  }
+  if (isLevel7SupportRequest(transcript)) {
+    return {
+      outcome: 'unclear' as const,
+      transcript,
+      advance: false,
+      feedbackAudioId: `kg07-help-${expectedWord.toLowerCase()}-${wordStage}`,
+      supportRequested: true,
+      languageCode: resolvedLanguage,
+      preview: true,
+    }
+  }
+  const outcome = gradeLevel7StageTranscription(
+    transcript,
+    stageTarget,
+    'whole-word',
+    uncertain || lowConfidence,
+  )
+
+  return {
+    outcome,
+    transcript,
+    advance: outcome === 'correct',
+    feedbackAudioId: outcome === 'correct' ? 'kg07-correct' : 'kg07-retry',
+    languageCode: resolvedLanguage,
+    preview: true,
+  }
+}
+
 async function applyRecordedProgress(attempt: {
   studentId: Types.ObjectId
   schoolId: Types.ObjectId
@@ -826,6 +1123,25 @@ export const KGAlphabetController = {
     await sendManifestAudio(res, id, { ifNoneMatch: req.headers['if-none-match'] })
   }),
   previewAudio: catchAsync(async (req: Request, res: Response) => {
+    if (req.params.version === KG_AUDIO_VERSION) {
+      const request = level7PreviewAudioRequest(req.params.id)
+      if (request) {
+        const azure = await new AzureVoiceProvider().synthesizeUncached(request.text, { language: request.language })
+        if (azure.audio.length < 256) throw ApiError.provider('Azure returned no playable Level 7 narration')
+        res.setHeader('Content-Type', azure.contentType)
+        res.setHeader('Content-Length', String(azure.audio.length))
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.setHeader('X-Content-Type-Options', 'nosniff')
+        res.setHeader('X-Voice-Provider', 'azure-neural')
+        res.setHeader('X-Voice-Locale', request.language)
+        res.send(azure.audio)
+        return
+      }
+    }
+    if (req.params.version === KG_AUDIO_VERSION &&
+        Object.prototype.hasOwnProperty.call(KG_LEVEL7_PREVIEW_SCRIPTS, req.params.id)) {
+      throw ApiError.provider('Level 7 narration is unavailable in the selected language')
+    }
     const id = validatedAudioId(req)
     await sendManifestAudio(res, id, { preview: true })
   }),
@@ -929,7 +1245,14 @@ export const KGAlphabetController = {
   }),
   previewAttempt: catchAsync(async (req: Request, res: Response) => {
     // Staff preview uses the KG-selected STT and reviewed feedback without progress writes.
-    const result = await previewOutcome((req.body || {}) as Record<string, unknown>)
+    const input = (req.body || {}) as Record<string, unknown>
+    const activityId = String(input.activityId || '')
+    if (Object.prototype.hasOwnProperty.call(KG_LEVEL7_PREVIEW_ACTIVITY_WORDS, activityId)) {
+      const result = await previewLevel7Outcome(input)
+      res.setHeader('Cache-Control', 'no-store')
+      return ok(res, result)
+    }
+    const result = await previewOutcome(input)
     const voice = await kgDynamicFeedback({ letter: result.activity.letter, mode: result.selected ? 'touch' : result.activity.mode,
       outcome: result.outcome, transcript: result.transcript, selected: result.selected, noSpeech: result.noSpeech })
     res.setHeader('Cache-Control', 'no-store')
