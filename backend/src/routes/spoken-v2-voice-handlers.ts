@@ -12,6 +12,7 @@ import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,automaticSpokenLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
 import { guidedConversation,conversationEnabled,isSalaam,salaamReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
+import { vocabularyQuestion,deferVocabularyQuestion } from '../curriculum/spoken-v2/vocabulary-questions'
 import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridge'
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
@@ -103,6 +104,16 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,...(published?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
+ // A vocabulary question is a teaching opportunity, not an answer to grade.
+ const meaning=published?vocabularyQuestion(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null
+ if(meaning){
+  const message=session.prompt.independent?deferVocabularyQuestion(meaning.locale):meaning.message
+  const englishReturn=session.prompt.independent?'':meaning.englishReturn
+  const language=spokenLanguage(meaning.locale)
+  const audio=await azure(message,language,abort.signal,englishReturn||undefined)
+  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn,coachingLocale:meaning.locale,heard:true,retry:true,advance:false,teachingSource:'AUTHORED_VOCABULARY',...audio})}
+  return
+ }
  const baseFeedback=published?adaptiveTeachingFeedback(session.prompt,result.transcript,result.languageCode):{...teachingFeedback(session.prompt,result.transcript,locale),coachingLocale:locale,englishReturn:''}
  const guided=published&&fields.guided==='1'
  const accepted=guided&&baseFeedback.heard&&baseFeedback.coachingLocale==='en'&&guidedResponseAccepted(session.prompt,result.transcript)
@@ -177,6 +188,28 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
+ const meaning=vocabularyQuestion(result.transcript,observed)
+ if(meaning){
+  // Keep the factual definition authoritative. Qwen may acknowledge a doubt,
+  // but cannot replace a known translation with an invented one.
+  const generated=conversationEnabled()?await timer.time('llm',()=>guidedConversation(step,result.transcript,meaning.locale,abort.signal,false)):null
+  if(res.destroyed||abort.signal.aborted)return
+  const allowed=meaning.locale==='hi'?['अच्छा सवाल!','ज़रूर!']:meaning.locale==='mr'?['छान प्रश्न!','नक्की!']:['Good question!','Of course!','Great question!']
+  const acknowledgement=!step.independent&&generated&&allowed.includes(generated)?generated:''
+  const message=step.independent?deferVocabularyQuestion(meaning.locale):[acknowledgement,meaning.message].filter(Boolean).join(' ')
+  const englishReturn=step.independent?'':meaning.englishReturn+' '+(meaning.locale==='en'?step.text:'Now try in English.')
+  const language=spokenLanguage(meaning.locale)
+  const audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
+  if(!res.destroyed&&!abort.signal.aborted){
+   const timing=timer.finish().steps
+   const teachingSource=acknowledgement?'QWEN_GROUNDED_VOCABULARY':'AUTHORED_VOCABULARY'
+   res.setHeader('Server-Timing',serverTimingHeader(timing))
+   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted:false})
+   res.setHeader('Cache-Control','no-store')
+   ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource,...audio})
+  }
+  return
+ }
  const translation=guidedTranslation(step,result.transcript,observed)
  const detectedLocale=translation?.locale??observed
  const locale=detectedLocale
