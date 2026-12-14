@@ -1,0 +1,76 @@
+import {createHash} from 'node:crypto'
+import jwt from 'jsonwebtoken'
+import {env} from '../config/env'
+import {guidedSteps,guidedPublicState,GUIDED_REVISION,type GuidedStep} from '../curriculum/spoken-v2/guided-classroom'
+import {GuidedClassroomProgress} from '../models/GuidedClassroomProgress'
+import {publishedHelloForStudent} from './spoken-v2-release'
+import {S3Service} from './S3Service'
+import {ApiError} from '../utils/ApiError'
+type Actor={id:string;role:string;schoolId?:string}
+const digest=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex')
+export function guidedPilotEligible(actor:Actor|undefined){
+ return !!actor&&actor.role==='STUDENT'&&!!actor.schoolId&&process.env.TALKORA_GUIDED_PILOT_ENABLED==='YES'&&
+ (process.env.TALKORA_GUIDED_PILOT_STUDENT_IDS||'').split(',').map(x=>x.trim()).includes(actor.id)&&
+ /^[a-f0-9]{64}$/.test(process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'')
+}
+let reviewed:{hash:string;expires:number;digests:Map<string,string>}|null=null
+let checking:Promise<Map<string,string>>|null=null
+async function approvedDigests(){
+ const hash=process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||''
+ if(reviewed?.hash===hash&&reviewed.expires>Date.now())return reviewed.digests
+ if(checking)return checking
+ checking=(async()=>{
+  const rows:{key:string;sha256:string;textHash:string;tempo:number}[]=[]
+  for(let i=0;i<guidedSteps.length;i+=8){
+   const batch=await Promise.all(guidedSteps.slice(i,i+8).map(async({line})=>{
+    const h=await S3Service.headAudio(line.s3Key)
+    if(!h?.sha256||!h.contentLength||h.contentLength<256||h.contentLength>2*1024*1024||h.contentType!=='audio/wav'||h.serverSideEncryption!=='AES256')throw ApiError.serviceUnavailable('Guided media is incomplete')
+    return {key:line.s3Key,sha256:h.sha256,textHash:line.textHash,tempo:line.tempo}
+   }))
+   rows.push(...batch)
+  }
+  if(digest(JSON.stringify(rows))!==hash)throw ApiError.serviceUnavailable('Guided media review hash does not match')
+  const digests=new Map(rows.map(row=>[row.key,row.sha256]))
+  reviewed={hash,expires:Date.now()+300000,digests}
+  return digests
+ })()
+ try{return await checking}finally{checking=null}
+}
+export async function guidedAccess(actor:Actor|undefined){
+ if(!actor||!guidedPilotEligible(actor))throw ApiError.forbidden('Guided pilot is not enabled for this student')
+ const release=await publishedHelloForStudent(actor.id,actor.schoolId)
+ if(!release)throw ApiError.forbidden('Hello and Me is not published for this student')
+ const digests=await approvedDigests()
+ const id=[actor.schoolId,actor.id,release.classId,release.lessonId,GUIDED_REVISION].join(':')
+ const doc=await GuidedClassroomProgress.findById(id).lean()
+ const cursor=doc?.cursor??0
+ const state=guidedPublicState(cursor)
+ return {id,cursor,state,step:guidedSteps[cursor],digests,actor}
+}
+export type GuidedAccess=Awaited<ReturnType<typeof guidedAccess>>
+export function requireGuidedStep(access:GuidedAccess,id:unknown):GuidedStep{
+ if(!access.step||access.step.id!==id)throw ApiError.conflict('Teaching step changed; resume the lesson')
+ return access.step
+}
+type TicketKind='prompt'|'accepted'|'taught'
+export function guidedTicket(access:GuidedAccess,kind:TicketKind){
+ return jwt.sign({scope:'guided-classroom',key:access.id,step:access.step?.id,cursor:access.cursor,kind},env.jwtSecret,{expiresIn:'10m',algorithm:'HS256'})
+}
+export function verifyGuidedTicket(access:GuidedAccess,value:unknown,kinds:TicketKind[]){
+ try{
+  if(typeof value!=='string'||value.length>4096)throw Error()
+  const data=jwt.verify(value,env.jwtSecret,{algorithms:['HS256']})
+  if(typeof data==='string'||data.scope!=='guided-classroom'||data.key!==access.id||data.step!==access.step?.id||data.cursor!==access.cursor||!kinds.includes(data.kind))throw Error()
+ }catch{throw ApiError.conflict('Teaching playback expired; resume the lesson')}
+}
+export async function advanceGuided(access:GuidedAccess){
+ const current=await guidedAccess(access.actor)
+ if(current.id!==access.id||current.cursor!==access.cursor||!current.step)throw ApiError.conflict('Teaching step changed; resume the lesson')
+ if(current.cursor===0)await GuidedClassroomProgress.updateOne({_id:current.id},{$setOnInsert:{cursor:0}},{upsert:true})
+ const result=await GuidedClassroomProgress.updateOne({_id:current.id,cursor:current.cursor},{$inc:{cursor:1}})
+ if(result.modifiedCount!==1)throw ApiError.conflict('Teaching step changed; resume the lesson')
+ return guidedPublicState(current.cursor+1)
+}
+export function verifyGuidedAudio(access:GuidedAccess,step:GuidedStep,base64:string){
+ if(digest(Buffer.from(base64,'base64'))!==access.digests.get(step.line.s3Key))throw ApiError.serviceUnavailable('Guided audio does not match reviewed bytes')
+}
