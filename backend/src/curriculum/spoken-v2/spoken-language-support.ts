@@ -1,0 +1,25 @@
+import raw from './hello-guided-spoken-support.json'
+import {guidedSteps,type GuidedStep} from './guided-classroom'
+import {teachingSpeechLocale,type PreviewLocale,type TeachingPrompt} from './teaching-feedback'
+type NativeLocale=Exclude<PreviewLocale,'en'>
+const support:Readonly<Record<string,Readonly<Record<NativeLocale,string>>>>=raw
+if(Object.keys(support).length!==guidedSteps.length||guidedSteps.some(step=>!support[step.id]?.hi?.trim()||!support[step.id]?.mr?.trim()))throw Error('Incomplete spoken support')
+export const spokenLanguage=(locale:PreviewLocale)=>locale==='mr'?'mr-IN':locale==='hi'?'hi-IN':'en-IN'
+export const spokenPraise=(locale:PreviewLocale)=>({en:'Well done!',hi:'शाबाश! बहुत अच्छा!',mr:'शाब्बास! खूप छान!'})[locale]
+export const spokenRetry=(locale:PreviewLocale)=>({en:'Take your time. Try saying it again.',hi:'कोई जल्दी नहीं। आराम से फिर कोशिश करो।',mr:'घाई नाही. निवांतपणे पुन्हा प्रयत्न करा.'})[locale]
+export const spokenEncouragement=(locale:NativeLocale)=>locale==='hi'?'कोई बात नहीं।':'काही हरकत नाही.'
+export const guidedSpokenSupport=(step:GuidedStep,locale:NativeLocale)=>support[step.id][locale]
+export function legacySpokenSupport(prompt:TeachingPrompt,locale:NativeLocale){
+ // Keep English example words in the reviewed Priya clip, not a home-language voice.
+ return prompt.locale[locale].replace(/\bHello\b/gi,locale==='hi'?'अभिवादन':'अभिवादन').replace(/\bTeacher\b/gi,locale==='hi'?'शिक्षक':'शिक्षक')+(locale==='hi'?' अंग्रेज़ी में बोलो।':' इंग्रजीत बोला.')
+}
+/** Detected home language overrides the starting preference. A correctly spoken English
+ * answer does not erase the child's preferred teaching language. Shared-script ambiguity
+ * falls back to the preference without claiming a language was detected. */
+export function spokenSupportLocale(transcript:string|null,detected:unknown,preferred:PreviewLocale){
+ const observed=teachingSpeechLocale(transcript,detected)
+ return observed==='en'?preferred:observed
+}
+export function localizedCheckpointFeedback(locale:NativeLocale,accepted:boolean,independent:boolean,supportText:string,englishExample:string){
+ return {message:accepted?spokenPraise(locale):independent?spokenRetry(locale):spokenEncouragement(locale)+' '+supportText,language:spokenLanguage(locale),coachingLocale:locale,englishReturn:accepted?'':independent?'Try in English.':englishExample}
+}
