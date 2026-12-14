@@ -1,7 +1,8 @@
 import { apiClient, apiClientBlob, getStoredToken } from '@/lib/api-client'
 import type { KGRewardCollection } from '@/services/kg-rewards-service'
 import { lessonTurnTelemetry, setTelemetrySession } from '@/lib/lesson-turn-telemetry'
-export type KGContinuationLevel = 3 | 4 | 5
+export type KGContinuationLevel = 3 | 4 | 5 | 7
+export type KGContinuationSpeechLanguage = 'en-IN' | 'hi-IN' | 'mr-IN'
 
 // Telemetry compares logins through a fingerprint so a new student never inherits the last student's timings.
 setTelemetrySession(() => getStoredToken())
@@ -12,6 +13,8 @@ export interface KGContinuationState {
   totalActivities: number
   completed: boolean
   completedAt: string | null
+  currentStage?: 'first-letter' | 'second-letter' | 'whole-word'
+  languageCode?: KGContinuationSpeechLanguage
   activity: { letter: string; mode: 'speak' } | null
   pendingFeedback: {
     submissionId: string; letter: string; outcome: 'correct' | 'incorrect' | 'unclear'; feedbackText: string
@@ -28,6 +31,7 @@ export interface KGContinuationAttemptResponse {
   submissionId: string
   feedbackText: string
   state: KGContinuationState
+  languageCode?: KGContinuationSpeechLanguage
 }
 const url = (level: KGContinuationLevel) => '/kg-continuation/' + level
 let ticket: string | null = null
@@ -102,7 +106,31 @@ export const kgContinuationStudentService = {
       method: 'POST', body: JSON.stringify({ playbackId: headers(level)['X-KG-Continuation-Intro'], videoEnded: true }),
     })
   },
-  async playNarration(level: KGContinuationLevel, letter: string, audio: HTMLAudioElement, signal?: AbortSignal) {
+  async playNarration(
+    level: KGContinuationLevel,
+    letter: string,
+    audio: HTMLAudioElement,
+    signal?: AbortSignal,
+    includeGreeting = false,
+    language?: KGContinuationSpeechLanguage,
+  ) {
+    if (level === 7) {
+      const word = letter.toLowerCase()
+      const ids = [
+        ...(includeGreeting ? ['kg07-greeting'] : []),
+        `kg07-teach-${word}`,
+        `kg07-explain-${word}`,
+        `kg07-prompt-${word}`,
+      ]
+      for (const id of ids) {
+        const narrationId = language && language !== 'en-IN' ? `${id}-${language}` : id
+        const blob = await apiClientBlob(url(level) + '/narration/' + narrationId, {
+          headers: headers(level), cache: 'no-store', signal,
+        })
+        await playBlob(blob, audio, signal)
+      }
+      return
+    }
     for (const part of ['letter-', 'word-', 'prompt-']) {
       const blob = await apiClientBlob(url(level) + '/narration/' + part + letter.toLowerCase(), {
         headers: headers(level), cache: 'no-store', signal,
@@ -111,7 +139,7 @@ export const kgContinuationStudentService = {
     }
   },
   async submit(level: KGContinuationLevel, data: {
-    letter: string; submissionId: string; audio?: Blob; durationMs: number; noSpeech: boolean; signal?: AbortSignal
+    letter: string; submissionId: string; stage?: 'first-letter' | 'second-letter' | 'whole-word'; languageCode?: KGContinuationSpeechLanguage; audio?: Blob; durationMs: number; noSpeech: boolean; signal?: AbortSignal
   }) {
     let audioBase64: string | undefined
     if (data.audio && !data.noSpeech) {
@@ -128,10 +156,23 @@ export const kgContinuationStudentService = {
     return apiClient<KGContinuationAttemptResponse>(url(level) + '/attempt', {
       method: 'POST', signal: data.signal, headers: headers(level),
       body: JSON.stringify({
-        letter: data.letter, submissionId: data.submissionId, audioBase64,
-        mimeType: data.audio?.type, durationMs: data.durationMs, noSpeech: data.noSpeech,
+        letter: data.letter, submissionId: data.submissionId, stage: data.stage, audioBase64,
+        languageCode: data.languageCode, mimeType: data.audio?.type, durationMs: data.durationMs, noSpeech: data.noSpeech,
       }),
     }).then((result) => { lessonTurnTelemetry.markFor(data.submissionId, 'apiResponse'); return result })
+  },
+  async playFixedNarration(
+    level: KGContinuationLevel,
+    id: string,
+    audio: HTMLAudioElement,
+    signal?: AbortSignal,
+    language?: KGContinuationSpeechLanguage,
+  ) {
+    const narrationId = level === 7 && language && language !== 'en-IN' ? `${id}-${language}` : id
+    const blob = await apiClientBlob(url(level) + '/narration/' + narrationId, {
+      headers: headers(level), cache: 'no-store', signal,
+    })
+    await playBlob(blob, audio, signal)
   },
   async playFeedback(level: KGContinuationLevel, id: string, audio: HTMLAudioElement, signal?: AbortSignal) {
     receipts.delete(key(level, id))

@@ -29,7 +29,7 @@ const level3Routes=await read('../../../backend/src/routes/kg-level3-preview.rou
 const level3Content=await read('../../../backend/src/kg/level3-content.ts')
 const level3Integration=await read('../../../backend/tests/integration/kgLevel3Preview.test.ts')
 
-test('KG PIN login resumes server progress and the five-level student garden shows the approved pilot levels',()=>{
+test('KG PIN login resumes server progress and the garden conditionally shows published Level 7',()=>{
  assert.match(login,/await loginStudentByPin\(pin\)/)
  assert.match(studentLoginRoute,/await loginStudentByPin\(pin\)/)
  assert.match(studentLoginRoute,/maxLength=\{5\}/)
@@ -49,11 +49,13 @@ test('KG PIN login resumes server progress and the five-level student garden sho
  assert.doesNotMatch(gardenPage,/curriculumService\.getMyCurriculum/)
  assert.match(gardenPage,/student\?\.id/)
  assert.match(garden,/LEVEL_POSITIONS = \[/)
- assert.equal((garden.match(/\{ left: \d+(?:\.\d+)?, top: \d+(?:\.\d+)? \}/g) || []).length,5)
+ assert.equal((garden.match(/\{ left: \d+(?:\.\d+)?, top: \d+(?:\.\d+)? \}/g) || []).length,6)
+ assert.match(garden,/kgContinuation\?\.levels\.some\(\(level\) => level\.level === 7\)/)
+ assert.match(garden,/\[1, 2, 3, 4, 5, 7\]/)
  assert.match(garden,/kgLevel1State\?\.completed && kgLevel2State/)
  assert.match(garden,/continuationLevel\.status === 'COMPLETED'/)
- assert.match(garden,/aria-label="Five KG learning levels"/)
- assert.match(garden,/if \(status === 'completed'\) return 'Review'/)
+ assert.match(garden,/aria-label=\{`\$\{levels\.length\} KG learning levels`\}/)
+ assert.match(garden,/if \(status === 'completed'\) return level === 7 \? 'Complete' : 'Review'/)
  assert.match(garden,/disabled/)
  assert.match(garden,/MissJulieCharacter state="greeting"/)
  assert.match(garden,/\/student\/kg\?replay=all/)

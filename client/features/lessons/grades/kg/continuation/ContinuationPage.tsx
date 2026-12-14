@@ -14,6 +14,7 @@ const INTRO_VIDEO: Record<KGContinuationLevel, string> = {
   3: '/lessons/kg/level-03/K%20to%20P%20Untitled_Scene_10-16_08_25_20_20261016142423.mp4',
   4: '/lessons/kg/level-04/animal-sounds-intro.mp4',
   5: '/lessons/kg/level-05/W%20to%20Z%20Untitled_Scene_10-16_10_07_17_20261016160313.mp4',
+  7: '/lessons/kg/level-07/two-letter-words-intro.mp4',
 }
 type Stage = 'loading' | 'intro' | 'saving' | 'lesson' | 'error'
 
@@ -28,8 +29,6 @@ export function KGContinuationStudentPage({ level }: { level: KGContinuationLeve
   useEffect(() => {
     if (status !== 'authenticated' || !student?.id) return
     let live = true
-    setStage('loading')
-    setMessage('')
     void kgContinuationStudentService.state(level).then(async (saved) => {
       if (!live) return
       setState(saved)

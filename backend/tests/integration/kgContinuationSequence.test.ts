@@ -9,7 +9,7 @@ import { Student } from '../../src/models/Student'
 import { KGSpeechService } from '../../src/services/kg-speech.service'
 import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
 import * as KGAzureNarration from '../../src/services/kg-azure-narration.service'
-import { getKGContinuationNarration } from '../../src/kg/student-continuation-catalog'
+import { getKGContinuationNarration, gradeLevel7StageTranscription } from '../../src/kg/student-continuation-catalog'
 import { signToken } from '../../src/utils/jwt'
 import { connectTestDatabase, disconnectTestDatabase, clearTestDatabase } from './dbTestUtils'
 
@@ -130,6 +130,7 @@ it('unlocks K–P only after KG Level 2 completion; no bypass of level 4, 5, 6 o
   await get(4, auth).expect(403)
   await get(5, auth).expect(403)
   await get(6, auth).expect(404)
+  await get(7, auth).expect(404)
   expect(await KGContinuationProgress.countDocuments({ studentId: student._id })).toBe(0)
   await KGLevel2Progress.updateOne({ studentId: student._id }, { $set: { currentIndex: 6, completedAt: new Date() } })
   expect((await overview(auth).expect(200)).body.data).toMatchObject({
@@ -234,6 +235,7 @@ it('uses reviewed fixed narration cache only after the KG3 intro and does not ca
     expect(cached).toHaveBeenCalledWith({
       level: 3, id: 'word-k', text: getKGContinuationNarration(3, 'word-k'),
     })
+
     expect(liveAzure).not.toHaveBeenCalled()
     await request(app).get('/api/kg-continuation/4/narration/letter-q').set(headers).expect(403)
     expect(cached).toHaveBeenCalledTimes(1)
@@ -318,4 +320,28 @@ it('KG3 sher teaches lion in Hindi, saves replay locale and never advances befor
   expect(speech).toHaveBeenCalledTimes(3)
   persisted = await KGContinuationAttempt.findOne({ studentId: student._id, level: 3, submissionId: translationId }).lean()
   expect(persisted?.feedbackAcknowledgedAt).toBeTruthy()
+})
+
+it('includes the target letter in Level 7 first- and second-letter narration', () => {
+  expect(getKGContinuationNarration(7, 'kg07-stage-first-my')).toContain('first letter in MY is M')
+  expect(getKGContinuationNarration(7, 'kg07-stage-second-my')).toContain('second letter in MY is Y')
+  expect(getKGContinuationNarration(7, 'kg07-stage-first-we')).toContain('first letter in WE is W')
+  expect(getKGContinuationNarration(7, 'kg07-stage-second-we')).toContain('second letter in WE is E')
+})
+
+it.each([
+  ['MY', 'एम', 'वाई', 'माय'],
+  ['NO', 'एन', 'ओ', 'नो'],
+  ['OF', 'ओ', 'एफ़', 'ऑफ़'],
+  ['SO', 'एस', 'ओ', 'सो'],
+  ['TO', 'टी', 'ओ', 'तू'],
+  ['WE', 'डब्ल्यू', 'ई', 'वी'],
+] as const)('grades the first letter, second letter, and whole word for %s without scoring unclear or wrong speech', (
+  word, first, second, whole,
+) => {
+  expect(gradeLevel7StageTranscription(first, word, 'first-letter', false)).toBe('correct')
+  expect(gradeLevel7StageTranscription(second, word, 'second-letter', false)).toBe('correct')
+  expect(gradeLevel7StageTranscription(whole, word, 'whole-word', false)).toBe('correct')
+  expect(gradeLevel7StageTranscription('', word, 'whole-word', false)).toBe('unclear')
+  expect(gradeLevel7StageTranscription('banana', word, 'whole-word', false)).toBe('incorrect')
 })

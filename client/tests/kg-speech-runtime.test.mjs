@@ -22,6 +22,9 @@ const { watchVoiceActivity } = await load('../lib/voice-activity.ts', {
         ? now - startedAt >= minimumSpeechMs && now - lastVoiceAt > silenceMs
         : now - startedAt > noSpeechTimeoutMs,
   },
+  '@/lib/lesson-adaptive-endpoint': {
+    noteHesitation: () => false,
+  },
 })
 const quickly = { retries: 2, timeoutMs: 50, delayMs: 1 }
 const serviceDependencies = {

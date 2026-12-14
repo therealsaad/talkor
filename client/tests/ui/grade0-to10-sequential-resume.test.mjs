@@ -135,7 +135,8 @@ test('hidden lesson and resume HUDs never trigger unused student progress reads'
 })
 
 test('one reusable student engine, protected voice intro and receipts, no preview shortcut', () => {
-  assert.match(catalog, /KG_CONTINUATION_LEVELS = \[3, 4, 5\]/)
+  assert.match(catalog, /KG_LEVEL7_STUDENT_ENABLED = process\.env\.KG_LEVEL7_STUDENT_ENABLED !== 'false'/)
+  assert.match(catalog, /KG_LEVEL7_STUDENT_ENABLED \? \[3, 4, 5, 7\] : \[3, 4, 5\]/)
   assert.match(routes, /requireRole\('STUDENT'\)/)
   assert.match(controller, /completedPrerequisite/)
   assert.match(controller, /verifyKGFeedbackReceipt/)
@@ -177,6 +178,17 @@ test('KG3–5 student classroom labels use current level rather than Level 2', (
   assert.match(continuation, /state\.completed \? 'Wonderful! You finished Level ' \+ state\.level/)
   assert.match(continuation, /aria-label=\{"Miss Julie's Level " \+ state\.level/)
   assert.doesNotMatch(continuation, /finished Level 2|Level 2 teaching board/)
+})
+
+test('Level 7 appears on the student map only when the authenticated overview publishes it', () => {
+  assert.match(map, /kgContinuation\?\.levels\.some\(\(level\) => level\.level === 7\)/)
+  assert.match(map, /\[1, 2, 3, 4, 5, 7\]/)
+  assert.match(map, /if \(level === 7\) return status === 'completed' \? undefined : '\/student\/kg\/level-7'/)
+  assert.match(map, /\(number >= 3 && number <= 5 \|\| number === 7\)/)
+  assert.match(mapPage, /kgContinuationStudentService\.overview\(\)/)
+  assert.match(page, /7: '\/lessons\/kg\/level-07\/two-letter-words-intro\.mp4'/)
+  assert.match(controller, /if \(!KG_LEVEL7_STUDENT_ENABLED\) return false/)
+  assert.match(controller, /latestAttempt\?\.feedbackLanguageCode/)
 })
 
 test('KG3–5 opt-in fixed narration is behind the student intro guard, feedback receipts unchanged', () => {
