@@ -13,7 +13,7 @@ type Prompt=AudioReply&{text:string;ticket?:string;listenAfter?:boolean;support?
 export type GuidedClassroomState={revision:string;cursor:number;total:number;practisedSessionIds:string[];step:{id:string;sessionId:string;text:string;kind:string;cue:string|null;gesture:string;listenAfter:boolean;independent:boolean}|null}
 export type HelloPractice={lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
 export type StoryVoiceAudience='staff'|'student'
-type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
+type Feedback=AudioReply&{teachingSource?:string;message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
 export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void){
  const baseEndpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
@@ -23,6 +23,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [messageKind,setMessageKind]=useState<'prompt'|'feedback'|null>(null)
  const [messageLocale,setMessageLocale]=useState<AppLocale>('en')
  const [englishReturn,setEnglishReturn]=useState('')
+ const [classroomMode,setClassroomMode]=useState<'guided'|'legacy'|null>(null)
+ const [conversationConfigured,setConversationConfigured]=useState(false)
+ const [teachingSource,setTeachingSource]=useState<string|null>(null)
  const key=endpoint+':'+sessionId+':'+locale
  const [availableFor,setAvailableFor]=useState<string|null>(null)
  const available=availableFor===key
@@ -52,7 +55,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
+  void apiClient<{available:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
   const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
@@ -108,6 +111,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     spokenPreference.current.active=observed;setActiveSpokenLocale(observed)
    }
    silentTurns=reply.heard?0:silentTurns+1
+   setTeachingSource(reply.teachingSource??null)
    if(!guided&&reply.practice)onPractice?.(reply.practice)
    setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking')
    messageIsFeedback=true
@@ -203,5 +207,5 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }catch{fail()}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
- return {phase,message,messageKind,messageLocale,activeSpokenLocale,englishReturn,available,availabilityFailed,recheck:()=>setAvailabilityAttempt(n=>n+1),completedSession,start,stop}
+ return {phase,message,messageKind,messageLocale,activeSpokenLocale,classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,recheck:()=>setAvailabilityAttempt(n=>n+1),completedSession,start,stop}
 }
