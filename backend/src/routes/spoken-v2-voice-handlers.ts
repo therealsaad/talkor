@@ -9,7 +9,7 @@ import { env } from '../config/env'
 import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
-import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
+import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,automaticSpokenLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
 import { guidedConversation,conversationEnabled,isSalaam,salaamReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
@@ -169,19 +169,19 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
- const detectedLocale=teachingSpeechLocale(result.transcript,result.languageCode)
- const locale=spokenSupportLocale(result.transcript,result.languageCode,input.locale)
+ const detectedLocale=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
+ const locale=detectedLocale
  const category=classifyGuidedAnswer(step,result.transcript)
  const accepted=detectedLocale==='en'&&category==='accepted'
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
- // Only nonaccepted, non-independent speaking turns can receive an open reply.
- // No raw utterance, identity or model text is persisted or returned as a transcript.
- const conversational=!accepted&&!step.independent&&category!=='silence'&&conversationEnabled()
- const generated=conversational?await guidedConversation(step,result.transcript,locale,abort.signal):null
+ // All recognized turns receive Qwen feedback when enabled. Independent and
+ // sensitive turns use a categorical observation and exact encouragement choices.
+ const conversational=category!=='silence'&&conversationEnabled()
+ const generated=conversational?await guidedConversation(step,result.transcript,locale,abort.signal,accepted):null
  if(res.destroyed||abort.signal.aborted)return
- const greeting=conversational&&isSalaam(result.transcript)?salaamReply(locale):null
+ const greeting=conversational&&!step.independent&&!accepted&&isSalaam(result.transcript)?salaamReply(locale):null
  const naturalReply=generated||greeting
  // Do not incur a second Qwen inference after a conversation timeout.
  const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await chooseGuidedCoachAction(step,locale,category,!!model,abort.signal):null
@@ -189,11 +189,11 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
  const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):null
  const authoredMessage=localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
- const message=naturalReply?naturalReply+' '+(locale==='en'?step.text:guidedSpokenSupport(step,locale)):authoredMessage
+ const message=naturalReply?(accepted||step.independent?naturalReply:naturalReply+' '+(locale==='en'?step.text:guidedSpokenSupport(step,locale))):authoredMessage
  const language=spokenLanguage(locale)
  const englishReturn=localized?.englishReturn??''
  // If Azure rejects generated text, use the reviewed fallback rather than
- // break the lesson. Never advance on a conversational response.
+ // break the lesson. Advancement depends only on server-side accepted evidence.
  let spokenMessage=message
  let usedGenerated=!!generated
  let audio
