@@ -207,3 +207,22 @@ test('student lesson advances only after server acceptance and complete spoken f
  assert.match(handlers,/\(!guided\|\|accepted\)/)
  assert.match(handlers,/advance:accepted&&!!practice/)
 })
+
+test('short guided teaching draft preserves session IDs and cannot overwrite or publish reviewed audio',()=>{
+ const draft=JSON.parse(read('backend/src/curriculum/spoken-v2/hello-guided-microturns-draft.json'))
+ assert.equal(draft.status,'draft-not-playable')
+ assert.deepEqual(draft.sessions.map(s=>s.sessionId),plan.sessions.map(s=>s.id))
+ assert.equal(draft.sessions.flatMap(s=>s.turns).length,42)
+ assert.equal(draft.sessions[0].turns.length,2)
+ assert.deepEqual(draft.sessions[0].turns[0].targets,['hello','hi'])
+ assert.deepEqual(draft.sessions[0].turns[1].targets,['bye','goodbye'])
+ for(const [i,s] of draft.sessions.entries()){
+  assert.equal(s.independent,plan.sessions[i].independent||plan.sessions[i].recall)
+  for(const [j,t] of s.turns.entries()){
+   assert.equal(t.id,s.sessionId+'-t'+String(j+1).padStart(2,'0'))
+   assert.ok(t.text.length<=110&&t.targets.length>0)
+  }
+ }
+ assert.match(read('backend/src/scripts/spoken-v2-hello-narration.ts'),/if\(guided&&upload\)throw Error/)
+ assert.doesNotMatch(read('backend/src/curriculum/spoken-v2/teaching-registry.ts'),/hello-guided-microturns-draft/)
+})
