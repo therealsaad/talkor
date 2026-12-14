@@ -50,6 +50,8 @@ describe('guided conversational teacher',()=>{
    expect(mock).toHaveBeenCalledTimes(4)
    mock.mockImplementationOnce(async()=>new Response(JSON.stringify({reply:'Good morning!'}),{status:200}))
    expect(await guidedConversation(step,'Assalamualaikum','en',signal)).toBeNull()
+   mock.mockImplementationOnce(async()=>new Response(JSON.stringify({reply:'Well done! That is the correct answer.'}),{status:200}))
+   expect(await guidedConversation(step,'Goodbye','en',signal)).toBeNull()
    mock.mockImplementationOnce(async()=>new Response('',{status:502}))
    expect(await guidedConversation(step,'What is a greeting?','en',signal)).toBeNull()
   }finally{
@@ -57,4 +59,18 @@ describe('guided conversational teacher',()=>{
    keys.forEach((key,i)=>{if(old[i]===undefined)delete process.env[key];else process.env[key]=old[i]})
   }
  })
+})
+
+import {guidedTranslation,hasFalsePraise} from '../../src/curriculum/spoken-v2/guided-teaching-bridge'
+
+test('translation recognizes meaning without awarding English progress',()=>{
+ const book=guidedSteps.find(s=>s.listenAfter&&!s.independent&&s.targets.length===1&&s.targets[0]==='book')!
+ expect(guidedTranslation(book,'kitab','en')).toMatchObject({locale:'hi',target:'book',englishReturn:'Say book.'})
+ expect(guidedTranslation(book,'पुस्तक','mr')).toMatchObject({locale:'mr',target:'book'})
+ expect(guidedTranslation(book,'what is kitab','hi')).toBeNull()
+ expect(guidedTranslation(book,'नहीं किताब','hi')).toBeNull()
+ expect(classifyGuidedAnswer(book,'kitab')).not.toBe('accepted')
+ expect(guidedTranslation({...book,independent:true},'kitab','hi')).toBeNull()
+ expect(hasFalsePraise('Good try!')).toBe(false)
+ expect(hasFalsePraise('You are correct!')).toBe(true)
 })
