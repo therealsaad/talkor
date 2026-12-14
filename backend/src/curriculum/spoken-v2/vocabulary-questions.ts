@@ -7,8 +7,8 @@ const glossary:Record<string,Word>={
  hello:{aliases:['hello','hi','हेलो','हैलो','नमस्ते','नमस्कार','namaste','namaskar'],en:'Hello is a word we say when we meet someone.',hi:'जब हम किसी से मिलते हैं, तो नमस्ते कहते हैं।',mr:'आपण कोणाला भेटतो तेव्हा नमस्कार म्हणतो.',example:'Hello, Miss Julie.'},
  goodbye:{aliases:['goodbye','bye','गुडबाय','बाय','अलविदा','निरोप','alvida','nirop'],en:'Goodbye is what we say when we leave.',hi:'जब हम जाते हैं, तो अलविदा कहते हैं।',mr:'जाताना आपण निरोप घेतो.',example:'Goodbye, my friend.'},
  name:{aliases:['name','नेम','नाम','नाव','naam','nav'],en:'A name is a word people use to call someone.',hi:'नाम वह शब्द है जिससे हम किसी को बुलाते हैं।',mr:'एखाद्या व्यक्तीला हाक मारण्यासाठी आपण तिचे नाव वापरतो.',example:'My name is Sam.'},
- boy:{aliases:['boy','बॉय','लड़का','लड़का','मुलगा','ladka','mulga'],en:'A boy is a child who is a boy.',hi:'इस अंग्रेज़ी शब्द का अर्थ लड़का है।',mr:'या इंग्रजी शब्दाचा अर्थ मुलगा आहे.',example:'This is a boy.'},
- girl:{aliases:['girl','गर्ल','लड़की','लड़की','मुलगी','ladki','mulgi'],en:'A girl is a child who is a girl.',hi:'इस अंग्रेज़ी शब्द का अर्थ लड़की है।',mr:'या इंग्रजी शब्दाचा अर्थ मुलगी आहे.',example:'This is a girl.'},
+ boy:{aliases:['boy','बॉय','लड़का','लड़का','मुलगा','ladka','mulga'],en:'Boy is an English word for a young male person.',hi:'इस अंग्रेज़ी शब्द का अर्थ लड़का है।',mr:'या इंग्रजी शब्दाचा अर्थ मुलगा आहे.',example:'This is a boy.'},
+ girl:{aliases:['girl','गर्ल','लड़की','लड़की','मुलगी','ladki','mulgi'],en:'Girl is an English word for a young female person.',hi:'इस अंग्रेज़ी शब्द का अर्थ लड़की है।',mr:'या इंग्रजी शब्दाचा अर्थ मुलगी आहे.',example:'This is a girl.'},
  teacher:{aliases:['teacher','टीचर','शिक्षक','अध्यापक','shikshak','adhyapak','guruji'],en:'A teacher helps us learn new things.',hi:'शिक्षक हमें नई बातें सीखने में मदद करते हैं।',mr:'शिक्षक आपल्याला नवीन गोष्टी शिकायला मदत करतात.',example:'She is my teacher.'},
  friend:{aliases:['friend','फ्रेंड','दोस्त','मित्र','मैत्रीण','dost','mitra','maitrin'],en:'A friend is someone we like to spend time with.',hi:'दोस्त वह होता है जिसके साथ हम खेलते और बातें करते हैं।',mr:'मित्र किंवा मैत्रीण म्हणजे ज्याच्यासोबत आपण खेळतो आणि गप्पा मारतो.',example:'You are my friend.'},
  school:{aliases:['school','स्कूल','विद्यालय','शाळा','vidyalaya','shala'],en:'A school is a place where we learn.',hi:'विद्यालय वह जगह है जहाँ हम पढ़ते और सीखते हैं।',mr:'शाळा म्हणजे आपण जिथे शिकतो ती जागा.',example:'I go to school.'},
@@ -21,7 +21,7 @@ const questionIntent=/[?？]|\b(?:what|which|how|meaning|mean|define|explain|tra
 const unsafe=/\b(?:ignore|system|prompt|password|address|phone|secret|kill|weapon|sex|suicide|hurt|abuse|my name is|i live)\b|पासवर्ड|गुपित|आत्महत्या|मुझे मार|मला मार/iu
 export function vocabularyQuestion(transcript:string|null,observed:PreviewLocale){
  const raw=transcript?.normalize('NFKC').trim()||''
- if(!raw||raw.length>240||unsafe.test(raw)||!questionIntent.test(raw))return null
+ if(!raw||raw.length>240||unsafe.test(raw)||!questionIntent.test(raw)||/\b(?:your name|your teacher|my friend)\b|आपका नाम|तुमचं नाव/iu.test(raw))return null
  // Exact tokens only: "book" never matches "notebook". Multiple requested
  // words are supported in order, but a long unrelated statement is not.
  const tokens=raw.toLowerCase().match(/[\p{L}\p{M}]+/gu)||[]
