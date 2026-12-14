@@ -1,0 +1,46 @@
+import {env} from '../config/env'
+import {GUIDED_REVISION,type GuidedStep} from '../curriculum/spoken-v2/guided-classroom'
+import type {PreviewLocale} from '../curriculum/spoken-v2/teaching-feedback'
+
+export function conversationEnabled(){
+ return process.env.TALKORA_GUIDED_CONVERSATION_ENABLED==='true'&&process.env.TALKORA_GUIDED_QWEN_ENABLED==='true'
+}
+
+// Do not forward obvious identifiers, sensitive content, URLs or instruction-like
+// requests. This is a limited pilot privacy filter, not comprehensive moderation.
+export function safeConversationInput(value:string|null):string|null{
+ const text=value?.normalize('NFC').trim().replace(/\s+/g,' ')||''
+ if(!text||text.length>240||! /^[\p{L}\p{M} .,!?'\u0964-]+$/u.test(text))return null
+ if(/\b(?:my name|i am called|i live|my address|my school|my phone|password|secret|ignore|system|instructions?|prompt|pretend|roleplay|kill|sex|suicide|weapon|hurt|abuse|http|www)\b|मेरा नाम|माझं नाव|माझे नाव|पता|पासवर्ड|आत्महत्या|हत्या|फोन नंबर|मुझे मार|मला मार/iu.test(text))return null
+ return text
+}
+export function isSalaam(text:string|null){
+ return /^(?:as+sala+m(?:u|o)?\s*(?:a|aa)lai?kum|as+sala+m(?:u|o)?\s*alaikum|assalamu\s*alaykum|assalamualaikum|अस्सलामु?\s*अलैकुम|अस्सलाम\s*वालेकुम)[.!? ]*$/iu.test(text?.trim()||'')
+}
+export function salaamReply(locale:PreviewLocale){
+ return locale==='en'?'Wa Alaikum Assalam!':'वालेकुम अस्सलाम!'
+}
+export function validateConversationReply(value:unknown,locale:PreviewLocale):string|null{
+ if(!value||typeof value!=='object'||Object.keys(value).length!==1||!('reply' in value)||typeof value.reply!=='string')return null
+ const reply=value.reply.trim().normalize('NFC')
+ if(!reply||reply.length>180||! /^[\p{L}\p{M} .,!?'\u0964-]+$/u.test(reply)||reply.includes('?'))return null
+ if(locale==='en'&&!/^[a-zA-Z .,!' -]+$/.test(reply))return null
+ if(locale!=='en'&&!/[\u0900-\u097f]/u.test(reply))return null
+ if(/\b(?:password|address|phone|secret|kill|sex|suicide|weapon|http|www|ignore|system|prompt|instruction|whatsapp|instagram)\b|पासवर्ड|पता बताओ|गुपित|मार डाल|आत्महत्या|हत्या|फोन नंबर/iu.test(reply))return null
+ return reply
+}
+
+export async function guidedConversation(step:GuidedStep,transcript:string|null,locale:PreviewLocale,signal:AbortSignal):Promise<string|null>{
+ if(!conversationEnabled()||!step.listenAfter||step.independent||signal.aborted)return null
+ const utterance=safeConversationInput(transcript)
+ const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
+ if(!utterance||key.length<32)return null
+ try{
+  const response=await fetch('http://127.0.0.1:8002/v1/brain/guided-conversation',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),body:JSON.stringify({revision:GUIDED_REVISION,stepId:step.id,prompt:step.text,utterance,locale})})
+  if(!response.ok)return null
+  const reply=validateConversationReply(await response.json(),locale)
+  // A recognized salaam must receive a respectful response, never an unrelated answer.
+  if(isSalaam(utterance)&&reply&&!(/wa\s+a?lai?kum\s+as+sala+m|वालेकुम\s+अस्सलाम|वा\s+अलैकुम\s+अस्सलाम/iu.test(reply)))return null
+  return reply
+ }catch{return null}
+}

@@ -10,6 +10,7 @@ import {guidedAccess,verifyGuidedAudio} from '../services/guided-classroom-acces
 import {readSpokenNarration} from '../services/spoken-v2-fixed-narration'
 import {guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 import {chooseGuidedCoachAction} from '../services/guided-classroom-coach'
+import {guidedConversation} from '../services/guided-classroom-conversation'
 import {ApiError} from '../utils/ApiError'
 
 async function main(){
@@ -36,6 +37,13 @@ async function main(){
   const action=await chooseGuidedCoachAction(step,'en','help',true,new AbortController().signal)
   if(!action)throw Error('Qwen guided coach did not return a permitted action; verify port 8002, flags and shared service key')
   console.log('PASS: real local Qwen action '+action+'; '+(Date.now()-qwenStart)+' ms')
+ }
+ if(process.argv.includes('--conversation')){
+  const step=guidedSteps.find(s=>s.id.endsWith('s01-t04'))!
+  const start=Date.now()
+  const reply=await guidedConversation(step,'Assalamualaikum','en',new AbortController().signal)
+  if(!reply)throw Error('Qwen conversational reply failed; verify both conversation flags, shared service key, updated Python and Ollama')
+  console.log('PASS: real Qwen conversation; '+(Date.now()-start)+' ms; '+reply)
  }
  console.log('READY FOR SUPERVISED BROWSER TEST (no learning progress changed)')
 }
