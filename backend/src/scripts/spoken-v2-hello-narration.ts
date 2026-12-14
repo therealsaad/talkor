@@ -21,7 +21,7 @@ async function main(){
  const all=args.includes('--all')
  const guided=args.includes('--guided-draft')
  if(guided&&upload)throw Error('Guided draft is not approved for S3 upload or student release')
- const guidedLines=guidedDraft.sessions.flatMap(session=>session.turns.map(turn=>{
+ const guidedLines: (typeof helloNarration)[number][]=guidedDraft.sessions.flatMap(session=>session.turns.map(turn=>{
   const textHash=createHash('sha256').update(turn.text).digest('hex')
   const output=turn.id+'-'+textHash+'.wav'
   return {id:turn.id,text:turn.text,textHash,voice:HELLO_PRIYA_VOICE,language:'en-IN' as const,revision:guidedDraft.revision,tempo:0.85,s3Key:'spoken-v2/class-01/level-01/narration/'+guidedDraft.revision+'/'+HELLO_PRIYA_VOICE+'/'+output,output}
