@@ -233,7 +233,7 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   await f.page.waitForFunction(()=>{const stage=document.querySelector('[data-session-id]');const img=document.querySelector('img[src*="garden-stage-v4.webp"]');return stage?.getAttribute('data-art')==='unavailable'||(img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0)})
   assert.equal(await f.page.$eval('[data-session-id]',el=>el.dataset.art),'garden-v4')
   assert.equal(await f.page.$('img[src*="talkora-world-approved.webp"]'),null)
-  assert.deepEqual(await f.page.$eval('[data-session-id] button',buttons=>buttons.map(b=>b.textContent.trim()).filter(label=>['Listen','Speak','Act','Try'].includes(label))),[])
+  assert.deepEqual(await f.page.evaluate(()=>Array.from(document.querySelectorAll('[data-session-id] button'),button=>button.textContent.trim()).filter(label=>['Listen','Speak','Act','Try'].includes(label))),[])
   assert.ok(await f.page.$('[data-automatic-pictures]'))
   assert.equal(await f.page.$('[data-automatic-pictures] button'),null)
   assert.equal(await f.page.$eval('[data-start-lesson]',el=>el.textContent.includes('Start lesson')),true)
