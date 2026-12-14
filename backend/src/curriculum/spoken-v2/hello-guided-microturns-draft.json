@@ -1,0 +1,416 @@
+{
+  "status": "draft-not-playable",
+  "revision": "v3-guided-draft",
+  "levelId": "spoken-v2-g01-l01",
+  "notes": "Original one-action teacher lines for educator review. Expected response categories are server-only authoring data; do not expose them during independent recall. Future release must bind one picture cue and one authenticated checkpoint per microturn. Existing v2 recording and session IDs remain unchanged.",
+  "sessions": [
+    {
+      "sessionId": "spoken-v2-g01-l01-s01",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s01-t01",
+          "text": "Hello! I'm Miss Julie. Say hello!",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s01-t02",
+          "text": "I'm waving goodbye. Say bye!",
+          "targets": [
+            "bye",
+            "goodbye"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s02",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s02-t01",
+          "text": "Let's pretend your name is Sam. Say: I'm Sam.",
+          "targets": [
+            "name sentence"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s03",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s03-t01",
+          "text": "Look at me. I'm your teacher. Say teacher.",
+          "targets": [
+            "teacher"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s04",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s04-t01",
+          "text": "Look, a book! Say book.",
+          "targets": [
+            "book"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s04-t02",
+          "text": "Look, a bag! Say bag.",
+          "targets": [
+            "bag"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s05",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s05-t01",
+          "text": "Hello! What will you say?",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s06",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s06-t01",
+          "text": "Say hello to me.",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s06-t02",
+          "text": "Now say your pretend name.",
+          "targets": [
+            "name sentence"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s07",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s07-t01",
+          "text": "Look at this picture. What is it?",
+          "targets": [
+            "book"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s07-t02",
+          "text": "And this one?",
+          "targets": [
+            "bag"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s07-t03",
+          "text": "What place is this?",
+          "targets": [
+            "school"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s08",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s08-t01",
+          "text": "Hello, friend! Say hello.",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s08-t02",
+          "text": "Tell me your pretend name.",
+          "targets": [
+            "name sentence"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s09",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s09-t01",
+          "text": "Hello!",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s09-t02",
+          "text": "What's your pretend name?",
+          "targets": [
+            "name sentence"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s09-t03",
+          "text": "Bye!",
+          "targets": [
+            "bye",
+            "goodbye"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s10",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s10-t01",
+          "text": "Here's a new friend. What can you say?",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s11",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s11-t01",
+          "text": "Say hello to your teacher.",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s11-t02",
+          "text": "Name one thing at school.",
+          "targets": [
+            "book",
+            "bag",
+            "school"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s12",
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s12-t01",
+          "text": "You meet someone. Say hello.",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s12-t02",
+          "text": "Introduce yourself with a pretend name.",
+          "targets": [
+            "name sentence"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s12-t03",
+          "text": "Now you're leaving. What do you say?",
+          "targets": [
+            "bye",
+            "goodbye"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s13",
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s13-t01",
+          "text": "Who is in the picture?",
+          "targets": [
+            "boy"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t02",
+          "text": "Who is in this picture?",
+          "targets": [
+            "girl"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t03",
+          "text": "Who helps you learn?",
+          "targets": [
+            "teacher"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t04",
+          "text": "Who plays with you?",
+          "targets": [
+            "friend"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t05",
+          "text": "What place is this?",
+          "targets": [
+            "school"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t06",
+          "text": "What is this?",
+          "targets": [
+            "book"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t07",
+          "text": "What is this?",
+          "targets": [
+            "bag"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s14",
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s14-t01",
+          "text": "Say hello slowly.",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t02",
+          "text": "Say goodbye slowly.",
+          "targets": [
+            "bye",
+            "goodbye"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t03",
+          "text": "Say book.",
+          "targets": [
+            "book"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t04",
+          "text": "Say bag.",
+          "targets": [
+            "bag"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t05",
+          "text": "Say school.",
+          "targets": [
+            "school"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s15",
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s15-t01",
+          "text": "You meet a new friend. What do you say?",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s15-t02",
+          "text": "Introduce yourself with a pretend name.",
+          "targets": [
+            "name sentence"
+          ]
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s16",
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s16-t01",
+          "text": "Look at the picture. Say the word.",
+          "targets": [
+            "book"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t02",
+          "text": "Look at the next picture. Say the word.",
+          "targets": [
+            "bag"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t03",
+          "text": "You meet a friend. What do you say?",
+          "targets": [
+            "hello",
+            "hi"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t04",
+          "text": "Introduce yourself with a pretend name.",
+          "targets": [
+            "name sentence"
+          ]
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t05",
+          "text": "Time to leave. What do you say?",
+          "targets": [
+            "bye",
+            "goodbye"
+          ]
+        }
+      ]
+    }
+  ]
+}
