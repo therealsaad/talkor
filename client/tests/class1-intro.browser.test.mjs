@@ -42,7 +42,7 @@ before(async () => {
 })
 after(async () => { await browser?.close(); server?.kill('SIGTERM') })
 
-async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false } = {}) {
+async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false, autoVoice = false } = {}) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   await page.setViewport({ width: 1366, height: 768 })
@@ -50,13 +50,31 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
   const school = { id: '111111111111111111111111', name: 'Synthetic school', code: 'INTROQA' }
   const token = `fixture.${Buffer.from(JSON.stringify({ role: 'STUDENT', exp: Math.floor(Date.now()/1000)+3600 })).toString('base64url')}.fixture`
   let signedIn = false, starts = 0
-  const calls = [], errors = [], startRequests = []
+  const calls = [], errors = [], startRequests = [], guidedTurns = [], guidedPrompts = []
+  // A short valid silent WAV exercises actual browser playback, not a fake onended.
+  const wav=Buffer.alloc(44+3200);wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(3200,40)
+  const audioBase64=wav.toString('base64')
   page.on('pageerror', error => errors.push(error.message))
-  await page.evaluateOnNewDocument((blockFirstPlay) => {
+  await page.evaluateOnNewDocument((blockFirstPlay,autoVoice) => {
     window.__introMicCalls = 0
     window.__introAutoplayAttempts = 0
     window.__introAutoplayMutedStates = []
-    navigator.mediaDevices.getUserMedia = async () => { window.__introMicCalls++; throw Error('No physical microphone in this test') }
+    const query=navigator.permissions.query.bind(navigator.permissions)
+    navigator.permissions.query=descriptor=>descriptor.name==='microphone'?Promise.resolve({state:autoVoice?'granted':'prompt'}):query(descriptor)
+    window.__activeLessonTracks=0
+    navigator.mediaDevices.getUserMedia = async () => {
+      window.__introMicCalls++
+      if(!autoVoice)throw Error('No physical microphone in this test')
+      const ac=new AudioContext(),destination=ac.createMediaStreamDestination()
+      await ac.resume()
+      const track=destination.stream.getAudioTracks()[0],stop=track.stop.bind(track)
+      window.__activeLessonTracks++
+      let stopped=false
+      track.stop=()=>{if(stopped)return;stopped=true;window.__activeLessonTracks--;stop();void ac.close().catch(()=>{})}
+      // First attempt is silence. Later attempts use a short synthetic signal.
+      if(window.__introMicCalls>1){const oscillator=ac.createOscillator(),gain=ac.createGain();gain.gain.value=.18;oscillator.connect(gain);gain.connect(destination);oscillator.start(ac.currentTime+.12);oscillator.stop(ac.currentTime+.95)}
+      return destination.stream
+    }
     const originalPlay = HTMLMediaElement.prototype.play
     let firstBlocked = false
     HTMLMediaElement.prototype.play = function (...args) {
@@ -70,7 +88,7 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       }
       return originalPlay.apply(this, args)
     }
-  }, blockAutoplay)
+  }, blockAutoplay, autoVoice)
   await page.setRequestInterception(true)
   page.on('request', async request => {
     try {
@@ -92,6 +110,15 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       if (p === '/students/me/next-lesson') return await json({ grade: 1, lessonId:publishedHello&&!oldBookmark?helloId:lessonId, activityId: publishedHello?null:activities[resumed ? 2 : 0].id, complete: false })
       if(publishedHello&&(p==='/students/me/lessons/'+helloId||p==='/students/me/lessons/'+lessonId))return await json({grade:1,experienceId:'spoken-v2-g01-l01',lesson:{id:helloId,title:'Hello and Me'},activities:[],completedActivityIds:[],spokenV2Practice:{lessonId:helloId,experienceId:'spoken-v2-g01-l01',practisedSessionIds:['spoken-v2-g01-l01-s01'],nextSessionId:'spoken-v2-g01-l01-s02'}})
       if(publishedHello&&p==='/spoken-v2-student/availability')return await json({available:true})
+      if(autoVoice&&p==='/spoken-v2-student/prompt'){
+       const body=JSON.parse(request.postData());guidedPrompts.push(body.sessionId)
+       return await json({text:'Listen, then say it.',audioBase64,contentType:'audio/wav',provider:'priya-v7'})
+      }
+      if(autoVoice&&p==='/spoken-v2-student/retry')return await json({message:'Take your time. Try again.',heard:false,retry:true,audioBase64,contentType:'audio/wav',provider:'azure'})
+      if(autoVoice&&p==='/spoken-v2-student/turn'){
+       guidedTurns.push(p);const accepted=guidedTurns.length===2
+       return await json({message:accepted?'Well done!':'Try again.',heard:true,retry:!accepted,advance:accepted,language:'en-IN',audioBase64,contentType:'audio/wav',provider:'azure',...(accepted?{practice:{lessonId:helloId,experienceId:'spoken-v2-g01-l01',practisedSessionIds:['spoken-v2-g01-l01-s01','spoken-v2-g01-l01-s02'],nextSessionId:'spoken-v2-g01-l01-s03'}}:{})})
+      }
       if (p === '/students/me/lessons/' + lessonId) return await json({ grade: 1, experienceId: 'g01-l01',
         curriculumClass: { id: '222222222222222222222222', grade: 1, name: 'Class 1', order: 1 },
         level: { id: '555555555555555555555555', title: 'My First Day', place: 'First Day Meadow', number: 1, unitNumber: 1 },
@@ -111,7 +138,7 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       if (!request.isInterceptResolutionHandled()) await request.abort().catch(() => {})
     }
   })
-  return { page, context, calls, errors, starts: () => starts, startRequests: () => startRequests }
+  return { page, context, calls, errors, guidedTurns, guidedPrompts, starts: () => starts, startRequests: () => startRequests }
 }
 
 for (const resumed of [false, true]) {
@@ -206,7 +233,10 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   await f.page.waitForFunction(()=>{const stage=document.querySelector('[data-session-id]');const img=document.querySelector('img[src*="garden-stage-v4.webp"]');return stage?.getAttribute('data-art')==='unavailable'||(img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0)})
   assert.equal(await f.page.$eval('[data-session-id]',el=>el.dataset.art),'garden-v4')
   assert.equal(await f.page.$('img[src*="talkora-world-approved.webp"]'),null)
-  assert.deepEqual(await f.page.$$eval('[data-session-id] button',buttons=>buttons.map(b=>b.textContent.trim()).filter(label=>['Listen','Speak','Act','Try'].includes(label))),['Listen','Speak','Act','Try'])
+  assert.deepEqual(await f.page.$eval('[data-session-id] button',buttons=>buttons.map(b=>b.textContent.trim()).filter(label=>['Listen','Speak','Act','Try'].includes(label))),[])
+  assert.ok(await f.page.$('[data-automatic-pictures]'))
+  assert.equal(await f.page.$('[data-automatic-pictures] button'),null)
+  assert.equal(await f.page.$eval('[data-start-lesson]',el=>el.textContent.includes('Start lesson')),true)
   assert.equal(await f.page.$eval('[data-julie-phase]',el=>el.dataset.juliePhase),'idle')
   assert.equal(await f.page.$eval('[data-julie-phase]',el=>el.dataset.julieGesture),'welcome')
   await f.page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}])
@@ -227,30 +257,33 @@ for(const oldBookmark of [false,true])test('published Hello and Me opens with ex
   assert.equal(await f.page.evaluate(()=>window.__introMicCalls),0)
   assert.equal(f.starts(),0)
   assert.deepEqual(f.errors,[])
-  // Open the lesson activity trail, then verify the original pointing pose.
-  await f.page.setViewport({width:1366,height:768})
-  await f.page.click('[data-lesson-activities]')
-  await f.page.waitForSelector('[data-session-target="spoken-v2-g01-l01-s03"]',{visible:true})
-  await f.page.click('[data-session-target="spoken-v2-g01-l01-s03"]')
-  await f.page.waitForSelector('[data-session-id="spoken-v2-g01-l01-s03"]')
-  // Check actual hit-testing before clicking; an invisible full-width mic
-  // wrapper must never intercept the picture activity tile.
-  await f.page.waitForSelector('[data-activity="act"]:not(:disabled)',{visible:true})
-  const hit=await f.page.$eval('[data-activity="act"]',el=>{
-   const rect=el.getBoundingClientRect()
-   const target=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)
-   return {reachable:!!target&&el.contains(target),interceptor:target?.outerHTML.slice(0,300)}
-  })
-  assert.ok(hit.reachable,'Act must receive pointer input; hit '+hit.interceptor)
-  await f.page.click('[data-activity="act"]')
-  await f.page.waitForSelector('[data-activity="act"][aria-expanded="true"]')
-  await f.page.waitForSelector('[data-julie-gesture="point"]')
-  assert.equal(await f.page.$eval('[data-julie-phase] video',el=>el.getAttribute('src')),'/miss-julie-animations/transparent/pointing.webm')
-  await f.page.click('button[aria-label="Close"]')
-  await f.page.waitForSelector('[data-julie-gesture="welcome"]')
-  assert.equal(await f.page.evaluate(()=>window.__introMicCalls),0,'navigation and picture exploration never record')
+  // Student stage is not a manually advanced activity menu.
+  assert.equal(await f.page.$('[data-activity="act"]'),null)
+  assert.equal(await f.page.$eval('[data-lesson-activities]',el=>el.getBoundingClientRect().width),0)
+  assert.equal(await f.page.evaluate(()=>window.__introMicCalls),0)
   // My Journey must open the existing authenticated class map, not the activity panel.
   await f.page.click('[data-journey-map]')
   await f.page.waitForFunction(()=>location.pathname==='/student/levels')
+ }finally{await f.context.close()}
+})
+
+test('authorized hands-free lesson speaks, retries silence and wrong answers, advances and pauses without extra taps',{timeout:60000},async()=>{
+ const f=await fixture({publishedHello:true,autoVoice:true})
+ try{
+  await f.page.goto(base+'/login/student',{waitUntil:'domcontentloaded'})
+  await f.page.waitForSelector('input[inputmode="numeric"]')
+  await f.page.type('input[inputmode="numeric"]','00000')
+  await f.page.click('form button[type="submit"]')
+  await f.page.waitForSelector('[data-session-id="spoken-v2-g01-l01-s03"][data-phase="listening"]',{timeout:45000})
+  assert.deepEqual(f.guidedPrompts,['spoken-v2-g01-l01-s02','spoken-v2-g01-l01-s03'])
+  assert.equal(f.calls.filter(p=>p==='/spoken-v2-student/retry').length,1)
+  assert.equal(f.guidedTurns.length,2)
+  assert.equal(await f.page.$('[data-automatic-pictures] button'),null)
+  assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),1)
+  await f.page.click('[data-pause-lesson]')
+  await f.page.waitForSelector('[data-running="false"][data-phase="idle"]')
+  assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),0)
+  assert.equal(f.guidedTurns.length,2)
+  assert.deepEqual(f.errors,[])
  }finally{await f.context.close()}
 })
