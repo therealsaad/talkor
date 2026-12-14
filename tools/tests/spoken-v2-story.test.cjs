@@ -208,19 +208,40 @@ test('student lesson advances only after server acceptance and complete spoken f
  assert.match(handlers,/advance:accepted&&!!practice/)
 })
 
-test('short guided teaching draft preserves session IDs and cannot overwrite or publish reviewed audio',()=>{
+test('full guided teaching draft retains every canonical session, instructional objective and independent boundary',()=>{
  const draft=JSON.parse(read('backend/src/curriculum/spoken-v2/hello-guided-microturns-draft.json'))
  assert.equal(draft.status,'draft-not-playable')
  assert.deepEqual(draft.sessions.map(s=>s.sessionId),plan.sessions.map(s=>s.id))
- assert.equal(draft.sessions.flatMap(s=>s.turns).length,42)
- assert.equal(draft.sessions[0].turns.length,2)
- assert.deepEqual(draft.sessions[0].turns[0].targets,['hello','hi'])
- assert.deepEqual(draft.sessions[0].turns[1].targets,['bye','goodbye'])
+ const turns=draft.sessions.flatMap(s=>s.turns)
+ const practice=turns.filter(t=>t.listenAfter)
+ assert.ok(turns.length>42,'do not collapse full teaching into prompts')
+ assert.ok(turns.some(t=>t.kind==='model'))
+ assert.ok(turns.some(t=>t.kind==='teach'))
+ const targetWords=new Set(practice.flatMap(t=>t.targets.flatMap(w=>w.split(' '))))
+ for(const w of catalog.levels.find(l=>l.id===draft.levelId).vocabulary)assert.ok(targetWords.has(w),'missing spoken practice: '+w)
+ assert.ok(practice.some(t=>t.targets.includes('greeting with i am')))
+ assert.ok(practice.some(t=>t.targets.includes('my name is sentence')))
+ assert.ok(turns.some(t=>/begin with the same sound/.test(t.text)))
+ assert.ok(practice.some(t=>t.targets.includes('bag and tag')))
+ assert.ok(practice.some(t=>t.targets.includes('book and look')))
+ const cues=new Set([...catalog.levels.find(l=>l.id===draft.levelId).vocabulary,'school-objects',null])
  for(const [i,s] of draft.sessions.entries()){
+  const original=catalog.referenceSessions[i]
   assert.equal(s.independent,plan.sessions[i].independent||plan.sessions[i].recall)
+  assert.equal(s.objective,original.prompt)
+  assert.equal(s.module,original.module)
+  assert.deepEqual(s.words,original.words)
+  assert.ok(s.support.hi&&s.support.mr)
+  assert.equal(s.turns[0].kind,'teach')
+  assert.ok(s.turns.some(t=>t.listenAfter))
+  if(!s.independent)assert.ok(s.turns.some(t=>t.kind==='model'||t.kind==='teach'))
   for(const [j,t] of s.turns.entries()){
    assert.equal(t.id,s.sessionId+'-t'+String(j+1).padStart(2,'0'))
-   assert.ok(t.text.length<=110&&t.targets.length>0)
+   assert.ok(t.text.trim().length>0&&t.text.length<=240)
+   assert.ok(cues.has(t.cue))
+   assert.equal(t.listenAfter,['practice','recall'].includes(t.kind))
+   assert.equal(t.targets.length>0,t.listenAfter)
+   if(s.independent){assert.notEqual(t.kind,'model');if(t.listenAfter)assert.equal(t.kind,'recall')}
   }
  }
  assert.match(read('backend/src/scripts/spoken-v2-hello-narration.ts'),/if\(guided&&upload\)throw Error/)
