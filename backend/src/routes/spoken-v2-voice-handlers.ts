@@ -15,6 +15,7 @@ import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridge'
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
+import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
@@ -45,7 +46,9 @@ async function azure(text:string,language:string,signal:AbortSignal,englishRetur
   while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>2*1024*1024)throw ApiError.provider('Preview audio too large');chunks.push(part.value)}
  }finally{await reader.cancel().catch(()=>undefined);reader.releaseLock()}
  if(!total||!['audio/mpeg','audio/wav'].includes(stream.contentType))throw ApiError.provider('Invalid preview audio')
- return {audioBase64:Buffer.concat(chunks).toString('base64'),contentType:stream.contentType,provider:stream.provider}
+ const bytes=Buffer.concat(chunks)
+ if(!hasExpectedAudioHeader(bytes,stream.contentType))throw ApiError.provider('Invalid synthesized audio bytes')
+ return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
 router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
