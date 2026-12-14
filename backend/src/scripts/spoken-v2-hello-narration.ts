@@ -20,7 +20,9 @@ async function main(){
  if(generate&&upload)throw Error('Separate generation and reviewed upload')
  const all=args.includes('--all')
  const guided=args.includes('--guided-draft')
- if(guided&&upload)throw Error('Guided draft is not approved for S3 upload or student release')
+ const checkLocal=args.includes('--check-local'),verify=args.includes('--verify')
+ if([generate,upload,checkLocal,verify].filter(Boolean).length>1)throw Error('Choose one operation')
+ if(guided&&(upload||checkLocal||verify)&&!all)throw Error('Guided media review and upload require --all')
  const guidedLines: (typeof helloNarration)[number][]=guidedDraft.sessions.flatMap(session=>session.turns.map(turn=>{
   const textHash=createHash('sha256').update(turn.text).digest('hex')
   const output=turn.id+'-'+textHash+'.wav'
@@ -31,8 +33,25 @@ async function main(){
  const i=args.indexOf('--out')
  const dir=path.resolve(i>=0?args[i+1]||defaultDir:defaultDir)
  const lines=all?selected:selected.slice(0,1)
- if(!generate&&!upload){console.log(JSON.stringify({mode:'dry-run',count:lines.length,lines},null,2));return}
+ if(!generate&&!upload&&!checkLocal&&!verify){console.log(JSON.stringify({mode:'dry-run',count:lines.length,lines},null,2));return}
  if(process.env.NODE_ENV==='production')throw Error('Local development/staging only')
+ // Preflight the entire local revision before the first cloud write.
+ const local=async()=>{
+  const files=await Promise.all(lines.map(async line=>{
+   const dest=path.join(dir,line.output)
+   const bytes=await fs.readFile(dest)
+   const meta=JSON.parse(await fs.readFile(dest+'.json','utf8'))
+   if(!validLocal(line,bytes,meta))throw Error('Invalid narration provenance: '+line.id)
+   return {line,bytes,digest:hash(bytes)}
+  }))
+  const reviewHash=hash(Buffer.from(JSON.stringify(files.map(({line,digest})=>({key:line.s3Key,sha256:digest,textHash:line.textHash,tempo:line.tempo})))))
+  return {files,reviewHash}
+ }
+ if(checkLocal){
+  const {files,reviewHash}=await local()
+  console.log(JSON.stringify({mode:'local-check',revision:selected[0].revision,count:files.length,reviewHash},null,2))
+  return
+ }
  if(generate){
   if(process.env.TALKORA_SPOKEN_V2_GENERATE!=='YES')throw Error('Explicit generation opt-in required')
   await checkNarrationFfmpeg()
@@ -57,18 +76,33 @@ async function main(){
    console.log('GENERATED',line.id,bytes.length)
   }
  }else{
-  if(process.env.TALKORA_SPOKEN_V2_S3_WRITE!=='YES'||process.env.TALKORA_SPOKEN_V2_AUDIO_CHECKED!=='YES')throw Error('Explicit asset quality check and S3 write opt-in required')
-  for(const line of lines){
-   const dest=path.join(dir,line.output)
-   const bytes=await fs.readFile(dest)
-   const meta=JSON.parse(await fs.readFile(dest+'.json','utf8'))
-   const digest=hash(bytes)
-   if(!validLocal(line,bytes,meta))throw Error('Invalid narration provenance')
+  if(upload&&(process.env.TALKORA_SPOKEN_V2_S3_WRITE!=='YES'||process.env.TALKORA_SPOKEN_V2_AUDIO_CHECKED!=='YES'))throw Error('Explicit asset quality check and S3 write opt-in required')
+  const {files,reviewHash}=await local()
+  if(guided&&upload&&process.env.TALKORA_SPOKEN_V2_REVIEW_HASH!==reviewHash)throw Error('Review all guided clips and set TALKORA_SPOKEN_V2_REVIEW_HASH to the current --check-local reviewHash')
+  // The private draft prefix is media storage only; no student registry or release is changed.
+  async function verifyObject(item:typeof files[number]){
+   const {line,bytes,digest}=item
    const existing=await S3Service.headAudio(line.s3Key)
-   if(existing){if(existing.sha256!==digest||existing.contentLength!==bytes.length||existing.contentType!=='audio/wav'||existing.serverSideEncryption!=='AES256')throw Error('Existing object differs; bump revision, never overwrite');console.log('VERIFIED',line.id);continue}
-   await S3Service.putAudio(line.s3Key,bytes,'audio/wav',{sha256:digest,voice:line.voice,textsha256:line.textHash,revision:line.revision,tempo:String(line.tempo)},'*')
-   console.log('UPLOADED',line.id)
+   if(!existing)return false
+   if(existing.sha256!==digest||existing.contentLength!==bytes.length||existing.contentType!=='audio/wav'||existing.serverSideEncryption!=='AES256')throw Error('Existing object differs; bump revision, never overwrite: '+line.id)
+   const remote=await S3Service.getAudio(line.s3Key)
+   if(!remote||remote.length!==bytes.length||hash(remote)!==digest||!hasExpectedAudioHeader(remote,'audio/wav'))throw Error('Remote byte verification failed: '+line.id)
+   return true
   }
+  // Detect all existing-object conflicts before uploading any missing object.
+  const missing:typeof files=[]
+  for(const item of files){
+   if(await verifyObject(item))console.log('VERIFIED',item.line.id)
+   else missing.push(item)
+  }
+  if(verify&&missing.length)throw Error('Missing S3 objects: '+missing.map(item=>item.line.id).join(', '))
+  if(upload)for(const item of missing){
+   const {line,bytes,digest}=item
+   await S3Service.putAudio(line.s3Key,bytes,'audio/wav',{sha256:digest,voice:line.voice,textsha256:line.textHash,revision:line.revision,tempo:String(line.tempo)},'*')
+   if(!await verifyObject(item))throw Error('Uploaded object not found: '+line.id)
+   console.log('UPLOADED AND VERIFIED',line.id)
+  }
+  console.log(JSON.stringify({mode:upload?'uploaded-and-verified':'verified',revision:selected[0].revision,count:files.length,reviewHash,studentPlayable:false},null,2))
  }
 }
 main().catch(e=>{console.error(e instanceof Error?e.message:'Narration failed');process.exitCode=1})
