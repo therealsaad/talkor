@@ -17,7 +17,7 @@ import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,teachingNarrationLine } from '../curriculum/spoken-v2/teaching-registry'
 import { spokenPreviewCoach } from '../services/spoken-v2-preview-coach'
-import { readSpokenNarration } from '../services/spoken-v2-fixed-narration'
+import { readSpokenNarration,prefetchSpokenNarration } from '../services/spoken-v2-fixed-narration'
 
 import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken-v2-teaching-access'
 const router=Router()
@@ -125,6 +125,8 @@ router.post('/guided/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
  const audio=await readSpokenNarration(step.line)
  verifyGuidedAudio(access,step,audio.audioBase64)
+ const next=guidedSteps[access.cursor+1]
+ if(next&&!res.destroyed)prefetchSpokenNarration(next.line)
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  const supportText=input.locale!=='en'?guidedSpokenSupport(step,input.locale):null
