@@ -316,6 +316,18 @@ test('both classroom routes answer vocabulary doubts before grading or issuing a
   assert.match(route,/const meaning=[^\n]*vocabularyQuestion/)
   assert.match(route,/if\(meaning\)\{[\s\S]*?deferVocabularyQuestion[\s\S]*?await (?:timer.time\('tts',\(\)=>)?azure[\s\S]*?advance:false[\s\S]*?return/)
  }
- assert.ok(legacy.indexOf('if(meaning)')<legacy.indexOf('recordTeachingPractice(access)'))
+ assert.ok(legacy.indexOf('if(meaning)')<legacy.indexOf('const baseFeedback='))
  assert.ok(guided.indexOf('if(meaning)')<guided.indexOf('const accepted='))
+})
+
+test('guided social turns consult Qwen, speak the reply and gate advancement',()=>{
+ const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ const guided=handlers.slice(handlers.indexOf("router.post('/guided/turn'"))
+ const social=guided.slice(guided.indexOf('if(social)'),guided.indexOf('const meaning='))
+ assert.match(social,/guidedSocialReply\(step,social,abort.signal\)/)
+ assert.match(social,/azure\(message,language,abort.signal\)/)
+ assert.match(social,/advance:socialAccepted/)
+ assert.match(social,/socialAccepted\?\{ticket:guidedTicket\(access,'accepted'\)\}/)
+ assert.match(social,/teachingSource='AUTHORED_GREETING'/)
+ assert.match(read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx'),/data-teaching-source=\{voice.teachingSource/)
 })
