@@ -23,3 +23,21 @@ export function spokenSupportLocale(transcript:string|null,detected:unknown,pref
 export function localizedCheckpointFeedback(locale:NativeLocale,accepted:boolean,independent:boolean,supportText:string,englishExample:string){
  return {message:accepted?spokenPraise(locale):independent?spokenRetry(locale):spokenEncouragement(locale)+' '+supportText,language:spokenLanguage(locale),coachingLocale:locale,englishReturn:accepted?'':independent?'Try in English.':englishExample}
 }
+
+/** The guided classroom follows the most recent recognized utterance, in both
+ * directions. Only silence or an ambiguous unidentified script retains the
+ * previous language. Distinctive Hinglish/Marathi words override en-IN STT hints.
+ */
+export function automaticSpokenLocale(transcript:string|null,detected:unknown,previous:PreviewLocale):PreviewLocale{
+ const text=transcript?.normalize('NFC').trim()||''
+ if(!text)return previous
+ const lexical=teachingSpeechLocale(text,undefined)
+ if(lexical!=='en')return lexical
+ const words=text.toLowerCase().replace(/[.!?,]/g,'').trim()
+ // Sarvam can tag a short borrowed English classroom word as the home language.
+ if(/^(?:hello|hi|good morning|good afternoon|good evening|goodbye|bye|thank you|thanks|yes|no|book|bag|pen|pencil|teacher|friend|school|look|tag|cat|bat|my name is [a-z]+|i am [a-z]+|i'm [a-z]+)$/.test(words))return 'en'
+ if(detected==='hi-IN')return 'hi'
+ if(detected==='mr-IN')return 'mr'
+ if(detected==='en-IN')return 'en'
+ return /[^\u0000-\u007f]/u.test(text)?previous:'en'
+}
