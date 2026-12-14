@@ -21,7 +21,7 @@ describe('guided conversational teacher',()=>{
   for(const v of [{reply:'Hello',advance:true},{reply:'What is your password?'},{reply:'Hello?'},{reply:'https://example.com'},{reply:'a'.repeat(181)}])expect(validateConversationReply(v,'en')).toBeNull()
   expect(validateConversationReply({reply:'Hello'},'mr')).toBeNull()
  })
- it('sends only the current local context and skips independent or unsafe turns',async()=>{
+ it('sends current context, acknowledges accepted turns and restricts personal or independent input',async()=>{
   const keys=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','TALKORA_SERVICE_KEY'] as const
   const old=keys.map(k=>process.env[k])
   const originalFetch=globalThis.fetch
@@ -35,12 +35,19 @@ describe('guided conversational teacher',()=>{
    expect(await guidedConversation(step,'Assalamualaikum','en',signal)).toBe('Wa Alaikum Assalam!')
    expect(mock.mock.calls[0][0]).toBe('http://127.0.0.1:8002/v1/brain/guided-conversation')
    const packet=JSON.parse(String(mock.mock.calls[0][1]?.body))
-   expect(Object.keys(packet).sort()).toEqual(['locale','prompt','revision','stepId','utterance'])
+   expect(Object.keys(packet).sort()).toEqual(['locale','mode','prompt','revision','stepId','utterance'])
    expect(packet.utterance).toBe('Assalamualaikum')
    const independent=guidedSteps.find(s=>s.independent&&s.listenAfter)!
-   expect(await guidedConversation(independent,'Assalamualaikum','en',signal)).toBeNull()
-   expect(await guidedConversation(step,'My name is Rahul','en',signal)).toBeNull()
-   expect(mock).toHaveBeenCalledTimes(1)
+   mock.mockImplementationOnce(async()=>new Response(JSON.stringify({reply:'Well done!'}),{status:200}))
+   expect(await guidedConversation(step,'Hello','en',signal,true)).toBe('Well done!')
+   expect(JSON.parse(String(mock.mock.calls[1][1]?.body)).mode).toBe('accepted')
+   mock.mockImplementationOnce(async()=>new Response(JSON.stringify({reply:'Good try!'}),{status:200}))
+   expect(await guidedConversation(independent,'Assalamualaikum','en',signal)).toBe('Good try!')
+   expect(JSON.parse(String(mock.mock.calls[2][1]?.body))).toMatchObject({mode:'encouragement',utterance:'The learner made a speaking attempt.',prompt:'Give only brief encouragement without answers.'})
+   mock.mockImplementationOnce(async()=>new Response(JSON.stringify({reply:'Well done!'}),{status:200}))
+   expect(await guidedConversation(step,'My name is Rahul','en',signal,true)).toBe('Well done!')
+   expect(String(mock.mock.calls[3][1]?.body)).not.toContain('Rahul')
+   expect(mock).toHaveBeenCalledTimes(4)
    mock.mockImplementationOnce(async()=>new Response(JSON.stringify({reply:'Good morning!'}),{status:200}))
    expect(await guidedConversation(step,'Assalamualaikum','en',signal)).toBeNull()
    mock.mockImplementationOnce(async()=>new Response('',{status:502}))
