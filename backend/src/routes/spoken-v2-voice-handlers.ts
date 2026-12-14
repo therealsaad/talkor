@@ -9,6 +9,7 @@ import { env } from '../config/env'
 import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
+import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
@@ -49,6 +50,7 @@ router.get('/availability',catchAsync(async(req,res)=>{
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
+ if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const abort=new AbortController()
@@ -62,6 +64,7 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
 router.post('/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
+ if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(access.audience!=='published')throw ApiError.forbidden('Student retry only')
  if(res.destroyed)return
  checkProvider()
@@ -76,6 +79,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const fields=upload.voiceFields||{}
  const {sessionId,locale,session}=parse({sessionId:fields.sessionId,locale:fields.locale})
  const access=await resolveTeachingAccess(session,req.auth)
+ if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const file=upload.voiceFile
@@ -157,16 +161,19 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  const locale=teachingSpeechLocale(result.transcript,result.languageCode)
  const category=classifyGuidedAnswer(step,result.transcript)
  const accepted=locale==='en'&&category==='accepted'
- const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model')
+ const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
- const message=accepted?'Well done!':locale==='hi'?'कोई बात नहीं। '+step.support.hi:locale==='mr'?'काही हरकत नाही. '+step.support.mr:category==='silence'?'Take your time. Try once more.':step.independent?'Take your time. Try again on your own.':(category==='help'?'Let me help you. ':'Good try. ')+(model?model+' ':'')+step.text
+ const action=!accepted&&(category==='partial'||category==='help')?await chooseGuidedCoachAction(step,locale,category,!!model,abort.signal):null
+ if(res.destroyed||abort.signal.aborted)return
+ const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
+ const message=accepted?'Well done!':locale==='hi'?(step.independent?'कोई बात नहीं। फिर से कोशिश करो।':'कोई बात नहीं। '+step.support.hi):locale==='mr'?(step.independent?'काही हरकत नाही. पुन्हा प्रयत्न कर.':'काही हरकत नाही. '+step.support.mr):category==='silence'?'Take your time. Try once more.':step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text
  const language=accepted||locale==='en'?'en-IN':locale==='hi'?'hi-IN':'mr-IN'
- const englishReturn=!accepted&&locale!=='en'?(step.independent?'Try in English.':step.text):''
+ const englishReturn=!accepted&&locale!=='en'?(step.independent?'Try in English.':(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):''
  const audio=await azure(message,language,abort.signal,englishReturn||undefined)
  if(!res.destroyed&&!abort.signal.aborted){
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource:'AUTHORED',...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource:action?'QWEN':'AUTHORED',...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router
