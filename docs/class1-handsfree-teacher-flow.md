@@ -20,7 +20,22 @@ pnpm exec tsx -r dotenv/config src/scripts/spoken-v2-hello-narration.ts --guided
 $env:TALKORA_SPOKEN_V2_GENERATE='YES'
 pnpm exec tsx -r dotenv/config src/scripts/spoken-v2-hello-narration.ts --guided-draft --generate
 ```
-Omit --all for one sample; add --all only after reviewing the sample. Priya 8001 and FFmpeg must be available. Output: backend/tmp/spoken-v2-hello-v4-guided-draft. The draft option explicitly refuses upload. No generation, S3 write, new curriculum publication or production database operation executed by this PR.
+Omit --all for one sample; add --all only after reviewing the sample. Priya 8001 and FFmpeg must be available. Output: backend/tmp/spoken-v2-hello-v4-guided-draft. Reviewed-media staging uses a separate batch hash gate. Uploading draft audio does not publish or enable student playback. No generation, S3 write, new curriculum publication or production database operation executed by this PR.
 
 ## Acceptance
 The existing source and Jest regressions are extended; browser coverage includes a synthetic granted microphone, silence retry, incorrect response, successful response and automatic next prompt, plus pause and mic track cleanup. CI and actual school device speech/latency/permission/voice acceptance are required. Keep the draft PR unmerged pending review. Real children should have teacher-supervised microphone permission, a clear pause and no pressure to speak.
+
+## Reviewed draft media upload
+Run locally from backend. Listen to and approve every clip before authorizing any upload. First run:
+```powershell
+pnpm exec tsx -r dotenv/config src/scripts/spoken-v2-hello-narration.ts --guided-draft --check-local --all
+```
+Expected count: 95. Copy the reported reviewHash after human review of those exact files. Only then set:
+```powershell
+$env:TALKORA_SPOKEN_V2_REVIEW_HASH = '<reviewHash from local check>'
+$env:TALKORA_SPOKEN_V2_AUDIO_CHECKED = 'YES'
+$env:TALKORA_SPOKEN_V2_S3_WRITE = 'YES'
+pnpm exec tsx -r dotenv/config src/scripts/spoken-v2-hello-narration.ts --guided-draft --upload --all
+pnpm exec tsx -r dotenv/config src/scripts/spoken-v2-hello-narration.ts --guided-draft --verify --all
+```
+Use existing authorized private staging bucket credentials. Preflight validates all WAVs and sidecars, review hash binds the batch to exact bytes, existing objects must match before writes, missing objects are conditionally created with encryption, and actual remote bytes are read back and checked. No overwrite, deletion, release registration or database update. A failed network operation can leave a partial batch; rerunning with the same reviewed files verifies and skips existing identical objects. The review flags are human attestations, not automated pedagogical certification. No cloud operation was run by this code change.
