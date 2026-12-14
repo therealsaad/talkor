@@ -9,9 +9,13 @@ import { env } from '../config/env'
 import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
-import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
+import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,automaticSpokenLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
 import { guidedConversation,conversationEnabled,isSalaam,salaamReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
+import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridge'
+import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
+import { logger } from '../utils/logger'
+import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
@@ -42,7 +46,9 @@ async function azure(text:string,language:string,signal:AbortSignal,englishRetur
   while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>2*1024*1024)throw ApiError.provider('Preview audio too large');chunks.push(part.value)}
  }finally{await reader.cancel().catch(()=>undefined);reader.releaseLock()}
  if(!total||!['audio/mpeg','audio/wav'].includes(stream.contentType))throw ApiError.provider('Invalid preview audio')
- return {audioBase64:Buffer.concat(chunks).toString('base64'),contentType:stream.contentType,provider:stream.provider}
+ const bytes=Buffer.concat(chunks)
+ if(!hasExpectedAudioHeader(bytes,stream.contentType))throw ApiError.provider('Invalid synthesized audio bytes')
+ return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
 router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
@@ -154,6 +160,7 @@ router.post('/guided/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,...audio})}
 }))
 router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
+ const timer=createTurnTimer()
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
  const input=guidedInput({sessionId:fields.sessionId,locale:fields.locale,ticket:fields.ticket})
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
@@ -166,46 +173,52 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
- const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true})
+ const result=await timer.time('stt',()=>provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true}))
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
- const detectedLocale=teachingSpeechLocale(result.transcript,result.languageCode)
- const locale=spokenSupportLocale(result.transcript,result.languageCode,input.locale)
+ const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
+ const translation=guidedTranslation(step,result.transcript,observed)
+ const detectedLocale=translation?.locale??observed
+ const locale=detectedLocale
  const category=classifyGuidedAnswer(step,result.transcript)
  const accepted=detectedLocale==='en'&&category==='accepted'
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
- // Only nonaccepted, non-independent speaking turns can receive an open reply.
- // No raw utterance, identity or model text is persisted or returned as a transcript.
- const conversational=!accepted&&!step.independent&&category!=='silence'&&conversationEnabled()
- const generated=conversational?await guidedConversation(step,result.transcript,locale,abort.signal):null
+ // All recognized turns receive Qwen feedback when enabled. Independent and
+ // sensitive turns use a categorical observation and exact encouragement choices.
+ const conversational=category!=='silence'&&conversationEnabled()
+ const generated=conversational?await timer.time('llm',()=>guidedConversation(step,result.transcript,locale,abort.signal,accepted)):null
  if(res.destroyed||abort.signal.aborted)return
- const greeting=conversational&&isSalaam(result.transcript)?salaamReply(locale):null
+ const greeting=conversational&&!step.independent&&!accepted&&isSalaam(result.transcript)?salaamReply(locale):null
  const naturalReply=generated||greeting
  // Do not incur a second Qwen inference after a conversation timeout.
- const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await chooseGuidedCoachAction(step,locale,category,!!model,abort.signal):null
+ const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
  const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):null
- const authoredMessage=localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
- const message=naturalReply?naturalReply+' '+(locale==='en'?step.text:guidedSpokenSupport(step,locale)):authoredMessage
+ const authoredMessage=translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
+ const message=naturalReply?(accepted||step.independent?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?step.text:guidedSpokenSupport(step,locale)))):authoredMessage
  const language=spokenLanguage(locale)
- const englishReturn=localized?.englishReturn??''
+ const englishReturn=translation?.englishReturn??localized?.englishReturn??''
  // If Azure rejects generated text, use the reviewed fallback rather than
- // break the lesson. Never advance on a conversational response.
+ // break the lesson. Advancement depends only on server-side accepted evidence.
  let spokenMessage=message
  let usedGenerated=!!generated
  let audio
- try{audio=await azure(message,language,abort.signal,englishReturn||undefined)}
+ try{audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))}
  catch(error){
   if(!naturalReply||abort.signal.aborted)throw error
   spokenMessage=authoredMessage;usedGenerated=false
-  audio=await azure(authoredMessage,language,abort.signal,englishReturn||undefined)
+  audio=await timer.time('tts',()=>azure(authoredMessage,language,abort.signal,englishReturn||undefined))
  }
  if(!res.destroyed&&!abort.signal.aborted){
+  const timing=timer.finish().steps
+  const teachingSource=usedGenerated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED'
+  res.setHeader('Server-Timing',serverTimingHeader(timing))
+  if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted,translation:!!translation})
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource:usedGenerated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED',...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router

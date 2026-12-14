@@ -44,7 +44,7 @@ after(async () => { await browser?.close(); server?.kill('SIGTERM') })
 
 const guidedDraft=JSON.parse(await readFile(new URL('../../backend/src/curriculum/spoken-v2/hello-guided-microturns-draft.json',import.meta.url),'utf8'))
 const pilotSteps=guidedDraft.sessions.flatMap(session=>session.turns.map(turn=>({id:turn.id,sessionId:session.sessionId,text:turn.text,kind:turn.kind,cue:turn.cue,gesture:turn.gesture,listenAfter:turn.listenAfter,independent:session.independent})))
-async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false, autoVoice = false, nativeFeedback = false, pilot = false } = {}) {
+async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false, autoVoice = false, nativeFeedback = false, pilot = false, autoLanguages = false } = {}) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   await page.setViewport({ width: 1366, height: 768 })
@@ -117,8 +117,8 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       if(pilot&&p==='/spoken-v2-student/guided/prompt'){
        const body=JSON.parse(request.postData()),step=pilotSteps[pilotCursor]
        assert.equal(body.sessionId,step.id)
-       guidedPrompts.push(step.id)
-       return await json({text:step.text,audioBase64,contentType:'audio/wav',provider:'priya-v7',listenAfter:step.listenAfter,ticket:'prompt-'+pilotCursor})
+       guidedPrompts.push(step.id);if(autoLanguages)spokenLocales.push(body.locale)
+       return await json({text:step.text,audioBase64,contentType:'audio/wav',provider:'priya-v7',listenAfter:step.listenAfter,ticket:'prompt-'+pilotCursor,...(body.locale==='hi'||body.locale==='mr'?{support:{text:body.locale==='hi'?'ध्यान से सुनो।':'नीट ऐका.',language:body.locale==='hi'?'hi-IN':'mr-IN',audioBase64,contentType:'audio/wav',provider:'azure'}}:{})})
       }
       if(pilot&&p==='/spoken-v2-student/guided/retry'){
        assert.equal(JSON.parse(request.postData()).ticket,'prompt-'+pilotCursor)
@@ -127,7 +127,11 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       if(pilot&&p==='/spoken-v2-student/guided/turn'){
        assert.ok(pilotSteps[pilotCursor].listenAfter)
        guidedTurns.push(p)
-       return await json({message:'Well done!',heard:true,retry:false,advance:true,ticket:'accepted-'+pilotCursor,language:'en-IN',audioBase64,contentType:'audio/wav',provider:'azure'})
+       if(autoLanguages&&guidedTurns.length<=2){
+        const hi=guidedTurns.length===1
+        return await json({message:hi?'ज़रूर, फिर से सुनो।':'हो, पुन्हा ऐका.',heard:true,retry:true,advance:false,language:hi?'hi-IN':'mr-IN',audioBase64,contentType:'audio/wav',provider:'azure',teachingSource:'QWEN_CONVERSATION'})
+       }
+       return await json({message:'Well done!',heard:true,retry:false,advance:true,ticket:'accepted-'+pilotCursor,language:'en-IN',audioBase64,contentType:'audio/wav',provider:'azure',teachingSource:'QWEN_CONVERSATION'})
       }
       if(pilot&&p==='/spoken-v2-student/guided/ack'){
        const body=JSON.parse(request.postData()),step=pilotSteps[pilotCursor]
@@ -365,6 +369,26 @@ test('95-step pilot plays three teacher-only steps, then resumes an interrupted 
   assert.equal(f.pilotCursor(),3,'reload resumes the exact unfinished step')
   await f.page.waitForSelector('[data-guided-step="spoken-v2-g01-l01-s01-t06"][data-phase="listening"]',{timeout:30000})
   assert.deepEqual(f.pilotAcks,pilotSteps.slice(0,5).map(s=>s.id))
+  await f.page.click('[data-pause-lesson]')
+  await f.page.waitForSelector('[data-running="false"][data-phase="idle"]')
+  assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),0)
+  assert.deepEqual(f.errors,[])
+ }finally{await f.context.close()}
+})
+
+test('guided classroom switches Hindi Marathi and English automatically with no resume taps',{timeout:60000},async()=>{
+ const f=await fixture({publishedHello:true,autoVoice:true,pilot:true,autoLanguages:true})
+ try{
+  await f.page.goto(base+'/login/student',{waitUntil:'domcontentloaded'})
+  await f.page.waitForSelector('input[inputmode="numeric"]')
+  await f.page.type('input[inputmode="numeric"]','00000')
+  await f.page.click('form button[type="submit"]')
+  await f.page.waitForSelector('[data-guided-step="spoken-v2-g01-l01-s01-t04"][data-spoken-active="hi"][data-phase="listening"]',{timeout:30000})
+  await f.page.waitForSelector('[data-guided-step="spoken-v2-g01-l01-s01-t04"][data-spoken-active="mr"][data-phase="listening"]',{timeout:20000})
+  await f.page.waitForSelector('[data-guided-step="spoken-v2-g01-l01-s01-t06"][data-spoken-active="en"][data-phase="listening"]',{timeout:20000})
+  assert.equal(f.guidedTurns.length,3)
+  assert.deepEqual(f.pilotAcks,pilotSteps.slice(0,5).map(s=>s.id))
+  assert.ok(f.spokenLocales.every(l=>l==='en'),'next English prompt resets spoken support')
   await f.page.click('[data-pause-lesson]')
   await f.page.waitForSelector('[data-running="false"][data-phase="idle"]')
   assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),0)

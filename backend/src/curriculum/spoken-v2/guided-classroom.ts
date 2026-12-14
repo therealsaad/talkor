@@ -26,17 +26,25 @@ export function guidedPublicState(cursor:number){
 // Constrain matching to the exact current task and reject explicit negation or requests for help.
 export function classifyGuidedAnswer(step:GuidedStep,transcript:string|null):'accepted'|'partial'|'help'|'silence'{
  if(!transcript?.trim())return 'silence'
- const words=transcript.toLowerCase().match(/[a-z]+/g)??[],text=words.join(' '),tokens=new Set(words)
+ const words=transcript.toLowerCase().match(/[a-z]+/g)??[],text=words.join(' ')
  if(/\b(?:don t|do not|cannot|can t|not|no|help|understand|what is|how to)\b/.test(text)||/^(?:why|what|how|where|when|who|which|can you|could you|please explain)\b/.test(text))return 'help'
- const name=/(?:^| )(?:my name is|i am|i m) [a-z]+(?: |$)/.test(text)
+ // A target mentioned inside an unrelated statement is not necessarily an
+ // answer. Accept a short response or natural classroom sentence, not a
+ // bag-of-words match. These are text patterns, not pronunciation scoring.
+ const nameSuffix='[a-z]+(?: [a-z]+)?'
+ const namePhrase=(prefix:string)=>{
+  const found=new RegExp('^'+prefix+' ('+nameSuffix+')$').exec(text)
+  return !!found&&!/^(?:a |an |the )|^(?:happy|sad|fine|good|okay|ready|tired|hungry|thirsty|sorry|learning|trying|speaking|here|there|not|very)\b/.test(found[1])
+ }
  const match=(target:string)=>{
-  if(target==='name sentence')return name
-  if(target==='my name is sentence')return /(?:^| )my name is [a-z]+(?: |$)/.test(text)
-  if(target==='greeting with i am')return /(?:^| )(?:hello|hi) i am [a-z]+(?: |$)/.test(text)
-  if(target==='greeting with my name is')return /(?:^| )(?:hello|hi) my name is [a-z]+(?: |$)/.test(text)
-  if(target==='bag and tag')return tokens.has('bag')&&tokens.has('tag')
-  if(target==='book and look')return tokens.has('book')&&tokens.has('look')
-  return tokens.has(target)
+  if(target==='name sentence')return namePhrase('(?:my name is|i am|i m)')
+  if(target==='my name is sentence')return namePhrase('my name is')
+  if(target==='greeting with i am')return namePhrase('(?:hello|hi) i am')
+  if(target==='greeting with my name is')return namePhrase('(?:hello|hi) my name is')
+  if(target==='bag and tag')return /^(?:bag and tag|bag tag|tag and bag|tag bag)$/.test(text)
+  if(target==='book and look')return /^(?:book and look|book look|look and book|look book)$/.test(text)
+  if(['hello','hi','goodbye','bye'].includes(target))return new RegExp('^'+target+'(?: (?:miss(?: julie)?|teacher|friend|everyone|there|to you))?$').test(text)
+  return new RegExp('^(?:(?:this is|that is|it is|it s|i see|i can see|i have|she is|he is|she s|he s) )?(?:(?:a|an|the|my) )?'+target+'$').test(text)
  }
  if(step.listenAfter&&step.targets.some(match))return 'accepted'
  return 'partial'

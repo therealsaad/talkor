@@ -1,5 +1,5 @@
 import {guidedSteps,classifyGuidedAnswer} from '../../src/curriculum/spoken-v2/guided-classroom'
-import {guidedSpokenSupport,spokenSupportLocale,spokenLanguage,spokenPraise,spokenRetry,localizedCheckpointFeedback,legacySpokenSupport} from '../../src/curriculum/spoken-v2/spoken-language-support'
+import {guidedSpokenSupport,spokenSupportLocale,automaticSpokenLocale,spokenLanguage,spokenPraise,spokenRetry,localizedCheckpointFeedback,legacySpokenSupport} from '../../src/curriculum/spoken-v2/spoken-language-support'
 import {chooseTalkoraBilingualVoice} from '../../src/providers/voice/class1-voice-language'
 import {helloPreviewPrompt} from '../../src/curriculum/spoken-v2/hello-preview'
 describe('real multilingual classroom audio routing',()=>{
@@ -29,4 +29,14 @@ describe('real multilingual classroom audio routing',()=>{
   expect(localizedCheckpointFeedback('hi',false,true,'DO NOT REVEAL','PRIVATE')).toEqual({message:spokenRetry('hi'),language:'hi-IN',coachingLocale:'hi',englishReturn:'Try in English.'})
   expect(legacySpokenSupport(helloPreviewPrompt('spoken-v2-g01-l01-s04')!,'mr')).toContain('दप्तर')
  })
+})
+
+test('guided classroom switches English to Hindi to Marathi and back to English without settings',()=>{
+ expect(automaticSpokenLocale('Hello','en-IN','mr')).toBe('en')
+ expect(automaticSpokenLocale('mujhe english nahi aati','en-IN','en')).toBe('hi')
+ expect(automaticSpokenLocale('मला इंग्रजी येत नाही','mr-IN','hi')).toBe('mr')
+ expect(automaticSpokenLocale('Hello','hi-IN','mr')).toBe('en')
+ expect(automaticSpokenLocale('Good morning','en-IN','hi')).toBe('en')
+ expect(automaticSpokenLocale(null,undefined,'mr')).toBe('mr')
+ expect(automaticSpokenLocale('नमस्कार',undefined,'mr')).toBe('mr')
 })
