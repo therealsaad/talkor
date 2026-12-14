@@ -42,7 +42,7 @@ before(async () => {
 })
 after(async () => { await browser?.close(); server?.kill('SIGTERM') })
 
-async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false, autoVoice = false } = {}) {
+async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false, autoVoice = false, nativeFeedback = false } = {}) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   await page.setViewport({ width: 1366, height: 768 })
@@ -50,7 +50,7 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
   const school = { id: '111111111111111111111111', name: 'Synthetic school', code: 'INTROQA' }
   const token = `fixture.${Buffer.from(JSON.stringify({ role: 'STUDENT', exp: Math.floor(Date.now()/1000)+3600 })).toString('base64url')}.fixture`
   let signedIn = false, starts = 0
-  const calls = [], errors = [], startRequests = [], guidedTurns = [], guidedPrompts = []
+  const calls = [], errors = [], startRequests = [], guidedTurns = [], guidedPrompts = [], spokenLocales = []
   // A short valid silent WAV exercises actual browser playback, not a fake onended.
   const wav=Buffer.alloc(44+3200);wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(3200,40)
   const audioBase64=wav.toString('base64')
@@ -111,13 +111,13 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       if(publishedHello&&(p==='/students/me/lessons/'+helloId||p==='/students/me/lessons/'+lessonId))return await json({grade:1,experienceId:'spoken-v2-g01-l01',lesson:{id:helloId,title:'Hello and Me'},activities:[],completedActivityIds:[],spokenV2Practice:{lessonId:helloId,experienceId:'spoken-v2-g01-l01',practisedSessionIds:['spoken-v2-g01-l01-s01'],nextSessionId:'spoken-v2-g01-l01-s02'}})
       if(publishedHello&&p==='/spoken-v2-student/availability')return await json({available:true})
       if(autoVoice&&p==='/spoken-v2-student/prompt'){
-       const body=JSON.parse(request.postData());guidedPrompts.push(body.sessionId)
-       return await json({text:'Listen, then say it.',audioBase64,contentType:'audio/wav',provider:'priya-v7'})
+       const body=JSON.parse(request.postData());guidedPrompts.push(body.sessionId);spokenLocales.push(body.locale)
+       return await json({text:'Listen, then say it.',audioBase64,contentType:'audio/wav',provider:'priya-v7',...(body.locale==='mr'?{support:{text:'नीट ऐका.',language:'mr-IN',audioBase64,contentType:'audio/wav',provider:'azure'}}:{})})
       }
       if(autoVoice&&p==='/spoken-v2-student/retry')return await json({message:'Take your time. Try again.',heard:false,retry:true,audioBase64,contentType:'audio/wav',provider:'azure'})
       if(autoVoice&&p==='/spoken-v2-student/turn'){
        guidedTurns.push(p);const accepted=guidedTurns.length===2
-       return await json({message:accepted?'Well done!':'Try again.',heard:true,retry:!accepted,advance:accepted,language:'en-IN',audioBase64,contentType:'audio/wav',provider:'azure',...(accepted?{practice:{lessonId:helloId,experienceId:'spoken-v2-g01-l01',practisedSessionIds:['spoken-v2-g01-l01-s01','spoken-v2-g01-l01-s02'],nextSessionId:'spoken-v2-g01-l01-s03'}}:{})})
+       return await json({message:nativeFeedback?(accepted?'शाब्बास!':'पुन्हा प्रयत्न करा.'):(accepted?'Well done!':'Try again.'),heard:true,retry:!accepted,advance:accepted,language:nativeFeedback?'mr-IN':'en-IN',audioBase64,contentType:'audio/wav',provider:'azure',...(accepted?{practice:{lessonId:helloId,experienceId:'spoken-v2-g01-l01',practisedSessionIds:['spoken-v2-g01-l01-s01','spoken-v2-g01-l01-s02'],nextSessionId:'spoken-v2-g01-l01-s03'}}:{})})
       }
       if (p === '/students/me/lessons/' + lessonId) return await json({ grade: 1, experienceId: 'g01-l01',
         curriculumClass: { id: '222222222222222222222222', grade: 1, name: 'Class 1', order: 1 },
@@ -138,7 +138,7 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
       if (!request.isInterceptResolutionHandled()) await request.abort().catch(() => {})
     }
   })
-  return { page, context, calls, errors, guidedTurns, guidedPrompts, starts: () => starts, startRequests: () => startRequests }
+  return { page, context, calls, errors, guidedTurns, guidedPrompts, spokenLocales, starts: () => starts, startRequests: () => startRequests }
 }
 
 for (const resumed of [false, true]) {
@@ -296,6 +296,23 @@ test('authorized hands-free lesson speaks, retries silence and wrong answers, ad
   await f.page.waitForSelector('[data-running="false"][data-phase="idle"]')
   assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),0)
   assert.equal(f.guidedTurns.length,2)
+  assert.deepEqual(f.errors,[])
+ }finally{await f.context.close()}
+})
+
+test('detected Marathi reply carries spoken support into the next English practice prompt',{timeout:60000},async()=>{
+ const f=await fixture({publishedHello:true,autoVoice:true,nativeFeedback:true})
+ try{
+  await f.page.goto(base+'/login/student',{waitUntil:'domcontentloaded'})
+  await f.page.waitForSelector('input[inputmode="numeric"]')
+  await f.page.type('input[inputmode="numeric"]','00000')
+  await f.page.click('form button[type="submit"]')
+  await f.page.waitForSelector('[data-session-id="spoken-v2-g01-l01-s03"][data-phase="listening"]',{timeout:45000})
+  assert.deepEqual(f.spokenLocales,['en','mr'])
+  assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),1)
+  await f.page.click('[data-pause-lesson]')
+  await f.page.waitForSelector('[data-running="false"][data-phase="idle"]')
+  assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),0)
   assert.deepEqual(f.errors,[])
  }finally{await f.context.close()}
 })
