@@ -46,7 +46,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){if(r.guidedState)onGuidedState?.(r.guidedState);setAvailableFor(r.available===true?key:null);setAvailabilityFailed(r.available!==true)}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
+  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(!micro||!!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(!ready)}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
   const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
@@ -62,7 +62,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(!token)return
   const abort=new AbortController();r.abort=abort
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
-  const fail=()=>{if(current()){cleanup();setPhase('error')}}
+  const fail=()=>{if(current()){cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
    if(!(kind==='fixed'?reply.provider==='priya-v7':['azure-neerja','azure'].includes(reply.provider))||!['audio/mpeg','audio/wav'].includes(reply.contentType)||!reply.audioBase64||reply.audioBase64.length>3*1024*1024)throw Error('invalid audio')
@@ -151,7 +151,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    r.timer=window.setTimeout(stop,micro?12000:10000)
   }
   try{
-   if(mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw Error('mic unavailable')
+   if(!micro&&mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw Error('mic unavailable')
    const audio=r.audio??new Audio();r.audio=audio
    const url=URL.createObjectURL(createSilentUnlockWav());r.url=url;audio.src=url
    // A user gesture explicitly starts an adult test. Never listen during Julie playback.
