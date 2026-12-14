@@ -17,10 +17,10 @@ const poses = {
 } as const satisfies Record<StoryVoicePhase, { still: string; clip: string; gesture: string }>
 
 const pointingPose={still:'pointing',clip:'pointing',gesture:'point'} as const
-const selectPose=(phase:StoryVoicePhase,pointing:boolean)=>pointing&&phase==='idle'?pointingPose:poses[phase]
+const selectPose=(phase:StoryVoicePhase,pointing:boolean,teachingGesture?:string)=>phase==='speaking'&&teachingGesture==='welcome'?poses.idle:phase==='speaking'&&teachingGesture==='pointing'?pointingPose:pointing&&phase==='idle'?pointingPose:poses[phase]
 
-function PoseLayer({phase, motion, pointing}: {phase: StoryVoicePhase; motion: boolean; pointing:boolean}) {
- const pose = selectPose(phase,pointing)
+function PoseLayer({phase, motion, pointing,teachingGesture}: {phase: StoryVoicePhase; motion: boolean; pointing:boolean;teachingGesture?:string}) {
+ const pose = selectPose(phase,pointing,teachingGesture)
  const [playing, setPlaying] = useState(false)
  const [failed, setFailed] = useState(false)
  const showVideo = motion && playing && !failed
@@ -30,7 +30,7 @@ function PoseLayer({phase, motion, pointing}: {phase: StoryVoicePhase; motion: b
  </div>
 }
 
-export function JulieGardenActor({phase,pointing=false}:{phase:StoryVoicePhase;pointing?:boolean}){
+export function JulieGardenActor({phase,pointing=false,teachingGesture}:{phase:StoryVoicePhase;pointing?:boolean;teachingGesture?:string}){
  const [motion,setMotion]=useState(false)
  useEffect(()=>{
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -40,9 +40,9 @@ export function JulieGardenActor({phase,pointing=false}:{phase:StoryVoicePhase;p
   document.addEventListener('visibilitychange',sync)
   return ()=>{preference.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)}
  },[])
- const pose=selectPose(phase,pointing)
+ const pose=selectPose(phase,pointing,teachingGesture)
  return <div className={styles.actor} data-julie-phase={phase} data-julie-gesture={pose.gesture} data-julie-motion={motion?'on':'off'}>
-  <PoseLayer key={phase+':'+pose.gesture+':'+(motion?'motion':'still')} phase={phase} motion={motion} pointing={pointing}/>
+  <PoseLayer key={phase+':'+pose.gesture+':'+(motion?'motion':'still')} phase={phase} motion={motion} pointing={pointing} teachingGesture={teachingGesture}/>
   {phase==='feedback'&&motion&&<div className={styles.encouragement} aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>}
  </div>
 }

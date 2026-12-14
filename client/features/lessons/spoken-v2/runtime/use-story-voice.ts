@@ -7,13 +7,15 @@ import type { AppLocale } from '@/components/i18n/language-provider'
 
 export type StoryVoicePhase='idle'|'loading'|'speaking'|'listening'|'thinking'|'feedback'|'retry'|'error'
 type AudioReply={audioBase64:string;contentType:string;provider:string}
-type Prompt=AudioReply&{text:string}
+type Prompt=AudioReply&{text:string;ticket?:string;listenAfter?:boolean}
+export type GuidedClassroomState={revision:string;cursor:number;total:number;practisedSessionIds:string[];step:{id:string;sessionId:string;text:string;kind:string;cue:string|null;gesture:string;listenAfter:boolean;independent:boolean}|null}
 export type HelloPractice={lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
 export type StoryVoiceAudience='staff'|'student'
-type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean}
+type Feedback=AudioReply&{message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
-export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false){
- const endpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
+export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void){
+ const baseEndpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
+ const endpoint=baseEndpoint+(micro?'/guided':'')
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
  const [messageKind,setMessageKind]=useState<'prompt'|'feedback'|null>(null)
@@ -44,7 +46,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean}>(endpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setAvailableFor(r.available===true?key:null);setAvailabilityFailed(r.available!==true)}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
+  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(!micro||!!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(!ready)}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
   const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
@@ -60,7 +62,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(!token)return
   const abort=new AbortController();r.abort=abort
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
-  const fail=()=>{if(current()){cleanup();setPhase('error')}}
+  const fail=()=>{if(current()){cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
    if(!(kind==='fixed'?reply.provider==='priya-v7':['azure-neerja','azure'].includes(reply.provider))||!['audio/mpeg','audio/wav'].includes(reply.contentType)||!reply.audioBase64||reply.audioBase64.length>3*1024*1024)throw Error('invalid audio')
@@ -81,12 +83,19 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }finally{if(r.url===url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}}
   }
   let attempts=0
+  let promptTicket:string|undefined
+  const ack=async(ticket:string|undefined)=>{
+   if(!ticket||!current())throw Error('missing teaching playback ticket')
+   const state=await apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:abort.signal})
+   if(current()){setPhase('feedback');onGuidedState?.(state)}
+  }
   const handleReply=async(reply:Feedback)=>{
    if(!current())return
    if(!guided&&reply.practice)onPractice?.(reply.practice)
    setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking')
    await play(reply)
    if(!current())return
+   if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);return}
    if(guided){
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
      onPractice?.(reply.practice);setCompletedSession(sessionId);setPhase('feedback');return
@@ -101,7 +110,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   const silenceRetry=()=>{
    if(!guided){setPhase('retry');return}
    setPhase('thinking')
-   void apiClient<Feedback>(endpoint+'/retry',{method:'POST',body:JSON.stringify({sessionId,locale}),signal:abort.signal}).then(handleReply).catch(fail)
+   void apiClient<Feedback>(endpoint+'/retry',{method:'POST',body:JSON.stringify({sessionId,locale,...(micro?{ticket:promptTicket}:{})}),signal:abort.signal}).then(handleReply).catch(fail)
   }
   const listen=async():Promise<void>=>{
    if(!current())return
@@ -131,18 +140,18 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if(!heard||durationMs<250||!chunks.length){silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){silenceRetry();return}
-    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',locale);if(guided)form.append('guided','1')
+    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',locale);if(guided)form.append('guided','1');if(micro&&promptTicket)form.append('ticket',promptTicket)
     setPhase('thinking')
     void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(handleReply).catch(fail)
    }
    recorder.start(150);setPhase('listening')
-   const unwatch=watchVoiceActivity(stream,()=>stop(),{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true}})
+   const unwatch=watchVoiceActivity(stream,()=>stop(),{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch
-   r.timer=window.setTimeout(stop,10000)
+   r.timer=window.setTimeout(stop,micro?12000:10000)
   }
   try{
-   if(mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw Error('mic unavailable')
+   if(!micro&&mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw Error('mic unavailable')
    const audio=r.audio??new Audio();r.audio=audio
    const url=URL.createObjectURL(createSilentUnlockWav());r.url=url;audio.src=url
    // A user gesture explicitly starts an adult test. Never listen during Julie playback.
@@ -153,8 +162,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')
    const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale}),signal:abort.signal})
    if(!current())return
+   promptTicket=prompt.ticket
+   if(micro&&(!promptTicket||typeof prompt.listenAfter!=='boolean'))throw Error('invalid teaching step')
    setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');await play(prompt,'fixed')
-   if(current()){if(mode==='practice')await listen();else setPhase('idle')}
+   if(current()){if(micro&&prompt.listenAfter===false)await ack(promptTicket);else if(mode==='practice')await listen();else setPhase('idle')}
   }catch{fail()}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}

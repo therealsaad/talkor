@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import guidedDraft from '../curriculum/spoken-v2/hello-guided-microturns-draft.json'
+import {guidedSteps,GUIDED_REVISION} from '../curriculum/spoken-v2/guided-classroom'
 import { helloNarration,HELLO_PRIYA_VOICE } from '../curriculum/spoken-v2/hello-narration'
 import { parsePriyaHealth,checkPriyaHealth } from '../services/priya-tts-health'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
@@ -23,13 +23,9 @@ async function main(){
  const checkLocal=args.includes('--check-local'),verify=args.includes('--verify')
  if([generate,upload,checkLocal,verify].filter(Boolean).length>1)throw Error('Choose one operation')
  if(guided&&(upload||checkLocal||verify)&&!all)throw Error('Guided media review and upload require --all')
- const guidedLines: (typeof helloNarration)[number][]=guidedDraft.sessions.flatMap(session=>session.turns.map(turn=>{
-  const textHash=createHash('sha256').update(turn.text).digest('hex')
-  const output=turn.id+'-'+textHash+'.wav'
-  return {id:turn.id,text:turn.text,textHash,voice:HELLO_PRIYA_VOICE,language:'en-IN' as const,revision:guidedDraft.revision,tempo:0.85,s3Key:'spoken-v2/class-01/level-01/narration/'+guidedDraft.revision+'/'+HELLO_PRIYA_VOICE+'/'+output,output}
- }))
+ const guidedLines=guidedSteps.map(step=>step.line)
  const selected=guided?guidedLines:helloNarration
- const defaultDir=guided?'tmp/spoken-v2-hello-'+guidedDraft.revision:'tmp/spoken-v2-hello-v2'
+ const defaultDir=guided?'tmp/spoken-v2-hello-'+GUIDED_REVISION:'tmp/spoken-v2-hello-v2'
  const i=args.indexOf('--out')
  const dir=path.resolve(i>=0?args[i+1]||defaultDir:defaultDir)
  const lines=all?selected:selected.slice(0,1)
