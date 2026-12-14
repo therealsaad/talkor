@@ -10,8 +10,9 @@ import { getSpeechProvider } from '../providers/speech'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,automaticSpokenLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
-import { guidedConversation,conversationEnabled,isSalaam,salaamReply } from '../services/guided-classroom-conversation'
+import { guidedConversation,conversationEnabled,guidedSocialReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
+import { classroomGreeting } from '../curriculum/spoken-v2/classroom-greetings'
 import { vocabularyQuestion,deferVocabularyQuestion } from '../curriculum/spoken-v2/vocabulary-questions'
 import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridge'
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
@@ -54,7 +55,7 @@ async function azure(text:string,language:string,signal:AbortSignal,englishRetur
 router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
  const guidedState=guidedPilotEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
- res.setHeader('Cache-Control','no-store');ok(res,{available:true,...(guidedState?{guidedState}:{})})
+ res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale}=parse(req.body)
@@ -104,6 +105,15 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,...(published?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
+ // The legacy route remains available to non-pilot learners, but never
+ // silently presents a generic practice response as an AI greeting.
+ const social=published?classroomGreeting(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null
+ if(social&&!guidedResponseAccepted(session.prompt,result.transcript)){
+  const language=spokenLanguage(social.locale)
+  const audio=await azure(social.fallback,language,abort.signal)
+  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message:social.fallback,language,englishReturn:'',coachingLocale:social.locale,heard:true,retry:true,advance:false,teachingSource:'AUTHORED_GREETING',...audio})}
+  return
+ }
  // A vocabulary question is a teaching opportunity, not an answer to grade.
  const meaning=published?vocabularyQuestion(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null
  if(meaning){
@@ -189,6 +199,31 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
+ const social=classroomGreeting(result.transcript,observed)
+ if(social){
+  const accepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
+  const spoken=await timer.time('llm',()=>guidedSocialReply(step,social,abort.signal))
+  if(res.destroyed||abort.signal.aborted)return
+  // A natural social reply stands alone. Reopen the mic after it, without
+  // forcing the same English instruction into every greeting.
+  const language=spokenLanguage(social.locale)
+  let message=spoken.reply,teachingSource:string=spoken.source
+  let audio
+  try{audio=await timer.time('tts',()=>azure(message,language,abort.signal))}
+  catch(error){
+   if(teachingSource!=='QWEN_CONVERSATION'||abort.signal.aborted)throw error
+   message=social.fallback;teachingSource='AUTHORED_GREETING'
+   audio=await timer.time('tts',()=>azure(message,language,abort.signal))
+  }
+  if(!res.destroyed&&!abort.signal.aborted){
+   const timing=timer.finish().steps
+   res.setHeader('Server-Timing',serverTimingHeader(timing))
+   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted})
+   res.setHeader('Cache-Control','no-store')
+   ok(res,{message,language,englishReturn:'',heard:true,retry:!accepted,advance:accepted,teachingSource,...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  }
+  return
+ }
  const meaning=vocabularyQuestion(result.transcript,observed)
  if(meaning){
   // Keep the factual definition authoritative. Qwen may acknowledge a doubt,
@@ -225,8 +260,7 @@ router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(r
  const conversational=category!=='silence'&&conversationEnabled()
  const generated=conversational?await timer.time('llm',()=>guidedConversation(step,result.transcript,locale,abort.signal,accepted)):null
  if(res.destroyed||abort.signal.aborted)return
- const greeting=conversational&&!step.independent&&!accepted&&isSalaam(result.transcript)?salaamReply(locale):null
- const naturalReply=generated||greeting
+ const naturalReply=generated
  // Do not incur a second Qwen inference after a conversation timeout.
  const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
