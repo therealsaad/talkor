@@ -10,7 +10,11 @@ import {guidedAccess,verifyGuidedAudio} from '../services/guided-classroom-acces
 import {readSpokenNarration} from '../services/spoken-v2-fixed-narration'
 import {guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 import {chooseGuidedCoachAction} from '../services/guided-classroom-coach'
-import {guidedConversation} from '../services/guided-classroom-conversation'
+import {classroomGreeting} from '../curriculum/spoken-v2/classroom-greetings'
+import {AzureVoiceProvider} from '../providers/voice/AzureVoiceProvider'
+import {spokenLanguage} from '../curriculum/spoken-v2/spoken-language-support'
+import {hasExpectedAudioHeader} from '../services/voice-audio-format'
+import {guidedConversation,guidedSocialReply} from '../services/guided-classroom-conversation'
 import {ApiError} from '../utils/ApiError'
 
 async function main(){
@@ -44,6 +48,24 @@ async function main(){
   const reply=await guidedConversation(step,'Assalamualaikum','en',new AbortController().signal)
   if(!reply)throw Error('Qwen conversational reply failed; verify both conversation flags, shared service key, updated Python and Ollama')
   console.log('PASS: real Qwen conversation; '+(Date.now()-start)+' ms; '+reply)
+ }
+ if(process.argv.includes('--live-greetings')){
+  // Explicit paid Azure smoke on synthetic greetings only; never student speech.
+  const step=guidedSteps.find(s=>s.id.endsWith('s04-t06'))!
+  for(const [text,locale] of [['Assalamualaikum','en'],['आप कैसे हैं','hi'],['नमस्कार','mr']] as const){
+   const greeting=classroomGreeting(text,locale)!
+   const started=Date.now()
+   const response=await guidedSocialReply(step,greeting,new AbortController().signal)
+   if(response.source!=='QWEN_CONVERSATION')throw Error('Qwen social response fell back; check model, flags and bridge')
+   const speech=await new AzureVoiceProvider().synthesizeStream(response.reply,{conversation:true,class1Lesson:true,language:spokenLanguage(greeting.locale),persistent:true})
+   const reader=speech.body.getReader(),chunks:Uint8Array[]=[]
+   let length=0
+   try{while(true){const part=await reader.read();if(part.done)break;length+=part.value.byteLength;if(length>2*1024*1024)throw Error('Qwen greeting audio too large');chunks.push(part.value)}}
+   finally{await reader.cancel().catch(()=>undefined);reader.releaseLock()}
+   const bytes=Buffer.concat(chunks)
+   if(!hasExpectedAudioHeader(bytes,speech.contentType))throw Error('Qwen greeting Azure audio invalid')
+   console.log('PASS: QWEN_CONVERSATION + Azure; '+greeting.locale+'; '+(Date.now()-started)+' ms; '+bytes.length+' bytes; '+response.reply)
+  }
  }
  console.log('READY FOR SUPERVISED BROWSER TEST (no learning progress changed)')
 }
