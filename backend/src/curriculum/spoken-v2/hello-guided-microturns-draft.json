@@ -1029,7 +1029,7 @@
         {
           "id": "spoken-v2-g01-l01-s14-t09",
           "kind": "model",
-          "text": "Bag, tag. Book, look. Say them with me.",
+          "text": "Listen first. Bag, tag. Book, look.",
           "cue": null,
           "gesture": "speaking",
           "targets": [],
