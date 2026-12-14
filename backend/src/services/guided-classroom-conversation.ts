@@ -30,17 +30,27 @@ export function validateConversationReply(value:unknown,locale:PreviewLocale):st
  return reply
 }
 
-export async function guidedConversation(step:GuidedStep,transcript:string|null,locale:PreviewLocale,signal:AbortSignal):Promise<string|null>{
- if(!conversationEnabled()||!step.listenAfter||step.independent||signal.aborted)return null
- const utterance=safeConversationInput(transcript)
+// Exact permitted encouragement phrases for privacy-sensitive or assessment turns.
+const restrictedReplies:Record<PreviewLocale,{accepted:string[];retry:string[]}>={
+ en:{accepted:['Well done!','Great job!','Very good!'],retry:['Keep trying!','Take your time.','Good try!']},
+ hi:{accepted:['शाबाश!','बहुत अच्छा!'],retry:['कोशिश करते रहो।','आराम से कोशिश करो।']},
+ mr:{accepted:['शाब्बास!','खूप छान!'],retry:['प्रयत्न करत राहा.','निवांतपणे प्रयत्न करा.']},
+}
+export async function guidedConversation(step:GuidedStep,transcript:string|null,locale:PreviewLocale,signal:AbortSignal,accepted=false):Promise<string|null>{
+ if(!conversationEnabled()||!step.listenAfter||signal.aborted||!transcript?.trim())return null
+ // No identifying name sentence or independent answer goes to the free-form model.
+ // A neutral observation still lets Qwen acknowledge the student.
+ const restricted=step.independent||!safeConversationInput(transcript)||/^(?:i am|i'm|my name is)\s+/i.test(transcript.trim())
+ const utterance=restricted?(accepted?'The learner completed the speaking task.':'The learner made a speaking attempt.'):safeConversationInput(transcript)
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  if(!utterance||key.length<32)return null
  try{
-  const response=await fetch('http://127.0.0.1:8002/v1/brain/guided-conversation',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),body:JSON.stringify({revision:GUIDED_REVISION,stepId:step.id,prompt:step.text,utterance,locale})})
+  const response=await fetch('http://127.0.0.1:8002/v1/brain/guided-conversation',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),body:JSON.stringify({revision:GUIDED_REVISION,stepId:step.id,prompt:restricted?'Give only brief encouragement without answers.':step.text,utterance,locale,mode:restricted?'encouragement':accepted?'accepted':'conversation'})})
   if(!response.ok)return null
   const reply=validateConversationReply(await response.json(),locale)
+  if(restricted&&reply&&!restrictedReplies[locale][accepted?'accepted':'retry'].includes(reply))return null
   // A recognized salaam must receive a respectful response, never an unrelated answer.
-  if(isSalaam(utterance)&&reply&&!(/wa\s+a?lai?kum\s+as+sala+m|वालेकुम\s+अस्सलाम|वा\s+अलैकुम\s+अस्सलाम/iu.test(reply)))return null
+  if(!restricted&&isSalaam(utterance)&&reply&&!(/wa\s+a?lai?kum\s+as+sala+m|वालेकुम\s+अस्सलाम|वा\s+अलैकुम\s+अस्सलाम/iu.test(reply)))return null
   return reply
  }catch{return null}
 }
