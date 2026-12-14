@@ -27,7 +27,7 @@ async function main(){
   return {id:turn.id,text:turn.text,textHash,voice:HELLO_PRIYA_VOICE,language:'en-IN' as const,revision:guidedDraft.revision,tempo:0.85,s3Key:'spoken-v2/class-01/level-01/narration/'+guidedDraft.revision+'/'+HELLO_PRIYA_VOICE+'/'+output,output}
  }))
  const selected=guided?guidedLines:helloNarration
- const defaultDir=guided?'tmp/spoken-v2-hello-guided-draft':'tmp/spoken-v2-hello-v2'
+ const defaultDir=guided?'tmp/spoken-v2-hello-'+guidedDraft.revision:'tmp/spoken-v2-hello-v2'
  const i=args.indexOf('--out')
  const dir=path.resolve(i>=0?args[i+1]||defaultDir:defaultDir)
  const lines=all?selected:selected.slice(0,1)
