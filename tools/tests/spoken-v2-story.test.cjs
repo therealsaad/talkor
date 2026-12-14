@@ -244,6 +244,14 @@ test('full guided teaching draft retains every canonical session, instructional 
    if(s.independent){assert.notEqual(t.kind,'model');if(t.listenAfter)assert.equal(t.kind,'recall')}
   }
  }
- assert.match(read('backend/src/scripts/spoken-v2-hello-narration.ts'),/if\(guided&&upload\)throw Error/)
+ const script=read('backend/src/scripts/spoken-v2-hello-narration.ts')
+ assert.match(script,/guided&&upload&&process.env.TALKORA_SPOKEN_V2_REVIEW_HASH!==reviewHash/)
+ assert.match(script,/TALKORA_SPOKEN_V2_AUDIO_CHECKED!=='YES'/)
+ assert.match(script,/guided&&\(upload\|\|checkLocal\|\|verify\)&&!all/)
+ assert.match(script,/const \{files,reviewHash\}=await local\(\)[\s\S]*?S3Service.putAudio/)
+ assert.match(script,/S3Service.getAudio\(line.s3Key\)/)
+ assert.match(script,/hash\(remote\)!==digest/)
+ assert.match(script,/S3Service.putAudio\([^\n]+,'\*'\)/)
+ assert.match(script,/studentPlayable:false/)
  assert.doesNotMatch(read('backend/src/curriculum/spoken-v2/teaching-registry.ts'),/hello-guided-microturns-draft/)
 })
