@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { voiceMediaLimiter } from '../middleware/rateLimit'
+import { voiceMediaLimiter,guidedSchoolVoiceLimiter } from '../middleware/rateLimit'
 import { parseVoiceUpload, type VoiceUploadRequest } from '../middleware/voice-upload'
 import { catchAsync } from '../utils/catchAsync'
 import { ApiError } from '../utils/ApiError'
@@ -151,7 +151,7 @@ function guidedInput(body:unknown){
  if(!parsed.success)throw ApiError.badRequest('Invalid teaching step request')
  return parsed.data
 }
-router.post('/guided/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
+router.post('/guided/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
  const audio=await readSpokenNarration(step.line)
@@ -171,7 +171,7 @@ router.post('/guided/ack',catchAsync(async(req,res)=>{
  const state=await advanceGuided(access)
  res.setHeader('Cache-Control','no-store');ok(res,state)
 }))
-router.post('/guided/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
+router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
  if(!step.listenAfter)throw ApiError.badRequest('This teaching step does not request speech')
@@ -183,7 +183,7 @@ router.post('/guided/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const audio=await azure(message,language,abort.signal)
  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,...audio})}
 }))
-router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
+router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
  const input=guidedInput({sessionId:fields.sessionId,locale:fields.locale,ticket:fields.ticket})
