@@ -1,3 +1,4 @@
+import {classroomGreeting,matchesGreetingReply} from '../curriculum/spoken-v2/classroom-greetings'
 import {env} from '../config/env'
 import {GUIDED_REVISION,type GuidedStep} from '../curriculum/spoken-v2/guided-classroom'
 import {hasFalsePraise} from '../curriculum/spoken-v2/guided-teaching-bridge'
@@ -56,4 +57,23 @@ export async function guidedConversation(step:GuidedStep,transcript:string|null,
   if(!restricted&&isSalaam(utterance)&&reply&&!(/wa\s+a?lai?kum\s+as+sala+m|वालेकुम\s+अस्सलाम|वा\s+अलैकुम\s+अस्सलाम/iu.test(reply)))return null
   return reply
  }catch{return null}
+}
+
+/** Social turns are independent of the curriculum question. Send only a
+ * canonical greeting, not the child's words or the independent target. */
+export async function guidedSocialReply(step:GuidedStep,greeting:NonNullable<ReturnType<typeof classroomGreeting>>,signal:AbortSignal){
+ const fallback={reply:greeting.fallback,source:'AUTHORED_GREETING' as const}
+ const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
+ if(!conversationEnabled()||!step.listenAfter||signal.aborted||key.length<32)return fallback
+ try{
+  const response=await fetch('http://127.0.0.1:8002/v1/brain/guided-conversation',{
+   method:'POST',redirect:'error',
+   headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
+   signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),
+   body:JSON.stringify({revision:GUIDED_REVISION,stepId:step.id,prompt:'Respond directly and warmly to the greeting or courtesy. Do not teach or grade this social turn.',utterance:greeting.canonical,locale:greeting.locale,mode:'conversation'})
+  })
+  if(!response.ok)return fallback
+  const reply=validateConversationReply(await response.json(),greeting.locale)
+  return reply&&matchesGreetingReply(greeting,reply)&&!hasFalsePraise(reply)?{reply,source:'QWEN_CONVERSATION' as const}:fallback
+ }catch{return fallback}
 }
