@@ -32,16 +32,16 @@ export function KGRewardCollectionShelf() {
     <main className="kg-reward-shelf">
       <header className="kg-reward-shelf__header">
         <div><span>MISS JULIE&apos;S REWARD GARDEN</span><h1>My KG Stars</h1><p>Every star celebrates a level you completed.</p></div>
-        <div className="kg-reward-shelf__counter" aria-label={collection ? `${collection.totalStars} of 5 stars earned` : 'Your star total'}>
-          <Star size={27} fill="currentColor" /><strong>{collection?.totalStars ?? 0}<small>/5</small></strong>
+        <div className="kg-reward-shelf__counter" aria-label={collection ? `${collection.totalStars} of ${collection.maxStars} stars earned` : 'Your star total'}>
+          <Star size={27} fill="currentColor" /><strong>{collection?.totalStars ?? 0}<small>/{collection?.maxStars ?? 6}</small></strong>
         </div>
       </header>
 
       {loading ? <p className="kg-reward-shelf__message" role="status">Opening your reward garden…</p> : null}
       {error ? <p className="kg-reward-shelf__error" role="alert">{error}</p> : null}
       {collection ? <>
-        <div className="kg-reward-shelf__progress" aria-label={`${collection.totalStars} of 5 level rewards earned`}>
-          <span style={{ width: `${collection.totalStars * 20}%` }} />
+        <div className="kg-reward-shelf__progress" aria-label={`${collection.totalStars} of ${collection.maxStars} level rewards earned`}>
+          <span style={{ width: `${Math.min(100, collection.totalStars / Math.max(1, collection.maxStars) * 100)}%` }} />
         </div>
         <section className="kg-reward-shelf__levels" aria-label="KG level rewards">
           {collection.levels.map((item) => <article className={`kg-reward-shelf__level ${item.starEarned ? 'is-earned' : 'is-locked'}`} key={item.level}>
@@ -53,7 +53,7 @@ export function KGRewardCollectionShelf() {
         </section>
         <section className={`kg-reward-shelf__champion ${collection.championUnlocked ? 'is-unlocked' : 'is-locked'}`} aria-label="KG Champion trophy">
           <div className="kg-reward-shelf__trophy"><Trophy size={42} fill={collection.championUnlocked ? 'currentColor' : 'none'} /></div>
-          <div><span>THE BIG ADVENTURE REWARD</span><h2>KG Champion</h2><p>{collection.championUnlocked ? 'You completed all five KG levels. Your golden trophy is yours!' : 'Earn all five level stars to unlock your trophy.'}</p></div>
+          <div><span>THE BIG ADVENTURE REWARD</span><h2>KG Champion</h2><p>{collection.championUnlocked ? 'You completed the first five KG levels. Your golden trophy is yours!' : 'Earn all five core-level stars to unlock your trophy.'}</p></div>
           {!collection.championUnlocked ? <LockKeyhole className="kg-reward-shelf__trophy-lock" size={23} /> : null}
         </section>
         <aside className="kg-reward-shelf__julie">

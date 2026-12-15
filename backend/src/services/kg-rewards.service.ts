@@ -7,7 +7,7 @@ import { logger } from '../utils/logger'
 
 const LEVEL_NAMES: Record<number, string> = {
   1: 'Letters A to D', 2: 'Letters E to J', 3: 'Letters K to P',
-  4: 'Letters Q to V', 5: 'Letters W to Z',
+  4: 'Letters Q to V', 5: 'Letters W to Z', 6: 'Vowels A to U',
 }
 
 async function completedLevels(studentId: Types.ObjectId, schoolId: Types.ObjectId): Promise<number[]> {
@@ -20,12 +20,12 @@ async function completedLevels(studentId: Types.ObjectId, schoolId: Types.Object
   if (level1?.currentIndex === 8) completed.add(1)
   if (level2?.currentIndex === 6 && level2.completedAt) completed.add(2)
   for (const row of continuation) {
-    if (row.completedAt && row.currentIndex === continuationLesson(row.level as 3 | 4 | 5 | 7).letters.length) {
+    if (row.completedAt && row.currentIndex === continuationLesson(row.level as 3 | 4 | 5 | 6 | 7).letters.length) {
       completed.add(row.level)
     }
   }
   const sequential: number[] = []
-  for (let level = 1; level <= 5 && completed.has(level); level += 1) sequential.push(level)
+  for (let level = 1; level <= 6 && completed.has(level); level += 1) sequential.push(level)
   return sequential
 }
 
@@ -44,7 +44,7 @@ async function collection(studentId: Types.ObjectId, schoolId: Types.ObjectId, n
   ])
   const eligibleSet = new Set(eligible)
   const stored = new Map((progress?.kgRewards || []).map((reward) => [reward.level, reward.awardedAt]))
-  const levels = [1, 2, 3, 4, 5].map((level) => ({
+  const levels = [1, 2, 3, 4, 5, 6].map((level) => ({
     level,
     title: LEVEL_NAMES[level],
     completed: eligibleSet.has(level),
@@ -53,9 +53,9 @@ async function collection(studentId: Types.ObjectId, schoolId: Types.ObjectId, n
   }))
   return {
     totalStars: levels.filter((level) => level.starEarned).length,
-    maxStars: 5,
+    maxStars: 6,
     levels,
-    championUnlocked: levels.every((level) => level.starEarned),
+    championUnlocked: levels.slice(0, 5).every((level) => level.starEarned),
     newlyAwardedLevels: newlyAwarded,
   }
 }

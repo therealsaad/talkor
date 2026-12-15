@@ -1,8 +1,8 @@
 {
   "levelId": "g00-l06",
-  "status": "authored-assets-pending",
+  "status": "staff-preview-ready-video-pending",
   "assetsRoot": "/lessons/kg/level-06/",
-  "introVideo": null,
+  "introVideo": "pending-approved-s3-upload",
   "images": [],
   "animations": [],
   "audio": [],

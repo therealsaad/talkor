@@ -55,8 +55,8 @@ it('publishes Level 7 in the student catalog by default and retains an explicit 
     if (previous === undefined) delete process.env.KG_LEVEL7_STUDENT_ENABLED
     else process.env.KG_LEVEL7_STUDENT_ENABLED = previous
   }
-  expect(defaultLevels).toEqual([3, 4, 5, 7])
-  expect(disabledLevels).toEqual([3, 4, 5])
+  expect(defaultLevels).toEqual([3, 4, 5, 6, 7])
+  expect(disabledLevels).toEqual([3, 4, 5, 6])
 })
 
 async function fixture() {

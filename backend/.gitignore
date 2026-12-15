@@ -18,6 +18,18 @@ pnpm-debug.log*
 # tests / coverage
 coverage/
 
+# Private media; only the specifically approved Level 6 video is tracked
+/private-media/*
+!/private-media/kg/
+/private-media/kg/*
+!/private-media/kg/level-06/
+/private-media/kg/level-06/*
+!/private-media/kg/level-06/vowels-introduction.mp4
+
+# Local backups and Python environments
+talkora-kg1-backup-*/
+.venv/
+**/.venv/
 # OS/editor
 .DS_Store
 Thumbs.db

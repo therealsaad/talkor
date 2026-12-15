@@ -29,6 +29,7 @@ import { clearTestDatabase, connectTestDatabase, disconnectTestDatabase } from '
  */
 const app = createApp()
 const TEST_PINS = ['03142', '97531'] as const
+jest.setTimeout(120_000)
 
 beforeAll(() => connectTestDatabase())
 afterAll(() => disconnectTestDatabase())

@@ -307,6 +307,27 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
     }
   }
 
+  async function toggleKGLevel6Release(student: StudentListItem) {
+    if (pilotUpdateInFlight.current || pilotUpdating || role !== 'SCHOOL_ADMIN' || student.grade !== 0) return
+    const enabled = !student.kgLevel6ReleaseApproved
+    if (!window.confirm(`${enabled ? 'Approve' : 'Revoke'} KG Level 6 student release for ${student.fullName}?`)) return
+    pilotUpdateInFlight.current = true
+    setPilotUpdating(student.id)
+    try {
+      const saved = await schoolService.setKGLevel6Release(student.id, enabled)
+      if (saved.studentId !== student.id || saved.enabled !== enabled) {
+        throw new Error('The server did not confirm the requested KG Level 6 release state.')
+      }
+      setStudents((rows) => rows.map((row) => row.id === student.id ? { ...row, kgLevel6ReleaseApproved: saved.enabled } : row))
+      await fetchStudents()
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not update KG Level 6 release')
+    } finally {
+      pilotUpdateInFlight.current = false
+      setPilotUpdating(null)
+    }
+  }
+
   async function handleResetCode(id: string, name: string) {
     if (!confirm(`Issue a new 5-digit PIN for ${name}?`)) return
     try {
@@ -605,6 +626,19 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                             className={`school-student-action ${student.kgAlphabetPilotEnabled ? 'school-student-action--enabled' : 'school-student-action--pilot'}`}>
                               <Activity size={13} aria-hidden="true" />
                             {pilotUpdating === student.id ? 'Saving…' : student.kgAlphabetPilotEnabled ? 'ABCD enabled ✓' : 'Enable ABCD'}
+                          </button> : null}
+                          {role === 'SCHOOL_ADMIN' && student.grade === 0 ? <button
+                            type="button"
+                            disabled={pilotUpdating === student.id}
+                            onClick={() => void toggleKGLevel6Release(student)}
+                            title="Approve or revoke the separate KG Level 6 student release"
+                            className={`school-student-action ${student.kgLevel6ReleaseApproved ? 'school-student-action--enabled' : 'school-student-action--pilot'}`}>
+                            <Activity size={13} aria-hidden="true" />
+                            {pilotUpdating === student.id
+                              ? 'Saving…'
+                              : student.kgLevel6ReleaseApproved
+                                ? 'Level 6 released ✓'
+                                : 'Approve Level 6'}
                           </button> : null}
                           {role === 'SCHOOL_ADMIN' ? <button
                             type="button"

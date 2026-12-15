@@ -2,7 +2,8 @@ import { apiClient, getStoredToken } from '@/lib/api-client'
 
 const studentRoutes = new Set([
   '/student/kg', '/student/kg/level-2', '/student/kg/level-3',
-  '/student/kg/level-4', '/student/kg/level-5', '/student/kg/level-7', '/student/kg/map',
+  '/student/kg/level-4', '/student/kg/level-5', '/student/kg/level-6',
+  '/student/kg/level-7', '/student/kg/map',
 ])
 let pending: { token: string; request: Promise<string> } | null = null
 

@@ -753,6 +753,7 @@ function CurriculumExplorer({
                   plan={selected}
                   initialSample={sampleId}
                   onNext={preview}
+                  onBack={() => showView('map')}
                 />
               ) : null}
               <div className={styles.reviewAfterPreview}>

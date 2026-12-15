@@ -6,6 +6,7 @@ import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Lesson } from '../../src/models/Lesson'
 import { Level } from '../../src/models/Level'
 import { School } from '../../src/models/School'
+import { SchoolClassDivision } from '../../src/models/SchoolClassDivision'
 import { SchoolAuditEvent } from '../../src/models/SchoolAuditEvent'
 import { Student } from '../../src/models/Student'
 import { Teacher } from '../../src/models/Teacher'
@@ -68,6 +69,41 @@ async function seedLevel(classId: string, overrides: Partial<{
 }
 
 describe('School Admin planning and curriculum modules', () => {
+  it('serves all grade dashboard APIs for a valid grade and division selection', async () => {
+    const school = await seedSchool()
+    const token = adminToken(school._id.toString())
+    const auth = { Authorization: `Bearer ${token}` }
+    const [progress, teachers, activities, allocation, schedule, attendance, students] = await Promise.all([
+      request(app).get('/api/analytics/learning-progress/overview?grade=3&division=A').set(auth).expect(200),
+      request(app).get('/api/teachers?grade=3').set(auth).expect(200),
+      request(app).get('/api/schools/classes/activities?grade=3&division=A').set(auth).expect(200),
+      request(app).get('/api/schools/classroom-allocation').set(auth).expect(200),
+      request(app)
+        .get('/api/schools/classes/schedule')
+        .query({ grade: 3, division: 'A', from: '2026-12-09T00:00:00.000Z', to: '2026-12-10T00:00:00.000Z' })
+        .set(auth)
+        .expect(200),
+      request(app)
+        .get('/api/schools/attendance-monitoring/overview')
+        .query({ grade: 3, division: 'A', from: '2026-11-10', to: '2026-12-09' })
+        .set(auth)
+        .expect(200),
+      request(app)
+        .get('/api/students')
+        .query({ grade: 3, division: 'A', status: 'active', page: 1, limit: 10 })
+        .set(auth)
+        .expect(200),
+    ])
+
+    expect(progress.body.success).toBe(true)
+    expect(teachers.body.data).toEqual([])
+    expect(activities.body.data).toEqual([])
+    expect(allocation.body.data.classDivisions).toHaveLength(40)
+    expect(schedule.body.data).toEqual([])
+    expect(attendance.body.data.filters).toMatchObject({ grade: 3, division: 'A' })
+    expect(students.body.data).toMatchObject({ students: [], total: 0, page: 1, limit: 10 })
+  })
+
   it('scopes planner records to the signed-in school and restricts writes to school administrators', async () => {
     const school = await seedSchool()
     const otherSchool = await seedSchool()
@@ -281,6 +317,146 @@ describe('School Admin planning and curriculum modules', () => {
       .expect(200)
     expect(allocationCsv.headers['content-type']).toContain('text/csv')
     expect(allocationCsv.text).not.toContain('\n=SUM')
+  })
+
+  it('initializes all 40 school divisions idempotently without changing existing roster or teacher assignments', async () => {
+    const school = await seedSchool()
+    const otherSchool = await seedSchool()
+    const classes = await Promise.all(Array.from({ length: 10 }, (_, index) => {
+      const grade = index + 1
+      return CurriculumClass.create({ grade, name: `Class ${grade}`, order: grade, status: 'active' })
+    }))
+    const existingDivision = await SchoolClassDivision.create({
+      schoolId: school._id,
+      grade: 1,
+      division: 'A',
+    })
+    const student = await Student.create({
+      schoolId: school._id,
+      fullName: 'Existing division learner',
+      rollNumber: '1',
+      grade: 1,
+      className: '1A',
+      division: 'A',
+      passwordHash: await hashPassword('division-pin'),
+      avatarType: 'BOY',
+    })
+    const otherDivisionStudent = await Student.create({
+      schoolId: school._id,
+      fullName: 'Other division learner',
+      rollNumber: '2',
+      grade: 1,
+      className: '1A',
+      division: 'B',
+      passwordHash: await hashPassword('other-division-pin'),
+      avatarType: 'GIRL',
+    })
+    const teacher = await Teacher.create({
+      schoolId: school._id,
+      name: 'Existing division teacher',
+      email: 'existing-division-teacher@school.test',
+      passwordHash: 'test-hash',
+      assignedClasses: [{
+        classId: classes[0]._id,
+        grade: 1,
+        className: 'Class 1',
+        division: 'A',
+      }],
+    })
+    const token = adminToken(school._id.toString())
+    const otherToken = adminToken(otherSchool._id.toString())
+    const expected = Array.from({ length: 10 }, (_, index) =>
+      ['A', 'B', 'C', 'D'].map((division) => [index + 1, division]),
+    ).flat()
+
+    await request(app)
+      .get('/api/schools/classroom-allocation')
+      .expect(401)
+
+    const [firstOverview, concurrentOverview] = await Promise.all([
+      request(app)
+        .get('/api/schools/classroom-allocation')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200),
+      request(app)
+        .get('/api/schools/classroom-allocation')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200),
+    ])
+    expect(firstOverview.body).toMatchObject({
+      success: true,
+      data: {
+        classDivisions: expect.any(Array),
+        classes: expect.any(Array),
+        sections: expect.any(Array),
+        teachers: expect.any(Array),
+        history: expect.any(Array),
+        note: expect.any(String),
+      },
+    })
+    expect(firstOverview.body.data.classDivisions.map((record: { grade: number; division: string }) =>
+      [record.grade, record.division],
+    )).toEqual(expected)
+    expect(concurrentOverview.body.data.classDivisions).toHaveLength(40)
+    expect(firstOverview.body.data.classes.map((record: { grade: number }) => record.grade))
+      .toEqual(Array.from({ length: 10 }, (_, index) => index + 1))
+    expect(firstOverview.body.data.sections).toEqual(expect.arrayContaining([
+      expect.objectContaining({ grade: 1, className: '1A', division: 'A', studentCount: 1, activeStudentCount: 1 }),
+      expect.objectContaining({ grade: 1, className: '1A', division: 'B', studentCount: 1, activeStudentCount: 1 }),
+    ]))
+    const sectionKeys = firstOverview.body.data.sections.map((section: {
+      grade: number; className: string | null; division: string | null
+    }) => `${section.grade}-${section.className || 'unsectioned'}-${section.division || 'unassigned'}`)
+    expect(new Set(sectionKeys).size).toBe(firstOverview.body.data.sections.length)
+    expect(firstOverview.body.data.teachers.map((record: { id: string }) => record.id))
+      .toContain(teacher._id.toString())
+
+    await request(app)
+      .get('/api/schools/classroom-allocation')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+    expect(await SchoolClassDivision.countDocuments({ schoolId: school._id })).toBe(40)
+
+    const otherOverview = await request(app)
+      .get('/api/schools/classroom-allocation')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(200)
+    expect(otherOverview.body.data.classDivisions).toHaveLength(40)
+    expect(otherOverview.body.data.sections).toEqual([])
+    expect(otherOverview.body.data.teachers).toEqual([])
+    const schoolDivisionIds = await SchoolClassDivision.find({ schoolId: school._id }).distinct('_id')
+    const otherDivisionIds = await SchoolClassDivision.find({ schoolId: otherSchool._id }).distinct('_id')
+    expect(schoolDivisionIds).toHaveLength(40)
+    expect(otherDivisionIds).toHaveLength(40)
+    expect(schoolDivisionIds.map(String).some((id) => otherDivisionIds.map(String).includes(id))).toBe(false)
+
+    const preservedDivision = await SchoolClassDivision.findById(existingDivision._id).lean()
+    expect(preservedDivision?.createdAt).toEqual(existingDivision.createdAt)
+    expect(preservedDivision?.updatedAt).toEqual(existingDivision.updatedAt)
+    expect(await Student.countDocuments({ schoolId: school._id })).toBe(2)
+    expect((await Student.findById(student._id))?.division).toBe('A')
+    expect((await Student.findById(otherDivisionStudent._id))?.division).toBe('B')
+    expect(await Teacher.countDocuments({ schoolId: school._id })).toBe(1)
+    expect((await Teacher.findById(teacher._id))?.assignedClasses[0]).toMatchObject({
+      grade: 1,
+      division: 'A',
+    })
+
+    await expect(SchoolClassDivision.create({
+      schoolId: school._id,
+      grade: 1,
+      division: 'A',
+    })).rejects.toMatchObject({ code: 11000 })
+
+    const teacherToken = signToken({
+      sub: teacher._id.toString(),
+      role: 'TEACHER',
+      schoolId: school._id.toString(),
+    })
+    await request(app)
+      .get('/api/schools/classroom-allocation')
+      .set('Authorization', `Bearer ${teacherToken}`)
+      .expect(403)
   })
 
   it('reports real curriculum states and leaves completion at zero without persisted learner evidence', async () => {

@@ -219,7 +219,7 @@ test('Level 7 student catalog is enabled while its separate classroom authoring 
   assert.match(config, /"studentPlayable": false/)
   assert.match(config, /"editorialStatus": "draft"/)
   assert.match(studentCatalog, /KG_LEVEL7_STUDENT_ENABLED = process\.env\.KG_LEVEL7_STUDENT_ENABLED !== 'false'/)
-  assert.match(studentCatalog, /KG_CONTINUATION_LEVELS = \(KG_LEVEL7_STUDENT_ENABLED \? \[3, 4, 5, 7\] : \[3, 4, 5\]\)/)
+  assert.match(studentCatalog, /KG_CONTINUATION_LEVELS = \(KG_LEVEL7_STUDENT_ENABLED \? \[3, 4, 5, 6, 7\] : \[3, 4, 5, 6\]\)/)
   assert.match(teachingPreview, /props\.plan\.config\.id === 'g00-l07'/)
   assert.match(teachingPreview, /KGLevel7StaffPreview = dynamic\(\(\) => import\('@\/features\/lessons\/grades\/kg\/level-07\/LevelExperience'\)\)/)
   assert.match(teachingPreview, /return <KGLevel7StaffPreview \/>/)

@@ -15,6 +15,7 @@ export interface StudentListItem {
   studentCode?: string
   grade: number
   kgAlphabetPilotEnabled?: boolean
+  kgLevel6ReleaseApproved?: boolean
   className?: string
   division?: 'A' | 'B' | 'C' | 'D' | null
   avatar?: string
@@ -574,6 +575,19 @@ export const schoolService = {
   }> {
     return apiClient(
       `/students/${encodeURIComponent(id)}/kg-alphabet-pilot`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled }),
+      }
+    )
+  },
+
+  async setKGLevel6Release(
+    id: string,
+    enabled: boolean
+  ): Promise<{ studentId: string; enabled: boolean }> {
+    return apiClient(
+      `/students/${encodeURIComponent(id)}/kg-level6-release`,
       {
         method: 'PATCH',
         body: JSON.stringify({ enabled }),
@@ -1322,6 +1336,10 @@ export type CurriculumMilestoneView = CurriculumMilestoneInput & {
 }
 
 export type ClassroomAllocationView = {
+  classDivisions: Array<{
+    grade: number
+    division: 'A' | 'B' | 'C' | 'D'
+  }>
   classes: Array<{
     id: string
     grade: number

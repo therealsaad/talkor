@@ -22,6 +22,13 @@ import { ok } from '../utils/ApiResponse'
 import { catchAsync } from '../utils/catchAsync'
 import { logger } from '../utils/logger'
 import { createTurnTimer, logTurnTiming, parseSlowTurnMs, serverTimingHeader, type TurnTimer } from '../services/kg-turn-timing'
+import {
+  isKGLevel6VideoAvailable,
+  issueKGLevel6PlaybackTicket,
+  openKGLevel6Video,
+  verifyKGLevel6PlaybackTicket,
+  verifyKGLevel6StreamTicket,
+} from '../services/kg-level6-video.service'
 
 const INTRO_VALID_MS = 2 * 60 * 60_000
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -42,14 +49,23 @@ function requestedLevel(req: Request): KGContinuationLevel {
 async function identity(req: Request) {
   if (req.auth?.role !== 'STUDENT') throw ApiError.forbidden('Student login required')
   const student = await Student.findOne({ _id: req.auth.id, schoolId: req.auth.schoolId })
-    .select('_id schoolId grade status kgAlphabetPilotEnabled')
+    .select('_id schoolId grade status kgAlphabetPilotEnabled kgLevel6ReleaseApproved')
   if (!student || !isAuthorizedKGAlphabetStudent({
     id: student._id.toString(), grade: student.grade, status: student.status,
     kgAlphabetPilotEnabled: student.kgAlphabetPilotEnabled,
   })) throw ApiError.forbidden('KG student pilot not enabled')
-  return { studentId: student._id, schoolId: student.schoolId }
+  return {
+    studentId: student._id,
+    schoolId: student.schoolId,
+    level6ReleaseApproved: student.kgLevel6ReleaseApproved === true,
+  }
 }
-async function completedPrerequisite(studentId: Types.ObjectId, schoolId: Types.ObjectId, level: KGContinuationLevel): Promise<boolean> {
+async function completedPrerequisite(
+  studentId: Types.ObjectId,
+  schoolId: Types.ObjectId,
+  level: KGContinuationLevel,
+  level6ReleaseApproved: boolean,
+): Promise<boolean> {
   if (level === 3) {
     const kg1 = await KGAlphabetProgress.findOne({ studentId, schoolId }).select('currentIndex').lean()
     if (kg1?.currentIndex !== 8) return false
@@ -58,9 +74,11 @@ async function completedPrerequisite(studentId: Types.ObjectId, schoolId: Types.
   }
   if (level === 7) {
     if (!KG_LEVEL7_STUDENT_ENABLED) return false
-    const previous = await KGContinuationProgress.findOne({ studentId, schoolId, level: 5 })
+    const previousLevel = level6ReleaseApproved ? 6 : 5
+    const previous = await KGContinuationProgress.findOne({ studentId, schoolId, level: previousLevel })
       .select('currentIndex completedAt').lean()
-    return Boolean(previous?.completedAt && previous.currentIndex === continuationLesson(5).letters.length)
+    return Boolean(previous?.completedAt &&
+      previous.currentIndex === continuationLesson(previousLevel as KGContinuationLevel).letters.length)
   }
   const previous = await KGContinuationProgress.findOne({ studentId, schoolId, level: level - 1 })
     .select('currentIndex completedAt').lean()
@@ -68,8 +86,13 @@ async function completedPrerequisite(studentId: Types.ObjectId, schoolId: Types.
 }
 async function access(req: Request) {
   const level = requestedLevel(req)
-  const { studentId, schoolId } = await identity(req)
-  if (!(await completedPrerequisite(studentId, schoolId, level))) throw ApiError.forbidden('Complete the previous KG level before continuing')
+  const { studentId, schoolId, level6ReleaseApproved } = await identity(req)
+  if (level === 6 && !level6ReleaseApproved) {
+    throw ApiError.forbidden('Kindergarten Level 6 has not been released for this student')
+  }
+  if (!(await completedPrerequisite(studentId, schoolId, level, level6ReleaseApproved))) {
+    throw ApiError.forbidden('Complete the previous KG level before continuing')
+  }
   return { studentId, schoolId, level }
 }
 async function row(studentId: Types.ObjectId, schoolId: Types.ObjectId, level: KGContinuationLevel) {
@@ -133,10 +156,16 @@ async function state(record: IKGContinuationProgress) {
       : {}),
   }
 }
-function feedback(letter: string, verdict: IKGContinuationAttempt['outcome']) {
+function feedback(level: KGContinuationLevel, letter: string, verdict: IKGContinuationAttempt['outcome']) {
+  const target = level === 6 ? 'vowel ' + letter : 'letter ' + letter
+  if (level === 6) {
+    if (verdict === 'correct') return 'Wonderful! You said the vowel ' + letter + '!'
+    if (verdict === 'unclear') return 'I am listening. Take your time and say the vowel ' + letter + '.'
+    return 'Good try! Listen again and say the vowel ' + letter + '.'
+  }
   if (verdict === 'correct') return 'Wonderful! You said ' + letter + '! You are learning English!'
-  if (verdict === 'unclear') return 'I am listening. Take your time and say the letter ' + letter + '.'
-  return 'Good try! Listen again and say the letter ' + letter + '.'
+  if (verdict === 'unclear') return 'I am listening. Take your time and say the ' + target + '.'
+  return 'Good try! Listen again and say the ' + target + '.'
 }
 function level7Feedback(
   word: string,
@@ -188,24 +217,26 @@ async function voice(res: Response, text: string, receipt?: string, timer?: Turn
 }
 
 export const KGContinuationController = {
-  // One server-owned progression projection for every KG stone. Unpublished
-  // levels remain locked until explicitly listed in the pilot catalog.
+  // One server-owned progression projection for every KG stone.
   overview: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId } = await identity(req)
-    const [kg1, kg2, rows] = await Promise.all([
+    const [kg1, kg2, rows, student] = await Promise.all([
       KGAlphabetProgress.findOne({ studentId, schoolId }).select('currentIndex').lean(),
       KGLevel2Progress.findOne({ studentId, schoolId }).select('currentIndex').lean(),
       KGContinuationProgress.find({ studentId, schoolId }).select('level currentIndex completedAt').lean(),
+      Student.findOne({ _id: studentId, schoolId }).select('kgLevel6ReleaseApproved').lean(),
     ])
     let previousComplete = kg1?.currentIndex === 8 && kg2?.currentIndex === 6
     let nextLevel: KGContinuationLevel | null = null
+    const level6Released = student?.kgLevel6ReleaseApproved === true
     const levels = KG_CONTINUATION_LEVELS.map((level) => {
       const record = rows.find((r) => r.level === level)
       const finished = Boolean(previousComplete && record?.completedAt &&
         record.currentIndex === continuationLesson(level).letters.length)
-      const status = !previousComplete ? 'LOCKED' : finished ? 'COMPLETED' : 'CURRENT'
-      if (previousComplete && !finished && nextLevel === null) nextLevel = level
-      previousComplete = finished
+      const available = previousComplete && (level !== 6 || level6Released)
+      const status = !available ? 'LOCKED' : finished ? 'COMPLETED' : 'CURRENT'
+      if (available && !finished && nextLevel === null) nextLevel = level
+      if (level !== 6 || level6Released) previousComplete = finished
       return { level, title: continuationLesson(level).title, status, currentIndex: record?.currentIndex ?? 0,
         totalActivities: continuationLesson(level).letters.length }
     })
@@ -214,16 +245,65 @@ export const KGContinuationController = {
     const nextStudentRoute = kg1?.currentIndex !== 8 ? '/student/kg'
       : kg2?.currentIndex !== 6 ? '/student/kg/level-2'
         : nextLevel ? '/student/kg/level-' + nextLevel : '/student/kg/map'
+    const level5Completed = levels.find((level) => level.level === 5)?.status === 'COMPLETED'
+    const level6Unlocked = Boolean(level5Completed && level6Released)
     res.setHeader('Cache-Control', 'private, no-store')
-    const unavailableLevels = KG_LEVEL7_STUDENT_ENABLED
-      ? [6, 8, 9, 10]
-      : [6, 7, 8, 9, 10]
-    ok(res, { nextLevel, nextStudentRoute, levels, unavailableLevels })
+    const unavailableLevels = [
+      ...(level6Released ? [] : [6]),
+      ...(KG_LEVEL7_STUDENT_ENABLED ? [] : [7]),
+      8, 9, 10,
+    ]
+    ok(res, {
+      nextLevel,
+      nextStudentRoute,
+      levels,
+      level6ReleaseApproved: level6Released,
+      level6Unlocked,
+      unavailableLevels,
+    })
   }),
   getState: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
     res.setHeader('Cache-Control', 'private, no-store')
     ok(res, await state(await row(studentId, schoolId, level)))
+  }),
+  videoPlayback: catchAsync(async (req: Request, res: Response) => {
+    const { studentId, schoolId, level } = await access(req)
+    if (level !== 6) throw ApiError.notFound('Local introduction video is not configured for this level')
+    if (!await isKGLevel6VideoAvailable()) {
+      throw ApiError.serviceUnavailable('The local Level 6 introduction video is unavailable')
+    }
+    const ticket = issueKGLevel6PlaybackTicket({
+      subjectId: studentId.toString(),
+      schoolId: schoolId.toString(),
+      role: 'STUDENT',
+      level: 6,
+    })
+    res.setHeader('Cache-Control', 'private, no-store')
+    ok(res, {
+      url: `/api/kg-continuation/6/video/stream/${encodeURIComponent(ticket)}`,
+      contentType: 'video/mp4',
+      expiresInSeconds: 300,
+    })
+  }),
+  videoStream: catchAsync(async (req: Request, res: Response) => {
+    const level = typeof req.params.level === 'string' && req.params.level === '6' ? 6 : null
+    if (!level) throw ApiError.notFound('Video not found')
+    if (!verifyKGLevel6StreamTicket(req.params.ticket, 'STUDENT')) {
+      throw ApiError.forbidden('Invalid or expired Level 6 introduction ticket')
+    }
+    const streamResult = await openKGLevel6Video(req.get('Range'))
+    res.status(streamResult.statusCode)
+    for (const [name, value] of Object.entries(streamResult.headers)) res.setHeader(name, value)
+    if (!streamResult.stream) {
+      res.end()
+      return
+    }
+    streamResult.stream.on('error', () => {
+      if (!res.headersSent) res.status(500).end()
+      else res.destroy()
+    })
+    streamResult.stream.pipe(res)
   }),
   startIntro: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
@@ -242,9 +322,18 @@ export const KGContinuationController = {
     const progress = await row(studentId, schoolId, level)
     const id = req.body?.playbackId
     const elapsed = progress.introStartedAt ? Date.now() - progress.introStartedAt.getTime() : 0
+    const introAcknowledged = level === 6
+      ? req.body?.videoEnded === true &&
+        typeof req.body?.videoTicket === 'string' &&
+        verifyKGLevel6PlaybackTicket(req.body.videoTicket, {
+          subjectId: studentId.toString(),
+          schoolId: schoolId.toString(),
+          role: 'STUDENT',
+        })
+      : req.body?.videoEnded === true
     if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id) || !progress.introTicketHash ||
         !safeSame(progress.introTicketHash, hash(id)) || elapsed < KG_STUDENT_INTRO_MINIMUM_MS[level] || elapsed > INTRO_VALID_MS ||
-        req.body?.videoEnded !== true) throw ApiError.conflict('Finish the full introduction before the speaking practice')
+        !introAcknowledged) throw ApiError.conflict('Finish the introduction before the speaking practice')
     await KGContinuationProgress.updateOne({ studentId, schoolId, level, introTicketHash: progress.introTicketHash },
       { $set: { introCompletedAt: new Date() } })
     res.setHeader('Cache-Control', 'private, no-store')
@@ -393,7 +482,7 @@ export const KGContinuationController = {
         }
       : await composeKGTeachingTurn({ level, letter: expected,
           transcript, outcome: verdict, detectedLanguage: coachingLanguage, noSpeech: req.body?.noSpeech === true,
-          uncertain: verdict === 'unclear', existingFeedbackText: feedback(expected, verdict) })
+          uncertain: verdict === 'unclear', existingFeedbackText: feedback(level, expected, verdict) })
     timing.note('feedbackSource', teaching.source)
     let saved: IKGContinuationAttempt
     try {

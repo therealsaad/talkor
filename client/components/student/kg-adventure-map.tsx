@@ -13,7 +13,7 @@ import styles from './kg-adventure-map.module.css'
 const LEVEL_POSITIONS = [
   { left: 22.5, top: 34 }, { left: 42.4, top: 31.5 }, { left: 67.2, top: 34.5 },
   { left: 86.4, top: 46.4 }, { left: 38.2, top: 53.7 },
-  { left: 68, top: 62 },
+  { left: 72.5, top: 68 }, { left: 68, top: 62 },
 ] as const
 
 type GardenStatus = 'locked' | 'available' | 'in_progress' | 'completed'
@@ -21,6 +21,7 @@ type GardenStatus = 'locked' | 'available' | 'in_progress' | 'completed'
 function lessonHref(level: number, status: GardenStatus) {
   if (status === 'locked') return undefined
   if (level === 1) return status === 'completed' ? '/student/kg?replay=all' : '/student/kg'
+  if (level === 6) return '/student/kg/level-6'
   if (level >= 2 && level <= 5) {
     return status === 'completed' ? `/student/kg/review/${level}` : `/student/kg/level-${level}`
   }
@@ -55,9 +56,7 @@ export function KGAdventureMap({
   homeworkBusy?: boolean
   homeworkError?: string
 }) {
-  const levelNumbers = kgContinuation?.levels.some((level) => level.level === 7)
-    ? [1, 2, 3, 4, 5, 7]
-    : [1, 2, 3, 4, 5]
+  const levelNumbers = [1, 2, ...(kgContinuation?.levels.map((level) => level.level) || [])]
   const levels = levelNumbers.map((number, index) => {
     const position = LEVEL_POSITIONS[index]
     const continuationLevel = kgContinuation?.levels.find((level) => level.level === number)
@@ -69,7 +68,7 @@ export function KGAdventureMap({
     } else if (number === 2 && kgLevel1State?.completed && kgLevel2State) {
       status = kgLevel2State.completed ? 'completed' : 'available'
       progress = Math.min(100, Math.round((kgLevel2State.currentIndex / Math.max(1, kgLevel2State.totalActivities)) * 100))
-    } else if ((number >= 3 && number <= 5 || number === 7) && kgLevel2State?.completed && continuationLevel) {
+    } else if (number >= 3 && kgLevel2State?.completed && continuationLevel) {
       status = continuationLevel.status === 'COMPLETED' ? 'completed'
         : continuationLevel.status === 'CURRENT'
           ? continuationLevel.currentIndex > 0 ? 'in_progress' : 'available'

@@ -130,6 +130,27 @@ Three roles: `SCHOOL_ADMIN`, `TEACHER`, `STUDENT`.
   `/api/voice/...`) always use `req.auth.id` as the student id. There is no route that accepts a
   student id in the body for a student-authenticated request.
 
+## 5.1 Private lesson video delivery
+
+`GET /api/lesson-videos/:assetId/playback` requires an authenticated student. It resolves a
+server-registered asset identifier, applies that asset's authorization policy, checks the
+private S3 object's metadata, and returns a short-lived presigned GET URL. The client never
+supplies a bucket or S3 key. The URL lifetime is configured with
+`LESSON_VIDEO_URL_TTL_SECONDS` (60–900 seconds; default 300); clients can request a fresh URL
+from the same endpoint after expiry. The browser requests byte ranges directly from S3, so the
+backend does not buffer the video.
+
+Asset registrations live in `src/services/lesson-video-assets.ts`. Level 6's planned key is
+registered as inactive until its reviewed video has been uploaded and the lesson is released.
+Do not add public-read ACLs or put signed URLs in source-controlled lesson manifests.
+
+The player uses a plain cross-origin `<video src>` without `crossOrigin`; normal playback and
+byte-range seeking do not require JavaScript access to S3 response headers. If a future player
+uses `crossOrigin` or fetches media bytes directly, configure bucket CORS for only the deployed
+Talkora frontend origins, `GET`/`HEAD`, the `Range` request header, and expose
+`Accept-Ranges`, `Content-Range`, `Content-Length`, `Content-Type`, and `ETag`. Bucket CORS is
+not managed by this application and must be reviewed separately before such a change.
+
 ## 6. Curriculum contract (frontend integration)
 
 The frontend's current mock types (`services/types.ts`, `services/lessons.ts`) map onto this

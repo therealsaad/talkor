@@ -22,6 +22,7 @@ import kgContinuationRoutes from './kg-continuation.routes'
 import kgLevel3PreviewRoutes from './kg-level3-preview.routes'
 import kgLevel4PreviewRoutes from './kg-level4-preview.routes'
 import kgLevel5PreviewRoutes from './kg-level5-preview.routes'
+import kgLevel6PreviewRoutes from './kg-level6-preview.routes'
 import kgRewardsRoutes from './kg-rewards.routes'
 import levelMapRoutes from './level-map.routes'
 import kgTeacherRoutes from './kg-teacher.routes'
@@ -33,8 +34,14 @@ import schoolAnnouncementsRoutes from './school-announcements.routes'
 import teacherAnnouncementsRoutes from './teacher-announcements.routes'
 import teacherEvaluationRoutes from './teacher-evaluation.routes'
 import personalizedLearningPlanRoutes from './personalized-learning-plan.routes'
+import lessonVideoRoutes from './lesson-video.routes'
+import { KGLevel6PreviewController } from '../controllers/kg-level6-preview.controller'
+import { KGContinuationController } from '../controllers/kg-continuation.controller'
 
 const router = Router()
+
+router.get('/kg-level6-preview/video/stream/:ticket', KGLevel6PreviewController.videoStream)
+router.get('/kg-continuation/:level/video/stream/:ticket', KGContinuationController.videoStream)
 
 router.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok', time: new Date().toISOString() } }))
 
@@ -59,7 +66,9 @@ router.use('/kg-continuation', kgContinuationRoutes)
 router.use('/kg-level3-preview', kgLevel3PreviewRoutes)
 router.use('/kg-level4-preview', kgLevel4PreviewRoutes)
 router.use('/kg-level5-preview', kgLevel5PreviewRoutes)
+router.use('/kg-level6-preview', kgLevel6PreviewRoutes)
 router.use('/kg-rewards', kgRewardsRoutes)
+router.use('/lesson-videos', lessonVideoRoutes)
 router.use('/kg-teacher', kgTeacherRoutes)
 router.use('/curriculum-map', levelMapRoutes)
 router.use('/analytics', analyticsRoutes)

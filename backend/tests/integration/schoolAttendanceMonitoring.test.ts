@@ -180,6 +180,36 @@ describe('School Attendance Monitoring', () => {
       .expect(200)
   })
 
+  it('accepts date-only dashboard ranges and reports timestamp validation paths', async () => {
+    const seeded = await seed()
+    const timestampRange = await request(app)
+      .get('/api/schools/attendance-monitoring/overview')
+      .query({
+        grade: 3,
+        division: 'A',
+        from: '2026-11-10T00:00:00.000Z',
+        to: '2026-12-09T10:00:00.000Z',
+      })
+      .set('Authorization', `Bearer ${seeded.adminToken}`)
+      .expect(400)
+
+    expect(timestampRange.body.error.message).toBe('Request validation failed')
+    expect(timestampRange.body.error.details.map((issue: { path: string[] }) => issue.path.join('.')))
+      .toEqual(expect.arrayContaining(['query.from', 'query.to']))
+
+    const dateRange = await request(app)
+      .get('/api/schools/attendance-monitoring/overview')
+      .query({ grade: 3, division: 'A', from: '2026-11-10', to: '2026-12-09' })
+      .set('Authorization', `Bearer ${seeded.adminToken}`)
+      .expect(200)
+    expect(dateRange.body.data.filters).toMatchObject({
+      grade: 3,
+      division: 'A',
+      from: '2026-11-10',
+      to: '2026-12-09',
+    })
+  })
+
   it('filters attendance by the requested grade and division within the current school', async () => {
     const seeded = await seed()
     const otherTeacher = await Teacher.create({

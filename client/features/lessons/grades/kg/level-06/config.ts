@@ -6,20 +6,20 @@ export const config = {
   "grade": 0,
   "level": 6,
   "gradeLabel": "Kindergarten",
-  "title": "Family Words",
-  "editorialStatus": "draft",
+  "title": "Vowel Introduction",
+  "editorialStatus": "existing-runtime",
   "studentPlayable": false,
-  "description": "Family Words — a distinct rainbow valley adventure for KG learners.",
+  "description": "Miss Julie introduces A, E, I, O and U in a sequential vowel lesson.",
   "syllabus": {
     "objectives": [
-      "Identify inclusive fictional family pictures using English words without asking for personal family details.",
-      "Listen to Miss Julie, attempt one word and practise a simple friendly greeting.",
-      "Review previous KG words and finish with short offline spoken homework."
+      "Listen to Miss Julie introduce the vowels A, E, I, O and U.",
+      "Say the currently displayed vowel into the microphone.",
+      "Advance automatically after a correct answer without extra activities."
     ],
     "skills": [
       "listening",
       "speaking",
-      "picture-recognition"
+      "phonemic-awareness"
     ],
     "boardReviewRequired": true,
     "sourceBook": null,
@@ -27,7 +27,7 @@ export const config = {
     "syllabusVerified": false
   },
   "experience": {
-    "themeId": "kg-06-family-words",
+    "themeId": "kg-06-vowel-introduction",
     "world": "Rainbow Valley",
     "sceneDescription": "sky bridges, color ribbons and clouds",
     "layout": "big-board",
@@ -57,7 +57,8 @@ export const config = {
     "spontaneousFeedbackTTS": "azure-uncached",
     "staticAudioStrategy": "s3-first-with-azure-fallback",
     "sendMicrophoneAudioToBackend": true,
-    "homeworkRequired": true
+    "homeworkRequired": false
   },
-  "staffOnlyPreview": true
+  "staffOnlyPreview": true,
+  "studentReleaseGate": "kg-level6-principal-approval"
 } as const satisfies LevelDesignConfig

@@ -44,6 +44,14 @@ export function configuredDivisionsForGrade(
   allocation: ClassroomAllocationView,
   grade: number,
 ): ClassDivision[] {
+  if (Array.isArray(allocation.classDivisions)) {
+    return Array.from(new Set(
+      allocation.classDivisions
+        .filter((record) => record.grade === grade && CLASS_DIVISIONS.includes(record.division))
+        .map((record) => record.division),
+    )).sort()
+  }
+
   const divisions = new Set<ClassDivision>()
 
   for (const section of allocation.sections) {

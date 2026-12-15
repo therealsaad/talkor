@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto'
 import mongoose, { Types, type ClientSession } from 'mongoose'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { SchoolClassAllocationLock } from '../models/SchoolClassAllocationLock'
+import { SchoolClassDivision } from '../models/SchoolClassDivision'
 import { SchoolAuditEvent } from '../models/SchoolAuditEvent'
 import { Student } from '../models/Student'
 import { Teacher, type ITeacher } from '../models/Teacher'
 import { ApiError } from '../utils/ApiError'
 import { csvRow } from './report-csv.service'
-import type { ClassDivision } from '../constants/class-division'
+import { CLASS_DIVISIONS, type ClassDivision } from '../constants/class-division'
 
 type Assignment = {
   classId: Types.ObjectId
@@ -67,6 +68,60 @@ function unsupportedTransaction(error: unknown) {
   return reason.code === 20 || /transactions are not supported|transaction numbers are only allowed/i.test(reason.message || '')
 }
 
+function duplicateKeyWriteError(error: unknown) {
+  if (!error || typeof error !== 'object') return false
+  const reason = error as { code?: number; writeErrors?: Array<{ code?: number }> }
+  if (reason.writeErrors?.length) return reason.writeErrors.every((writeError) => writeError.code === 11000)
+  return reason.code === 11000
+}
+
+let schoolClassDivisionIndexPromise: Promise<unknown> | null = null
+
+async function ensureSchoolDivisions(schoolId: string) {
+  if (!schoolClassDivisionIndexPromise) {
+    schoolClassDivisionIndexPromise = SchoolClassDivision.createIndexes().catch((error: unknown) => {
+      schoolClassDivisionIndexPromise = null
+      throw error
+    })
+  }
+  await schoolClassDivisionIndexPromise
+
+  const schoolObjectId = new Types.ObjectId(schoolId)
+  const expected = Array.from({ length: 10 }, (_, index) => index + 1)
+    .flatMap((grade) => CLASS_DIVISIONS.map((division) => ({ grade, division })))
+  const existing = await SchoolClassDivision.find({
+    schoolId: schoolObjectId,
+    grade: { $gte: 1, $lte: 10 },
+  }).select('grade division').lean()
+  const existingKeys = new Set(existing.map((record) => `${record.grade}:${record.division}`))
+  const missing = expected.filter((record) => !existingKeys.has(`${record.grade}:${record.division}`))
+
+  if (missing.length) {
+    const now = new Date()
+    try {
+      await SchoolClassDivision.bulkWrite(missing.map(({ grade, division }) => ({
+        updateOne: {
+          filter: { schoolId: schoolObjectId, grade, division },
+          update: { $setOnInsert: { schoolId: schoolObjectId, grade, division, createdAt: now, updatedAt: now } },
+          upsert: true,
+        },
+      })), { ordered: false, timestamps: false })
+    } catch (error) {
+      if (!duplicateKeyWriteError(error)) throw error
+    }
+  }
+
+  const configured = await SchoolClassDivision.find({
+    schoolId: schoolObjectId,
+    grade: { $gte: 1, $lte: 10 },
+  }).select('grade division').sort({ grade: 1, division: 1 }).lean()
+  const configuredKeys = new Set(configured.map((record) => `${record.grade}:${record.division}`))
+  if (expected.some((record) => !configuredKeys.has(`${record.grade}:${record.division}`))) {
+    throw ApiError.internal('Unable to configure all class divisions for this school')
+  }
+  return configured.map((record) => ({ grade: record.grade, division: record.division }))
+}
+
 async function validateTarget(
   schoolId: string,
   teacherId: string,
@@ -104,6 +159,7 @@ async function validateTarget(
 }
 
 async function readView(schoolId: string) {
+  const classDivisions = await ensureSchoolDivisions(schoolId)
   const [classes, students, teachers, history] = await Promise.all([
     CurriculumClass.find({ status: 'active', grade: { $gt: 0 } })
       .select('_id grade name order').sort({ order: 1, grade: 1 }).lean(),
@@ -145,6 +201,7 @@ async function readView(schoolId: string) {
   }))
 
   return {
+    classDivisions,
     classes: classes.map((klass) => ({
       id: klass._id.toString(),
       grade: klass.grade,
@@ -205,6 +262,9 @@ async function recordChange(
 }
 
 export const ClassroomAllocationService = {
+  async ensureSchoolDivisions(schoolId: string) {
+    return ensureSchoolDivisions(schoolId)
+  },
   async exportCsv(schoolId: string) {
     const view = await readView(schoolId)
     let csv = csvRow(['Teacher', 'Email', 'Status', 'Grade', 'Classroom', 'Section', 'Division', 'Assignment Scope'])

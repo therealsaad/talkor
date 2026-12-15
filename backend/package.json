@@ -13,6 +13,7 @@
     "migrate:student-pins": "tsx src/scripts/migrate-student-pins.ts",
     "migrate:student-avatars": "tsx src/scripts/migrate-student-avatar-type.ts",
     "migrate:curriculum-v1": "tsx src/scripts/migrate-curriculum-v1.ts",
+    "migrate:school-class-divisions": "tsx src/scripts/migrate-school-class-divisions.ts",
     "db:ensure-indexes": "tsx src/scripts/ensure-indexes.ts",
     "reports:export": "tsx src/scripts/export-school-reports.ts",
     "reports:reconcile-completions": "tsx src/scripts/reconcile-level-completions.ts",
@@ -41,7 +42,8 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1142.0",
+    "@aws-sdk/client-s3": "^3.1188.0",
+    "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

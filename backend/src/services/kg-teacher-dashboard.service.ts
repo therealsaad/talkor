@@ -120,7 +120,7 @@ async function buildStudentProgress(schoolId: string, studentIds: Types.ObjectId
     for (const count of facet.counts) {
       const studentKey = count._id.studentId.toString()
       const level = Number(count._id.level)
-      if (!Number.isInteger(level) || level < 1 || level > 5) continue
+      if (!Number.isInteger(level) || level < 1 || level > 6) continue
       const levels = countsByStudent.get(studentKey) || new Map<number, Record<AttemptOutcome, number>>()
       const outcomes = levels.get(level) || { correct: 0, incorrect: 0, unclear: 0, supported: 0 }
       outcomes[count._id.outcome] += count.total
@@ -148,9 +148,9 @@ async function buildStudentProgress(schoolId: string, studentIds: Types.ObjectId
         status: levelStatus(Boolean(level2), level2?.currentIndex ?? 0, 6, Boolean(level2 && level2.currentIndex === 6)),
         completedAt: level2?.completedAt ?? null,
       },
-      ...[3, 4, 5].map((level) => {
+      ...[3, 4, 5, 6].map((level) => {
         const row = continuation.find((item) => item.level === level)
-        const totalActivities = continuationLesson(level as 3 | 4 | 5).letters.length
+        const totalActivities = continuationLesson(level as 3 | 4 | 5 | 6).letters.length
         return {
           level, totalActivities, currentIndex: row?.currentIndex ?? null,
           status: levelStatus(Boolean(row), row?.currentIndex ?? 0, totalActivities,
@@ -159,7 +159,7 @@ async function buildStudentProgress(schoolId: string, studentIds: Types.ObjectId
         }
       }),
     ]
-    const attemptCounts = [1, 2, 3, 4, 5].map((level) => {
+    const attemptCounts = [1, 2, 3, 4, 5, 6].map((level) => {
       const counts = countsByStudent.get(key)?.get(level) || { correct: 0, incorrect: 0, unclear: 0, supported: 0 }
       return {
         level, total: counts.correct + counts.incorrect + counts.unclear + counts.supported,

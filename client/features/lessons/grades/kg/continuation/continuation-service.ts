@@ -1,7 +1,7 @@
-import { apiClient, apiClientBlob, getStoredToken } from '@/lib/api-client'
+import { apiClient, apiClientBlob, getApiUrl, getStoredToken } from '@/lib/api-client'
 import type { KGRewardCollection } from '@/services/kg-rewards-service'
 import { lessonTurnTelemetry, setTelemetrySession } from '@/lib/lesson-turn-telemetry'
-export type KGContinuationLevel = 3 | 4 | 5 | 7
+export type KGContinuationLevel = 3 | 4 | 5 | 6 | 7
 export type KGContinuationSpeechLanguage = 'en-IN' | 'hi-IN' | 'mr-IN'
 
 // Telemetry compares logins through a fingerprint so a new student never inherits the last student's timings.
@@ -24,6 +24,8 @@ export interface KGContinuationState {
 export interface KGContinuationOverview {
   nextLevel: KGContinuationLevel | null
   levels: Array<{ level: KGContinuationLevel; title: string; status: 'CURRENT' | 'COMPLETED' | 'LOCKED'; currentIndex: number; totalActivities: number }>
+  level6ReleaseApproved: boolean
+  level6Unlocked: boolean
   unavailableLevels: number[]
 }
 export interface KGContinuationAttemptResponse {
@@ -32,6 +34,11 @@ export interface KGContinuationAttemptResponse {
   feedbackText: string
   state: KGContinuationState
   languageCode?: KGContinuationSpeechLanguage
+}
+export interface KGContinuationVideoPlayback {
+  url: string
+  contentType: 'video/mp4'
+  expiresInSeconds: number
 }
 const url = (level: KGContinuationLevel) => '/kg-continuation/' + level
 let ticket: string | null = null
@@ -101,10 +108,16 @@ export const kgContinuationStudentService = {
     await request
     headers(level)
   },
-  async completeIntro(level: KGContinuationLevel) {
+  async completeIntro(level: KGContinuationLevel, videoEnded = false, videoTicket = '') {
     await apiClient(url(level) + '/intro/complete', {
-      method: 'POST', body: JSON.stringify({ playbackId: headers(level)['X-KG-Continuation-Intro'], videoEnded: true }),
+      method: 'POST', body: JSON.stringify(level === 6
+        ? { playbackId: headers(level)['X-KG-Continuation-Intro'], videoEnded, videoTicket }
+        : { playbackId: headers(level)['X-KG-Continuation-Intro'], videoEnded: true }),
     })
+  },
+  async videoPlayback(level: KGContinuationLevel): Promise<KGContinuationVideoPlayback> {
+    const playback = await apiClient<KGContinuationVideoPlayback>(url(level) + '/video/playback', { cache: 'no-store' })
+    return { ...playback, url: new URL(playback.url, getApiUrl('/')).toString() }
   },
   async playNarration(
     level: KGContinuationLevel,
@@ -131,7 +144,8 @@ export const kgContinuationStudentService = {
       }
       return
     }
-    for (const part of ['letter-', 'word-', 'prompt-']) {
+    const parts = level === 6 ? ['letter-', 'prompt-'] : ['letter-', 'word-', 'prompt-']
+    for (const part of parts) {
       const blob = await apiClientBlob(url(level) + '/narration/' + part + letter.toLowerCase(), {
         headers: headers(level), cache: 'no-store', signal,
       })

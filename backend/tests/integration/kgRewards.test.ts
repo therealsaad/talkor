@@ -26,13 +26,14 @@ async function makeStudent(name: string, grade = 0) {
   return { student, school, auth }
 }
 
-async function completeAllLevels(studentId: Types.ObjectId, schoolId: Types.ObjectId) {
+async function completeAllLevels(studentId: Types.ObjectId, schoolId: Types.ObjectId, includeLevel6 = false) {
   const completedAt = new Date()
   await KGAlphabetProgress.create({ studentId, schoolId, currentIndex: 8, completedAt })
   await KGLevel2Progress.create({ studentId, schoolId, currentIndex: 6, completedAt })
-  await KGContinuationProgress.create([3, 4, 5].map((level) => ({
+  const levels = includeLevel6 ? [3, 4, 5, 6] : [3, 4, 5]
+  await KGContinuationProgress.create(levels.map((level) => ({
     studentId, schoolId, level,
-    currentIndex: continuationLesson(level as 3 | 4 | 5).letters.length,
+    currentIndex: continuationLesson(level as 3 | 4 | 5 | 6).letters.length,
     completedAt,
   })))
 }
@@ -44,8 +45,9 @@ it('grants and keeps exactly five stars and the Champion trophy for the authenti
   const response = await request(app).get('/api/kg-rewards/mine').set('Authorization', first.auth).expect(200)
   expect(response.body.data.totalStars).toBe(5)
   expect(response.body.data.newlyAwardedLevels).toEqual([1, 2, 3, 4, 5])
-  expect(response.body.data.levels).toHaveLength(5)
-  expect(response.body.data.levels.every((level: { completed: boolean; starEarned: boolean }) => level.completed && level.starEarned)).toBe(true)
+  expect(response.body.data.levels).toHaveLength(6)
+  expect(response.body.data.levels.slice(0, 5).every((level: { completed: boolean; starEarned: boolean }) => level.completed && level.starEarned)).toBe(true)
+  expect(response.body.data.levels[5]).toMatchObject({ level: 6, completed: false, starEarned: false })
   expect(response.body.data.championUnlocked).toBe(true)
 
   const repeated = await request(app).get('/api/kg-rewards/mine').set('Authorization', first.auth).expect(200)
@@ -59,6 +61,16 @@ it('grants and keeps exactly five stars and the Champion trophy for the authenti
     .set('Authorization', second.auth).expect(200)
   expect(other.body.data.totalStars).toBe(0)
   expect(other.body.data.championUnlocked).toBe(false)
+})
+
+it('awards the Level 6 star only after all earlier levels are complete', async () => {
+  const { student, school, auth } = await makeStudent('Level6Complete')
+  await completeAllLevels(student._id, school._id, true)
+
+  const response = await request(app).get('/api/kg-rewards/mine').set('Authorization', auth).expect(200)
+  expect(response.body.data.totalStars).toBe(6)
+  expect(response.body.data.newlyAwardedLevels).toEqual([1, 2, 3, 4, 5, 6])
+  expect(response.body.data.levels[5]).toMatchObject({ level: 6, completed: true, starEarned: true })
 })
 
 it('does not reward partial levels or a completed later record without its earlier levels', async () => {

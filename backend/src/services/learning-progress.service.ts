@@ -251,7 +251,7 @@ async function kgVerifiedCompletions(
       levelNumber: 2, levelTitle: 'KG Level 2', source: 'kg_level2' as const,
     })),
     ...continuationRows
-      .filter((row) => row.currentIndex === continuationLesson(row.level as 3 | 4 | 5).letters.length)
+      .filter((row) => row.currentIndex === continuationLesson(row.level as 3 | 4 | 5 | 6).letters.length)
       .map((row) => ({
         studentId: row.studentId, completedAt: row.completedAt!, levelId: `kg-continuation-l${row.level}`,
         levelNumber: row.level, levelTitle: `KG Level ${row.level}`, source: 'kg_continuation' as const,

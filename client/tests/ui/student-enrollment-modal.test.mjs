@@ -43,6 +43,18 @@ test('KG draft copy describes allowlisted pilot access without exposing pilot id
   assert.doesNotMatch(modal, /KG_PILOT_STUDENT_IDS|pilot student ids/i)
 })
 
+test('principal controls keep Level 6 release separate from the Level 1 pilot', () => {
+  assert.match(component, /toggleKGLevel6Release/)
+  assert.match(component, /setKGLevel6Release/)
+  assert.match(component, /Approve Level 6/)
+  assert.match(component, /kgLevel6ReleaseApproved/)
+  const releaseControl = component.slice(
+    component.indexOf('async function toggleKGLevel6Release'),
+    component.indexOf('async function handleResetCode'),
+  )
+  assert.doesNotMatch(releaseControl, /student\.kgAlphabetPilotEnabled/)
+})
+
 test('fields adapt from two columns to one column on narrow screens', () => {
   assert.match(styles, /\.school-student-enrollment-fields\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s)
   assert.match(styles, /@media\s*\(max-width:\s*560px\)[\s\S]*?\.school-student-enrollment-fields\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s)

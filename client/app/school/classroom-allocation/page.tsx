@@ -244,8 +244,15 @@ export default function ClassroomAllocationPage() {
           {data?.sections.length ? (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
-                <thead><tr><th>Grade</th><th>Section label</th><th>Roster records</th><th>Active learners</th></tr></thead>
-                <tbody>{data.sections.map((section) => <tr key={`${section.grade}-${section.className || 'unsectioned'}`}><td>Grade {section.grade}</td><td>{section.className || 'Unsectioned'}</td><td>{section.studentCount}</td><td>{section.activeStudentCount}</td></tr>)}</tbody>
+                <thead><tr><th>Grade</th><th>Section / division</th><th>Roster records</th><th>Active learners</th></tr></thead>
+                <tbody>{data.sections.map((section) => (
+                  <tr key={`${section.grade}-${section.className || 'unsectioned'}-${section.division || 'unassigned'}`}>
+                    <td>Grade {section.grade}</td>
+                    <td>{section.className || 'Unsectioned'}{section.division ? ` · Division ${section.division}` : ''}</td>
+                    <td>{section.studentCount}</td>
+                    <td>{section.activeStudentCount}</td>
+                  </tr>
+                ))}</tbody>
               </table>
             </div>
           ) : <div className={styles.empty}>No non-KG student roster groups exist yet.</div>}
