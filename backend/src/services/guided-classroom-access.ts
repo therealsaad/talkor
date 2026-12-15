@@ -1,5 +1,6 @@
 import {GuidedSchoolRelease,GuidedStudentConsent} from '../models/GuidedSchoolRelease'
 import {School} from '../models/School'
+import {sharedRateLimitsEnabled} from '../middleware/mongo-rate-limit-store'
 import {Student} from '../models/Student'
 import {schoolReleaseApproved,studentConsentApproved,schoolRolloutConfigured} from './guided-school-release-policy'
 import {createHash} from 'node:crypto'
@@ -21,7 +22,7 @@ export function guidedPilotEligible(actor:Actor|undefined){
  * claims. The existing single-student pilot remains a distinct opt-in. */
 export async function guidedClassroomEligible(actor:Actor|undefined):Promise<boolean>{
  if(guidedPilotEligible(actor))return true
- if(!actor||actor.role!=='STUDENT'||!actor.schoolId||!schoolRolloutConfigured(process.env))return false
+ if(!actor||actor.role!=='STUDENT'||!actor.schoolId||!schoolRolloutConfigured(process.env)||!sharedRateLimitsEnabled())return false
  if(!/^[a-f0-9]{24}$/i.test(actor.id)||!/^[a-f0-9]{24}$/i.test(actor.schoolId))return false
  const now=new Date()
  const release=await GuidedSchoolRelease.findById(actor.schoolId).lean()
