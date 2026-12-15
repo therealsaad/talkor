@@ -19,7 +19,7 @@ import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
-import { guidedAccess,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
+import { guidedAccess,guidedClassroomEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,teachingNarrationLine } from '../curriculum/spoken-v2/teaching-registry'
@@ -54,13 +54,13 @@ async function azure(text:string,language:string,signal:AbortSignal,englishRetur
 }
 router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
- const guidedState=guidedPilotEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
+ const guidedState=await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
  res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
- if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
+ if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const abort=new AbortController()
@@ -76,7 +76,7 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
 router.post('/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
- if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
+ if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(access.audience!=='published')throw ApiError.forbidden('Student retry only')
  if(res.destroyed)return
  checkProvider()
@@ -91,7 +91,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const fields=upload.voiceFields||{}
  const {sessionId,locale,session}=parse({sessionId:fields.sessionId,locale:fields.locale})
  const access=await resolveTeachingAccess(session,req.auth)
- if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
+ if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const file=upload.voiceFile
