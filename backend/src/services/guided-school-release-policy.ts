@@ -1,9 +1,9 @@
 /** Pure school rollout policy. No release record is created by login or a voice request. */
 export type SchoolReleaseEvidence={
- status?:string;revision?:string;reviewHash?:string;expiresAt?:Date;
- educatorReview?:string;consentReview?:string;liveVoiceReview?:string;safetyReview?:string;capacityReview?:string
+ status?:unknown;revision?:unknown;reviewHash?:unknown;expiresAt?:unknown;
+ educatorReview?:unknown;consentReview?:unknown;liveVoiceReview?:unknown;safetyReview?:unknown;capacityReview?:unknown
 }
-export type StudentReleaseConsent={revision?:string;status?:string;expiresAt?:Date}
+export type StudentReleaseConsent={revision?:unknown;status?:unknown;expiresAt?:unknown}
 export const releaseEvidenceFields=['educatorReview','consentReview','liveVoiceReview','safetyReview','capacityReview'] as const
 const evidenceRef=(v:unknown)=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{7,119}$/.test(v)
 export function schoolReleaseApproved(release:SchoolReleaseEvidence|null|undefined,revision:string,hash:string,now:Date){
