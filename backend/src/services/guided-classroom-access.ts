@@ -1,3 +1,7 @@
+import {GuidedSchoolRelease,GuidedStudentConsent} from '../models/GuidedSchoolRelease'
+import {School} from '../models/School'
+import {Student} from '../models/Student'
+import {schoolReleaseApproved,studentConsentApproved,schoolRolloutConfigured} from './guided-school-release-policy'
 import {createHash} from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import {env} from '../config/env'
@@ -12,6 +16,22 @@ export function guidedPilotEligible(actor:Actor|undefined){
  return !!actor&&actor.role==='STUDENT'&&!!actor.schoolId&&process.env.TALKORA_GUIDED_PILOT_ENABLED==='YES'&&
  (process.env.TALKORA_GUIDED_PILOT_STUDENT_IDS||'').split(',').map(x=>x.trim()).includes(actor.id)&&
  /^[a-f0-9]{64}$/.test(process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'')
+}
+/** School authorization is evaluated from current server records, not browser
+ * claims. The existing single-student pilot remains a distinct opt-in. */
+export async function guidedClassroomEligible(actor:Actor|undefined):Promise<boolean>{
+ if(guidedPilotEligible(actor))return true
+ if(!actor||actor.role!=='STUDENT'||!actor.schoolId||!schoolRolloutConfigured(process.env))return false
+ if(!/^[a-f0-9]{24}$/i.test(actor.id)||!/^[a-f0-9]{24}$/i.test(actor.schoolId))return false
+ const now=new Date()
+ const release=await GuidedSchoolRelease.findById(actor.schoolId).lean()
+ if(!schoolReleaseApproved(release,GUIDED_REVISION,process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'',now))return false
+ const [school,student,consent]=await Promise.all([
+  School.exists({_id:actor.schoolId,status:'active'}),
+  Student.exists({_id:actor.id,schoolId:actor.schoolId,grade:1,status:'active'}),
+  GuidedStudentConsent.findOne({schoolId:actor.schoolId,studentId:actor.id,revision:GUIDED_REVISION}).lean(),
+ ])
+ return !!school&&!!student&&studentConsentApproved(consent,GUIDED_REVISION,now)
 }
 let reviewed:{hash:string;expires:number;digests:Map<string,string>}|null=null
 let checking:Promise<Map<string,string>>|null=null
@@ -37,7 +57,7 @@ async function approvedDigests(){
  try{return await checking}finally{checking=null}
 }
 export async function guidedAccess(actor:Actor|undefined){
- if(!actor||!guidedPilotEligible(actor))throw ApiError.forbidden('Guided pilot is not enabled for this student')
+ if(!actor||!await guidedClassroomEligible(actor))throw ApiError.forbidden('Guided classroom is not approved for this student')
  const release=await publishedHelloForStudent(actor.id,actor.schoolId)
  if(!release)throw ApiError.forbidden('Hello and Me is not published for this student')
  const digests=await approvedDigests()
