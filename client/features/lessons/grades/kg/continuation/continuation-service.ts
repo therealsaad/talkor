@@ -1,4 +1,4 @@
-import { apiClient, apiClientBlob, getApiUrl, getStoredToken } from '@/lib/api-client'
+import { apiClient, apiClientBlob, getStoredToken } from '@/lib/api-client'
 import type { KGRewardCollection } from '@/services/kg-rewards-service'
 import { lessonTurnTelemetry, setTelemetrySession } from '@/lib/lesson-turn-telemetry'
 export type KGContinuationLevel = 3 | 4 | 5 | 6 | 7
@@ -36,6 +36,7 @@ export interface KGContinuationAttemptResponse {
   languageCode?: KGContinuationSpeechLanguage
 }
 export interface KGContinuationVideoPlayback {
+  ticket: string
   url: string
   contentType: 'video/mp4'
   expiresInSeconds: number
@@ -116,8 +117,7 @@ export const kgContinuationStudentService = {
     })
   },
   async videoPlayback(level: KGContinuationLevel): Promise<KGContinuationVideoPlayback> {
-    const playback = await apiClient<KGContinuationVideoPlayback>(url(level) + '/video/playback', { cache: 'no-store' })
-    return { ...playback, url: new URL(playback.url, getApiUrl('/')).toString() }
+    return apiClient<KGContinuationVideoPlayback>(url(level) + '/video/playback', { cache: 'no-store' })
   },
   async playNarration(
     level: KGContinuationLevel,

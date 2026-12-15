@@ -7,6 +7,5 @@ const router = Router()
 router.use(authenticate, kgLessonLimiter)
 router.get('/narration/:id', requireRole('TEACHER', 'SCHOOL_ADMIN'), KGLevel6PreviewController.narration)
 router.post('/attempt', requireRole('TEACHER', 'SCHOOL_ADMIN'), KGLevel6PreviewController.attempt)
-router.get('/video/playback', requireRole('TEACHER', 'SCHOOL_ADMIN'), KGLevel6PreviewController.videoPlayback)
 
 export default router

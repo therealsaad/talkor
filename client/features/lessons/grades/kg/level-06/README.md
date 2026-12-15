@@ -10,7 +10,7 @@ The staff preview and student experience use the same vowel sequence: A, E, I, O
 - Miss Julie narrates one vowel, then the student speaks it into the microphone.
 - Incorrect or unclear attempts stay on the same vowel. A correct answer advances only after the signed feedback audio is fully played and acknowledged.
 - Completion uses the existing KG reward collection without changing the five-core-level KG Champion threshold.
-- The opening screen serves the approved private local MP4 through authenticated, short-lived range-stream tickets. The speaking phase starts only after the browser reports that playback ended.
+- The opening screen serves the public MP4 at /lessons/kg/level-06/vowels-introduction.mp4. The server checks the signed student ticket and elapsed time. The speaking phase starts only after the browser reports that playback ended.
 
 ## Remaining release work
 

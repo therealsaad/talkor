@@ -52,28 +52,10 @@ it('keeps Level 6 preview endpoints staff-only', async () => {
     .set('Authorization', adminAuthorization).expect(200)
 })
 
-it('serves the local Level 6 MP4 only through staff-issued playback tickets', async () => {
-  const { teacherAuthorization, studentAuthorization } = await makeIdentities()
-  await request(app).get('/api/kg-level6-preview/video/playback').expect(401)
-  await request(app)
-    .get('/api/kg-level6-preview/video/playback')
-    .set('Authorization', studentAuthorization)
-    .expect(403)
-
-  const playback = await request(app)
-    .get('/api/kg-level6-preview/video/playback')
-    .set('Authorization', teacherAuthorization)
-    .expect(200)
-  expect(playback.body.data.url).toMatch(/^\/api\/kg-level6-preview\/video\/stream\/v1\./)
-  expect(playback.body.data.contentType).toBe('video/mp4')
-
-  await request(app)
-    .get(playback.body.data.url)
-    .set('Range', 'bytes=0-99')
-    .expect(206)
-    .expect('Content-Type', 'video/mp4')
-    .expect('Accept-Ranges', 'bytes')
-    .expect('Cross-Origin-Resource-Policy', 'cross-origin')
+it('denies students staff narration and retires the old media stream', async () => {
+  const { studentAuthorization, teacherAuthorization } = await makeIdentities()
+  await request(app).get('/api/kg-level6-preview/narration/letter-a').set('Authorization', studentAuthorization).expect(403)
+  await request(app).get('/api/kg-level6-preview/video/stream/obsolete').set('Authorization', teacherAuthorization).expect(404)
 })
 
 it('serves only fixed Level 6 vowel narration', async () => {

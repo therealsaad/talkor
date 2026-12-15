@@ -35,13 +35,8 @@ import teacherAnnouncementsRoutes from './teacher-announcements.routes'
 import teacherEvaluationRoutes from './teacher-evaluation.routes'
 import personalizedLearningPlanRoutes from './personalized-learning-plan.routes'
 import lessonVideoRoutes from './lesson-video.routes'
-import { KGLevel6PreviewController } from '../controllers/kg-level6-preview.controller'
-import { KGContinuationController } from '../controllers/kg-continuation.controller'
 
 const router = Router()
-
-router.get('/kg-level6-preview/video/stream/:ticket', KGLevel6PreviewController.videoStream)
-router.get('/kg-continuation/:level/video/stream/:ticket', KGContinuationController.videoStream)
 
 router.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok', time: new Date().toISOString() } }))
 

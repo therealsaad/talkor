@@ -57,7 +57,7 @@ export const config = {
     "spontaneousFeedbackTTS": "azure-uncached",
     "staticAudioStrategy": "s3-first-with-azure-fallback",
     "sendMicrophoneAudioToBackend": true,
-    "homeworkRequired": false
+    "homeworkRequired": true
   },
   "staffOnlyPreview": true,
   "studentReleaseGate": "kg-level6-principal-approval"

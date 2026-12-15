@@ -23,11 +23,8 @@ import { catchAsync } from '../utils/catchAsync'
 import { logger } from '../utils/logger'
 import { createTurnTimer, logTurnTiming, parseSlowTurnMs, serverTimingHeader, type TurnTimer } from '../services/kg-turn-timing'
 import {
-  isKGLevel6VideoAvailable,
   issueKGLevel6PlaybackTicket,
-  openKGLevel6Video,
   verifyKGLevel6PlaybackTicket,
-  verifyKGLevel6StreamTicket,
 } from '../services/kg-level6-video.service'
 
 const INTRO_VALID_MS = 2 * 60 * 60_000
@@ -270,9 +267,6 @@ export const KGContinuationController = {
   videoPlayback: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
     if (level !== 6) throw ApiError.notFound('Local introduction video is not configured for this level')
-    if (!await isKGLevel6VideoAvailable()) {
-      throw ApiError.serviceUnavailable('The local Level 6 introduction video is unavailable')
-    }
     const ticket = issueKGLevel6PlaybackTicket({
       subjectId: studentId.toString(),
       schoolId: schoolId.toString(),
@@ -281,29 +275,11 @@ export const KGContinuationController = {
     })
     res.setHeader('Cache-Control', 'private, no-store')
     ok(res, {
-      url: `/api/kg-continuation/6/video/stream/${encodeURIComponent(ticket)}`,
+      url: '/lessons/kg/level-06/vowels-introduction.mp4',
+      ticket,
       contentType: 'video/mp4',
       expiresInSeconds: 300,
     })
-  }),
-  videoStream: catchAsync(async (req: Request, res: Response) => {
-    const level = typeof req.params.level === 'string' && req.params.level === '6' ? 6 : null
-    if (!level) throw ApiError.notFound('Video not found')
-    if (!verifyKGLevel6StreamTicket(req.params.ticket, 'STUDENT')) {
-      throw ApiError.forbidden('Invalid or expired Level 6 introduction ticket')
-    }
-    const streamResult = await openKGLevel6Video(req.get('Range'))
-    res.status(streamResult.statusCode)
-    for (const [name, value] of Object.entries(streamResult.headers)) res.setHeader(name, value)
-    if (!streamResult.stream) {
-      res.end()
-      return
-    }
-    streamResult.stream.on('error', () => {
-      if (!res.headersSent) res.status(500).end()
-      else res.destroy()
-    })
-    streamResult.stream.pipe(res)
   }),
   startIntro: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)

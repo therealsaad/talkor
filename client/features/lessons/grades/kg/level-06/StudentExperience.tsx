@@ -11,7 +11,7 @@ import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { kgRewardsService, type KGRewardCollection } from '@/services/kg-rewards-service'
 import { kgContinuationStudentService, type KGContinuationState } from '../continuation/continuation-service'
-import { LEVEL6_LETTERS, microphoneFailureMessage, type Level6Letter } from './level6-flow'
+import { guardIntroSeek, LEVEL6_LETTERS, microphoneFailureMessage, type Level6Letter } from './level6-flow'
 import '../level-01/styles/kg-alphabet.css'
 import '../level-01/styles/kg-level1-polish.css'
 import '../components/kindergarten-world.css'
@@ -24,6 +24,7 @@ export function Level6StudentExperience() {
   const router = useRouter()
   const reducedMotion = useReducedMotion()
   const [accessStage, setAccessStage] = useState<AccessStage>('checking')
+  const savingIntro = useRef(false)
   const [accessError, setAccessError] = useState('')
   const stateRef = useRef<KGContinuationState | null>(null)
   const [letter, setLetter] = useState<Level6Letter>('A')
@@ -76,8 +77,7 @@ export function Level6StudentExperience() {
     void kgContinuationStudentService.videoPlayback(6).then((playback) => {
       if (!active) return
       setVideoUrl(playback.url)
-      const encodedTicket = playback.url.split('/').pop() || ''
-      setVideoTicket(decodeURIComponent(encodedTicket))
+      setVideoTicket(playback.ticket)
     }).catch((cause: unknown) => {
       if (!active) return
       setVideoError(cause instanceof Error ? cause.message : 'The vowel introduction could not be loaded.')
@@ -112,6 +112,7 @@ export function Level6StudentExperience() {
 
     const fail = (cause: unknown) => {
       if (!active || controller.signal.aborted) return
+      submissionClaimed = true
       if (recorder?.state === 'recording') {
         recorder.onstop = null
         recorder.stop()
@@ -150,6 +151,11 @@ export function Level6StudentExperience() {
           setLetter(updated.activity.letter as Level6Letter)
           setAttemptCycle(0)
         } else {
+          if (attemptCycle >= 2) {
+            setFeedback('Take a breath. Tap Try again when you are ready.')
+            setPhase('error')
+            return
+          }
           setAttemptCycle((cycle) => cycle + 1)
         }
       }, reducedMotion ? 0 : 850)
@@ -251,7 +257,8 @@ export function Level6StudentExperience() {
       if (!audioRef.current) audioRef.current = new Audio()
       await kgContinuationStudentService.playNarration(6, letter, audioRef.current, controller.signal)
       if (!active || controller.signal.aborted) return
-      await startListening()
+      await new Promise(resolve => window.setTimeout(resolve, 300))
+      if (active && !controller.signal.aborted) await startListening()
     }
 
     void run().catch(fail)
@@ -276,6 +283,8 @@ export function Level6StudentExperience() {
       setVideoError('The introduction is not ready. Reload the video, then watch it fully.')
       return
     }
+    if (savingIntro.current) return
+    savingIntro.current = true
     setAccessStage('saving-intro')
     try {
       await kgContinuationStudentService.completeIntro(6, true, videoTicket)
@@ -283,6 +292,7 @@ export function Level6StudentExperience() {
       setPhase('narrating')
       setTurnKey((key) => key + 1)
     } catch (cause) {
+      savingIntro.current = false
       setAccessError(cause instanceof Error ? cause.message : 'The introduction could not be saved.')
       setAccessStage('intro')
     }
@@ -294,7 +304,10 @@ export function Level6StudentExperience() {
       const fresh = await kgContinuationStudentService.state(6)
       applyState(fresh)
       setPhase(fresh.completed ? 'finished' : 'narrating')
-      if (!fresh.completed) setAttemptCycle((cycle) => cycle + 1)
+      if (!fresh.completed) {
+        setAttemptCycle(0)
+        setTurnKey((key) => key + 1)
+      }
     } catch {
       setFeedback('Could not reconnect. Check your connection and try again.')
       setPhase('error')
@@ -370,9 +383,7 @@ export function Level6StudentExperience() {
                     playsInline
                     preload="metadata"
                     aria-label="KG Level 6 vowels introduction"
-                    onSeeking={(event) => {
-                      if (event.currentTarget.currentTime > 0.25) event.currentTarget.currentTime = 0
-                    }}
+                    onSeeking={event => guardIntroSeek(event.currentTarget)}
                     onEnded={() => void beginLesson()}
                     onError={(event) => {
                       const code = event.currentTarget.error?.code
@@ -384,6 +395,9 @@ export function Level6StudentExperience() {
                 {videoError ? (
                   <button type="button" className="kg-level6-preview__action" onClick={() => {
                     setVideoError('')
+                    setVideoLoading(true)
+                    setVideoTicket('')
+                    setVideoUrl('')
                     setAccessStage('intro')
                     setTurnKey((key) => key + 1)
                   }}>
@@ -404,16 +418,14 @@ export function Level6StudentExperience() {
               <motion.div key={letter} initial={reducedMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}>
                 <span className="kg-level6-preview__eyebrow">SAY THIS VOWEL</span>
                 <div className="kg-level6-preview__letter" aria-label={`Vowel ${letter} lowercase ${letter.toLowerCase()}`}>
-                  {letter}<small>{letter.toLowerCase()}</small>
+                  <span>{letter}</span><small>{letter.toLowerCase()}</small>
                 </div>
-                <h1>Meet the vowel <strong>{letter}</strong></h1>
-                <p>Listen to Miss Julie, then say this vowel. A correct answer moves on automatically.</p>
+                {phase === 'listening' ? <div className="kg-level6-preview__status" role="status">Listening...</div> : null}
                 {phase === 'narrating' || phase === 'requesting' || phase === 'checking'
                   ? <div className="kg-level6-preview__status" role="status"><LoaderCircle className="kg-spin" size={19} /> {phase === 'narrating' ? 'Miss Julie is speaking…' : phase === 'requesting' ? 'Starting microphone…' : 'Checking your answer…'}</div>
                   : null}
                 {phase === 'error' ? <button type="button" className="kg-level6-preview__action" onClick={() => void retry()}>
                   <RotateCw size={18} /> Try again</button> : null}
-                {phase === 'feedback' ? <div className="kg-level6-preview__status" role="status">{feedback}</div> : null}
               </motion.div>
             )}
           </AnimatePresence>

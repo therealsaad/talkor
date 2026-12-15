@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import type { ExplorerPlan } from './model'
 import { teachingSamples } from './model'
-import { RegisteredLevelExperience } from '@/features/lessons/RegisteredLevelExperience'
 import {
   initialTeachingState,
   teachingTransition,
@@ -22,21 +21,14 @@ import styles from './explorer.module.css'
 import dynamic from 'next/dynamic'
 
 const Class2StaffPreview = dynamic(() => import('@/features/lessons/grades/class-02/level-01/ImmersiveClass2Preview'))
+const KGLevel6StaffPreview = dynamic(() => import('@/features/lessons/grades/kg/level-06/LevelExperience').then(module => module.Level6StaffPreview))
 const KGLevel7StaffPreview = dynamic(() => import('@/features/lessons/grades/kg/level-07/LevelExperience'))
 
 export function TeachingPreview(props: { plan: ExplorerPlan; initialSample?: string; onNext: (id: string) => void; onBack?: () => void }) {
   if (props.plan.config.grade === 0 && props.plan.config.level === 6) {
     return (
       <div data-testid="kg-level-6-curriculum-preview">
-        <RegisteredLevelExperience
-          grade={0}
-          level={6}
-          staffPreview
-          experienceProps={{
-            preview: true,
-            onPreviewBack: props.onBack,
-          }}
-        />
+        <KGLevel6StaffPreview preview onPreviewBack={props.onBack} />
       </div>
     )
   }

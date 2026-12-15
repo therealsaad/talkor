@@ -25,3 +25,12 @@ export function microphoneFailureMessage(error: unknown): string {
   if (name === 'TimeoutError') return 'Please choose Allow for the microphone, then try again.'
   return 'The microphone paused. Check it, then try again when you are ready.'
 }
+
+// Allow review, but never seek beyond the continuous watched range.
+export function guardIntroSeek(video: {
+  currentTime: number
+  played: { length: number; start(index: number): number; end(index: number): number }
+}) {
+  const watched = video.played.length && video.played.start(0) < 0.25 ? video.played.end(0) : 0
+  if (video.currentTime > watched + 0.25) video.currentTime = watched
+}

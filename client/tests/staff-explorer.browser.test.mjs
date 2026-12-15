@@ -227,11 +227,33 @@ test('invalid credentials stay on login; anonymous and student sessions cannot i
   assert.equal(await f.page.$('[aria-label="Choose a class"]'), null)
   assert.deepEqual(f.reads.filter(path => path.includes('/curriculum-map/')), [])
 }))
+test('KG6 staff previews play the public introduction before asking for speech', { timeout: 90000 }, () => using(async f => {
+  await f.login('school')
+  for (const route of ['/school/kg-preview/level-6', '/school/curriculum-map?grade=0&level=6&view=teaching']) {
+    await f.page.goto(base + route, { waitUntil: 'domcontentloaded' })
+    const selector = '.kg-level6-preview__video'
+    await f.page.waitForSelector(selector)
+    const media = await f.page.$eval(selector, async video => {
+      video.muted = true
+      await video.play()
+      return { src: video.currentSrc, duration: video.duration }
+    })
+    assert.equal(media.src, base + '/lessons/kg/level-06/vowels-introduction.mp4')
+    assert.equal(media.duration, 100)
+    await f.page.waitForFunction(sel => {
+      const video = document.querySelector(sel)
+      return video.currentTime > 0.3 && video.videoWidth > 0
+    }, {}, selector)
+    assert.equal(await f.page.$('.kg-level6-preview__letter'), null)
+    await f.check()
+  }
+}))
+
 test('teacher KG denial stays unavailable and does not become a published state', { timeout: 60000 }, () => using(async f => {
   await f.login()
   await f.explorer('?grade=0&level=6')
   await waitText(f.page, 'Live school records unavailable.')
-  assert.match(await text(f.page), /Family Words/)
+  assert.match(await text(f.page), /Vowel Introduction/)
   assert.doesNotMatch(await text(f.page), /Live Kindergarten: 10\/10 mapped/)
   await f.check()
 }))

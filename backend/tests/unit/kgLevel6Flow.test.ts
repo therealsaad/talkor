@@ -1,6 +1,15 @@
-import { LEVEL6_LETTERS, microphoneFailureMessage, resolveLevel6Attempt } from '../../../client/features/lessons/grades/kg/level-06/level6-flow'
+import { guardIntroSeek, LEVEL6_LETTERS, microphoneFailureMessage, resolveLevel6Attempt } from '../../../client/features/lessons/grades/kg/level-06/level6-flow'
 
 describe('KG Level 6 vowel sequence', () => {
+  it('allows review but blocks forward seeking beyond continuous playback', () => {
+    const video = { currentTime: 99, played: { length: 2, start: () => 0, end: (i: number) => i ? 99 : 12 } }
+    guardIntroSeek(video)
+    expect(video.currentTime).toBe(12)
+    video.currentTime = 5
+    guardIntroSeek(video)
+    expect(video.currentTime).toBe(5)
+  })
+
   it.each(LEVEL6_LETTERS.slice(0, -1))('advances from %s to the next vowel only after a correct answer', (letter) => {
     const index = LEVEL6_LETTERS.indexOf(letter)
     expect(resolveLevel6Attempt(letter, 'correct')).toEqual({

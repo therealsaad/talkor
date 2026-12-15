@@ -132,8 +132,8 @@ test('Miss Julie uses the prepared public animation clips for each lesson state'
 })
 test('Curriculum Explorer Grade 0 Level 6 renders the real registered staff lesson',()=>{
  assert.match(teachingPreview,/props\.plan\.config\.grade === 0 && props\.plan\.config\.level === 6/)
- assert.match(teachingPreview,/RegisteredLevelExperience/)
- assert.match(teachingPreview,/staffPreview/)
+ assert.doesNotMatch(teachingPreview,/RegisteredLevelExperience/)
+ assert.match(teachingPreview,/<KGLevel6StaffPreview preview/)
  assert.match(teachingPreview,/data-testid="kg-level-6-curriculum-preview"/)
  assert.match(level6Experience,/kg-level6-preview/)
  assert.match(level6Experience,/KG Level 6 vowels introduction preview/)
@@ -143,12 +143,13 @@ test('Curriculum Explorer Grade 0 Level 6 renders the real registered staff less
  const genericPreview=teachingPreview.slice(teachingPreview.indexOf('function GenericTeachingPreview'))
  assert.doesNotMatch(genericPreview,/plan\.config\.grade === 0/)
 })
-test('KG Level 6 student and staff video URLs resolve against the authenticated API origin',()=>{
- assert.match(level6PreviewService,/new URL\(playback\.url, getApiUrl\('\/'\)\)\.toString\(\)/)
- assert.match(continuationService,/new URL\(playback\.url, getApiUrl\('\/'\)\)\.toString\(\)/)
+test('KG Level 6 uses public media with separate authenticated student completion',()=>{
+ assert.doesNotMatch(level6PreviewService,/video\/playback/)
+ assert.doesNotMatch(continuationService,/new URL\(playback\.url/)
+ assert.match(continuationService,/playbackId: headers\(level\).*videoEnded, videoTicket/)
  assert.match(level6Experience,/media error \$\{code\}/)
  assert.match(level6Experience,/Retry video/)
- assert.match(level6Experience,/kgLevel6PreviewService\.videoPlayback\(\)/)
+ assert.match(level6Experience,/introVideo as videoUrl/)
 })
 
 test('staff explorer is scripted while retained voice engines still require real recorded speech',async()=>{

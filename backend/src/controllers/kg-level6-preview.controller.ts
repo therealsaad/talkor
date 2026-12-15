@@ -14,12 +14,6 @@ import {
   type Level6Letter,
   type Level6NarrationId,
 } from '../kg/level6-content'
-import {
-  isKGLevel6VideoAvailable,
-  issueKGLevel6PlaybackTicket,
-  openKGLevel6Video,
-  verifyKGLevel6PreviewTicket,
-} from '../services/kg-level6-video.service'
 
 const MAX_AUDIO_BASE64_LENGTH = 11_000_000
 
@@ -28,45 +22,6 @@ function validLetter(value: unknown): value is Level6Letter {
 }
 
 export const KGLevel6PreviewController = {
-  videoPlayback: catchAsync(async (req: Request, res: Response) => {
-    if (!req.auth || (req.auth.role !== 'TEACHER' && req.auth.role !== 'SCHOOL_ADMIN')) {
-      throw ApiError.forbidden('Staff preview required')
-    }
-    if (!await isKGLevel6VideoAvailable()) {
-      throw ApiError.serviceUnavailable('The local Level 6 introduction video is unavailable')
-    }
-    const ticket = issueKGLevel6PlaybackTicket({
-      subjectId: req.auth.id,
-      schoolId: req.auth.schoolId,
-      role: req.auth.role,
-      level: 6,
-    })
-    res.setHeader('Cache-Control', 'private, no-store')
-    ok(res, {
-      url: `/api/kg-level6-preview/video/stream/${encodeURIComponent(ticket)}`,
-      contentType: 'video/mp4',
-      expiresInSeconds: 300,
-    })
-  }),
-
-  videoStream: catchAsync(async (req: Request, res: Response) => {
-    if (!verifyKGLevel6PreviewTicket(req.params.ticket)) {
-      throw ApiError.forbidden('Invalid or expired Level 6 preview video ticket')
-    }
-    const streamResult = await openKGLevel6Video(req.get('Range'))
-    res.status(streamResult.statusCode)
-    for (const [name, value] of Object.entries(streamResult.headers)) res.setHeader(name, value)
-    if (!streamResult.stream) {
-      res.end()
-      return
-    }
-    streamResult.stream.on('error', () => {
-      if (!res.headersSent) res.status(500).end()
-      else res.destroy()
-    })
-    streamResult.stream.pipe(res)
-  }),
-
   narration: catchAsync(async (req: Request, res: Response) => {
     const narrationId = req.params.id as Level6NarrationId
     if (!Object.prototype.hasOwnProperty.call(LEVEL6_NARRATION, narrationId)) {

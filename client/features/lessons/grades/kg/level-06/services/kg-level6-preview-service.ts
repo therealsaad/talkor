@@ -1,4 +1,4 @@
-import { apiClient, apiClientBlob, getApiUrl } from '@/lib/api-client'
+import { apiClient, apiClientBlob } from '@/lib/api-client'
 import { kgAlphabetService } from '../../level-01/services/kg-alphabet-service'
 import type { Level6Letter } from '../level6-flow'
 
@@ -53,13 +53,6 @@ function playBlob(blob: Blob, audio: HTMLAudioElement, signal?: AbortSignal): Pr
 }
 
 export const kgLevel6PreviewService = {
-  async videoPlayback(): Promise<{ url: string; contentType: 'video/mp4'; expiresInSeconds: number }> {
-    const playback = await apiClient<{ url: string; contentType: 'video/mp4'; expiresInSeconds: number }>(
-      '/kg-level6-preview/video/playback',
-      { cache: 'no-store' },
-    )
-    return { ...playback, url: new URL(playback.url, getApiUrl('/')).toString() }
-  },
   async playIntroduction(letter: Level6Letter, audio: HTMLAudioElement, signal?: AbortSignal): Promise<void> {
     const suffix = letter.toLowerCase()
     try {

@@ -279,16 +279,11 @@ it('gates Level 6 by Level 5 completion and approval, resumes A–U, retries, an
   const started = await request(app).post(base + '/intro/start').set('Authorization', auth).expect(200)
   const playbackId: string = started.body.data.playbackId
   const playback = await request(app).get(base + '/video/playback').set('Authorization', auth).expect(200)
-  const ticketSegment = String(playback.body.data.url).split('/').pop()
-  expect(ticketSegment).toBeDefined()
-  const videoTicket = decodeURIComponent(ticketSegment as string)
-  const videoRange = await request(app).get(playback.body.data.url).set('Range', 'bytes=0-99').expect(206)
-  expect(videoRange.headers).toMatchObject({
-    'accept-ranges': 'bytes',
-    'content-type': 'video/mp4',
-    'cross-origin-resource-policy': 'cross-origin',
-  })
-  expect(videoRange.headers['content-range']).toMatch(/^bytes 0-99\/\d+$/)
+  expect(playback.body.data.url).toBe('/lessons/kg/level-06/vowels-introduction.mp4')
+  const videoTicket = playback.body.data.ticket
+  expect(videoTicket).toMatch(/^v1\./)
+  await request(app).post(base + '/intro/complete').set('Authorization', auth)
+    .send({ playbackId, videoEnded: true, videoTicket }).expect(409)
   await request(app).post(base + '/intro/complete').set('Authorization', auth)
     .send({ playbackId, videoEnded: false, videoTicket }).expect(409)
   await request(app).post(base + '/intro/complete').set('Authorization', auth)

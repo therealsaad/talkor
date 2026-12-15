@@ -77,8 +77,19 @@ for(let grade=0;grade<=10;grade++){
    assert.match(activities,/\['E', 'F', 'G', 'H', 'I', 'J'\]/);
    assert.match(activities,/approved:\s*false/);
    assert.doesNotMatch(activities,/approved:\s*true/);
+  }else if(id==='g00-l06'){
+   assert.equal(config.editorialStatus,'existing-runtime');
+   assert.equal(config.studentReleaseGate,'kg-level6-principal-approval');
+   assert.equal(config.syllabus.boardReviewRequired,true);
+   assert.equal(config.syllabus.syllabusVerified,false);
+   assert.match(activities,/\['A', 'E', 'I', 'O', 'U'\]\.map/);
+   assert.match(activities,/approved:\s*false/);
+   assert.doesNotMatch(activities,/approved:\s*true/);
+   const assets=JSON.parse(read(dir+'/assets.json'));
+   assert.equal(assets.introVideo,'/lessons/kg/level-06/vowels-introduction.mp4');
+   assert.ok(fs.statSync(path.join(root,'client/public',assets.introVideo)).size>0);
   }else if(futureKG.has(id)){
-   // Authoring is not publishing: KG6–10 now have substantial staff-only
+   // Authoring is not publishing: KG7-10 now have substantial staff-only
    // scripts and no student access. Strictly verify the shared authoring
    // source and the per-level adapter; never accept approved:true here.
    assert.ok(activities.includes(`kgFutureDraftActivities(${level})`),`${id}: missing authored KG draft`);

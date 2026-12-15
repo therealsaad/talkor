@@ -1,8 +1,8 @@
 {
   "levelId": "g00-l06",
-  "status": "staff-preview-ready-video-pending",
+  "status": "staff-preview-ready",
   "assetsRoot": "/lessons/kg/level-06/",
-  "introVideo": "pending-approved-s3-upload",
+  "introVideo": "/lessons/kg/level-06/vowels-introduction.mp4",
   "images": [],
   "animations": [],
   "audio": [],
@@ -12,5 +12,5 @@
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "note": "Public introduction. Student progression requires authenticated completion."
 }
