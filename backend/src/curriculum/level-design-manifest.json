@@ -109,8 +109,8 @@
     "id": "g00-l06",
     "grade": 0,
     "level": 6,
-    "title": "Family Words",
-    "designTheme": "kg-06-family-words",
+    "title": "Vowel Introduction",
+    "designTheme": "kg-06-vowel-introduction",
     "world": "Rainbow Valley",
     "palette": {
       "background": "#fcd2c2",
@@ -121,7 +121,7 @@
       "ink": "#183246",
       "surface": "#ffffff"
     },
-    "editorialStatus": "draft",
+    "editorialStatus": "existing-runtime",
     "approvedAssets": false,
     "readyForPublication": false,
     "reviewRequired": true

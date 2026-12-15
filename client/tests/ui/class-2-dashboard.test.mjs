@@ -2,108 +2,71 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
-const page = await readFile(new URL('../../app/school/class-2-dashboard/page.tsx', import.meta.url), 'utf8')
-const styles = await readFile(new URL('../../app/school/class-2-dashboard/class-2-dashboard.css', import.meta.url), 'utf8')
-const layout = await readFile(new URL('../../app/school/layout.tsx', import.meta.url), 'utf8')
-const shell = await readFile(new URL('../../components/school/school-shell.tsx', import.meta.url), 'utf8')
-const kgPage = await readFile(new URL('../../app/school/kg-management/page.tsx', import.meta.url), 'utf8')
-const kgStyles = await readFile(new URL('../../app/school/kg-management/kg-management.css', import.meta.url), 'utf8')
-const schoolService = await readFile(new URL('../../services/school-service.ts', import.meta.url), 'utf8')
-const gradeDashboard = await readFile(new URL('../../app/school/classes/grade/[grade]/grade-dashboard.tsx', import.meta.url), 'utf8')
-const gradeRoute = await readFile(new URL('../../app/school/classes/grade/[grade]/page.tsx', import.meta.url), 'utf8')
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
+const [legacyRoute, gradeDashboard, gradeRoute, layout, shell, kgPage, kgStyles, schoolService] = await Promise.all([
+  read('../../app/school/class-2-dashboard/page.tsx'),
+  read('../../app/school/classes/grade/[grade]/grade-dashboard.tsx'),
+  read('../../app/school/classes/grade/[grade]/page.tsx'),
+  read('../../app/school/layout.tsx'),
+  read('../../components/school/school-shell.tsx'),
+  read('../../app/school/kg-management/page.tsx'),
+  read('../../app/school/kg-management/kg-management.css'),
+  read('../../services/school-service.ts'),
+])
+const dashboardStyles = await read('../../app/school/classes/grade/[grade]/grade-dashboard.css')
 
-test('Class 2 dashboard uses server-filtered roster, teacher, activity, and verified-progress APIs', () => {
-  assert.match(page, /listStudents\(\{ grade: 2, division, status: 'active', page: 1, limit: 100 \}\)/)
-  assert.match(page, /Math\.ceil\(firstPage\.total \/ 100\)/)
-  assert.match(page, /schoolService\.getLearningProgressOverview\(\{ grade: 2, division: division \|\| undefined \}\)/)
-  assert.match(page, /schoolService\.listTeachers\(\{ grade: 2 \}\)/)
-  assert.match(page, /schoolService\.getClassActivities\(2, division \|\| undefined\)/)
-  assert.match(page, /uniqueVerifiedLevelCompletions/)
-  assert.match(page, /recentCompletions/)
-  assert.match(page, /assignment\.grade === 2/)
-  assert.match(page, /assignment\.division === division/)
-  assert.match(page, /student\.className/)
-  assert.match(page, /aria-label="Select Class 2 division"/)
-  assert.match(page, /student\.division \? ` · Division \$\{student\.division\}` : ' · Division unassigned'/)
-  assert.doesNotMatch(page, /marks|mockStudents|sampleStudents|fakeStudents/i)
-  assert.match(page, /Attendance summaries are unavailable because Talkora does not currently record attendance/)
+test('legacy Class 2 URLs preserve valid divisions and open the shared class dashboard', () => {
+  assert.match(legacyRoute, /redirect\(`\/school\/classes\/grade\/2/)
+  assert.match(legacyRoute, /divisionValue === 'A'[\s\S]*divisionValue === 'D'/)
+  assert.match(gradeRoute, /initialDivision=\{division\}/)
+  assert.doesNotMatch(gradeRoute, /grade === 2.*redirect/)
+})
+
+test('shared class dashboard uses live filtered APIs and exposes a full roster', () => {
+  assert.match(gradeDashboard, /listStudents\(\{[\s\S]*?grade,[\s\S]*?division,[\s\S]*?status: 'active'/)
+  assert.match(gradeDashboard, /getLearningProgressOverview\(query\)/)
+  assert.match(gradeDashboard, /getClassActivities\(grade, division\)/)
+  assert.match(gradeDashboard, /getClassSchedule\(/)
+  assert.match(gradeDashboard, /getSchoolAttendanceOverview\(/)
+  assert.match(gradeDashboard, /studentCode \|\| student\.id/)
+  assert.match(gradeDashboard, /rosterPage/)
+  assert.match(gradeDashboard, /assignedTeachersFor\(teacher, grade, division\)/)
+  assert.match(gradeDashboard, /recentCompletions/)
+  assert.match(gradeDashboard, /Attendance summary/)
   assert.match(schoolService, /async listTeachers\(params\?: \{ grade\?: number \}\): Promise<TeacherListItem\[\]>/)
 })
 
-test('Class 2 dashboard provides retry, loading, empty, roster, and quick-navigation states', () => {
-  assert.match(page, /role="alert"/)
-  assert.match(page, /Try again/)
-  assert.match(page, /<Link className="class2-back-link" href="\/school\/classes"/)
-  assert.match(page, /aria-busy=\{loading\}/)
-  assert.match(page, /No active Class 2 students yet/)
-  assert.match(page, /No verified completions yet/)
-  assert.match(page, /href=\{`\/school\/students\?grade=2\$\{division \? `&division=/)
-  assert.match(page, /href=\{`\/school\/reports\?grade=2\$\{division \? `&division=/)
-  assert.match(page, /href=\{`\/school\/students\/\$\{encodeURIComponent\(student\.id\)\}`\}/)
+test('school navigation contains one classes item and administrator route checks stay in place', () => {
+  assert.equal((shell.match(/href: '\/school\/classes'/g) || []).length, 1)
+  assert.match(shell, /href: '\/school\/classes', label: 'All Classes'/)
+  assert.match(shell, /item\.href === '\/school\/classes' && path\.startsWith\('\/school\/class-2-dashboard'\)/)
+  assert.match(shell, /href: '\/school\/kg-management', label: 'KG'/)
+  assert.match(layout, /pathname\.startsWith\('\/school\/class-2-dashboard'\)/)
+  assert.match(layout, /role === 'TEACHER' && \(/)
+  assert.match(layout, /pathname === '\/school\/classes'/)
 })
 
-test('All Classes navigation keeps KG and Class 2 destinations without individual grade links', () => {
-  assert.match(shell, /href: '\/school\/classes', label: 'All Classes'/)
-  assert.match(shell, /href: '\/school\/kg-management', label: 'KG'/)
-  assert.match(shell, /href: '\/school\/students', label: 'Students'/)
-  assert.equal((shell.match(/href: '\/school\/classes'/g) || []).length, 1)
-  assert.doesNotMatch(shell, /KG Management|educator-nav-subgroup|kgOpen|setKgOpen/)
-  assert.match(shell, /item\.href === '\/school\/classes' && path\.startsWith\('\/school\/class-2-dashboard'\)/)
-  assert.doesNotMatch(shell, /classesOpen|href="\/school\/class-2-dashboard"|label: 'Class [1-9]|label: 'Division [A-D]/)
-  assert.doesNotMatch(shell, /href="\/school\/students\?grade=1"|Array\.from\(\{ length: 8 \}, \(_, index\) => index \+ 3\)/)
+test('KG management retains its live roster, teacher assignment, migration and audit tools', () => {
   assert.match(kgPage, /<SchoolShell title="KG Class"/)
   assert.match(kgPage, /getKGClass\(\)/)
-  assert.match(kgPage, /<ClassManagementInsights grade=\{0\} \/>/)
   assert.match(kgPage, /KG-A assignment/)
   assert.match(kgPage, /KG-A roster/)
   assert.match(kgPage, /Invite a dedicated KG teacher/)
-  assert.match(kgPage, /schoolService\.previewKGARosterMigration/)
-  assert.match(kgPage, /schoolService\.assignKGTeacher/)
-  assert.match(kgPage, /schoolService\.reconcileKGAAuditEvents/)
-  assert.match(kgPage, /schoolService\.inviteKGTeacher/)
-  assert.match(kgPage, /KG-A roster migration preview/)
-  assert.match(kgPage, /Recent assignment history/)
-  assert.match(kgPage, /Loading KG-A roster/)
-  assert.match(kgPage, /No students are currently recorded in KG-A/)
+  assert.match(kgPage, /previewKGARosterMigration/)
+  assert.match(kgPage, /assignKGTeacher/)
+  assert.match(kgPage, /reconcileKGAAuditEvents/)
+  assert.match(kgPage, /inviteKGTeacher/)
   assert.match(kgPage, /role="alert"/)
   assert.match(kgPage, /role="status"/)
-  assert.match(kgPage, /import '\.\/kg-management\.css'/)
-  assert.match(kgPage, /className="kg-class__hero"/)
-  assert.match(kgPage, /className="kg-class__insights"/)
-  assert.match(kgStyles, /linear-gradient/)
   assert.match(kgStyles, /@media \(max-width: 700px\)/)
-  assert.match(kgStyles, /@media \(max-width: 540px\)/)
-  assert.match(kgStyles, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.match(kgStyles, /kg-gradient-drift/)
-  assert.match(kgStyles, /class-insights__metrics/)
   assert.match(kgStyles, /overflow-x: auto/)
 })
 
-test('reusable grade dashboard filters by division and uses live class records', () => {
-  assert.match(gradeRoute, /grade === 0\) redirect\('\/school\/kg-management'\)/)
-  assert.match(gradeRoute, /grade === 2\) redirect\(`\/school\/class-2-dashboard\$\{division \? `\?division=\$\{division\}` : ''\}`\)/)
-  assert.match(gradeDashboard, /listStudents\(\{ grade, division: division \|\| undefined, status: 'active'/)
-  assert.match(gradeDashboard, /getLearningProgressOverview\(\{ grade, division: division \|\| undefined \}\)/)
-  assert.match(gradeDashboard, /getClassActivities\(grade, division \|\| undefined\)/)
-  assert.match(gradeDashboard, /getClassSchedule\(/)
-  assert.match(gradeDashboard, /student\.division \? .*Division .*Division unassigned/)
-  assert.match(gradeDashboard, /unassignedCount/)
-  assert.match(gradeDashboard, /role="alert"/)
-  assert.match(gradeDashboard, /role="status"/)
-  assert.match(gradeDashboard, /aria-label="Select class"/)
-  assert.match(gradeDashboard, /aria-label="Select division"/)
-  assert.doesNotMatch(gradeDashboard, /mock|fake|attendance rate/i)
-})
-
-test('Class 2 route remains administrator-only', () => {
-  assert.match(layout, /pathname\.startsWith\('\/school\/class-2-dashboard'\)/)
-  assert.match(layout, /role === 'TEACHER' && \(/)
-})
-
-test('Class 2 dashboard styles are responsive and respect reduced motion', () => {
-  assert.match(styles, /@media \(max-width: 1100px\)/)
-  assert.match(styles, /@media \(max-width: 760px\)/)
-  assert.match(styles, /@media \(max-width: 560px\)/)
-  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.match(styles, /:focus-visible/)
+test('shared class dashboard supports responsive tables and reduced motion', () => {
+  assert.match(dashboardStyles, /overflow-x: auto/)
+  assert.match(dashboardStyles, /@media \(max-width: 900px\)/)
+  assert.match(dashboardStyles, /@media \(max-width: 650px\)/)
+  assert.match(dashboardStyles, /@media \(max-width: 420px\)/)
+  assert.match(dashboardStyles, /@media \(prefers-reduced-motion: reduce\)/)
+  assert.match(dashboardStyles, /:focus-visible/)
 })

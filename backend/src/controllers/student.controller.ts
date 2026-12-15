@@ -132,6 +132,21 @@ export const StudentController = {
     ok(res, { studentId: student._id.toString(), enabled: student.kgAlphabetPilotEnabled === true })
   }),
 
+  setKGLevel6Release: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || req.auth.role !== 'SCHOOL_ADMIN') throw ApiError.forbidden('School administrator required')
+    const studentId = String(req.params.id || '')
+    if (!Types.ObjectId.isValid(studentId)) throw ApiError.badRequest('Invalid student ID')
+    const enabled = req.body?.enabled
+    if (typeof enabled !== 'boolean') throw ApiError.badRequest('enabled must be a boolean')
+    const student = await Student.findOneAndUpdate(
+      { _id: studentId, schoolId: req.auth.schoolId, grade: 0 },
+      { $set: { kgLevel6ReleaseApproved: enabled } },
+      { new: true, runValidators: true },
+    ).select('fullName grade kgLevel6ReleaseApproved')
+    if (!student) throw ApiError.notFound('KG student not found in your school')
+    ok(res, { studentId: student._id.toString(), enabled: student.kgLevel6ReleaseApproved === true })
+  }),
+
   // One-call lesson loading and automatic resumption (server-derived grade).
   nextLesson: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()

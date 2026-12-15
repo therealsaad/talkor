@@ -25,7 +25,7 @@ test('form body scrolls independently while the action footer stays in the dialo
 test('student creation retains the Grade 0 school-admin workflow and existing PIN response', () => {
   assert.match(modal, /Array\.from\(\{ length: 11 \}/)
   assert.match(modal, /disabled=\{g === 0 && role !== 'SCHOOL_ADMIN'\}/)
-  assert.match(modal, /role === 'SCHOOL_ADMIN' \? <label className="school-student-enrollment-field school-student-enrollment-full-row"/)
+  assert.match(modal, /grade === 0 && role === 'SCHOOL_ADMIN' \? <p className="school-student-enrollment-full-row school-student-enrollment-note"/)
   assert.match(component, /schoolService\.createStudent\(\{[\s\S]*?grade,[\s\S]*?className,[\s\S]*?avatarType,[\s\S]*?\}\)/)
   assert.match(component, /code: created\.studentCode/)
   assert.match(modal, /<AvatarTypePicker value=\{avatarType\} onChange=\{setAvatarType\} \/>/)

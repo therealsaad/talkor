@@ -41,6 +41,7 @@ const EMOJI: Record<string, string> = { Q: '👑', R: '🐇', S: '☀️', T: '�
 const LEVEL_SETS: Record<KGContinuationLevel, readonly string[]> = {
   3: ['K','L','M','N','O','P'], 4: ['Q','R','S','T','U','V'], 5: ['W','X','Y','Z'],
   7: ['MY','NO','OF','SO','TO','WE'],
+  6: ['A','E','I','O','U'],
 }
 type Phase = 'narrating' | 'requesting' | 'listening' | 'checking' | 'feedback' | 'error' | 'finished'
 

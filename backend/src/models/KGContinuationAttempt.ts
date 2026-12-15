@@ -17,7 +17,7 @@ export interface IKGContinuationAttempt {
 const schema = new Schema<IKGContinuationAttempt>({
   studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true, index: true },
   schoolId: { type: Schema.Types.ObjectId, ref: 'School', required: true },
-  level: { type: Number, enum: [3, 4, 5, 7], required: true },
+  level: { type: Number, enum: [3, 4, 5, 6, 7], required: true },
   submissionId: { type: String, required: true },
   index: { type: Number, required: true, min: 0, max: 5 },
   letter: { type: String, required: true, match: /^[A-Z]{1,12}$/ },

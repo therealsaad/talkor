@@ -1,15 +1,15 @@
 import { LEVEL3_LETTERS, LEVEL3_WORDS, LEVEL3_NARRATION, gradeLevel3Transcription, type Level3Letter } from './level3-content'
 import { LEVEL4_LETTERS, LEVEL4_WORDS, LEVEL4_NARRATION, gradeLevel4Transcription, type Level4Letter } from './level4-content'
 import { LEVEL5_LETTERS, LEVEL5_NARRATION, gradeLevel5Transcription, type Level5Letter } from './level5-content'
+import { LEVEL6_LETTERS, LEVEL6_NARRATION, gradeLevel6Transcription, type Level6Letter } from './level6-content'
 
 /**
  * The only KG continuation lessons offered to opted-in student pilots.
- * Their staff preview workspaces remain editorial drafts. Adding a new
- * playable level requires explicit content, grading and media review here.
- * There is NEVER a fallback lesson that grants progress to a placeholder.
+ * Level 6 remains individually gated by Level 5 completion and principal
+ * approval. There is NEVER a fallback lesson that grants progress to a placeholder.
  */
 export const KG_LEVEL7_STUDENT_ENABLED = process.env.KG_LEVEL7_STUDENT_ENABLED !== 'false'
-export const KG_CONTINUATION_LEVELS = (KG_LEVEL7_STUDENT_ENABLED ? [3, 4, 5, 7] : [3, 4, 5]) as readonly (3 | 4 | 5 | 7)[]
+export const KG_CONTINUATION_LEVELS = (KG_LEVEL7_STUDENT_ENABLED ? [3, 4, 5, 6, 7] : [3, 4, 5, 6]) as readonly (3 | 4 | 5 | 6 | 7)[]
 export type KGContinuationLevel = (typeof KG_CONTINUATION_LEVELS)[number]
 export function isKGContinuationLevel(value: number): value is KGContinuationLevel {
   return KG_CONTINUATION_LEVELS.some((level) => level === value)
@@ -194,10 +194,14 @@ export function continuationLesson(level: KGContinuationLevel) {
     words: LEVEL4_WORDS, narration: LEVEL4_NARRATION as Readonly<Record<string, string>>,
     grade: (raw: string, letter: string, uncertain: boolean) =>
       gradeLevel4Transcription(raw, letter as Level4Letter, uncertain) }
-  return { level, title: 'Letters W to Z', letters: LEVEL5_LETTERS,
+  if (level === 5) return { level, title: 'Letters W to Z', letters: LEVEL5_LETTERS,
     words: words5, narration: LEVEL5_NARRATION as Readonly<Record<string, string>>,
     grade: (raw: string, letter: string, uncertain: boolean) =>
       gradeLevel5Transcription(raw, letter as Level5Letter, uncertain) }
+  return { level, title: 'Vowels A, E, I, O and U', letters: LEVEL6_LETTERS,
+    words: {} as Record<Level6Letter, string>, narration: LEVEL6_NARRATION as Readonly<Record<string, string>>,
+    grade: (raw: string, letter: string, uncertain: boolean) =>
+      gradeLevel6Transcription(raw, letter as Level6Letter, uncertain) }
 }
 
 export function getKGContinuationNarration(level: KGContinuationLevel, id: string, language: Level7Locale = 'en-IN'): string | null {

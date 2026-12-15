@@ -14,7 +14,7 @@ const lesson = await readFile(new URL('../../../components/lessons/lesson-experi
 const intro = await readFile(new URL('../../../components/student/lesson/kg-lesson-intro.tsx', import.meta.url), 'utf8')
 const picture = await readFile(new URL('../../../components/student/lesson/immersive-lesson-stage.tsx', import.meta.url), 'utf8')
 
-test('Grade 0 opens the five-level garden and preserves the canonical Level 1', () => {
+test('Grade 0 opens the KG garden and preserves the canonical Level 1', () => {
   assert.ok(levels.includes('if (student?.grade === 0)'))
   assert.ok(login.includes('await loginStudentByPin(pin)'))
   assert.ok(studentLoginRoute.includes('await loginStudentByPin(pin)'))
@@ -27,7 +27,7 @@ test('Grade 0 opens the five-level garden and preserves the canonical Level 1', 
   assert.ok(mapPage.includes('kgAlphabetService.state()'))
   assert.ok(mapPage.includes('student?.id'))
   assert.ok(map.includes('LEVEL_POSITIONS = ['))
-  assert.equal((map.match(/\{ left: \d+(?:\.\d+)?, top: \d+(?:\.\d+)? \}/g) || []).length, 5)
+  assert.equal((map.match(/\{ left: \d+(?:\.\d+)?, top: \d+(?:\.\d+)? \}/g) || []).length, 7)
   assert.ok(map.includes("continuationLevel.status === 'COMPLETED'"))
   assert.ok(map.includes("if (status === 'locked') return undefined"))
   assert.ok(map.includes('continuationLevel.currentIndex'))

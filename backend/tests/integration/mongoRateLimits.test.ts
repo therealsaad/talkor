@@ -114,13 +114,23 @@ it('uses signed student identity, not one school IP, for the general API budget'
 })
 
 it('enforces failed PIN attempts across replicas while uncounting successful logins', async () => {
+  // express-rate-limit starts the refund on response finish. Supertest can
+  // resolve before Mongo commits it, especially across two connections.
+  const refunds: Promise<void>[] = []
+  class ObservedStore extends MongoRateLimitStore {
+    override decrement(key: string) {
+      const refund = super.decrement(key)
+      refunds.push(refund)
+      return refund
+    }
+  }
   const makeNode = () => {
     const app = express()
     app.use(express.json())
     app.post('/pin', rateLimit({
       windowMs: ms, limit: 3, skipSuccessfulRequests: true,
       standardHeaders: true, legacyHeaders: false,
-      store: new MongoRateLimitStore('failed-pin-shared-test', ms),
+      store: new ObservedStore('failed-pin-shared-test', ms),
       keyGenerator: (req) => 'candidate:' + String(req.body.pin),
     }), (req, res) => {
       res.status(req.body.pin === 'right' ? 200 : 401).json({ ok: req.body.pin === 'right' })
@@ -131,6 +141,8 @@ it('enforces failed PIN attempts across replicas while uncounting successful log
   const nodeB = makeNode()
   for (let i = 0; i < 5; i++) {
     await request(i % 2 ? nodeA : nodeB).post('/pin').send({ pin: 'right' }).expect(200)
+    expect(refunds).toHaveLength(i + 1)
+    await refunds[i]
   }
   for (let i = 0; i < 3; i++) {
     await request(i % 2 ? nodeA : nodeB).post('/pin').send({ pin: 'wrong' }).expect(401)
@@ -138,4 +150,6 @@ it('enforces failed PIN attempts across replicas while uncounting successful log
   await request(nodeB).post('/pin').send({ pin: 'wrong' }).expect(429)
   // Different valid candidate does not consume its neighbor's failed budget.
   await request(nodeA).post('/pin').send({ pin: 'right' }).expect(200)
+  expect(refunds).toHaveLength(6)
+  await refunds[5]
 })

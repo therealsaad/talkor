@@ -7,9 +7,11 @@ const class1Plan = await read('../../features/lessons/grades/class-01/level-02/t
 const class1Activities = await read('../../features/lessons/grades/class-01/level-02/activities.ts')
 const class1Config = await read('../../features/lessons/grades/class-01/level-02/config.ts')
 const kgCatalog = await read('../../../backend/src/kg/student-continuation-catalog.ts')
+const kgContinuationController = await read('../../../backend/src/controllers/kg-continuation.controller.ts')
+const level6StudentRoute = await read('../../app/student/kg/level-6/page.tsx')
 const studentResume = await read('../../app/student/continue/page.tsx')
 
-test('five distinct KG6–10 drafts have 8 original safe activities each and stage before publication', async () => {
+test('KG Level 6 stays unpublished and uses the principal-approved student release gate while KG7–10 remain drafts', async () => {
   assert.match(shared, /export const KG_FUTURE_DRAFTS/)
   assert.match(shared, /approved: false/)
   assert.match(shared, /introStoryboard:/)
@@ -17,9 +19,30 @@ test('five distinct KG6–10 drafts have 8 original safe activities each and sta
   assert.match(shared, /teacherReview:/)
   assert.match(shared, /evidence: 'Spoken homework/)
   assert.match(shared, /no family evidence submission|non-recorded speaking homework|no family recording/)
-  for (let level = 6; level <= 10; level++) {
-    const next = level === 10 ? ']\n\nexport function kgFutureDraft' : '    level: ' + (level + 1) + ','
-    const start = shared.indexOf('    level: ' + level + ',')
+  const level6Activities = await read('../../features/lessons/grades/kg/level-06/activities.ts')
+  const level6Config = await read('../../features/lessons/grades/kg/level-06/config.ts')
+  const level6Experience = await read('../../features/lessons/grades/kg/level-06/LevelExperience.tsx')
+  const level6StudentExperience = await read('../../features/lessons/grades/kg/level-06/StudentExperience.tsx')
+  assert.match(level6Activities, /'A', 'E', 'I', 'O', 'U'/)
+  assert.match(level6Config, /"studentPlayable": false/)
+  assert.match(level6Config, /"staffOnlyPreview": true/)
+  assert.match(level6Config, /"studentReleaseGate": "kg-level6-principal-approval"/)
+  assert.match(level6Experience, /<video[\s\S]*?src=\{videoUrl\}[\s\S]*?controls[\s\S]*?playsInline[\s\S]*?aria-label="KG Level 6 vowels introduction preview"/)
+  assert.match(level6StudentExperience, /Say the vowel/)
+  assert.match(level6StudentExperience, /completeIntro\(6, true, videoTicket\)/)
+  assert.match(level6StudentExperience, /kgContinuationStudentService\.acknowledge\(6/)
+  assert.match(level6StudentExperience, /updated\.activity\.letter/)
+  assert.match(level6StudentExperience, /microphoneFailureMessage/)
+  assert.match(level6StudentRoute, /level=\{6\}/)
+  assert.match(level6StudentRoute, /studentMode: true/)
+  assert.doesNotMatch(level6StudentExperience, /Next vowel|Next letter/)
+  assert.doesNotMatch(level6Experience, /family/)
+
+  for (let level = 7; level <= 10; level++) {
+    const next = level === 10
+      ? 'export function kgFutureDraft'
+      : 'level: ' + (level + 1) + ','
+    const start = shared.indexOf('level: ' + level + ',')
     assert.ok(start >= 0, 'missing level ' + level)
     const end = level === 10
       ? shared.indexOf('export function kgFutureDraft', start + 10)
@@ -53,11 +76,12 @@ test('five distinct KG6–10 drafts have 8 original safe activities each and sta
   }
 })
 
-test('KG6–10 authorship never bypasses the authenticated 3–5 student pilot catalog', () => {
+test('KG Level 6 uses principal approval and preserves the environment-gated Level 7 pilot', () => {
   assert.match(kgCatalog, /KG_LEVEL7_STUDENT_ENABLED = process\.env\.KG_LEVEL7_STUDENT_ENABLED !== 'false'/)
-  assert.match(kgCatalog, /KG_CONTINUATION_LEVELS = \(KG_LEVEL7_STUDENT_ENABLED \? \[3, 4, 5, 7\] : \[3, 4, 5\]\)/)
+  assert.match(kgCatalog, /KG_CONTINUATION_LEVELS = \(KG_LEVEL7_STUDENT_ENABLED \? \[3, 4, 5, 6, 7\] : \[3, 4, 5, 6\]\)/)
+  assert.match(kgContinuationController, /level === 6 && !level6ReleaseApproved/)
+  assert.match(kgContinuationController, /level !== 6 \|\| level6Released/)
   assert.match(studentResume, /nextKGStudentRoute\(\)/)
-  assert.doesNotMatch(kgCatalog, /KG_CONTINUATION_LEVELS = \[3, 4, 5, 6/)
 })
 
 test('Class 1 Balbharati 1.2–1.6 draft has references, optional bilingual scaffolds, new revision and no student publication', () => {

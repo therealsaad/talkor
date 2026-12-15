@@ -3,10 +3,9 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, BookOpen, Check, GraduationCap, RotateCw } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, GraduationCap, RotateCw, Users } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import {
-  CLASS_DIVISIONS,
   classDirectorySummaryForGrade,
   configuredDivisionsForGrade,
   divisionSummaryForGrade,
@@ -28,12 +27,13 @@ const CLASS_GRADES = Array.from({ length: 10 }, (_, index) => index + 1)
 
 export default function SchoolClassesPage() {
   const router = useRouter()
-  const [data, setData] = useState<ClassesData | null>(null)
+  const [loadedData, setData] = useState<{ reload: number; value: ClassesData } | null>(null)
   const [selectedGrade, setSelectedGrade] = useState<number | null>(null)
   const [selectedDivision, setSelectedDivision] = useState<ClassDivision | ''>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const data = loadedData?.reload === reload ? loadedData.value : null
 
   useEffect(() => {
     let active = true
@@ -51,10 +51,13 @@ export default function SchoolClassesPage() {
       .then(([classes, allocation, kg]) => {
         if (!active) return
         setData({
-          classes: classes.filter((klass) => klass.grade >= 1 && klass.grade <= 10),
-          allocation,
-          kgClass: kg.kgClass,
-          kgError: kg.error,
+          reload,
+          value: {
+            classes: classes.filter((klass) => klass.grade >= 1 && klass.grade <= 10),
+            allocation,
+            kgClass: kg.kgClass,
+            kgError: kg.error,
+          },
         })
       })
       .catch((cause: unknown) => {
@@ -71,6 +74,7 @@ export default function SchoolClassesPage() {
   const configuredDivisions = data && selectedGrade !== null
     ? configuredDivisionsForGrade(data.allocation, selectedGrade)
     : []
+  const activeDivision = selectedDivision && configuredDivisions.includes(selectedDivision) ? selectedDivision : ''
   const unassignedStudents = data && selectedGrade !== null
     ? unassignedStudentCountForGrade(data.allocation, selectedGrade)
     : 0
@@ -81,22 +85,22 @@ export default function SchoolClassesPage() {
   }
 
   function openSelectedDashboard() {
-    if (selectedGrade === null || !selectedDivision) return
-    router.push(`/school/classes/grade/${selectedGrade}?division=${selectedDivision}`)
+    if (selectedGrade === null || !activeDivision) return
+    router.push(`/school/classes/grade/${selectedGrade}?division=${activeDivision}`)
   }
 
   return (
     <SchoolShell
       title="All Classes"
-      subtitle="Choose a class and division to open its dedicated dashboard. KG opens in its existing management experience."
+      subtitle="Choose a class and division to open its dedicated dashboard. KG keeps its existing management experience."
     >
       <main className="classes-dashboard" aria-label="All Classes selection" aria-busy={loading}>
         <section className="classes-dashboard__hero" aria-labelledby="classes-dashboard-heading">
-          <div className="classes-dashboard__hero-icon" aria-hidden="true"><GraduationCap size={24} /></div>
+          <div className="classes-dashboard__hero-icon" aria-hidden="true"><GraduationCap size={23} /></div>
           <div className="classes-dashboard__hero-copy">
             <span className="classes-dashboard__eyebrow">SCHOOL CLASSROOMS</span>
             <h2 id="classes-dashboard-heading">Choose a class</h2>
-            <p>Select a class to see its division options, then check the dashboard for that exact selection.</p>
+            <p>Select a class to see its configured divisions, then open the matching class dashboard.</p>
           </div>
         </section>
 
@@ -109,157 +113,141 @@ export default function SchoolClassesPage() {
 
         {loading && !data ? <p className="classes-dashboard__status" role="status">Loading classes and divisions…</p> : null}
         {data ? (
-          <section className="classes-dashboard__directory" id="all-classes-directory" aria-labelledby="classes-dashboard-directory-heading">
-            <div className="classes-dashboard__section-heading">
-              <div>
-                <span className="classes-dashboard__eyebrow">SCHOOL DIRECTORY</span>
-                <h2 id="classes-dashboard-directory-heading">All classes</h2>
+          <div className="classes-dashboard__workspace">
+            <section className="classes-dashboard__directory" aria-labelledby="classes-dashboard-directory-heading">
+              <div className="classes-dashboard__section-heading">
+                <div>
+                  <span className="classes-dashboard__eyebrow">SCHOOL DIRECTORY</span>
+                  <h2 id="classes-dashboard-directory-heading">All classes</h2>
+                </div>
+                <span>KG through Class 10</span>
               </div>
-              <span>11 classrooms · KG through Class 10</span>
-            </div>
-            <div className="classes-dashboard__class-grid">
-              <article className="school-class-card school-class-card--kg">
-                <div className="school-class-card__top">
-                  <span className="school-class-card__grade">KINDERGARTEN</span>
-                  <span className="school-class-card__icon" aria-hidden="true"><BookOpen size={19} /></span>
-                </div>
-                <div className="school-class-card__body">
-                  <h3>KG</h3>
-                  <div className="school-class-card__stats">
-                    <div><small>Students</small><strong>{data.kgClass?.studentCount ?? '—'}</strong></div>
-                    <div><small>Teachers</small><strong>{data.kgClass?.teachers.length ?? '—'}</strong></div>
-                    <div><small>Divisions</small><strong>None</strong></div>
-                  </div>
-                  <div className="school-class-card__teacher">
-                    <span>KG teacher</span>
-                    {data.kgClass?.primaryTeacher ? (
-                      <p>{data.kgClass.primaryTeacher.name}</p>
-                    ) : (
-                      <small>{data.kgError || 'No primary KG teacher assigned.'}</small>
-                    )}
-                  </div>
-                  <p className="school-class-card__division-note">KG uses its dedicated management workflow and has no divisions.</p>
-                </div>
-                <div className="school-class-card__actions school-class-card__actions--single">
-                  <Link className="school-class-card__primary" href="/school/kg-management" aria-label="Select KG and open KG Management">
-                    Select Class <ArrowRight size={15} />
-                  </Link>
-                </div>
-              </article>
 
-              {CLASS_GRADES.map((grade) => {
-                const summary = classDirectorySummaryForGrade(data.allocation, grade)
-                const klass = data.classes.find((item) => item.grade === grade)
-                const selected = selectedGrade === grade
-                return (
-                  <article className={`school-class-card${selected ? ' is-selected' : ''}`} key={grade}>
-                    <div className="school-class-card__top">
-                      <span className="school-class-card__grade">GRADE {grade}</span>
+              <div className="classes-dashboard__class-grid">
+                <Link
+                  className="school-class-card school-class-card--kg"
+                  href="/school/kg-management"
+                  aria-label="Open KG Management"
+                >
+                  <span className="school-class-card__icon" aria-hidden="true"><BookOpen size={19} /></span>
+                  <span className="school-class-card__copy">
+                    <strong>KG</strong>
+                    <small>Kindergarten</small>
+                  </span>
+                  {data.kgClass ? (
+                    <span className="school-class-card__count">
+                      <Users size={14} /> {data.kgClass.studentCount} students
+                    </span>
+                  ) : data.kgError ? <small className="school-class-card__kg-error">{data.kgError}</small> : null}
+                  <ArrowRight className="school-class-card__arrow" size={16} aria-hidden="true" />
+                </Link>
+
+                {CLASS_GRADES.map((grade) => {
+                  const summary = classDirectorySummaryForGrade(data.allocation, grade)
+                  const klass = data.classes.find((item) => item.grade === grade)
+                  const selected = selectedGrade === grade
+                  const hasStudentCount = data.allocation.sections.some((section) => section.grade === grade)
+
+                  return (
+                    <button
+                      type="button"
+                      className={`school-class-card${selected ? ' is-selected' : ''}`}
+                      key={grade}
+                      aria-pressed={selected}
+                      aria-label={`Select ${klass?.name || `Class ${grade}`}`}
+                      onClick={() => chooseClass(grade)}
+                    >
                       <span className="school-class-card__icon" aria-hidden="true">
                         {selected ? <Check size={18} /> : <GraduationCap size={19} />}
                       </span>
-                    </div>
-                    <div className="school-class-card__body">
-                      <h3>{klass?.name || `Class ${grade}`}</h3>
-                      <div className="school-class-card__stats">
-                        <div><small>Active students</small><strong>{summary.activeStudentCount}</strong></div>
-                        <div><small>Assigned teachers</small><strong>{summary.teachers.length}</strong></div>
-                        <div><small>Divisions set up</small><strong>{summary.configuredDivisions.length}<em> / 4</em></strong></div>
-                      </div>
-                      <div className="school-class-card__teacher">
-                        <span>Teaching team</span>
-                        {summary.teachers.length ? (
-                          <ul>{summary.teachers.slice(0, 2).map((teacher) => <li key={teacher.id}>{teacher.name}<small>{teacher.status}</small></li>)}</ul>
-                        ) : <small>No teacher assignment recorded.</small>}
-                        {summary.teachers.length > 2 ? <small>+{summary.teachers.length - 2} more assigned</small> : null}
-                      </div>
-                      <p className="school-class-card__division-note">
-                        {summary.configuredDivisions.length
-                          ? `Configured: ${summary.configuredDivisions.map((division) => `Division ${division}`).join(', ')}`
-                          : 'No divisions have student or teacher allocations yet.'}
-                      </p>
-                    </div>
-                    <div className="school-class-card__actions school-class-card__actions--single">
-                      <button
-                        type="button"
-                        className={selected ? 'school-class-card__primary' : 'school-class-card__secondary'}
-                        aria-pressed={selected}
-                        onClick={() => chooseClass(grade)}
-                      >
-                        Select Class <ArrowRight size={15} />
-                      </button>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          </section>
-        ) : null}
-
-        {data && selectedGrade !== null ? (
-          <section className="classes-dashboard__division-section" aria-labelledby="classes-dashboard-division-heading">
-            <div className="classes-dashboard__section-heading">
-              <div>
-                <span className="classes-dashboard__eyebrow">STEP 2 · SELECT A DIVISION</span>
-                <h2 id="classes-dashboard-division-heading">{selectedClassName}</h2>
+                      <span className="school-class-card__copy">
+                        <strong>{klass?.name || `Class ${grade}`}</strong>
+                        <small>Grade {grade}</small>
+                      </span>
+                      {hasStudentCount ? (
+                        <span className="school-class-card__count">
+                          <Users size={14} /> {summary.activeStudentCount} students
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
               </div>
-              <span>{configuredDivisions.length} of 4 divisions currently have allocations</span>
-            </div>
-            <p className="classes-dashboard__selection-help">
-              Choose one division. Select a different class above at any time; changing class resets the division.
-            </p>
+            </section>
 
-            <div className="classes-dashboard__division-list" role="group" aria-label={`${selectedClassName} divisions`}>
-              {CLASS_DIVISIONS.map((division) => {
-                const summary = divisionSummaryForGrade(data.allocation, selectedGrade, division)
-                const selected = selectedDivision === division
-                return (
-                  <button
-                    type="button"
-                    key={division}
-                    aria-pressed={selected}
-                    className={selected ? 'is-selected' : ''}
-                    onClick={() => setSelectedDivision(division)}
-                  >
-                    <span>Division {division}{selected ? ' · Selected' : ''}</span>
-                    <small>
-                      {summary.activeStudentCount} active students · {summary.teachers.length} teachers
-                      {!summary.isConfigured ? ' · Not configured' : ''}
-                    </small>
-                  </button>
-                )
-              })}
-            </div>
-
-            {unassignedStudents > 0 ? (
-              <p className="classes-dashboard__notice" role="status">
-                {unassignedStudents} active student{unassignedStudents === 1 ? ' is' : 's are'} not assigned to a division and will remain unassigned.
-                <Link href={`/school/students?grade=${selectedGrade}`}>Review student roster <ArrowRight size={14} /></Link>
-              </p>
-            ) : null}
-
-            {selectedDivision && !configuredDivisions.includes(selectedDivision) ? (
-              <p className="classes-dashboard__notice" role="status">
-                Division {selectedDivision} has no student or teacher allocations yet. Its dashboard will show an empty state until configured.
-                <Link href="/school/classroom-allocation">Configure class allocations <ArrowRight size={14} /></Link>
-              </p>
-            ) : null}
-
-            <div className="classes-dashboard__check-row">
-              <p role="status">
-                <span className="classes-dashboard__eyebrow">YOUR SELECTION</span>
-                <strong>{selectedClassName}{selectedDivision ? ` · Division ${selectedDivision}` : ' · Choose a division'}</strong>
-              </p>
-              <button
-                type="button"
-                className="classes-dashboard__check-button"
-                disabled={!selectedDivision}
-                onClick={openSelectedDashboard}
+            {selectedGrade !== null ? (
+              <section
+                className="classes-dashboard__division-panel"
+                aria-labelledby="classes-dashboard-division-heading"
+                aria-live="polite"
               >
-                Check Dashboard <ArrowRight size={16} />
-              </button>
-            </div>
-          </section>
+                <div className="classes-dashboard__division-heading">
+                  <span className="classes-dashboard__eyebrow">STEP 2 · SELECT A DIVISION</span>
+                  <h2 id="classes-dashboard-division-heading">{selectedClassName}</h2>
+                  <p>Only divisions configured for this class are shown.</p>
+                </div>
+
+                {configuredDivisions.length ? (
+                  <div className="classes-dashboard__division-list" role="group" aria-label={`${selectedClassName} divisions`}>
+                    {configuredDivisions.map((division) => {
+                      const summary = divisionSummaryForGrade(data.allocation, selectedGrade, division)
+                      const selected = activeDivision === division
+                      const hasStudentCount = data.allocation.sections.some(
+                        (section) => section.grade === selectedGrade && section.division === division,
+                      )
+
+                      return (
+                        <button
+                          type="button"
+                          key={division}
+                          aria-pressed={selected}
+                          className={selected ? 'is-selected' : ''}
+                          onClick={() => setSelectedDivision(division)}
+                        >
+                          <span>{selected ? <Check size={16} /> : null} Division {division}</span>
+                          <small>
+                            {hasStudentCount ? `${summary.activeStudentCount} active students` : 'Student count unavailable'}
+                            {summary.teachers.length ? ` · ${summary.teachers.length} teachers` : ''}
+                          </small>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="classes-dashboard__empty">
+                    <p>Division configuration is unavailable for {selectedClassName}.</p>
+                    <button type="button" onClick={() => setReload((value) => value + 1)}>
+                      <RotateCw size={14} /> Try again
+                    </button>
+                  </div>
+                )}
+
+                {unassignedStudents > 0 ? (
+                  <p className="classes-dashboard__notice" role="status">
+                    {unassignedStudents} active student{unassignedStudents === 1 ? ' is' : 's are'} not assigned to a division.
+                    <Link href={`/school/students?grade=${selectedGrade}`}>Review student roster <ArrowRight size={14} /></Link>
+                  </p>
+                ) : null}
+
+                {configuredDivisions.length ? (
+                  <div className="classes-dashboard__selection">
+                    <div>
+                      <span className="classes-dashboard__eyebrow">YOUR SELECTION</span>
+                      <strong>{selectedClassName}{activeDivision ? ` · Division ${activeDivision}` : ' · Choose a division'}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      className="classes-dashboard__view-button"
+                      disabled={!activeDivision}
+                      onClick={openSelectedDashboard}
+                    >
+                      View Class <ArrowRight size={16} />
+                    </button>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+          </div>
         ) : null}
       </main>
     </SchoolShell>

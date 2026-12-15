@@ -236,6 +236,16 @@ export default function TeacherDashboardPage() {
           ) : <p>No students are currently assigned to your account. Contact your school administrator to confirm your class assignment.</p>}
         </section>
 
+        {isKGTeacher && <section style={panelStyle}>
+          <h2 style={{ marginTop: 0 }}>KG lesson previews</h2>
+          <p>Open the actual lesson experience for teacher review. These previews do not release lessons to students.</p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            {[1, 2, 3, 4, 5, 6].map((level) => <Link key={level} href={`/school/kg-preview/level-${level}`} className="dashboard-action dashboard-action--secondary">
+              Level {level} preview
+            </Link>)}
+          </div>
+        </section>}
+
         <section id="notifications" style={panelStyle}>
           {/* Shared school-announcement panel integration point; keep the existing KG notification workflow below. */}
           <h2 style={{ marginTop: 0 }}><Bell size={20} /> New student notifications</h2>

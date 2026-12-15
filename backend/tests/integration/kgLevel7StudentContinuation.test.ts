@@ -55,8 +55,8 @@ it('publishes Level 7 in the student catalog by default and retains an explicit 
     if (previous === undefined) delete process.env.KG_LEVEL7_STUDENT_ENABLED
     else process.env.KG_LEVEL7_STUDENT_ENABLED = previous
   }
-  expect(defaultLevels).toEqual([3, 4, 5, 7])
-  expect(disabledLevels).toEqual([3, 4, 5])
+  expect(defaultLevels).toEqual([3, 4, 5, 6, 7])
+  expect(disabledLevels).toEqual([3, 4, 5, 6])
 })
 
 async function fixture() {
@@ -130,6 +130,26 @@ it('serves the Level 7 student map entry only after the current Level 5 prerequi
 
   await KGContinuationProgress.updateOne({ studentId: student._id, level: 5 }, { $unset: { completedAt: 1 } })
   await request(app).get('/api/kg-continuation/7/state').set('Authorization', authorization).expect(403)
+})
+
+it('requires approved students to finish the five vowels before Level 7', async () => {
+  const { student, school, authorization } = await fixture()
+  await Student.updateOne({ _id: student._id }, { $set: { kgLevel6ReleaseApproved: true } })
+  const overview = () => request(app).get('/api/kg-continuation/overview').set('Authorization', authorization)
+  const state = () => request(app).get('/api/kg-continuation/7/state').set('Authorization', authorization)
+  const before = (await overview().expect(200)).body.data
+  expect(before.nextLevel).toBe(6)
+  expect(before.levels.at(-1)).toMatchObject({ level: 7, status: 'LOCKED' })
+  await state().expect(403)
+  const progress = await KGContinuationProgress.create({
+    studentId: student._id, schoolId: school._id, level: 6, currentIndex: 4,
+  })
+  await state().expect(403)
+  await KGContinuationProgress.updateOne({ _id: progress._id }, {
+    $set: { currentIndex: 5, completedAt: new Date() },
+  })
+  expect((await overview().expect(200)).body.data.nextLevel).toBe(7)
+  await state().expect(200)
 })
 
 it('grades every word stage in English, Hindi, and Marathi and rejects uncertain exact transcripts', () => {

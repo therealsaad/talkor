@@ -268,6 +268,31 @@ export default function SchoolDashboardPage() {
         </div>
       </section>
 
+      {!isTeacher && <section
+        className="dashboard-panel"
+        style={{
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: 18,
+          padding: 24,
+          marginBottom: 28,
+        }}
+      >
+        <h3 style={{ marginTop: 0 }}>KG lesson previews</h3>
+        <p style={{ color: '#64748b', marginTop: 0 }}>
+          Review the actual KG lesson experiences. These staff-only previews do not release lessons to students.
+        </p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {[1, 2, 3, 4, 5, 6].map((level) => <Link
+            key={level}
+            href={`/school/kg-preview/level-${level}`}
+            className="dashboard-action dashboard-action--secondary"
+          >
+            Level {level} preview
+          </Link>)}
+        </div>
+      </section>}
+
       {/* KPI Cards Grid */}
       <div
         className="dashboard-metrics"

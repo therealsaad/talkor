@@ -13,12 +13,11 @@ export default async function GradeDashboardPage({ params, searchParams }: Route
   if (grade === 0) redirect('/school/kg-management')
 
   const divisionParam = (await searchParams).division
+  if (Array.isArray(divisionParam) && divisionParam.length !== 1) notFound()
   const divisionValue = Array.isArray(divisionParam) ? divisionParam[0] : divisionParam
-  const division = divisionValue === 'A' || divisionValue === 'B' || divisionValue === 'C' || divisionValue === 'D'
-    ? divisionValue
-    : undefined
+  const isDivision = divisionValue === 'A' || divisionValue === 'B' || divisionValue === 'C' || divisionValue === 'D'
+  if (divisionValue !== undefined && !isDivision) notFound()
+  const division = isDivision ? divisionValue : undefined
 
-  if (grade === 2) redirect(`/school/class-2-dashboard${division ? `?division=${division}` : ''}`)
-
-  return <GradeDashboard grade={grade} initialDivision={division} />
+  return <GradeDashboard key={`${grade}-${division || 'all'}`} grade={grade} initialDivision={division} />
 }
