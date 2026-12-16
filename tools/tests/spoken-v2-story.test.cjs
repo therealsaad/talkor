@@ -313,7 +313,7 @@ test('both classroom routes answer vocabulary doubts before grading or issuing a
  const legacy=handlers.slice(handlers.indexOf("router.post('/turn'"),handlers.indexOf('// Pilot endpoints'))
  const guided=handlers.slice(handlers.indexOf("router.post('/guided/turn'"))
  for(const route of [legacy,guided]){
-  assert.match(route,/const meaning=[^\n]*vocabularyQuestion/)
+  assert.match(route,/const (?:directMeaning|meaning)=[^\n]*vocabularyQuestion/)
   assert.match(route,/if\(meaning\)\{[\s\S]*?deferVocabularyQuestion[\s\S]*?await (?:timer.time\('tts',\(\)=>)?azure[\s\S]*?advance:false[\s\S]*?return/)
  }
  assert.ok(legacy.indexOf('if(meaning)')<legacy.indexOf('const baseFeedback='))
@@ -345,4 +345,15 @@ test('school rollout requires current school and individual consent without chan
  assert.match(route,/await guidedClassroomEligible\(req.auth\)/)
  for(const endpoint of ['prompt','turn','retry'])assert.ok(route.includes("router.post('/guided/"+endpoint+"',voiceMediaLimiter,guidedSchoolVoiceLimiter,"))
  assert.ok(!route.includes("router.post('/guided/ack',guidedSchoolVoiceLimiter"))
+})
+
+test('teacher context follows authenticated prompt scope and completed playback',()=>{
+ const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ assert.match(route,/authorization:req.headers.authorization/)
+ assert.match(route,/step.independent\?null:readTeacherContext/)
+ assert.match(route,/vocabularyFollowUp\(result.transcript,observed,context.topic\)/)
+ assert.match(route,/signal:abort.signal\}\)\)/)
+ assert.match(voice,/await play\(reply\)[\s\S]*?if\(!current\(\)\)return[\s\S]*?teacherContext=micro/)
+ assert.match(voice,/form.append\('teacherContext',teacherContext\)/)
 })
