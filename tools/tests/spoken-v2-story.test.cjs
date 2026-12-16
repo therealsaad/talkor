@@ -355,7 +355,7 @@ test('teacher context follows authenticated prompt scope and completed playback'
  assert.match(route,/step.independent\?null:readTeacherContext/)
  assert.match(route,/vocabularyFollowUp\(result.transcript,observed,context.topic\)/)
  assert.match(route,/signal:abort.signal\}\)\)/)
- assert.match(voice,/await play\(reply\)[\s\S]*?if\(!current\(\)\)return[\s\S]*?teacherContext=micro/)
+ assert.match(voice,/await play\(reply\)[\s\S]*?if\(!current\(\)\)return[\s\S]*?teacherContext=!interrupted&&micro/)
  assert.match(voice,/form.append\('teacherContext',teacherContext\)/)
 })
 
@@ -365,9 +365,9 @@ test('interrupted guided feedback remains bounded and is replayed before listeni
  const access=read('backend/src/services/guided-classroom-access.ts')
  assert.match(recovery,/RECOVERY_TTL_MS=120000/)
  assert.match(recovery,/value.scope===scope&&value.authorization===authorization&&value.expiresAt>now/)
- assert.match(voice,/if\(!recovered\?\.played\)await play\(reply\)/)
+ assert.match(voice,/else if\(!recovered\?\.played\)await play\(reply\)/)
  assert.match(voice,/recoverPending\(pending.current,key,token\)/)
- assert.match(voice,/const halt=\(\)=>\{clearPending\(\);cleanup\(\)/)
+ assert.match(voice,/const halt=\(\)=>\{acousticOwner.current=null;setAcousticEnabled\(false\);clearPending\(\);cleanup\(\)/)
  assert.match(access,/previous.id===stepId/)
  assert.match(access,/if\(guidedAckDisposition\(access,stepId,ticket\)==='already-advanced'\)return access.state/)
 })
@@ -394,4 +394,26 @@ test('guided realtime speech reuses the authenticated transport without trusting
  assert.match(voice,/beginGuidedRealtimeStt\(stream,sessionId,promptTicket,spokenLocale\(\)\)/)
  assert.match(voice,/if\(final\)form.append\('recognitionReceipt',final.recognitionReceipt\)/)
  assert.match(voice,/r.cancelRecognition\?\.\(\)/)
+})
+
+
+test('only nonfinal guided replies can use progressive audio or local interruptions',()=>{
+ const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
+ const view=readPlayer()
+ assert.match(route,/if\(!accepted&&category!=='silence'&&offerProgressive/)
+ assert.match(route,/if\(!socialAccepted&&offerProgressive/)
+ assert.match(route,/if\(!step.listenAfter\|\|step.independent\)throw ApiError.forbidden/)
+ assert.match(route,/advance:false,teachingSource,streamTicket/)
+ assert.match(voice,/reply.advance!==false\|\|!reply.retry/)
+ assert.match(voice,/acousticOwner.current===token/)
+ assert.match(voice,/streamAbort.abort\(\)/)
+ assert.match(view,/data-acoustic-monitor/)
+ assert.match(view,/faceRig=\{voice.guidedProgressive/)
+})
+
+test('guided voice work admits only bounded concurrent requests',()=>{
+ const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ assert.match(route,/router.post\('\/guided\/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload/)
+ assert.match(route,/router.post\('\/guided\/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission/)
 })

@@ -163,16 +163,16 @@ export class AzureVoiceProvider implements VoiceProvider {
   }
 
   /** Only the authorized, nonfinal support route calls this negotiated transport. */
-  openSupportStream(text: string, language: string, signal?: AbortSignal): VoiceStreamResult {
+  openSupportStream(text: string, language: string, signal?: AbortSignal, englishReturn?: string): VoiceStreamResult {
     const s = this.settings()
     if (!s.key || s.format !== 'audio-24khz-48kbitrate-mono-mp3') throw ApiError.provider('TTS_PROGRESSIVE_FORMAT_UNAVAILABLE')
-    const ssml = this.buildSsml(text, false, true, language)
+    const ssml = this.buildSsml(text, false, true, language, false, englishReturn)
     return {
       provider: this.name, contentType: 'application/x-ndjson',
       body: framedAzureAudio({
         signal,
         sdk: persistentAzureEnabled() ? (events, abort) => azureSpeechPool.synthesize(s, ssml, s.timeoutMs, abort, events) : undefined,
-        rest: async abort => openAzureAudioStream(await this.requestAudio(text, false, true, language, false, abort), 'audio/mpeg'),
+        rest: async abort => openAzureAudioStream(await this.requestAudio(text, false, true, language, false, abort, englishReturn), 'audio/mpeg'),
       }),
     }
   }
