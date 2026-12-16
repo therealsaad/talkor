@@ -149,3 +149,17 @@ export const kgLessonLimiter = rateLimit({
   keyGenerator: (req) => `${req.auth?.schoolId || 'unknown'}:${req.auth?.id || 'unknown'}`,
   message: { success: false, error: { code: 'RATE_LIMITED', message: 'Miss Julie is busy. Please wait a moment.' } },
 })
+
+/** School-wide paid guided voice budget, separate from per-student quotas.
+ * Conservative initial ceiling, not a capacity benchmark. Production uses
+ * atomic shared Mongo counters; local school rehearsals must opt into them.
+ * Does not count availability or progress acknowledgements. */
+export const guidedSchoolVoiceLimiter = rateLimit({
+ windowMs: ONE_MINUTE_MS,
+ limit: 120,
+ skip: () => process.env.TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED!=='YES',
+ store: sharedRateLimitStore('guided-school-voice', ONE_MINUTE_MS),
+ keyGenerator: req => req.auth?.schoolId || 'unknown',
+ standardHeaders:true,legacyHeaders:false,
+ message:{success:false,error:{code:'RATE_LIMITED',message:'The classroom is busy. Please try again with your teacher.'}},
+})

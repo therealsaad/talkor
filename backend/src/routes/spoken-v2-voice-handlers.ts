@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { voiceMediaLimiter } from '../middleware/rateLimit'
+import { voiceMediaLimiter,guidedSchoolVoiceLimiter } from '../middleware/rateLimit'
 import { parseVoiceUpload, type VoiceUploadRequest } from '../middleware/voice-upload'
 import { catchAsync } from '../utils/catchAsync'
 import { ApiError } from '../utils/ApiError'
@@ -19,7 +19,7 @@ import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
-import { guidedAccess,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
+import { guidedAccess,guidedClassroomEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,teachingNarrationLine } from '../curriculum/spoken-v2/teaching-registry'
@@ -54,13 +54,13 @@ async function azure(text:string,language:string,signal:AbortSignal,englishRetur
 }
 router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
- const guidedState=guidedPilotEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
+ const guidedState=await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
  res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
- if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
+ if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const abort=new AbortController()
@@ -76,7 +76,7 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
 router.post('/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
- if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
+ if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(access.audience!=='published')throw ApiError.forbidden('Student retry only')
  if(res.destroyed)return
  checkProvider()
@@ -91,7 +91,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const fields=upload.voiceFields||{}
  const {sessionId,locale,session}=parse({sessionId:fields.sessionId,locale:fields.locale})
  const access=await resolveTeachingAccess(session,req.auth)
- if(guidedPilotEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
+ if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const file=upload.voiceFile
@@ -151,7 +151,7 @@ function guidedInput(body:unknown){
  if(!parsed.success)throw ApiError.badRequest('Invalid teaching step request')
  return parsed.data
 }
-router.post('/guided/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
+router.post('/guided/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
  const audio=await readSpokenNarration(step.line)
@@ -171,7 +171,7 @@ router.post('/guided/ack',catchAsync(async(req,res)=>{
  const state=await advanceGuided(access)
  res.setHeader('Cache-Control','no-store');ok(res,state)
 }))
-router.post('/guided/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
+router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
  if(!step.listenAfter)throw ApiError.badRequest('This teaching step does not request speech')
@@ -183,7 +183,7 @@ router.post('/guided/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const audio=await azure(message,language,abort.signal)
  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,...audio})}
 }))
-router.post('/guided/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
+router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
  const input=guidedInput({sessionId:fields.sessionId,locale:fields.locale,ticket:fields.ticket})
