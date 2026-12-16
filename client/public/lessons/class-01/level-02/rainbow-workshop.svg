@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<title>Rainbow paint workshop — original Talkora vector artwork</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#253370"/><stop offset=".46" stop-color="#8bb9ee"/><stop offset="1" stop-color="#f8e3e5"/></linearGradient>
+ <linearGradient id="hill" x2=".3" y2="1"><stop stop-color="#7bcbb7"/><stop offset="1" stop-color="#398e93"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#deb6ed"/><stop offset="1" stop-color="#715ca5"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff9bd"/><stop offset=".72" stop-color="#ffda80"/><stop offset="1" stop-color="#ffda80" stop-opacity="0"/></radialGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ffdcae"/><stop offset="1" stop-color="#ca7d76"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".88"/><stop offset="1" stop-color="#b9e8f5" stop-opacity=".38"/></linearGradient>
+ <pattern id="stars" width="137" height="113" patternUnits="userSpaceOnUse"><circle cx="14" cy="27" r="2" fill="#fff" opacity=".32"/><path d="M95 54v12m-6-6h12" stroke="#fff" stroke-width="2" opacity=".4" stroke-linecap="round"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v900H0z"/><path fill="url(#stars)" d="M0 0h1600v500H0z"/>
+<circle cx="1208" cy="180" r="170" fill="url(#sun)"/>
+<g fill="none" stroke-width="23" opacity=".78" transform="translate(0 -56)">
+<path stroke="#fa7e86" d="M105 600a695 535 0 0 1 1390 0"/>
+<path stroke="#ffa960" d="M128 600a672 512 0 0 1 1344 0"/>
+<path stroke="#ffe08b" d="M151 600a649 489 0 0 1 1298 0"/>
+<path stroke="#81d8a9" d="M174 600a626 466 0 0 1 1252 0"/>
+<path stroke="#79bdf5" d="M197 600a603 443 0 0 1 1206 0"/>
+<path stroke="#8d91e6" d="M220 600a580 420 0 0 1 1160 0"/>
+<path stroke="#c89ce8" d="M243 600a557 397 0 0 1 1114 0"/>
+</g>
+<g fill="#fff6fa" opacity=".79"><path d="M0 268q65-74 131-5 47-56 100 6 80-9 94 51H0z"/><path d="M1290 280q42-76 115-36 70-77 138 8 55-10 57 53h-310z"/></g>
+<path d="M0 602Q220 441 458 582T911 568T1600 531V900H0Z" fill="url(#hill)"/>
+<path d="M0 660Q330 525 660 680T1280 601L1600 640V900H0Z" fill="#a8dfca"/>
+<path d="M0 730Q800 642 1600 730V900H0Z" fill="url(#ground)"/>
+<g fill="none" stroke="#fff" stroke-opacity=".19" stroke-width="3"><path d="M0 785Q800 705 1600 785"/><path d="M0 850Q800 770 1600 850"/><path d="M80 900L525 716M450 900L690 704M1150 900L940 705M1510 900L1120 716"/></g>
+<!-- Decorative workshop architecture stays away from the lesson cards and teacher. -->
+<g stroke="#643c7e" stroke-width="5" stroke-linejoin="round"><path d="M0 125h108v603H0z" fill="#b89cd9"/><path d="M0 125h132l-15 35H0z" fill="#f2c6ef"/><path d="M1492 125h108v603h-108z" fill="#b89cd9"/><path d="M1468 125h132v35h-117z" fill="#f2c6ef"/></g>
+<g transform="translate(35 608)"><rect width="135" height="25" rx="12" fill="url(#wood)" stroke="#835579" stroke-width="3"/><path d="M14 25v120m105-120v120" stroke="#835579" stroke-width="13" stroke-linecap="round"/><g stroke="#724f8b" stroke-width="3"><g transform="translate(8 -47)"><rect width="34" height="49" rx="8" fill="url(#glass)"/><rect x="4" y="20" width="26" height="25" rx="5" fill="#ee7187"/><path d="M4 2h26" stroke="#fff" stroke-width="4"/></g><g transform="translate(46 -47)"><rect width="34" height="49" rx="8" fill="url(#glass)"/><rect x="4" y="20" width="26" height="25" rx="5" fill="#f7cf68"/><path d="M4 2h26" stroke="#fff" stroke-width="4"/></g><g transform="translate(84 -47)"><rect width="34" height="49" rx="8" fill="url(#glass)"/><rect x="4" y="20" width="26" height="25" rx="5" fill="#70bfe8"/><path d="M4 2h26" stroke="#fff" stroke-width="4"/></g></g></g>
+<g transform="translate(1470 648)" stroke="#6f5083" stroke-width="3"><path d="M0 0h95l-13 104H13z" fill="#e0b3eb"/><path d="M17 0L5-116m37 116L59-131m10 131L95-98" stroke="#795c78" stroke-width="12" stroke-linecap="round"/><path d="M0-116l-6-31 13-8 9 34z" fill="#f6a1ad"/><path d="M55-133l-5-28 14-8 8 31z" fill="#9ccefa"/><path d="M91-100l1-28 14-5 2 28z" fill="#ffe28d"/></g>
+<g fill="#fff5c9" opacity=".75"><path d="M235 477l7 16 17 7-17 7-7 16-7-16-17-7 17-7z"/><path d="M1390 465l5 12 13 5-13 5-5 12-5-12-13-5 13-5z"/></g>
+</svg>

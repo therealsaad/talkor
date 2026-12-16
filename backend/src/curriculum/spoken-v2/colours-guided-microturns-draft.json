@@ -31,7 +31,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Let's open our colour box. One colour at a time!",
+            "hi": "एक-एक रंग सीखेंगे।",
+            "mr": "एकेक रंग शिकूया.",
+            "hinglish": "Ek ek colour seekhenge."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s01-t02",
@@ -41,7 +47,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. red.",
+            "hi": "सुनो। red.",
+            "mr": "ऐका. red.",
+            "hinglish": "Suno. red."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s01-t03",
@@ -53,7 +65,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say red.",
+            "hi": "अब तुम्हारी बारी। red बोलो।",
+            "mr": "आता तुमची पाळी. red म्हणा.",
+            "hinglish": "Ab tumhari turn. red bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s01-t04",
@@ -63,7 +81,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. blue.",
+            "hi": "सुनो। blue.",
+            "mr": "ऐका. blue.",
+            "hinglish": "Suno. blue."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s01-t05",
@@ -75,7 +99,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say blue.",
+            "hi": "अब तुम्हारी बारी। blue बोलो।",
+            "mr": "आता तुमची पाळी. blue म्हणा.",
+            "hinglish": "Ab tumhari turn. blue bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s01-t06",
@@ -85,7 +115,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. green.",
+            "hi": "सुनो। green.",
+            "mr": "ऐका. green.",
+            "hinglish": "Suno. green."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s01-t07",
@@ -97,7 +133,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say green.",
+            "hi": "अब तुम्हारी बारी। green बोलो।",
+            "mr": "आता तुमची पाळी. green म्हणा.",
+            "hinglish": "Ab tumhari turn. green bolo."
+          }
         }
       ]
     },
@@ -128,7 +170,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at the sun and snow pictures. Every card has a colour.",
+            "hi": "चित्रों के रंग ध्यान से देखो।",
+            "mr": "चित्रांचे रंग नीट पाहा.",
+            "hinglish": "Pictures ke colours dekho."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s02-t02",
@@ -138,7 +186,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. yellow.",
+            "hi": "सुनो। yellow.",
+            "mr": "ऐका. yellow.",
+            "hinglish": "Suno. yellow."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s02-t03",
@@ -150,7 +204,13 @@
             "yellow"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say yellow.",
+            "hi": "अब तुम्हारी बारी। yellow बोलो।",
+            "mr": "आता तुमची पाळी. yellow म्हणा.",
+            "hinglish": "Ab tumhari turn. yellow bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s02-t04",
@@ -160,7 +220,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. white.",
+            "hi": "सुनो। white.",
+            "mr": "ऐका. white.",
+            "hinglish": "Suno. white."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s02-t05",
@@ -172,7 +238,13 @@
             "white"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say white.",
+            "hi": "अब तुम्हारी बारी। white बोलो।",
+            "mr": "आता तुमची पाळी. white म्हणा.",
+            "hinglish": "Ab tumhari turn. white bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s02-t06",
@@ -182,7 +254,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. black.",
+            "hi": "सुनो। black.",
+            "mr": "ऐका. black.",
+            "hinglish": "Suno. black."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s02-t07",
@@ -194,7 +272,13 @@
             "black"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say black.",
+            "hi": "अब तुम्हारी बारी। black बोलो।",
+            "mr": "आता तुमची पाळी. black म्हणा.",
+            "hinglish": "Ab tumhari turn. black bolo."
+          }
         }
       ]
     },
@@ -226,7 +310,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Four new colour friends are here. Let's meet them slowly.",
+            "hi": "चार नए रंग सीखेंगे।",
+            "mr": "चार नवीन रंग शिकूया.",
+            "hinglish": "Chaar naye colours seekhenge."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t02",
@@ -236,7 +326,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. pink.",
+            "hi": "सुनो। pink.",
+            "mr": "ऐका. pink.",
+            "hinglish": "Suno. pink."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t03",
@@ -248,7 +344,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say pink.",
+            "hi": "अब तुम्हारी बारी। pink बोलो।",
+            "mr": "आता तुमची पाळी. pink म्हणा.",
+            "hinglish": "Ab tumhari turn. pink bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t04",
@@ -258,7 +360,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. orange.",
+            "hi": "सुनो। orange.",
+            "mr": "ऐका. orange.",
+            "hinglish": "Suno. orange."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t05",
@@ -270,7 +378,13 @@
             "orange"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say orange.",
+            "hi": "अब तुम्हारी बारी। orange बोलो।",
+            "mr": "आता तुमची पाळी. orange म्हणा.",
+            "hinglish": "Ab tumhari turn. orange bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t06",
@@ -280,7 +394,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. brown.",
+            "hi": "सुनो। brown.",
+            "mr": "ऐका. brown.",
+            "hinglish": "Suno. brown."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t07",
@@ -292,7 +412,13 @@
             "brown"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say brown.",
+            "hi": "अब तुम्हारी बारी। brown बोलो।",
+            "mr": "आता तुमची पाळी. brown म्हणा.",
+            "hinglish": "Ab tumhari turn. brown bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t08",
@@ -302,7 +428,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. purple.",
+            "hi": "सुनो। purple.",
+            "mr": "ऐका. purple.",
+            "hinglish": "Suno. purple."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s03-t09",
@@ -314,7 +446,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say purple.",
+            "hi": "अब तुम्हारी बारी। purple बोलो।",
+            "mr": "आता तुमची पाळी. purple म्हणा.",
+            "hinglish": "Ab tumhari turn. purple bolo."
+          }
         }
       ]
     },
@@ -345,7 +483,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "We can name a colour in a little sentence.",
+            "hi": "रंग का नाम छोटे वाक्य में बोलो।",
+            "mr": "रंगाचे नाव छोट्या वाक्यात सांगा.",
+            "hinglish": "Colour ka naam ek short sentence mein bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s04-t02",
@@ -355,7 +499,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is red.",
+            "hi": "सुनो। It is red.",
+            "mr": "ऐका. It is red.",
+            "hinglish": "Suno. It is red."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s04-t03",
@@ -367,7 +517,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s04-t04",
@@ -377,7 +533,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is blue.",
+            "hi": "सुनो। It is blue.",
+            "mr": "ऐका. It is blue.",
+            "hinglish": "Suno. It is blue."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s04-t05",
@@ -389,7 +551,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s04-t06",
@@ -399,7 +567,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is green.",
+            "hi": "सुनो। It is green.",
+            "mr": "ऐका. It is green.",
+            "hinglish": "Suno. It is green."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s04-t07",
@@ -411,7 +585,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -443,7 +623,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Welcome to our colour gallery. Choose and describe a card.",
+            "hi": "एक कार्ड चुनकर उसका रंग बोलो।",
+            "mr": "एक कार्ड निवडून त्याचा रंग सांगा.",
+            "hinglish": "Card chuno aur colour bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t02",
@@ -453,7 +639,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is yellow.",
+            "hi": "सुनो। It is yellow.",
+            "mr": "ऐका. It is yellow.",
+            "hinglish": "Suno. It is yellow."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t03",
@@ -465,7 +657,13 @@
             "yellow"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t04",
@@ -475,7 +673,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is black.",
+            "hi": "सुनो। It is black.",
+            "mr": "ऐका. It is black.",
+            "hinglish": "Suno. It is black."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t05",
@@ -487,7 +691,13 @@
             "black"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t06",
@@ -497,7 +707,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is white.",
+            "hi": "सुनो। It is white.",
+            "mr": "ऐका. It is white.",
+            "hinglish": "Suno. It is white."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t07",
@@ -509,7 +725,13 @@
             "white"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t08",
@@ -519,7 +741,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is pink.",
+            "hi": "सुनो। It is pink.",
+            "mr": "ऐका. It is pink.",
+            "hinglish": "Suno. It is pink."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s05-t09",
@@ -531,7 +759,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -562,7 +796,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look around our picture garden. We can say what we see.",
+            "hi": "चित्र में जो रंग दिखे, उसका नाम बोलो।",
+            "mr": "चित्रात दिसणाऱ्या रंगाचे नाव सांगा.",
+            "hinglish": "Picture mein jo colour dikhe, bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s06-t02",
@@ -572,7 +812,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see orange.",
+            "hi": "सुनो। I see orange.",
+            "mr": "ऐका. I see orange.",
+            "hinglish": "Suno. I see orange."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s06-t03",
@@ -584,7 +830,13 @@
             "orange"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s06-t04",
@@ -594,7 +846,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see brown.",
+            "hi": "सुनो। I see brown.",
+            "mr": "ऐका. I see brown.",
+            "hinglish": "Suno. I see brown."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s06-t05",
@@ -606,7 +864,13 @@
             "brown"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s06-t06",
@@ -616,7 +880,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see purple.",
+            "hi": "सुनो। I see purple.",
+            "mr": "ऐका. I see purple.",
+            "hinglish": "Suno. I see purple."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s06-t07",
@@ -628,7 +898,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -660,7 +936,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Let's take turns talking about colours.",
+            "hi": "बारी-बारी रंगों के बारे में बात करो।",
+            "mr": "आळीपाळीने रंगांबद्दल बोला.",
+            "hinglish": "Turn by turn colours par baat karo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t02",
@@ -670,7 +952,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see red.",
+            "hi": "सुनो। I see red.",
+            "mr": "ऐका. I see red.",
+            "hinglish": "Suno. I see red."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t03",
@@ -682,7 +970,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t04",
@@ -692,7 +986,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see blue.",
+            "hi": "सुनो। I see blue.",
+            "mr": "ऐका. I see blue.",
+            "hinglish": "Suno. I see blue."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t05",
@@ -704,7 +1004,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t06",
@@ -714,7 +1020,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see green.",
+            "hi": "सुनो। I see green.",
+            "mr": "ऐका. I see green.",
+            "hinglish": "Suno. I see green."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t07",
@@ -726,7 +1038,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t08",
@@ -736,7 +1054,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see yellow.",
+            "hi": "सुनो। I see yellow.",
+            "mr": "ऐका. I see yellow.",
+            "hinglish": "Suno. I see yellow."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s07-t09",
@@ -748,7 +1072,13 @@
             "yellow"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -778,7 +1108,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen to the ends of blue and shoe. They sound alike.",
+            "hi": "Blue और shoe की आखिरी आवाज़ सुनो।",
+            "mr": "Blue आणि shoe चा शेवटचा ध्वनी ऐका.",
+            "hinglish": "Blue aur shoe ki ending sound suno."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s08-t02",
@@ -788,7 +1124,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Blue and shoe have the same ending sound. Green has a different ending.",
+            "hi": "Blue और shoe की आखिरी आवाज़ एक जैसी है। Green की आवाज़ अलग है।",
+            "mr": "Blue आणि shoe चा शेवटचा ध्वनी सारखा आहे. Green चा ध्वनी वेगळा आहे.",
+            "hinglish": "Blue aur shoe ki ending sound same hai. Green ki alag hai."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s08-t03",
@@ -798,7 +1140,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. blue.",
+            "hi": "सुनो। blue.",
+            "mr": "ऐका. blue.",
+            "hinglish": "Suno. blue."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s08-t04",
@@ -810,7 +1158,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say blue.",
+            "hi": "अब तुम्हारी बारी। blue बोलो।",
+            "mr": "आता तुमची पाळी. blue म्हणा.",
+            "hinglish": "Ab tumhari turn. blue bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s08-t05",
@@ -820,7 +1174,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. green.",
+            "hi": "सुनो। green.",
+            "mr": "ऐका. green.",
+            "hinglish": "Suno. green."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s08-t06",
@@ -832,7 +1192,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say green.",
+            "hi": "अब तुम्हारी बारी। green बोलो।",
+            "mr": "आता तुमची पाळी. green म्हणा.",
+            "hinglish": "Ab tumhari turn. green bolo."
+          }
         }
       ]
     },
@@ -864,7 +1230,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Welcome to our pretend paint shop! Choose a paint card.",
+            "hi": "खेल की दुकान में रंग चुनो।",
+            "mr": "खेळाच्या दुकानात रंग निवडा.",
+            "hinglish": "Pretend shop mein paint chuno."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t02",
@@ -874,7 +1246,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see pink.",
+            "hi": "सुनो। I see pink.",
+            "mr": "ऐका. I see pink.",
+            "hinglish": "Suno. I see pink."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t03",
@@ -886,7 +1264,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t04",
@@ -896,7 +1280,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see orange.",
+            "hi": "सुनो। I see orange.",
+            "mr": "ऐका. I see orange.",
+            "hinglish": "Suno. I see orange."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t05",
@@ -908,7 +1298,13 @@
             "orange"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t06",
@@ -918,7 +1314,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see brown.",
+            "hi": "सुनो। I see brown.",
+            "mr": "ऐका. I see brown.",
+            "hinglish": "Suno. I see brown."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t07",
@@ -930,7 +1332,13 @@
             "brown"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t08",
@@ -940,7 +1348,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see purple.",
+            "hi": "सुनो। I see purple.",
+            "mr": "ऐका. I see purple.",
+            "hinglish": "Suno. I see purple."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s09-t09",
@@ -952,7 +1366,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -983,7 +1403,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Let's practise one little sentence at a time.",
+            "hi": "एक बार में एक छोटा वाक्य बोलो।",
+            "mr": "एका वेळी एक छोटे वाक्य बोला.",
+            "hinglish": "Ek baar mein ek short sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s10-t02",
@@ -993,7 +1419,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is black.",
+            "hi": "सुनो। It is black.",
+            "mr": "ऐका. It is black.",
+            "hinglish": "Suno. It is black."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s10-t03",
@@ -1005,7 +1437,13 @@
             "black"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s10-t04",
@@ -1015,7 +1453,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is white.",
+            "hi": "सुनो। It is white.",
+            "mr": "ऐका. It is white.",
+            "hinglish": "Suno. It is white."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s10-t05",
@@ -1027,7 +1471,13 @@
             "white"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s10-t06",
@@ -1037,7 +1487,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. It is yellow.",
+            "hi": "सुनो। It is yellow.",
+            "mr": "ऐका. It is yellow.",
+            "hinglish": "Suno. It is yellow."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s10-t07",
@@ -1049,7 +1505,13 @@
             "yellow"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -1080,7 +1542,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "I'll ask a colour question. You can answer in English.",
+            "hi": "रंग के सवाल का अंग्रेज़ी में जवाब दो।",
+            "mr": "रंगाच्या प्रश्नाचे इंग्रजीत उत्तर द्या.",
+            "hinglish": "Colour question ka English mein answer do."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s11-t02",
@@ -1090,7 +1558,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see red.",
+            "hi": "सुनो। I see red.",
+            "mr": "ऐका. I see red.",
+            "hinglish": "Suno. I see red."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s11-t03",
@@ -1102,7 +1576,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s11-t04",
@@ -1112,7 +1592,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see green.",
+            "hi": "सुनो। I see green.",
+            "mr": "ऐका. I see green.",
+            "hinglish": "Suno. I see green."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s11-t05",
@@ -1124,7 +1610,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s11-t06",
@@ -1134,7 +1626,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. I see purple.",
+            "hi": "सुनो। I see purple.",
+            "mr": "ऐका. I see purple.",
+            "hinglish": "Suno. I see purple."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s11-t07",
@@ -1146,7 +1644,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -1178,7 +1682,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Choose your own colour. Try a sentence without my example.",
+            "hi": "अपना रंग चुनो। बिना उदाहरण के वाक्य बोलो।",
+            "mr": "स्वतः रंग निवडा. उदाहरणाशिवाय वाक्य बोला.",
+            "hinglish": "Apna colour chuno aur bina example sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s12-t02",
@@ -1190,7 +1700,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s12-t03",
@@ -1202,7 +1718,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s12-t04",
@@ -1214,7 +1736,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s12-t05",
@@ -1226,7 +1754,13 @@
             "orange"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -1264,7 +1798,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Let's see which colours you remember. Take your time.",
+            "hi": "बिना नाम पढ़े रंग याद करो।",
+            "mr": "नाव न वाचता रंग आठवा.",
+            "hinglish": "Bina label padhe colours yaad karo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t02",
@@ -1276,7 +1816,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t03",
@@ -1288,7 +1834,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t04",
@@ -1300,7 +1852,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t05",
@@ -1312,7 +1870,13 @@
             "yellow"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t06",
@@ -1324,7 +1888,13 @@
             "black"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t07",
@@ -1336,7 +1906,13 @@
             "white"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t08",
@@ -1348,7 +1924,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t09",
@@ -1360,7 +1942,13 @@
             "orange"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t10",
@@ -1372,7 +1960,13 @@
             "brown"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s13-t11",
@@ -1384,7 +1978,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         }
       ]
     },
@@ -1416,7 +2016,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen and say the words at your own pace.",
+            "hi": "आराम से शब्द बोलो।",
+            "mr": "तुमच्या गतीने शब्द बोला.",
+            "hinglish": "Apne pace par words bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t02",
@@ -1426,7 +2032,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. black.",
+            "hi": "सुनो। black.",
+            "mr": "ऐका. black.",
+            "hinglish": "Suno. black."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t03",
@@ -1438,7 +2050,13 @@
             "black"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say black.",
+            "hi": "अब तुम्हारी बारी। black बोलो।",
+            "mr": "आता तुमची पाळी. black म्हणा.",
+            "hinglish": "Ab tumhari turn. black bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t04",
@@ -1448,7 +2066,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. brown.",
+            "hi": "सुनो। brown.",
+            "mr": "ऐका. brown.",
+            "hinglish": "Suno. brown."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t05",
@@ -1460,7 +2084,13 @@
             "brown"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say brown.",
+            "hi": "अब तुम्हारी बारी। brown बोलो।",
+            "mr": "आता तुमची पाळी. brown म्हणा.",
+            "hinglish": "Ab tumhari turn. brown bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t06",
@@ -1470,7 +2100,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. purple.",
+            "hi": "सुनो। purple.",
+            "mr": "ऐका. purple.",
+            "hinglish": "Suno. purple."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t07",
@@ -1482,7 +2118,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say purple.",
+            "hi": "अब तुम्हारी बारी। purple बोलो।",
+            "mr": "आता तुमची पाळी. purple म्हणा.",
+            "hinglish": "Ab tumhari turn. purple bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t08",
@@ -1492,7 +2134,13 @@
           "gesture": "pointing",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Listen. pink.",
+            "hi": "सुनो। pink.",
+            "mr": "ऐका. pink.",
+            "hinglish": "Suno. pink."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s14-t09",
@@ -1504,7 +2152,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Your turn. Say pink.",
+            "hi": "अब तुम्हारी बारी। pink बोलो।",
+            "mr": "आता तुमची पाळी. pink म्हणा.",
+            "hinglish": "Ab tumhari turn. pink bolo."
+          }
         }
       ]
     },
@@ -1542,7 +2196,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Be a colour detective. Look at the picture and tell me what you see.",
+            "hi": "चित्र में रंग खोजकर अंग्रेज़ी में बोलो।",
+            "mr": "चित्रात रंग शोधून इंग्रजीत बोला.",
+            "hinglish": "Picture mein colour dhoondo aur English mein bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t02",
@@ -1554,7 +2214,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t03",
@@ -1566,7 +2232,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t04",
@@ -1578,7 +2250,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t05",
@@ -1590,7 +2268,13 @@
             "yellow"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t06",
@@ -1602,7 +2286,13 @@
             "black"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t07",
@@ -1614,7 +2304,13 @@
             "white"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t08",
@@ -1626,7 +2322,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t09",
@@ -1638,7 +2340,13 @@
             "orange"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t10",
@@ -1650,7 +2358,13 @@
             "brown"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s15-t11",
@@ -1662,7 +2376,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "What colour do you see? Say a little English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     },
@@ -1700,7 +2420,13 @@
           "gesture": "welcome",
           "targets": [],
           "listenAfter": false,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Show me what you remember. We can take one question at a time.",
+            "hi": "एक-एक सवाल का जवाब दो।",
+            "mr": "एकेका प्रश्नाचे उत्तर द्या.",
+            "hinglish": "Ek ek question ka answer do."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t02",
@@ -1712,7 +2438,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t03",
@@ -1724,7 +2456,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t04",
@@ -1736,7 +2474,13 @@
             "green"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t05",
@@ -1748,7 +2492,13 @@
             "yellow"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t06",
@@ -1760,7 +2510,13 @@
             "black"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t07",
@@ -1772,7 +2528,13 @@
             "white"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t08",
@@ -1784,7 +2546,13 @@
             "pink"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t09",
@@ -1796,7 +2564,13 @@
             "orange"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t10",
@@ -1808,7 +2582,13 @@
             "brown"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t11",
@@ -1820,7 +2600,13 @@
             "purple"
           ],
           "listenAfter": true,
-          "pattern": "word"
+          "pattern": "word",
+          "localized": {
+            "en": "Look at this card. What colour is it?",
+            "hi": "यह कार्ड देखो। कौन सा रंग है?",
+            "mr": "हे कार्ड पाहा. कोणता रंग आहे?",
+            "hinglish": "Card dekho. Kaunsa colour hai?"
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t12",
@@ -1832,7 +2618,13 @@
             "red"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "Look at this new card. Say a full English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         },
         {
           "id": "spoken-v2-g01-l02-s16-t13",
@@ -1844,7 +2636,13 @@
             "blue"
           ],
           "listenAfter": true,
-          "pattern": "colour-sentence"
+          "pattern": "colour-sentence",
+          "localized": {
+            "en": "Look at this new card. Say a full English sentence.",
+            "hi": "कार्ड देखो। अंग्रेज़ी में एक छोटा पूरा वाक्य बोलो।",
+            "mr": "कार्ड पाहा. इंग्रजीत एक छोटे पूर्ण वाक्य बोला.",
+            "hinglish": "Card dekho. English mein ek short complete sentence bolo."
+          }
         }
       ]
     }
