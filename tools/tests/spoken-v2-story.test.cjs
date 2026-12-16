@@ -402,3 +402,9 @@ test('only nonfinal guided replies can use progressive audio or local interrupti
  assert.match(view,/data-acoustic-monitor/)
  assert.match(view,/faceRig=\{voice.guidedProgressive/)
 })
+
+test('guided voice work admits only bounded concurrent requests',()=>{
+ const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ assert.match(route,/router.post\('\/guided\/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload/)
+ assert.match(route,/router.post\('\/guided\/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission/)
+})
