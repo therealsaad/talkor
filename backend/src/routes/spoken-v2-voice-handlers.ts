@@ -14,6 +14,7 @@ import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spokenRetry,spokenSupportLocale,automaticSpokenLocale,localizedCheckpointFeedback } from '../curriculum/spoken-v2/spoken-language-support'
 import { guidedConversation,conversationEnabled,guidedSocialReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
+import {teacherIdentityQuestion,teacherIdentityReply,matchesTeacherIdentity,directTeachingDoubt} from '../curriculum/spoken-v2/teacher-doubt-intent'
 import { classroomGreeting } from '../curriculum/spoken-v2/classroom-greetings'
 import {guidedRealtimeEnabled,issueGuidedRealtimeTicket} from '../services/realtime-stt.service'
 import {guidedRecognitionReceipts} from '../services/guided-recognition-receipts'
@@ -255,7 +256,8 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
   // forcing the same English instruction into every greeting.
   const language=spokenLanguage(social.locale)
   let message=spoken.reply,teachingSource:string=spoken.source
-  if(!socialAccepted&&offerProgressive(message,language,'',teachingSource))return
+  const retainedContext=!socialAccepted&&!step.independent&&context&&fields.teacherContext?fields.teacherContext:undefined
+  if(!socialAccepted&&offerProgressive(message,language,'',teachingSource,retainedContext))return
   let audio
   try{audio=await timer.time('tts',()=>azure(message,language,abort.signal))}
   catch(error){
@@ -268,8 +270,20 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
    res.setHeader('Server-Timing',serverTimingHeader(timing))
    if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted:socialAccepted})
    res.setHeader('Cache-Control','no-store')
-   ok(res,{message,language,englishReturn:'',heard:true,retry:!socialAccepted,advance:socialAccepted,teachingSource,...audio,...(socialAccepted?{ticket:guidedTicket(access,'accepted')}:{})})
+   ok(res,{message,language,englishReturn:'',heard:true,retry:!socialAccepted,advance:socialAccepted,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{}),...(socialAccepted?{ticket:guidedTicket(access,'accepted')}:{})})
   }
+  return
+ }
+ const identity=teacherIdentityQuestion(result.transcript,observed)
+ if(identity&&!step.independent){
+  const generated=conversationEnabled()?await timer.time('llm',()=>guidedConversation(step,'What is your name?',identity,abort.signal,false)):null
+  if(res.destroyed||abort.signal.aborted)return
+  const verified=generated&&matchesTeacherIdentity(generated,identity)?generated:null
+  const message=verified||teacherIdentityReply(identity),language=spokenLanguage(identity),teachingSource=verified?'QWEN_CONVERSATION':'AUTHORED_IDENTITY'
+  const retainedContext=context&&fields.teacherContext?fields.teacherContext:undefined
+  if(offerProgressive(message,language,'',teachingSource,retainedContext))return
+  const audio=await timer.time('tts',()=>azure(message,language,abort.signal))
+  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
   return
  }
  const directMeaning=vocabularyQuestion(result.transcript,observed)
@@ -319,7 +333,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
  const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):null
  const authoredMessage=translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
- const message=naturalReply?(accepted||step.independent?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?step.text:guidedSpokenSupport(step,locale)))):authoredMessage
+ const message=naturalReply?(accepted||step.independent||(!translation&&directTeachingDoubt(result.transcript))?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?step.text:guidedSpokenSupport(step,locale)))):authoredMessage
  const language=spokenLanguage(locale)
  const englishReturn=translation?.englishReturn??localized?.englishReturn??''
  // If Azure rejects generated text, use the reviewed fallback rather than
