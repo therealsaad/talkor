@@ -233,5 +233,5 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }catch(error){fail(error)}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
- return {phase,message,messageKind,messageLocale,activeSpokenLocale,classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,recheck:()=>{setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
+ return {phase,message,messageKind,messageLocale,activeSpokenLocale,classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,recheck:()=>{setPhase('idle');setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
 }
