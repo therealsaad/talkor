@@ -13,7 +13,8 @@ import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spo
 import { guidedConversation,conversationEnabled,guidedSocialReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import { classroomGreeting } from '../curriculum/spoken-v2/classroom-greetings'
-import { vocabularyQuestion,deferVocabularyQuestion } from '../curriculum/spoken-v2/vocabulary-questions'
+import {issueTeacherContext,readTeacherContext} from '../services/teacher-turn-context'
+import { vocabularyQuestion,deferVocabularyQuestion,vocabularyFollowUp,classroomVocabularyTopics } from '../curriculum/spoken-v2/vocabulary-questions'
 import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridge'
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
@@ -190,6 +191,8 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
  const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
  if(!step.listenAfter)throw ApiError.badRequest('This teaching step does not request speech')
  verifyGuidedTicket(access,input.ticket,['prompt'])
+ const contextScope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:input.ticket||''}
+ const context=step.independent?null:readTeacherContext(contextScope,fields.teacherContext,classroomVocabularyTopics)
  const file=upload.voiceFile,durationMs=Number(fields.durationMs)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid guided recording')
  checkProvider()
@@ -226,11 +229,12 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
   }
   return
  }
- const meaning=vocabularyQuestion(result.transcript,observed)
+ const directMeaning=vocabularyQuestion(result.transcript,observed)
+ const meaning=directMeaning??(!step.independent&&context?.kind==='vocabulary'?vocabularyFollowUp(result.transcript,observed,context.topic):null)
  if(meaning){
   // Keep the factual definition authoritative. Qwen may acknowledge a doubt,
   // but cannot replace a known translation with an invented one.
-  const generated=conversationEnabled()?await timer.time('llm',()=>guidedConversation(step,result.transcript,meaning.locale,abort.signal,false)):null
+  const generated=conversationEnabled()?await timer.time('llm',()=>guidedConversation(step,directMeaning?result.transcript:'Please explain '+meaning.words.join(' and ')+' again.',meaning.locale,abort.signal,false)):null
   if(res.destroyed||abort.signal.aborted)return
   const allowed=meaning.locale==='hi'?['अच्छा सवाल!','ज़रूर!']:meaning.locale==='mr'?['छान प्रश्न!','नक्की!']:['Good question!','Of course!','Great question!']
   const acknowledgement=!step.independent&&generated&&allowed.includes(generated)?generated:''
@@ -245,7 +249,8 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
    res.setHeader('Server-Timing',serverTimingHeader(timing))
    if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted:false})
    res.setHeader('Cache-Control','no-store')
-   ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource,...audio})
+   const teacherContext=!step.independent&&meaning.words.length===1?issueTeacherContext(contextScope,{kind:'vocabulary',topic:meaning.words[0],attempts:Math.min(12,(context?.attempts??0)+1)},classroomVocabularyTopics):undefined
+   ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource,...audio,...(teacherContext?{teacherContext}:{})})
   }
   return
  }
