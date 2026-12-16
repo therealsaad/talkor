@@ -4,6 +4,7 @@ import { apiClient,getStoredToken } from '@/lib/api-client'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
+import {makePending,recoverPending,RECOVERY_TTL_MS,type PendingFeedback} from './pending-feedback'
 import { createSilentUnlockWav } from '@/services/silent-audio-unlock'
 import type { AppLocale } from '@/components/i18n/language-provider'
 
@@ -33,6 +34,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [availabilityAttempt,setAvailabilityAttempt]=useState(0)
  const [availabilityFailed,setAvailabilityFailed]=useState(false)
  const spokenPreference=useRef<{selected:AppLocale;active:AppLocale}>({selected:locale,active:locale})
+ const pending=useRef<PendingFeedback<Feedback>|null>(null)
+ const pendingTimer=useRef<number|null>(null)
+ const clearPending=()=>{pending.current=null;if(pendingTimer.current!==null)window.clearTimeout(pendingTimer.current);pendingTimer.current=null}
+ useEffect(()=>{clearPending();return clearPending},[key,enabled])
  const generation=useRef(0)
  const audioUnlocked=useRef(false)
  const [activeSpokenLocale,setActiveSpokenLocale]=useState<AppLocale>(locale)
@@ -56,7 +61,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
   void apiClient<{available:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
-  const halt=()=>{cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
+  const halt=()=>{clearPending();cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
   window.addEventListener('talkora:auth-invalidated',halt)
@@ -106,22 +111,28 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    const state=await apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:abort.signal})
    if(current()){mark('ackDone');setPhase('feedback');onGuidedState?.(state)}
   }
-  const handleReply=async(reply:Feedback)=>{
+  const handleReply=async(reply:Feedback,recovered?:PendingFeedback<Feedback>)=>{
    if(!current())return
    if(audience==='student'&&reply.heard&&['en-IN','hi-IN','mr-IN'].includes(reply.language||'')){
     const observed=reply.language==='hi-IN'?'hi':reply.language==='mr-IN'?'mr':'en'
     spokenPreference.current.active=observed;setActiveSpokenLocale(observed)
    }
    silentTurns=reply.heard?0:silentTurns+1
+   if(micro&&promptTicket&&!recovered&&reply.audioBase64?.length<=3*1024*1024){
+    clearPending();const entry=makePending(key,token,promptTicket,reply);pending.current=entry
+    pendingTimer.current=window.setTimeout(()=>{if(pending.current===entry)clearPending()},RECOVERY_TTL_MS)
+   }
    setTeachingSource(reply.teachingSource??null)
    if(!guided&&reply.practice)onPractice?.(reply.practice)
    setMessage(reply.message);setEnglishReturn(reply.englishReturn||'');setMessageLocale(reply.language==='mr-IN'?'mr':reply.language==='hi-IN'?'hi':'en');setMessageKind('feedback');setPhase('speaking')
    messageIsFeedback=true
-   await play(reply)
+   if(!recovered?.played)await play(reply)
    messageIsFeedback=false
    if(!current())return
    teacherContext=micro&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048?reply.teacherContext:undefined
-   if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);return}
+   if(pending.current?.reply===reply)pending.current.played=true
+   if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);clearPending();return}
+   clearPending()
    if(guided){
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
      onPractice?.(reply.practice);setCompletedSession(sessionId);setPhase('feedback');return
@@ -194,6 +205,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    await Promise.all([unlock,permission])
    if(!current())return
    if(url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}
+   const recovery=micro?recoverPending(pending.current,key,token):null
+   if(recovery){promptTicket=recovery.promptTicket;await handleReply(recovery.reply,recovery);return}
+   clearPending()
    const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale()}),signal:abort.signal})
    if(!current())return
    promptTicket=prompt.ticket
@@ -210,5 +224,5 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }catch{fail()}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
- return {phase,message,messageKind,messageLocale,activeSpokenLocale,classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,recheck:()=>setAvailabilityAttempt(n=>n+1),completedSession,start,stop}
+ return {phase,message,messageKind,messageLocale,activeSpokenLocale,classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,recheck:()=>{setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
 }
