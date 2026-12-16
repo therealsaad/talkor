@@ -20,7 +20,7 @@ export function validPcmFrame(bytes: number, total: number): boolean {
 export function finalTranscript(event: { event?: unknown; text?: unknown; language?: unknown }) {
   if (event.event !== 'transcript.final' || typeof event.text !== 'string' ||
       !event.text.trim() || event.text.trim().length > 500) return null
-  const languageCode = event.language === 'en-IN' || event.language === 'hi-IN' || event.language === 'mr-IN'
+  const languageCode: 'en-IN' | 'hi-IN' | 'mr-IN' | undefined = event.language === 'en-IN' || event.language === 'hi-IN' || event.language === 'mr-IN'
     ? event.language : undefined
   return { transcript: event.text.trim(), languageCode }
 }
