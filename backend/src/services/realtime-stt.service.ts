@@ -13,6 +13,8 @@ import { logger } from '../utils/logger'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { universalVoiceTransport, matchesVoiceTransport } from './universal-voice-policy'
 import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
+import {guidedAccess,guidedPilotEligible,requireGuidedStep,verifyGuidedTicket} from './guided-classroom-access'
+import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
@@ -33,7 +35,7 @@ const WS = require('ws') as {
     close(): void
   }
 }
-type Ticket = { token: string; studentId: string; sessionId: string; expires: number; timingId?: string }
+type Ticket = { token: string; studentId: string; sessionId: string; expires: number; timingId?: string; guidedPrompt?: string }
 const tickets = new Map<string, Ticket>()
 const activeStudents = new Set<string>()
 const OPEN = 1
@@ -46,11 +48,21 @@ function enabled() {
     Boolean(env.sarvamApiKey.trim()) && env.sarvamSttModel === 'saaras:v4'
 }
 
-async function authorize(ticket: Pick<Ticket, 'token' | 'studentId' | 'sessionId'>) {
+export function guidedRealtimeEnabled(){return enabled()&&!env.isProd&&process.env.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'}
+
+async function authorize(ticket: Pick<Ticket, 'token' | 'studentId' | 'sessionId' | 'guidedPrompt'>) {
   const p = verifyToken(ticket.token)
   if (p.role !== 'STUDENT' || p.sub !== ticket.studentId) throw ApiError.forbidden()
   const student = await Student.findOne({ _id: p.sub, schoolId: p.schoolId, status: 'active' }).select('authVersion').lean()
   if (!student || (student.authVersion || 0) !== (p.sv || 0)) throw ApiError.unauthorized()
+  if(ticket.guidedPrompt){
+    const actor={id:p.sub,role:p.role,schoolId:p.schoolId}
+    if(!guidedRealtimeEnabled()||!guidedPilotEligible(actor))throw ApiError.forbidden()
+    const access=await guidedAccess(actor),step=requireGuidedStep(access,ticket.sessionId)
+    if(!step.listenAfter)throw ApiError.forbidden()
+    verifyGuidedTicket(access,ticket.guidedPrompt,['prompt'])
+    return {guidedScope:{activity:access.id,step:step.id,authorization:'Bearer '+ticket.token,promptTicket:ticket.guidedPrompt},session:null}
+  }
   if (!Types.ObjectId.isValid(ticket.sessionId)) throw ApiError.badRequest('Invalid voice session')
   const session = await VoiceSession.findOne({ _id: ticket.sessionId, studentId: p.sub, status: 'active' })
   if (!session?.activityId) throw ApiError.conflict('This voice session is not active')
@@ -58,18 +70,30 @@ async function authorize(ticket: Pick<Ticket, 'token' | 'studentId' | 'sessionId
   if (!realtimeActivityAllowed(access.studentGrade, access.activity.activityKey, process.env.TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') &&
       !matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access)))
     throw ApiError.forbidden()
-  return session
+  return {session,guidedScope:null}
 }
 
 export async function issueRealtimeSttTicket(studentId: string, sessionId: string, token: string, correlation?: string) {
   if (!enabled()) throw ApiError.serviceUnavailable('Realtime speech is not enabled')
   const record = { token, studentId, sessionId }
   await authorize(record)
+  return reserveTicket(record,correlation)
+}
+
+export async function issueGuidedRealtimeTicket(studentId:string,stepId:string,token:string,promptTicket:string){
+  if(!guidedRealtimeEnabled()||!promptTicket)throw ApiError.serviceUnavailable('Guided realtime speech is not enabled')
+  const record={token,studentId,sessionId:stepId,guidedPrompt:promptTicket}
+  await authorize(record)
+  return reserveTicket(record)
+}
+function reserveTicket(record:Pick<Ticket,'token'|'studentId'|'sessionId'|'guidedPrompt'>,correlation?:string){
+  const studentId=record.studentId
   const now = Date.now()
   for (const [key, t] of tickets) if (t.expires <= now || t.studentId === studentId) tickets.delete(key)
   if (tickets.size >= 256 || activeStudents.size >= MAX_CONNECTIONS || activeStudents.has(studentId)) throw ApiError.rateLimited()
   const ticket = randomBytes(24).toString('hex')
   tickets.set(ticket, { ...record, expires: now + TICKET_TTL, timingId: acceptedVoiceTimingId(correlation) })
+  const expiry=setTimeout(()=>tickets.delete(ticket),TICKET_TTL);expiry.unref?.()
   return { ticket }
 }
 
@@ -119,7 +143,7 @@ function bindPeer(peer: Peer) {
       const claimed = ticket
       void authorize(claimed).then(() => {
         if (state !== 'opening') return
-        upstream = new WS(sarvamRealtimeUrl(env.sarvamSttLanguage.trim(), env.sarvamSttMode.trim()), {
+        upstream = new WS(sarvamRealtimeUrl(claimed.guidedPrompt?'auto':env.sarvamSttLanguage.trim(), claimed.guidedPrompt?'codemix':env.sarvamSttMode.trim()), {
           headers: { 'Api-Subscription-Key': env.sarvamApiKey }, maxPayload: 32_768, handshakeTimeout: 5_000,
         })
         upstream.on('error', () => close(true))
@@ -137,14 +161,22 @@ function bindPeer(peer: Peer) {
             send(peer, { type: 'ready' })
           } else if (event.event === 'transcript.partial' && state === 'listening') {
             // No learner transcript is logged or persisted until the final.
-            if (typeof event.text === 'string' && event.text.length <= 500)
+            if (!claimed.guidedPrompt && typeof event.text === 'string' && event.text.length <= 500)
               send(peer, { type: 'partial', text: event.text })
           } else if (event.event === 'transcript.final' && state === 'finishing') {
             const final = finalTranscript(event)
             if (!final) { close(true); return }
             state = 'saving'
-            void authorize(claimed).then(async session => {
+            void authorize(claimed).then(async ({session,guidedScope}) => {
               if (state !== 'saving') return
+              if(guidedScope){
+                const receipt=guidedRecognitionReceipts.issue(guidedScope,final)
+                if(!receipt){close(true);return}
+                logger.info('Guided realtime STT completed',{durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,audioMs:bytes/32})
+                send(peer,{type:'final',recognitionReceipt:receipt})
+                close();return
+              }
+              if(!session){close(true);return}
               const saved = await VoiceSession.updateOne({ _id: session._id, studentId: claimed.studentId, status: 'active' },
                 { $set: { 'metadata.recognizedTranscript': final.transcript, 'metadata.recognitionProvider': 'sarvam',
                   'metadata.recognitionLanguage': final.languageCode || 'en-IN' } })
@@ -196,5 +228,6 @@ export function attachRealtimeStt(server: Server): () => void {
     for (const peer of wss.clients) peer.terminate()
     wss.close()
     tickets.clear()
+    guidedRecognitionReceipts.clear()
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect,useRef,useState } from 'react'
 import { ApiError,apiClient,getStoredToken } from '@/lib/api-client'
+import {beginGuidedRealtimeStt} from '@/services/realtime-stt'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
@@ -27,6 +28,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [englishReturn,setEnglishReturn]=useState('')
  const [classroomMode,setClassroomMode]=useState<'guided'|'legacy'|null>(null)
  const [conversationConfigured,setConversationConfigured]=useState(false)
+ const [guidedRealtime,setGuidedRealtime]=useState(false)
  const [teachingSource,setTeachingSource]=useState<string|null>(null)
  const key=endpoint+':'+sessionId+':'+locale
  const [availableFor,setAvailableFor]=useState<string|null>(null)
@@ -43,11 +45,12 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const generation=useRef(0)
  const audioUnlocked=useRef(false)
  const [activeSpokenLocale,setActiveSpokenLocale]=useState<AppLocale>(locale)
- const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null})
+ const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null;cancelRecognition:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null,cancelRecognition:null})
  const cleanup=()=>{
   generation.current++
   const r=resources.current
   r.abort?.abort();r.abort=null
+  r.cancelRecognition?.();r.cancelRecognition=null
   r.cancelPlayback?.();r.cancelPlayback=null
   r.watch?.();r.watch=null
   if(r.timer!==null)window.clearTimeout(r.timer);r.timer=null
@@ -62,7 +65,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
+  void apiClient<{available:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(()=>{if(alive)setAvailabilityFailed(true)})
   const halt=()=>{clearPending();cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
   document.addEventListener('visibilitychange',hidden)
@@ -170,10 +173,14 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    r.recorder=recorder
    const chunks:Blob[]=[]
    const started=performance.now()
+   const recognition=micro&&guidedRealtime&&promptTicket?beginGuidedRealtimeStt(stream,sessionId,promptTicket,spokenLocale()):null
+   r.cancelRecognition=recognition?recognition.cancel:null
+   let finalRecognition:ReturnType<NonNullable<typeof recognition>['finish']>|undefined
    let heard=false,stopping=false,detectorUnavailable=false,lastVoiceAt:number|undefined
    const stop=()=>{
     if(stopping)return
     stopping=true;r.watch?.();r.watch=null
+    if(recognition){if(heard||detectorUnavailable)finalRecognition=recognition.finish();else recognition.cancel()}
     if(r.timer!==null)window.clearTimeout(r.timer);r.timer=null
     if(recorder.state!=='inactive')recorder.stop()
     stopTracks(stream);r.stream=null
@@ -184,9 +191,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     const durationMs=Math.round(performance.now()-started)
     r.recorder=null
     if(!current())return
-    if((!heard&&!detectorUnavailable)||durationMs<250||!chunks.length){silenceRetry();return}
+    if((!heard&&!detectorUnavailable)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
-    if(!audio.size||audio.size>4*1024*1024){silenceRetry();return}
+    if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if(micro&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext)
     if(micro){
      if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd','class1-l1',lastVoiceAt)
@@ -194,7 +201,14 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      timingId=crypto.randomUUID();lessonTurnTelemetry.bind(timingId);mark('requestStart')
     }
     setPhase('thinking')
-    void apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal}).then(reply=>{mark('apiResponse');return handleReply(reply)}).catch(fail)
+    void (async()=>{
+     const final=await finalRecognition
+     if(!current())return
+     r.cancelRecognition=null
+     if(final)form.append('recognitionReceipt',final.recognitionReceipt)
+     const reply=await apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal})
+     mark('apiResponse');await handleReply(reply)
+    })().catch(fail)
    }
    recorder.start(150);setPhase('listening')
    const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
