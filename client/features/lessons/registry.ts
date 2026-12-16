@@ -13,7 +13,7 @@ export interface LevelExperienceProps {
 }
 export interface LevelWorkspace { config:LevelDesignConfig; LevelExperience:ComponentType<LevelExperienceProps> }
 /** Legacy workspace registry for existing routes and regression compatibility.
- * New development uses ./spoken-v2/registry and a shared story engine, not new entries here. */
+ * Author each lesson in its existing grade/level workspace; shared spoken planning and runtime live alongside this registry. */
 const workspaces:Record<string, () => Promise<LevelWorkspace>> = {
   'g00-l01': () => import('./grades/kg/level-01'),
   'g00-l02': () => import('./grades/kg/level-02'),

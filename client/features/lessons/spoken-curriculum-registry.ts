@@ -1,4 +1,4 @@
-import manifest from './manifest.generated.json'
+import manifest from './spoken-manifest.generated.json'
 export type SpokenGrade = 1|2|3|4|5|6|7|8
 export type SpokenLevelPlan = typeof manifest.grades[number]['levels'][number]
 export const SPOKEN_DEVELOPMENT_SCOPE = Object.freeze(manifest.developmentScope)

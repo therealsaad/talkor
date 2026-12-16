@@ -1,6 +1,6 @@
 'use client'
 import {useAuth} from '@/components/auth/auth-provider'
-import {Class1AdventurePlayer,type Class1AdventurePresentation} from './StudentHelloCinematic'
+import {Class1AdventurePlayer,type Class1AdventurePresentation} from '../../../Class1AdventurePlayer'
 import plan from './colours-draft.json'
 
 const colours:Record<string,string>={red:'#e43e42',blue:'#287ae6',green:'#24934f',yellow:'#f8d329',black:'#202026',white:'#fff',pink:'#ec73af',orange:'#f58b24',brown:'#87502f',purple:'#8244c9'}

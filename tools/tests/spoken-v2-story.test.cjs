@@ -4,7 +4,8 @@ const path=require('node:path')
 const test=require('node:test')
 const root=path.resolve(__dirname,'../..')
 const read=p=>fs.readFileSync(path.join(root,p),'utf8')
-const plan=JSON.parse(read('client/features/lessons/spoken-v2/worlds/hello-and-me.json'))
+const readPlayer=()=>read('client/features/lessons/grades/class-01/level-01/StudentHelloCinematic.tsx')+'\n'+read('client/features/lessons/Class1AdventurePlayer.tsx')
+const plan=JSON.parse(read('client/features/lessons/grades/class-01/level-01/hello-and-me.json'))
 const catalog=JSON.parse(read('backend/src/curriculum/spoken-v2/catalog.json'))
 const overlay=JSON.parse(read('backend/src/curriculum/spoken-v2/localization.json'))
 test('reference story matches canonical 16 sessions and vocabulary, with three languages',()=>{
@@ -19,19 +20,19 @@ test('reference story matches canonical 16 sessions and vocabulary, with three l
  assert.equal(new Set(plan.sessions.map(s=>s.scene)).size,4)
 })
 test('only staff preview, no direct microphone, progress, or student publishing',()=>{
- const view=read('client/features/lessons/spoken-v2/worlds/HelloAndMePreview.tsx')
+ const view=read('client/features/lessons/grades/class-01/level-01/HelloAndMePreview.tsx')
  assert.match(view,/role!=='TEACHER'&&role!=='SCHOOL_ADMIN'/)
  assert.doesNotMatch(view,/MediaRecorder|navigator\.mediaDevices|progressService|localStorage|sessionStorage|fetch\(/)
  assert.match(view,/canShowModel\(step\)/)
- assert.match(read('client/features/lessons/spoken-v2/worlds/hello-and-me.module.css'),/prefers-reduced-motion/)
+ assert.match(read('client/features/lessons/grades/class-01/level-01/hello-and-me.module.css'),/prefers-reduced-motion/)
  const route=read('client/app/school/spoken-v2/story/[id]/page.tsx')
  assert.match(route,/id!=='spoken-v2-g01-l01'/)
 })
 
 test('live rehearsal uses isolated opt-in staff API and existing original Julie animations',()=>{
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
  const route=read('backend/src/routes/spoken-v2-staff-voice.routes.ts')
- const panel=read('client/features/lessons/spoken-v2/worlds/VoicePractice.tsx')
+ const panel=read('client/features/lessons/grades/class-01/level-01/VoicePractice.tsx')
  assert.match(route,/requireRole\('TEACHER','SCHOOL_ADMIN'\)/)
  assert.match(route,/TALKORA_SPOKEN_V2_STAFF_VOICE_ENABLED!=='true'/)
  const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
@@ -43,20 +44,20 @@ test('live rehearsal uses isolated opt-in staff API and existing original Julie 
  assert.match(voice,/watchVoiceActivity/)
  assert.match(voice,/stopTracks/)
  assert.match(panel,/onPhase\(v.phase\)/)
- assert.match(read('client/features/lessons/spoken-v2/worlds/JulieActor.tsx'),/miss-julie-animations/)
+ assert.match(read('client/features/lessons/grades/class-01/level-01/JulieActor.tsx'),/miss-julie-animations/)
 })
 
 test('automatic retry is bounded and follows teacher audio',()=>{
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
  assert.match(voice,/reply.retry&&reply.heard&&attempts<2/)
  assert.match(voice,/await play\(reply\)[\s\S]*?await listen\(\)/)
  assert.match(voice,/if\(\(!heard&&!detectorUnavailable\)\|\|durationMs<250/)
 })
 
 test('presentation uses original illustrated assets and accessible preview navigation without grading claims',()=>{
- const view=read('client/features/lessons/spoken-v2/worlds/HelloAndMePreview.tsx')
- const props=read('client/features/lessons/spoken-v2/worlds/StoryProp.tsx')
- const panel=read('client/features/lessons/spoken-v2/worlds/VoicePractice.tsx')
+ const view=read('client/features/lessons/grades/class-01/level-01/HelloAndMePreview.tsx')
+ const props=read('client/features/lessons/grades/class-01/level-01/StoryProp.tsx')
+ const panel=read('client/features/lessons/grades/class-01/level-01/VoicePractice.tsx')
  assert.match(view,/talkoraAssets\.environments/)
  assert.match(view,/StoryProp word/)
  assert.match(view,/aria-current=\{step.week/)
@@ -88,11 +89,11 @@ test('published Hello and Me resolves real Class 1 lesson IDs, not test accounts
 
 
 test('cinematic student experience preserves localized curriculum and authenticated voice contracts',()=>{
- const root='client/features/lessons/spoken-v2/'
- const player=read(root+'worlds/StudentHelloCinematic.tsx')
- const entry=read(root+'worlds/HelloAndMePreview.tsx')
- const voice=read(root+'runtime/use-story-voice.ts')
- const style=read(root+'worlds/hello-cinematic.module.css')
+ const root='client/features/lessons/'
+ const player=readPlayer()
+ const entry=read(root+'grades/class-01/level-01/HelloAndMePreview.tsx')
+ const voice=read(root+'use-story-voice.ts')
+ const style=read(root+'hello-cinematic.module.css')
  assert.match(entry,/audience==='student'\?<StudentHelloCinematic/)
  assert.match(player,/useStoryVoice\(voiceId,locale,'student',setPractice,!visualPreview&&\(!guidedState\|\|!!microStep\),!visualPreview,!!microStep,setGuidedState\)/)
  assert.match(player,/voice.message\|\|microStep\?\.text\|\|step.instruction.en/)
@@ -121,7 +122,7 @@ test('published language uses server speech detection and one bilingual Azure re
 })
 
 test('new garden art is packaged and old landing artwork is never used for the student',()=>{
- const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
+ const player=readPlayer()
  const relative='client/public/spoken-v2/hello-and-me/garden-stage-v4.webp'
  assert.match(player,/garden-stage-v4\.webp/)
  assert.doesNotMatch(player,/talkoraAssets\.environments\.landing/)
@@ -143,7 +144,7 @@ test('new garden art is packaged and old landing artwork is never used for the s
 })
 
 test('Class 1 presentation is parameterized, My Journey uses the real class map and progress remains server-owned',()=>{
- const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
+ const player=readPlayer()
  assert.match(player,/<Class1AdventurePlayer key=\{plan.levelId\} plan=\{plan\} presentation=\{helloPresentation\}/)
  const shared=player.slice(player.indexOf('export function Class1AdventurePlayer'))
  assert.match(shared,/backdrop=presentation.backdrop/)
@@ -157,8 +158,8 @@ test('Class 1 presentation is parameterized, My Journey uses the real class map 
 })
 
 test('garden actor follows real voice phases and retains safe static fallback',()=>{
- const base='client/features/lessons/spoken-v2/worlds/'
- const player=read(base+'StudentHelloCinematic.tsx')
+ const base='client/features/lessons/'
+ const player=readPlayer()
  const actor=read(base+'JulieGardenActor.tsx')
  const css=read(base+'julie-garden-actor.module.css')
  assert.match(player,/<JulieGardenActor phase=\{voice.phase\}/)
@@ -191,8 +192,8 @@ test('shared voice routes authorize the exact registered curriculum before provi
 })
 
 test('student lesson advances only after server acceptance and complete spoken feedback',()=>{
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
- const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
+ const voice=read('client/features/lessons/use-story-voice.ts')
+ const player=readPlayer()
  const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  assert.match(voice,/await play\(reply\)[\s\S]*?reply.advance===true&&!reply.retry&&reply.practice\?\.practisedSessionIds.includes\(sessionId\)/)
  assert.match(voice,/if\(micro\?\(silentTurns<3&&attempts<12\):attempts<3\)\{await listen\(\);return\}/)
@@ -261,8 +262,8 @@ test('guided pilot uses reviewed ordered steps, atomic cursor, signed receipts a
  const access=read('backend/src/services/guided-classroom-access.ts')
  const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  const coach=read('backend/src/services/guided-classroom-coach.ts')
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
- const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
+ const voice=read('client/features/lessons/use-story-voice.ts')
+ const player=readPlayer()
  assert.match(manifest,/draft.sessions.flatMap/)
  assert.match(access,/TALKORA_GUIDED_PILOT_STUDENT_IDS/)
  assert.match(access,/digest\(JSON.stringify\(rows\)\)!==hash/)
@@ -280,8 +281,8 @@ test('guided pilot uses reviewed ordered steps, atomic cursor, signed receipts a
 })
 
 test('spoken language is passed to actual audio requests, not just translated labels',()=>{
- const player=read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx')
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ const player=readPlayer()
+ const voice=read('client/features/lessons/use-story-voice.ts')
  const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  const support=JSON.parse(read('backend/src/curriculum/spoken-v2/hello-guided-spoken-support.json'))
  const draft=JSON.parse(read('backend/src/curriculum/spoken-v2/hello-guided-microturns-draft.json'))
@@ -296,7 +297,7 @@ test('spoken language is passed to actual audio requests, not just translated la
 })
 
 test('guided voice preserves automatic progression and records only opt-in timing',()=>{
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
  const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  assert.match(voice,/requestKGMicrophone\(abort.signal\)/)
  assert.match(voice,/lessonTurnTelemetry.mark\('speechEnd','class1-l1',lastVoiceAt\)/)
@@ -329,7 +330,7 @@ test('guided social turns consult Qwen, speak the reply and gate advancement',()
  assert.match(social,/advance:socialAccepted/)
  assert.match(social,/socialAccepted\?\{ticket:guidedTicket\(access,'accepted'\)\}/)
  assert.match(social,/teachingSource='AUTHORED_GREETING'/)
- assert.match(read('client/features/lessons/spoken-v2/worlds/StudentHelloCinematic.tsx'),/data-teaching-source=\{voice.teachingSource/)
+ assert.match(readPlayer(),/data-teaching-source=\{voice.teachingSource/)
 })
 
 test('school rollout requires current school and individual consent without changing pilot access',()=>{
@@ -349,33 +350,40 @@ test('school rollout requires current school and individual consent without chan
 
 test('teacher context follows authenticated prompt scope and completed playback',()=>{
  const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
  assert.match(route,/authorization:req.headers.authorization/)
  assert.match(route,/step.independent\?null:readTeacherContext/)
  assert.match(route,/vocabularyFollowUp\(result.transcript,observed,context.topic\)/)
  assert.match(route,/signal:abort.signal\}\)\)/)
- assert.match(voice,/await play\(reply\)[\s\S]*?if\(!current\(\)\)return[\s\S]*?teacherContext=micro/)
+ assert.match(voice,/await play\(reply\)[\s\S]*?if\(!current\(\)\)return[\s\S]*?teacherContext=!interrupted&&micro/)
  assert.match(voice,/form.append\('teacherContext',teacherContext\)/)
 })
 
 test('interrupted guided feedback remains bounded and is replayed before listening',()=>{
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
- const recovery=read('client/features/lessons/spoken-v2/runtime/pending-feedback.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
+ const recovery=read('client/features/lessons/pending-feedback.ts')
  const access=read('backend/src/services/guided-classroom-access.ts')
  assert.match(recovery,/RECOVERY_TTL_MS=120000/)
  assert.match(recovery,/value.scope===scope&&value.authorization===authorization&&value.expiresAt>now/)
- assert.match(voice,/if\(!recovered\?\.played\)await play\(reply\)/)
+ assert.match(voice,/else if\(!recovered\?\.played\)await play\(reply\)/)
  assert.match(voice,/recoverPending\(pending.current,key,token\)/)
- assert.match(voice,/const halt=\(\)=>\{clearPending\(\);cleanup\(\)/)
+ assert.match(voice,/const halt=\(\)=>\{acousticOwner.current=null;setAcousticEnabled\(false\);clearPending\(\);cleanup\(\)/)
  assert.match(access,/previous.id===stepId/)
  assert.match(access,/if\(guidedAckDisposition\(access,stepId,ticket\)==='already-advanced'\)return access.state/)
+})
+
+test('lesson authoring follows the original grade folders and shared code does not import a lesson',()=>{
+ assert.ok(!fs.existsSync(path.join(root,'client/features/lessons/spoken-v2')))
+ assert.match(read('client/features/lessons/grades/class-01/level-01/StudentHelloCinematic.tsx'),/from '\.\.\/\.\.\/\.\.\/Class1AdventurePlayer'/)
+ assert.match(read('client/features/lessons/grades/class-01/level-02/ColoursPreview.tsx'),/from '\.\.\/\.\.\/\.\.\/Class1AdventurePlayer'/)
+ assert.doesNotMatch(read('client/features/lessons/Class1AdventurePlayer.tsx'),/from ['\"](?:\.\/grades\/|.*hello-and-me\.json)/)
 })
 
 test('guided realtime speech reuses the authenticated transport without trusting browser text',()=>{
  const realtime=read('backend/src/services/realtime-stt.service.ts')
  const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  const capture=read('client/services/realtime-stt.ts')
- const voice=read('client/features/lessons/spoken-v2/runtime/use-story-voice.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
  assert.match(realtime,/!env.isProd&&process.env.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'/)
  assert.match(realtime,/verifyGuidedTicket\(access,ticket.guidedPrompt,\['prompt'\]\)/)
  assert.match(realtime,/send\(peer,\{type:'final',recognitionReceipt:receipt\}\)/)
@@ -386,4 +394,26 @@ test('guided realtime speech reuses the authenticated transport without trusting
  assert.match(voice,/beginGuidedRealtimeStt\(stream,sessionId,promptTicket,spokenLocale\(\)\)/)
  assert.match(voice,/if\(final\)form.append\('recognitionReceipt',final.recognitionReceipt\)/)
  assert.match(voice,/r.cancelRecognition\?\.\(\)/)
+})
+
+
+test('only nonfinal guided replies can use progressive audio or local interruptions',()=>{
+ const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ const voice=read('client/features/lessons/use-story-voice.ts')
+ const view=readPlayer()
+ assert.match(route,/if\(!accepted&&category!=='silence'&&offerProgressive/)
+ assert.match(route,/if\(!socialAccepted&&offerProgressive/)
+ assert.match(route,/if\(!step.listenAfter\|\|step.independent\)throw ApiError.forbidden/)
+ assert.match(route,/advance:false,teachingSource,streamTicket/)
+ assert.match(voice,/reply.advance!==false\|\|!reply.retry/)
+ assert.match(voice,/acousticOwner.current===token/)
+ assert.match(voice,/streamAbort.abort\(\)/)
+ assert.match(view,/data-acoustic-monitor/)
+ assert.match(view,/faceRig=\{voice.guidedProgressive/)
+})
+
+test('guided voice work admits only bounded concurrent requests',()=>{
+ const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
+ assert.match(route,/router.post\('\/guided\/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload/)
+ assert.match(route,/router.post\('\/guided\/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission/)
 })

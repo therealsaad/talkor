@@ -30,3 +30,6 @@ The first stone on `/student/levels` uses the Class 1 school map. Its name/statu
 **Class 1 Level 1 does not publish merely by merging this code.** To activate exactly the existing reviewed ten-scene v3, see `docs/class1-level1-publication-and-map.md` (repo root). Its default script is read-only, while the opt-in transactional `--apply` checks teacher/device approval, the ten ordered scene records, real HTTPS intro and ten S3 narration clips, legacy progress and no competing active lesson. Unpublished Level 2 never unlocks by implication.
 
 Main safety checks: `backend/tests/unit/class1Level1Publication.test.ts`, `backend/tests/integration/class1PublishedLevel1Journey.test.ts`, the frontend Class 1 map/intro contracts, and the existing general 110-level progression and role security tests. Real school hardware acceptance remains mandatory.
+
+## Hello and Me — spoken curriculum
+The active spoken experience for `spoken-v2-g01-l01` is authored in this same workspace: `HelloAndMePreview.tsx`, `StudentHelloCinematic.tsx`, `hello-and-me.json`, and its scene components/styles. Existing First Day files are retained for their historical routes. Shared player and voice runtime are in `client/features/lessons/`; publication and student authorization remain server-owned.

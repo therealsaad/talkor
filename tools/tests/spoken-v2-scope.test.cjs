@@ -9,7 +9,7 @@ const catalog=JSON.parse(read('backend/src/curriculum/spoken-v2/catalog.json'))
 const overlay=JSON.parse(read('backend/src/curriculum/spoken-v2/localization.json'))
 test('active authoring scope is exactly grades 1–8, levels 1–8; legacy untouched',()=>{
  const manifest=project(catalog,overlay)
- assert.deepEqual(manifest,JSON.parse(read('client/features/lessons/spoken-v2/manifest.generated.json')))
+ assert.deepEqual(manifest,JSON.parse(read('client/features/lessons/spoken-manifest.generated.json')))
  const levels=manifest.grades.flatMap(g=>g.levels)
  assert.equal(levels.length,64)
  assert.equal(new Set(levels.map(l=>l.id)).size,64)
@@ -30,7 +30,7 @@ test('scope and translation failures stop the build',()=>{
 })
 test('staff planning mode has no student runtime or write APIs',()=>{
  const page=read('client/app/school/curriculum-map/page.tsx')
- const view=read('client/features/lessons/spoken-v2/SpokenCurriculumPlan.tsx')
+ const view=read('client/features/lessons/SpokenCurriculumPlan.tsx')
  assert.match(page,/curriculum === 'spoken-v2'/)
  assert.match(view,/role!=='TEACHER'&&role!=='SCHOOL_ADMIN'/)
  assert.doesNotMatch(view,/loadStudentWorkspace|MediaRecorder|progressService|fetch\(|publish\(/)
