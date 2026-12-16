@@ -200,7 +200,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
- const result=await timer.time('stt',()=>provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true}))
+ const result=await timer.time('stt',()=>provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true,signal:abort.signal}))
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
