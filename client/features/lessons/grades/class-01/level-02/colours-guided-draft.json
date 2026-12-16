@@ -92,8 +92,8 @@
           "gesture": "welcome",
           "text": "Hello! Welcome to our rainbow studio. Let us discover colours.",
           "support": {
-            "hi": "सुनो और red, blue, green बोलो.",
-            "mr": "ऐका आणि red, blue, green म्हणा."
+            "hi": "नमस्ते! हमारे रंगों के स्टूडियो में स्वागत है। चलो रंगों को जानें।",
+            "mr": "नमस्कार! आपल्या रंगांच्या स्टुडिओमध्ये स्वागत आहे. चला रंग ओळखूया."
           },
           "targets": [],
           "answerPattern": "none",
@@ -106,8 +106,8 @@
           "gesture": "pointing",
           "text": "Look at this red apple. Red.",
           "support": {
-            "hi": "देखो, यह सेब लाल रंग का है। सुनो: Red.",
-            "mr": "हे सफरचंद पाहा. याचा रंग लाल आहे. ऐका: Red."
+            "hi": "इस चित्र का रंग लाल है। सुनो: Red.",
+            "mr": "या चित्राचा रंग लाल आहे. ऐका: Red."
           },
           "targets": [],
           "answerPattern": "none",
@@ -136,8 +136,8 @@
           "gesture": "pointing",
           "text": "Look at this blue kite. Blue.",
           "support": {
-            "hi": "देखो, यह पतंग नीला रंग का है। सुनो: Blue.",
-            "mr": "हे पतंग पाहा. याचा रंग निळा आहे. ऐका: Blue."
+            "hi": "इस चित्र का रंग नीला है। सुनो: Blue.",
+            "mr": "या चित्राचा रंग निळा आहे. ऐका: Blue."
           },
           "targets": [],
           "answerPattern": "none",
@@ -166,8 +166,8 @@
           "gesture": "pointing",
           "text": "Look at this green leaf. Green.",
           "support": {
-            "hi": "देखो, यह पत्ता हरा रंग का है। सुनो: Green.",
-            "mr": "हे पान पाहा. याचा रंग हिरवा आहे. ऐका: Green."
+            "hi": "इस चित्र का रंग हरा है। सुनो: Green.",
+            "mr": "या चित्राचा रंग हिरवा आहे. ऐका: Green."
           },
           "targets": [],
           "answerPattern": "none",
@@ -237,8 +237,8 @@
           "gesture": "pointing",
           "text": "Look at this yellow banana. Yellow.",
           "support": {
-            "hi": "देखो, यह केला पीला रंग का है। सुनो: Yellow.",
-            "mr": "हे केळे पाहा. याचा रंग पिवळा आहे. ऐका: Yellow."
+            "hi": "इस चित्र का रंग पीला है। सुनो: Yellow.",
+            "mr": "या चित्राचा रंग पिवळा आहे. ऐका: Yellow."
           },
           "targets": [],
           "answerPattern": "none",
@@ -267,8 +267,8 @@
           "gesture": "pointing",
           "text": "Look at this white cloud. White.",
           "support": {
-            "hi": "देखो, यह बादल सफेद रंग का है। सुनो: White.",
-            "mr": "हे ढग पाहा. याचा रंग पांढरा आहे. ऐका: White."
+            "hi": "इस चित्र का रंग सफेद है। सुनो: White.",
+            "mr": "या चित्राचा रंग पांढरा आहे. ऐका: White."
           },
           "targets": [],
           "answerPattern": "none",
@@ -297,8 +297,8 @@
           "gesture": "pointing",
           "text": "Look at this black hat. Black.",
           "support": {
-            "hi": "देखो, यह टोपी काला रंग का है। सुनो: Black.",
-            "mr": "हे टोपी पाहा. याचा रंग काळा आहे. ऐका: Black."
+            "hi": "इस चित्र का रंग काला है। सुनो: Black.",
+            "mr": "या चित्राचा रंग काळा आहे. ऐका: Black."
           },
           "targets": [],
           "answerPattern": "none",
@@ -368,8 +368,8 @@
           "gesture": "pointing",
           "text": "Look at this pink flower. Pink.",
           "support": {
-            "hi": "देखो, यह फूल गुलाबी रंग का है। सुनो: Pink.",
-            "mr": "हे फूल पाहा. याचा रंग गुलाबी आहे. ऐका: Pink."
+            "hi": "इस चित्र का रंग गुलाबी है। सुनो: Pink.",
+            "mr": "या चित्राचा रंग गुलाबी आहे. ऐका: Pink."
           },
           "targets": [],
           "answerPattern": "none",
@@ -398,8 +398,8 @@
           "gesture": "pointing",
           "text": "Look at this orange carrot. Orange.",
           "support": {
-            "hi": "देखो, यह गाजर नारंगी रंग का है। सुनो: Orange.",
-            "mr": "हे गाजर पाहा. याचा रंग नारिंगी आहे. ऐका: Orange."
+            "hi": "इस चित्र का रंग नारंगी है। सुनो: Orange.",
+            "mr": "या चित्राचा रंग नारिंगी आहे. ऐका: Orange."
           },
           "targets": [],
           "answerPattern": "none",
@@ -428,8 +428,8 @@
           "gesture": "pointing",
           "text": "Look at this brown basket. Brown.",
           "support": {
-            "hi": "देखो, यह टोकरी भूरा रंग का है। सुनो: Brown.",
-            "mr": "हे टोपली पाहा. याचा रंग तपकिरी आहे. ऐका: Brown."
+            "hi": "इस चित्र का रंग भूरा है। सुनो: Brown.",
+            "mr": "या चित्राचा रंग तपकिरी आहे. ऐका: Brown."
           },
           "targets": [],
           "answerPattern": "none",
@@ -458,8 +458,8 @@
           "gesture": "pointing",
           "text": "Look at this purple grapes. Purple.",
           "support": {
-            "hi": "देखो, यह अंगूर बैंगनी रंग का है। सुनो: Purple.",
-            "mr": "हे द्राक्षे पाहा. याचा रंग जांभळा आहे. ऐका: Purple."
+            "hi": "इस चित्र का रंग बैंगनी है। सुनो: Purple.",
+            "mr": "या चित्राचा रंग जांभळा आहे. ऐका: Purple."
           },
           "targets": [],
           "answerPattern": "none",
@@ -529,8 +529,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is red.",
           "support": {
-            "hi": "देखो, यह सेब लाल रंग का है। सुनो: It is red.",
-            "mr": "हे सफरचंद पाहा. याचा रंग लाल आहे. ऐका: It is red."
+            "hi": "इस चित्र का रंग लाल है। सुनो: It is red.",
+            "mr": "या चित्राचा रंग लाल आहे. ऐका: It is red."
           },
           "targets": [],
           "answerPattern": "none",
@@ -559,8 +559,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is blue.",
           "support": {
-            "hi": "देखो, यह पतंग नीला रंग का है। सुनो: It is blue.",
-            "mr": "हे पतंग पाहा. याचा रंग निळा आहे. ऐका: It is blue."
+            "hi": "इस चित्र का रंग नीला है। सुनो: It is blue.",
+            "mr": "या चित्राचा रंग निळा आहे. ऐका: It is blue."
           },
           "targets": [],
           "answerPattern": "none",
@@ -589,8 +589,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is green.",
           "support": {
-            "hi": "देखो, यह पत्ता हरा रंग का है। सुनो: It is green.",
-            "mr": "हे पान पाहा. याचा रंग हिरवा आहे. ऐका: It is green."
+            "hi": "इस चित्र का रंग हरा है। सुनो: It is green.",
+            "mr": "या चित्राचा रंग हिरवा आहे. ऐका: It is green."
           },
           "targets": [],
           "answerPattern": "none",
@@ -660,8 +660,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is yellow.",
           "support": {
-            "hi": "देखो, यह केला पीला रंग का है। सुनो: It is yellow.",
-            "mr": "हे केळे पाहा. याचा रंग पिवळा आहे. ऐका: It is yellow."
+            "hi": "इस चित्र का रंग पीला है। सुनो: It is yellow.",
+            "mr": "या चित्राचा रंग पिवळा आहे. ऐका: It is yellow."
           },
           "targets": [],
           "answerPattern": "none",
@@ -690,8 +690,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is black.",
           "support": {
-            "hi": "देखो, यह टोपी काला रंग का है। सुनो: It is black.",
-            "mr": "हे टोपी पाहा. याचा रंग काळा आहे. ऐका: It is black."
+            "hi": "इस चित्र का रंग काला है। सुनो: It is black.",
+            "mr": "या चित्राचा रंग काळा आहे. ऐका: It is black."
           },
           "targets": [],
           "answerPattern": "none",
@@ -720,8 +720,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is white.",
           "support": {
-            "hi": "देखो, यह बादल सफेद रंग का है। सुनो: It is white.",
-            "mr": "हे ढग पाहा. याचा रंग पांढरा आहे. ऐका: It is white."
+            "hi": "इस चित्र का रंग सफेद है। सुनो: It is white.",
+            "mr": "या चित्राचा रंग पांढरा आहे. ऐका: It is white."
           },
           "targets": [],
           "answerPattern": "none",
@@ -750,8 +750,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is pink.",
           "support": {
-            "hi": "देखो, यह फूल गुलाबी रंग का है। सुनो: It is pink.",
-            "mr": "हे फूल पाहा. याचा रंग गुलाबी आहे. ऐका: It is pink."
+            "hi": "इस चित्र का रंग गुलाबी है। सुनो: It is pink.",
+            "mr": "या चित्राचा रंग गुलाबी आहे. ऐका: It is pink."
           },
           "targets": [],
           "answerPattern": "none",
@@ -821,8 +821,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see orange.",
           "support": {
-            "hi": "देखो, यह गाजर नारंगी रंग का है। सुनो: I see orange.",
-            "mr": "हे गाजर पाहा. याचा रंग नारिंगी आहे. ऐका: I see orange."
+            "hi": "इस चित्र का रंग नारंगी है। सुनो: I see orange.",
+            "mr": "या चित्राचा रंग नारिंगी आहे. ऐका: I see orange."
           },
           "targets": [],
           "answerPattern": "none",
@@ -851,8 +851,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see brown.",
           "support": {
-            "hi": "देखो, यह टोकरी भूरा रंग का है। सुनो: I see brown.",
-            "mr": "हे टोपली पाहा. याचा रंग तपकिरी आहे. ऐका: I see brown."
+            "hi": "इस चित्र का रंग भूरा है। सुनो: I see brown.",
+            "mr": "या चित्राचा रंग तपकिरी आहे. ऐका: I see brown."
           },
           "targets": [],
           "answerPattern": "none",
@@ -881,8 +881,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see purple.",
           "support": {
-            "hi": "देखो, यह अंगूर बैंगनी रंग का है। सुनो: I see purple.",
-            "mr": "हे द्राक्षे पाहा. याचा रंग जांभळा आहे. ऐका: I see purple."
+            "hi": "इस चित्र का रंग बैंगनी है। सुनो: I see purple.",
+            "mr": "या चित्राचा रंग जांभळा आहे. ऐका: I see purple."
           },
           "targets": [],
           "answerPattern": "none",
@@ -952,8 +952,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see red.",
           "support": {
-            "hi": "देखो, यह सेब लाल रंग का है। सुनो: I see red.",
-            "mr": "हे सफरचंद पाहा. याचा रंग लाल आहे. ऐका: I see red."
+            "hi": "इस चित्र का रंग लाल है। सुनो: I see red.",
+            "mr": "या चित्राचा रंग लाल आहे. ऐका: I see red."
           },
           "targets": [],
           "answerPattern": "none",
@@ -982,8 +982,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see blue.",
           "support": {
-            "hi": "देखो, यह पतंग नीला रंग का है। सुनो: I see blue.",
-            "mr": "हे पतंग पाहा. याचा रंग निळा आहे. ऐका: I see blue."
+            "hi": "इस चित्र का रंग नीला है। सुनो: I see blue.",
+            "mr": "या चित्राचा रंग निळा आहे. ऐका: I see blue."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1012,8 +1012,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see green.",
           "support": {
-            "hi": "देखो, यह पत्ता हरा रंग का है। सुनो: I see green.",
-            "mr": "हे पान पाहा. याचा रंग हिरवा आहे. ऐका: I see green."
+            "hi": "इस चित्र का रंग हरा है। सुनो: I see green.",
+            "mr": "या चित्राचा रंग हिरवा आहे. ऐका: I see green."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1042,8 +1042,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see yellow.",
           "support": {
-            "hi": "देखो, यह केला पीला रंग का है। सुनो: I see yellow.",
-            "mr": "हे केळे पाहा. याचा रंग पिवळा आहे. ऐका: I see yellow."
+            "hi": "इस चित्र का रंग पीला है। सुनो: I see yellow.",
+            "mr": "या चित्राचा रंग पिवळा आहे. ऐका: I see yellow."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1127,8 +1127,8 @@
           "gesture": "pointing",
           "text": "Look at this blue kite. Blue.",
           "support": {
-            "hi": "देखो, यह पतंग नीला रंग का है। सुनो: Blue.",
-            "mr": "हे पतंग पाहा. याचा रंग निळा आहे. ऐका: Blue."
+            "hi": "इस चित्र का रंग नीला है। सुनो: Blue.",
+            "mr": "या चित्राचा रंग निळा आहे. ऐका: Blue."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1157,8 +1157,8 @@
           "gesture": "pointing",
           "text": "Look at this green leaf. Green.",
           "support": {
-            "hi": "देखो, यह पत्ता हरा रंग का है। सुनो: Green.",
-            "mr": "हे पान पाहा. याचा रंग हिरवा आहे. ऐका: Green."
+            "hi": "इस चित्र का रंग हरा है। सुनो: Green.",
+            "mr": "या चित्राचा रंग हिरवा आहे. ऐका: Green."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1212,10 +1212,10 @@
           "kind": "welcome",
           "cue": null,
           "gesture": "welcome",
-          "text": "Pretend you are choosing paint. Say which colour you see.",
+          "text": "Welcome to the paint shop! I will show a colour. Tell me what you see.",
           "support": {
-            "hi": "सोचो तुम रंग चुन रहे हो। दिखने वाला रंग बोलो।",
-            "mr": "रंग निवडत आहात अशी कल्पना करा. दिसणारा रंग सांगा."
+            "hi": "रंगों की दुकान में स्वागत है! मैं एक रंग दिखाऊँगी। बताओ क्या दिखता है।",
+            "mr": "रंगांच्या दुकानात स्वागत आहे! मी एक रंग दाखवेन. काय दिसते ते सांगा."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1228,8 +1228,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see pink.",
           "support": {
-            "hi": "देखो, यह फूल गुलाबी रंग का है। सुनो: I see pink.",
-            "mr": "हे फूल पाहा. याचा रंग गुलाबी आहे. ऐका: I see pink."
+            "hi": "इस चित्र का रंग गुलाबी है। सुनो: I see pink.",
+            "mr": "या चित्राचा रंग गुलाबी आहे. ऐका: I see pink."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1258,8 +1258,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see orange.",
           "support": {
-            "hi": "देखो, यह गाजर नारंगी रंग का है। सुनो: I see orange.",
-            "mr": "हे गाजर पाहा. याचा रंग नारिंगी आहे. ऐका: I see orange."
+            "hi": "इस चित्र का रंग नारंगी है। सुनो: I see orange.",
+            "mr": "या चित्राचा रंग नारिंगी आहे. ऐका: I see orange."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1288,8 +1288,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see brown.",
           "support": {
-            "hi": "देखो, यह टोकरी भूरा रंग का है। सुनो: I see brown.",
-            "mr": "हे टोपली पाहा. याचा रंग तपकिरी आहे. ऐका: I see brown."
+            "hi": "इस चित्र का रंग भूरा है। सुनो: I see brown.",
+            "mr": "या चित्राचा रंग तपकिरी आहे. ऐका: I see brown."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1318,8 +1318,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see purple.",
           "support": {
-            "hi": "देखो, यह अंगूर बैंगनी रंग का है। सुनो: I see purple.",
-            "mr": "हे द्राक्षे पाहा. याचा रंग जांभळा आहे. ऐका: I see purple."
+            "hi": "इस चित्र का रंग बैंगनी है। सुनो: I see purple.",
+            "mr": "या चित्राचा रंग जांभळा आहे. ऐका: I see purple."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1389,8 +1389,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is black.",
           "support": {
-            "hi": "देखो, यह टोपी काला रंग का है। सुनो: It is black.",
-            "mr": "हे टोपी पाहा. याचा रंग काळा आहे. ऐका: It is black."
+            "hi": "इस चित्र का रंग काला है। सुनो: It is black.",
+            "mr": "या चित्राचा रंग काळा आहे. ऐका: It is black."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1419,8 +1419,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is white.",
           "support": {
-            "hi": "देखो, यह बादल सफेद रंग का है। सुनो: It is white.",
-            "mr": "हे ढग पाहा. याचा रंग पांढरा आहे. ऐका: It is white."
+            "hi": "इस चित्र का रंग सफेद है। सुनो: It is white.",
+            "mr": "या चित्राचा रंग पांढरा आहे. ऐका: It is white."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1449,8 +1449,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. It is yellow.",
           "support": {
-            "hi": "देखो, यह केला पीला रंग का है। सुनो: It is yellow.",
-            "mr": "हे केळे पाहा. याचा रंग पिवळा आहे. ऐका: It is yellow."
+            "hi": "इस चित्र का रंग पीला है। सुनो: It is yellow.",
+            "mr": "या चित्राचा रंग पिवळा आहे. ऐका: It is yellow."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1520,8 +1520,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see red.",
           "support": {
-            "hi": "देखो, यह सेब लाल रंग का है। सुनो: I see red.",
-            "mr": "हे सफरचंद पाहा. याचा रंग लाल आहे. ऐका: I see red."
+            "hi": "इस चित्र का रंग लाल है। सुनो: I see red.",
+            "mr": "या चित्राचा रंग लाल आहे. ऐका: I see red."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1550,8 +1550,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see green.",
           "support": {
-            "hi": "देखो, यह पत्ता हरा रंग का है। सुनो: I see green.",
-            "mr": "हे पान पाहा. याचा रंग हिरवा आहे. ऐका: I see green."
+            "hi": "इस चित्र का रंग हरा है। सुनो: I see green.",
+            "mr": "या चित्राचा रंग हिरवा आहे. ऐका: I see green."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1580,8 +1580,8 @@
           "gesture": "pointing",
           "text": "Look at the picture. I see purple.",
           "support": {
-            "hi": "देखो, यह अंगूर बैंगनी रंग का है। सुनो: I see purple.",
-            "mr": "हे द्राक्षे पाहा. याचा रंग जांभळा आहे. ऐका: I see purple."
+            "hi": "इस चित्र का रंग बैंगनी है। सुनो: I see purple.",
+            "mr": "या चित्राचा रंग जांभळा आहे. ऐका: I see purple."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1957,8 +1957,8 @@
           "gesture": "pointing",
           "text": "Look at this black hat. Black.",
           "support": {
-            "hi": "देखो, यह टोपी काला रंग का है। सुनो: Black.",
-            "mr": "हे टोपी पाहा. याचा रंग काळा आहे. ऐका: Black."
+            "hi": "इस चित्र का रंग काला है। सुनो: Black.",
+            "mr": "या चित्राचा रंग काळा आहे. ऐका: Black."
           },
           "targets": [],
           "answerPattern": "none",
@@ -1987,8 +1987,8 @@
           "gesture": "pointing",
           "text": "Look at this brown basket. Brown.",
           "support": {
-            "hi": "देखो, यह टोकरी भूरा रंग का है। सुनो: Brown.",
-            "mr": "हे टोपली पाहा. याचा रंग तपकिरी आहे. ऐका: Brown."
+            "hi": "इस चित्र का रंग भूरा है। सुनो: Brown.",
+            "mr": "या चित्राचा रंग तपकिरी आहे. ऐका: Brown."
           },
           "targets": [],
           "answerPattern": "none",
@@ -2017,8 +2017,8 @@
           "gesture": "pointing",
           "text": "Look at this purple grapes. Purple.",
           "support": {
-            "hi": "देखो, यह अंगूर बैंगनी रंग का है। सुनो: Purple.",
-            "mr": "हे द्राक्षे पाहा. याचा रंग जांभळा आहे. ऐका: Purple."
+            "hi": "इस चित्र का रंग बैंगनी है। सुनो: Purple.",
+            "mr": "या चित्राचा रंग जांभळा आहे. ऐका: Purple."
           },
           "targets": [],
           "answerPattern": "none",
@@ -2047,8 +2047,8 @@
           "gesture": "pointing",
           "text": "Look at this pink flower. Pink.",
           "support": {
-            "hi": "देखो, यह फूल गुलाबी रंग का है। सुनो: Pink.",
-            "mr": "हे फूल पाहा. याचा रंग गुलाबी आहे. ऐका: Pink."
+            "hi": "इस चित्र का रंग गुलाबी है। सुनो: Pink.",
+            "mr": "या चित्राचा रंग गुलाबी आहे. ऐका: Pink."
           },
           "targets": [],
           "answerPattern": "none",
@@ -2102,10 +2102,10 @@
           "kind": "welcome",
           "cue": null,
           "gesture": "welcome",
-          "text": "Find a colour near you. Say a complete English sentence.",
+          "text": "Be a colour detective. Look at our pictures and describe the colours.",
           "support": {
-            "hi": "पास में कोई रंग खोजो। अंग्रेज़ी में पूरा वाक्य बोलो।",
-            "mr": "जवळचा रंग शोधा. इंग्रजीत पूर्ण वाक्य सांगा."
+            "hi": "रंग खोजी बनो। चित्रों को देखकर रंगों के बारे में बोलो।",
+            "mr": "रंग शोधक बना. चित्रे पाहून रंगांबद्दल बोला."
           },
           "targets": [],
           "answerPattern": "none",
@@ -2317,15 +2317,15 @@
           "kind": "recall",
           "cue": "red",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "red"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2333,15 +2333,15 @@
           "kind": "recall",
           "cue": "blue",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "blue"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2349,15 +2349,15 @@
           "kind": "recall",
           "cue": "green",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "green"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2365,15 +2365,15 @@
           "kind": "recall",
           "cue": "yellow",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "yellow"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2381,15 +2381,15 @@
           "kind": "recall",
           "cue": "black",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "black"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2397,15 +2397,15 @@
           "kind": "recall",
           "cue": "white",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "white"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2413,15 +2413,15 @@
           "kind": "recall",
           "cue": "pink",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "pink"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2429,15 +2429,15 @@
           "kind": "recall",
           "cue": "orange",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "orange"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2445,15 +2445,15 @@
           "kind": "recall",
           "cue": "brown",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "brown"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
@@ -2461,15 +2461,15 @@
           "kind": "recall",
           "cue": "purple",
           "gesture": "pointing",
-          "text": "What colour is this? Start with It is.",
+          "text": "What colour is this? Say the colour in English.",
           "support": {
-            "hi": "यह कौन सा रंग है? It is से शुरू करो।",
-            "mr": "हा कोणता रंग आहे? It is ने सुरुवात करा."
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
           },
           "targets": [
             "purple"
           ],
-          "answerPattern": "it-is",
+          "answerPattern": "word",
           "listenAfter": true
         },
         {
