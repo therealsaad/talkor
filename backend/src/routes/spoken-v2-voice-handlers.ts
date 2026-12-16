@@ -13,6 +13,8 @@ import { guidedSpokenSupport,legacySpokenSupport,spokenLanguage,spokenPraise,spo
 import { guidedConversation,conversationEnabled,guidedSocialReply } from '../services/guided-classroom-conversation'
 import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import { classroomGreeting } from '../curriculum/spoken-v2/classroom-greetings'
+import {guidedRealtimeEnabled,issueGuidedRealtimeTicket} from '../services/realtime-stt.service'
+import {guidedRecognitionReceipts} from '../services/guided-recognition-receipts'
 import {issueTeacherContext,readTeacherContext} from '../services/teacher-turn-context'
 import { vocabularyQuestion,deferVocabularyQuestion,vocabularyFollowUp,classroomVocabularyTopics } from '../curriculum/spoken-v2/vocabulary-questions'
 import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridge'
@@ -20,7 +22,7 @@ import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
-import { guidedAccess,guidedClassroomEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
+import { guidedAccess,guidedClassroomEligible,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,teachingNarrationLine } from '../curriculum/spoken-v2/teaching-registry'
@@ -56,7 +58,7 @@ async function azure(text:string,language:string,signal:AbortSignal,englishRetur
 router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
  const guidedState=await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
- res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),...(guidedState?{guidedState}:{})})
+ res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale}=parse(req.body)
@@ -184,6 +186,13 @@ router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsyn
  const audio=await azure(message,language,abort.signal)
  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,...audio})}
 }))
+router.post('/guided/realtime-ticket',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
+ const input=guidedInput(req.body)
+ const authorization=req.headers.authorization||''
+ if(!req.auth||req.auth.role!=='STUDENT'||!authorization.startsWith('Bearer ')||!input.ticket)throw ApiError.forbidden()
+ const ticket=await issueGuidedRealtimeTicket(req.auth.id,input.sessionId,authorization.slice(7),input.ticket)
+ res.setHeader('Cache-Control','no-store');ok(res,ticket)
+}))
 router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
@@ -195,12 +204,13 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
  const context=step.independent?null:readTeacherContext(contextScope,fields.teacherContext,classroomVocabularyTopics)
  const file=upload.voiceFile,durationMs=Number(fields.durationMs)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid guided recording')
+ const realtime=guidedRealtimeEnabled()&&guidedPilotEligible(req.auth)?guidedRecognitionReceipts.consume(contextScope,fields.recognitionReceipt):null
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
- const result=await timer.time('stt',()=>provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true,signal:abort.signal}))
+ const result=await timer.time('stt',()=>realtime?Promise.resolve({...realtime,available:true}):provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true,signal:abort.signal}))
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
