@@ -110,7 +110,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let teacherContext:string|undefined
   const ack=async(ticket:string|undefined)=>{
    if(!ticket||!current())throw Error('missing teaching playback ticket')
-   const state=await apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:abort.signal})
+   const sendAck=()=>apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:AbortSignal.any([abort.signal,AbortSignal.timeout(8000)])})
+   let state:GuidedClassroomState
+   try{state=await sendAck()}
+   catch(error){
+    // Same receipt, once, only for transport failures or transient gateways.
+    // Never retry invalid, unauthorized or rate-limited acknowledgements.
+    if(!current()||abort.signal.aborted||(error instanceof ApiError&&![502,503,504].includes(error.status)))throw error
+    state=await sendAck()
+   }
    if(current()){mark('ackDone');setPhase('feedback');onGuidedState?.(state)}
   }
   const handleReply=async(reply:Feedback,recovered?:PendingFeedback<RecoveryPayload>)=>{
@@ -121,7 +129,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }
    silentTurns=reply.heard?0:silentTurns+1
    if(micro&&promptTicket&&!recovered&&reply.audioBase64?.length<=3*1024*1024){
-    remember(makePending(key,token,promptTicket,{kind:'feedback',feedback:reply}))
+    remember(makePending<RecoveryPayload>(key,token,promptTicket,{kind:'feedback',feedback:reply}))
    }
    setTeachingSource(reply.teachingSource??null)
    if(!guided&&reply.practice)onPractice?.(reply.practice)
