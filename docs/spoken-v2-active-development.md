@@ -4,8 +4,8 @@ The 110 legacy addresses (KG through grade 10, 10 per grade) remain intact for e
 ## Team structure
 - backend/src/curriculum/spoken-v2/catalog.json: canonical level objectives, vocabulary, scene/layout/motion and schedule
 - backend/src/curriculum/spoken-v2/localization.json: Marathi and Hindi support, aligned to canonical English
-- client/features/lessons/spoken-v2/: active frontend authoring registry and shared story renderer location (renderer pending); generated manifest is not hand-edited
-- client/features/lessons/grades/: existing legacy workspaces remain for compatibility; do not author additional V2 lesson code there
+- client/features/lessons/: shared spoken planning, story runtime and presentation; generated manifest is not hand-edited
+- client/features/lessons/grades/class-XX/level-YY/: canonical authoring location for every lesson; retain existing files and author each lesson here
 - Existing asset directories stay intact; future V2 assets use version-qualified paths, reusable props and scenes. No 64 standalone React players.
  
 After a catalog edit run node tools/sync-spoken-v2-manifest.cjs --write; commit generated manifest with sources. CI checks deterministic projection, exact 64 identities, trilingual coverage, unique scene keys, no student publication, plus backend schema and localization tests. Legacy 110 checks are still required until a version-aware runtime migration and real acceptance are complete. The existing educator curriculum-map page links to ?curriculum=spoken-v2 for read-only plans; existing live legacy staff/student routes are unchanged.

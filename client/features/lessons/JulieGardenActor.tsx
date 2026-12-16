@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import type { StoryVoicePhase } from '../runtime/use-story-voice'
+import type { StoryVoicePhase } from './use-story-voice'
 import styles from './julie-garden-actor.module.css'
 
 // The garden uses a separate choreography layer; other lessons keep their actor.

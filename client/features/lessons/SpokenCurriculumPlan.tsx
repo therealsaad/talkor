@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useAuth } from '@/components/auth/auth-provider'
 import { SchoolShell } from '@/components/school/school-shell'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
-import { spokenGradePlan } from '@/features/lessons/spoken-v2/registry'
+import { spokenGradePlan } from '@/features/lessons/spoken-curriculum-registry'
 
 const copy={
  en:{title:'Spoken English · V2',subtitle:'64 level plans · curriculum development only',notice:'Planning view only. Existing lessons and student progress are unchanged.',legacy:'Existing curriculum',grade:'Class',level:'Level',sessions:'sessions planned',words:'words',status:'Not published',reference:'Reference plan',preview:'Open story preview'},

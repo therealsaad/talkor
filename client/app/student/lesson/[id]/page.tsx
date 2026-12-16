@@ -6,8 +6,8 @@ import { ActivityEngine } from '@/components/lessons/activity-engine'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService, type FastLessonPackage } from '@/services/curriculum-service'
-import { StoryPlayer } from '@/features/lessons/spoken-v2/worlds/HelloAndMePreview'
-import type { HelloPractice } from '@/features/lessons/spoken-v2/runtime/use-story-voice'
+import { StoryPlayer } from '@/features/lessons/grades/class-01/level-01/HelloAndMePreview'
+import type { HelloPractice } from '@/features/lessons/use-story-voice'
 import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Class1Immersion'
 
 /** A single grade-authoritative request replaces the old five-request waterfall.

@@ -1,4 +1,4 @@
-import { HelloAndMePreview } from './worlds/HelloAndMePreview'
+import { HelloAndMePreview } from './grades/class-01/level-01/HelloAndMePreview'
 /** Each world may choose its own scene composition. No default generic classroom.
  * Only authored experiences are registered; all other plans stay nonplayable. */
 export const STORY_PREVIEWS = {'spoken-v2-g01-l01':HelloAndMePreview} as const

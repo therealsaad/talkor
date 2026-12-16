@@ -2,7 +2,7 @@
 import { useEffect,useState } from 'react'
 import Image from 'next/image'
 import { talkoraAssets } from '@/config/talkora-assets'
-import type { StoryVoicePhase } from '../runtime/use-story-voice'
+import type { StoryVoicePhase } from '../../../use-story-voice'
 import styles from './hello-and-me.module.css'
 const poseFor=(phase:StoryVoicePhase)=>phase==='speaking'?'speaking':phase==='listening'?'listening':phase==='thinking'||phase==='loading'?'thinking':phase==='feedback'?'encouraging':phase==='retry'?'encouraging':'idle'
 /** Use the existing character identity, never a generated substitute. */

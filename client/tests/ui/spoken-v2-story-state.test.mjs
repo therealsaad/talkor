@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import ts from 'typescript'
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
-const source=readFileSync(new URL('../../features/lessons/spoken-v2/runtime/story-state.ts',import.meta.url),'utf8')
+const source=readFileSync(new URL('../../features/lessons/story-state.ts',import.meta.url),'utf8')
 const exports={}
 vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports})
 const {initialStoryState,storyTransition,canShowModel}=exports
