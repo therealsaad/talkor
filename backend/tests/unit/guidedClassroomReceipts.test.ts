@@ -1,5 +1,5 @@
 import {guidedSteps,guidedPublicState} from '../../src/curriculum/spoken-v2/guided-classroom'
-import {guidedPilotEligible,guidedTicket,verifyGuidedTicket,requireGuidedStep,verifyGuidedAudio,type GuidedAccess} from '../../src/services/guided-classroom-access'
+import {guidedPilotEligible,guidedAckDisposition,guidedTicket,verifyGuidedTicket,requireGuidedStep,verifyGuidedAudio,type GuidedAccess} from '../../src/services/guided-classroom-access'
 import {createHash} from 'node:crypto'
 
 const actor={id:'111111111111111111111111',schoolId:'222222222222222222222222',role:'STUDENT'}
@@ -49,5 +49,24 @@ describe('guided receipts are restricted to the current authorized step',()=>{
     if(old[i]===undefined)delete process.env[key];else process.env[key]=old[i]
    }
   }
+ })
+})
+
+describe('interrupted acknowledgement recovery',()=>{
+ it('recognizes the immediately previous accepted or taught receipt without advancing again',()=>{
+  for(let i=0;i<guidedSteps.length;i++){
+   const original=access(i),kind=original.step.listenAfter?'accepted':'taught'
+   const receipt=guidedTicket(original,kind)
+   expect(guidedAckDisposition(original,original.step.id,receipt)).toBe('advance')
+   expect(guidedAckDisposition(access(i+1),original.step.id,receipt)).toBe('already-advanced')
+   expect(()=>guidedAckDisposition(access(i+1,'other-student'),original.step.id,receipt)).toThrow()
+   expect(()=>guidedAckDisposition(access(i+1),original.step.id,guidedTicket(original,'prompt'))).toThrow()
+   if(i+2<=guidedSteps.length)expect(()=>guidedAckDisposition(access(i+2),original.step.id,receipt)).toThrow()
+  }
+ })
+ it('rejects a future signed receipt and a tampered receipt',()=>{
+  const next=access(1),receipt=guidedTicket(next,next.step.listenAfter?'accepted':'taught')
+  expect(()=>guidedAckDisposition(access(0),next.step.id,receipt)).toThrow()
+  expect(()=>guidedAckDisposition(access(2),next.step.id,receipt+'x')).toThrow()
  })
 })

@@ -95,3 +95,26 @@ export async function advanceGuided(access:GuidedAccess){
 export function verifyGuidedAudio(access:GuidedAccess,step:GuidedStep,base64:string){
  if(digest(Buffer.from(base64,'base64'))!==access.digests.get(step.line.s3Key))throw ApiError.serviceUnavailable('Guided audio does not match reviewed bytes')
 }
+
+/** Idempotency is limited to the immediately previous signed playback receipt.
+ * No older, future or cross-student receipt can mutate the cursor. */
+export function guidedAckDisposition(access:GuidedAccess,stepId:unknown,ticket:unknown):'advance'|'already-advanced'{
+ const previous=access.cursor>0?guidedSteps[access.cursor-1]:undefined
+ if(previous&&previous.id===stepId){
+  verifyGuidedTicket({...access,cursor:access.cursor-1,step:previous},ticket,[previous.listenAfter?'accepted':'taught'])
+  return 'already-advanced'
+ }
+ const step=requireGuidedStep(access,stepId)
+ verifyGuidedTicket(access,ticket,[step.listenAfter?'accepted':'taught'])
+ return 'advance'
+}
+export async function acknowledgeGuided(access:GuidedAccess,stepId:unknown,ticket:unknown){
+ if(guidedAckDisposition(access,stepId,ticket)==='already-advanced')return access.state
+ try{return await advanceGuided(access)}
+ catch(error){
+  if(!(error instanceof ApiError)||error.statusCode!==409)throw error
+  const current=await guidedAccess(access.actor)
+  if(current.id!==access.id||guidedAckDisposition(current,stepId,ticket)!=='already-advanced')throw error
+  return current.state
+ }
+}

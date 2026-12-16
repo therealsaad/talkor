@@ -20,7 +20,7 @@ import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
-import { guidedAccess,guidedClassroomEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,advanceGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
+import { guidedAccess,guidedClassroomEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,acknowledgeGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,teachingNarrationLine } from '../curriculum/spoken-v2/teaching-registry'
@@ -167,9 +167,8 @@ router.post('/guided/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsy
 }))
 router.post('/guided/ack',catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
- const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
- verifyGuidedTicket(access,input.ticket,[step.listenAfter?'accepted':'taught'])
- const state=await advanceGuided(access)
+ const access=await guidedAccess(req.auth)
+ const state=await acknowledgeGuided(access,input.sessionId,input.ticket)
  res.setHeader('Cache-Control','no-store');ok(res,state)
 }))
 router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
