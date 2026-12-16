@@ -63,7 +63,7 @@ export async function guidedSocialReply(step:GuidedStep,greeting:NonNullable<Ret
  const fallback={reply:greeting.fallback,source:'AUTHORED_GREETING' as const}
  if(!conversationEnabled()||!step.listenAfter||signal.aborted)return fallback
  try{
-  const body=await requestTeacherBrain({revision:GUIDED_REVISION,stepId:step.id,prompt:'Respond directly and warmly to the greeting or courtesy. Do not teach or grade this social turn.',utterance:greeting.canonical,locale:greeting.locale,mode:'conversation'},signal)
+  const body=await requestTeacherBrain({revision:GUIDED_REVISION,stepId:step.id,prompt:'Respond directly and warmly to the greeting or courtesy. Do not teach or grade this social turn.',utterance:greeting.canonical,locale:greeting.locale,mode:'conversation'},signal,true)
   const reply=validateConversationReply(body,greeting.locale)
   return reply&&matchesGreetingReply(greeting,reply)&&!hasFalsePraise(reply)?{reply,source:'QWEN_CONVERSATION' as const}:fallback
  }catch{return fallback}
