@@ -1,0 +1,2166 @@
+{
+  "levelId": "spoken-v2-g01-l02",
+  "revision": "colours-guided-v1-draft",
+  "status": "draft",
+  "studentPlayable": false,
+  "localeSupport": [
+    "en",
+    "hi",
+    "mr"
+  ],
+  "vocabulary": [
+    {
+      "en": "red",
+      "mr": "लाल",
+      "hi": "लाल",
+      "hex": "#E53935",
+      "object": "apple"
+    },
+    {
+      "en": "blue",
+      "mr": "निळा",
+      "hi": "नीला",
+      "hex": "#1976D2",
+      "object": "kite"
+    },
+    {
+      "en": "green",
+      "mr": "हिरवा",
+      "hi": "हरा",
+      "hex": "#299447",
+      "object": "leaf"
+    },
+    {
+      "en": "yellow",
+      "mr": "पिवळा",
+      "hi": "पीला",
+      "hex": "#F3CD28",
+      "object": "sun"
+    },
+    {
+      "en": "black",
+      "mr": "काळा",
+      "hi": "काला",
+      "hex": "#25242A",
+      "object": "hat"
+    },
+    {
+      "en": "white",
+      "mr": "पांढरा",
+      "hi": "सफेद",
+      "hex": "#FFFFFF",
+      "object": "cloud"
+    },
+    {
+      "en": "pink",
+      "mr": "गुलाबी",
+      "hi": "गुलाबी",
+      "hex": "#ED79AD",
+      "object": "flower"
+    },
+    {
+      "en": "orange",
+      "mr": "नारिंगी",
+      "hi": "नारंगी",
+      "hex": "#F58A25",
+      "object": "carrot"
+    },
+    {
+      "en": "brown",
+      "mr": "तपकिरी",
+      "hi": "भूरा",
+      "hex": "#865133",
+      "object": "basket"
+    },
+    {
+      "en": "purple",
+      "mr": "जांभळा",
+      "hi": "बैंगनी",
+      "hex": "#8545C5",
+      "object": "grapes"
+    }
+  ],
+  "sessions": [
+    {
+      "sessionId": "spoken-v2-g01-l02-s01",
+      "week": 1,
+      "title": {
+        "en": "First colours",
+        "mr": "पहिले रंग",
+        "hi": "पहले रंग"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s01-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this apple. This colour is red.",
+            "hi": "इस चित्र को देखो। यह लाल रंग है। अंग्रेज़ी में red कहते हैं।",
+            "mr": "हे चित्र पाहा. हा लाल रंग आहे. इंग्रजीत red म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s01-t02",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "red"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s01-t03",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this kite. This colour is blue.",
+            "hi": "इस चित्र को देखो। यह नीला रंग है। अंग्रेज़ी में blue कहते हैं।",
+            "mr": "हे चित्र पाहा. हा निळा रंग आहे. इंग्रजीत blue म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s01-t04",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "blue"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s01-t05",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this leaf. This colour is green.",
+            "hi": "इस चित्र को देखो। यह हरा रंग है। अंग्रेज़ी में green कहते हैं।",
+            "mr": "हे चित्र पाहा. हा हिरवा रंग आहे. इंग्रजीत green म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s01-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "green"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s02",
+      "week": 1,
+      "title": {
+        "en": "Sun and snow",
+        "mr": "सूर्य आणि बर्फ",
+        "hi": "सूरज और बर्फ"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s02-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this sun. This colour is yellow.",
+            "hi": "इस चित्र को देखो। यह पीला रंग है। अंग्रेज़ी में yellow कहते हैं।",
+            "mr": "हे चित्र पाहा. हा पिवळा रंग आहे. इंग्रजीत yellow म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s02-t02",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "yellow"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s02-t03",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this cloud. This colour is white.",
+            "hi": "इस चित्र को देखो। यह सफेद रंग है। अंग्रेज़ी में white कहते हैं।",
+            "mr": "हे चित्र पाहा. हा पांढरा रंग आहे. इंग्रजीत white म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s02-t04",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "white"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s02-t05",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this hat. This colour is black.",
+            "hi": "इस चित्र को देखो। यह काला रंग है। अंग्रेज़ी में black कहते हैं।",
+            "mr": "हे चित्र पाहा. हा काळा रंग आहे. इंग्रजीत black म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s02-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "black"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s03",
+      "week": 1,
+      "title": {
+        "en": "More colours",
+        "mr": "आणखी रंग",
+        "hi": "और रंग"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s03-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this flower. This colour is pink.",
+            "hi": "इस चित्र को देखो। यह गुलाबी रंग है। अंग्रेज़ी में pink कहते हैं।",
+            "mr": "हे चित्र पाहा. हा गुलाबी रंग आहे. इंग्रजीत pink म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s03-t02",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "pink"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s03-t03",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this carrot. This colour is orange.",
+            "hi": "इस चित्र को देखो। यह नारंगी रंग है। अंग्रेज़ी में orange कहते हैं।",
+            "mr": "हे चित्र पाहा. हा नारिंगी रंग आहे. इंग्रजीत orange म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s03-t04",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "orange"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s03-t05",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this basket. This colour is brown.",
+            "hi": "इस चित्र को देखो। यह भूरा रंग है। अंग्रेज़ी में brown कहते हैं।",
+            "mr": "हे चित्र पाहा. हा तपकिरी रंग आहे. इंग्रजीत brown म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s03-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "brown"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s03-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this grapes. This colour is purple.",
+            "hi": "इस चित्र को देखो। यह बैंगनी रंग है। अंग्रेज़ी में purple कहते हैं।",
+            "mr": "हे चित्र पाहा. हा जांभळा रंग आहे. इंग्रजीत purple म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s03-t08",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "purple"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s04",
+      "week": 1,
+      "title": {
+        "en": "It is red",
+        "mr": "हा लाल रंग आहे",
+        "hi": "यह लाल है"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s04-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this apple. This colour is red.",
+            "hi": "इस चित्र को देखो। यह लाल रंग है। अंग्रेज़ी में red कहते हैं।",
+            "mr": "हे चित्र पाहा. हा लाल रंग आहे. इंग्रजीत red म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t02",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is red.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is red.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is red."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t03",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "red"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t04",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this kite. This colour is blue.",
+            "hi": "इस चित्र को देखो। यह नीला रंग है। अंग्रेज़ी में blue कहते हैं।",
+            "mr": "हे चित्र पाहा. हा निळा रंग आहे. इंग्रजीत blue म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t05",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is blue.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is blue.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is blue."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "blue"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this leaf. This colour is green.",
+            "hi": "इस चित्र को देखो। यह हरा रंग है। अंग्रेज़ी में green कहते हैं।",
+            "mr": "हे चित्र पाहा. हा हिरवा रंग आहे. इंग्रजीत green म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t08",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is green.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is green.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is green."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s04-t09",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "green"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s05",
+      "week": 2,
+      "title": {
+        "en": "Colour gallery",
+        "mr": "रंगांचे दालन",
+        "hi": "रंगों की गैलरी"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s05-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this sun. This colour is yellow.",
+            "hi": "इस चित्र को देखो। यह पीला रंग है। अंग्रेज़ी में yellow कहते हैं।",
+            "mr": "हे चित्र पाहा. हा पिवळा रंग आहे. इंग्रजीत yellow म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t02",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is yellow.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is yellow.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is yellow."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t03",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "yellow"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t04",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this hat. This colour is black.",
+            "hi": "इस चित्र को देखो। यह काला रंग है। अंग्रेज़ी में black कहते हैं।",
+            "mr": "हे चित्र पाहा. हा काळा रंग आहे. इंग्रजीत black म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t05",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is black.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is black.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is black."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "black"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this cloud. This colour is white.",
+            "hi": "इस चित्र को देखो। यह सफेद रंग है। अंग्रेज़ी में white कहते हैं।",
+            "mr": "हे चित्र पाहा. हा पांढरा रंग आहे. इंग्रजीत white म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t08",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is white.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is white.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is white."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t09",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "white"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t10",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this flower. This colour is pink.",
+            "hi": "इस चित्र को देखो। यह गुलाबी रंग है। अंग्रेज़ी में pink कहते हैं।",
+            "mr": "हे चित्र पाहा. हा गुलाबी रंग आहे. इंग्रजीत pink म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t11",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is pink.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is pink.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is pink."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s05-t12",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "pink"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s06",
+      "week": 2,
+      "title": {
+        "en": "I see a colour",
+        "mr": "मला रंग दिसतो",
+        "hi": "मुझे रंग दिखता है"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s06-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this carrot. This colour is orange.",
+            "hi": "इस चित्र को देखो। यह नारंगी रंग है। अंग्रेज़ी में orange कहते हैं।",
+            "mr": "हे चित्र पाहा. हा नारिंगी रंग आहे. इंग्रजीत orange म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t02",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see orange.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see orange.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see orange."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t03",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "orange"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t04",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this basket. This colour is brown.",
+            "hi": "इस चित्र को देखो। यह भूरा रंग है। अंग्रेज़ी में brown कहते हैं।",
+            "mr": "हे चित्र पाहा. हा तपकिरी रंग आहे. इंग्रजीत brown म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t05",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see brown.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see brown.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see brown."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "brown"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this grapes. This colour is purple.",
+            "hi": "इस चित्र को देखो। यह बैंगनी रंग है। अंग्रेज़ी में purple कहते हैं।",
+            "mr": "हे चित्र पाहा. हा जांभळा रंग आहे. इंग्रजीत purple म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t08",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see purple.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see purple.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see purple."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s06-t09",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "purple"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s07",
+      "week": 2,
+      "title": {
+        "en": "Colour talk",
+        "mr": "रंगांवर गप्पा",
+        "hi": "रंगों की बात"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s07-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this apple. This colour is red.",
+            "hi": "इस चित्र को देखो। यह लाल रंग है। अंग्रेज़ी में red कहते हैं।",
+            "mr": "हे चित्र पाहा. हा लाल रंग आहे. इंग्रजीत red म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t02",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see red.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see red.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see red."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t03",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "red"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t04",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this kite. This colour is blue.",
+            "hi": "इस चित्र को देखो। यह नीला रंग है। अंग्रेज़ी में blue कहते हैं।",
+            "mr": "हे चित्र पाहा. हा निळा रंग आहे. इंग्रजीत blue म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t05",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see blue.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see blue.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see blue."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "blue"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this leaf. This colour is green.",
+            "hi": "इस चित्र को देखो। यह हरा रंग है। अंग्रेज़ी में green कहते हैं।",
+            "mr": "हे चित्र पाहा. हा हिरवा रंग आहे. इंग्रजीत green म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t08",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see green.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see green.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see green."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t09",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "green"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t10",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this sun. This colour is yellow.",
+            "hi": "इस चित्र को देखो। यह पीला रंग है। अंग्रेज़ी में yellow कहते हैं।",
+            "mr": "हे चित्र पाहा. हा पिवळा रंग आहे. इंग्रजीत yellow म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t11",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see yellow.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see yellow.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see yellow."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s07-t12",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "yellow"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s08",
+      "week": 2,
+      "title": {
+        "en": "Sound play",
+        "mr": "ध्वनींचा खेळ",
+        "hi": "आवाज़ का खेल"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s08-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Blue and shoe end with the same sound. Listen: blue, shoe.",
+            "hi": "Blue और shoe की आखिरी आवाज़ एक जैसी है। सुनो blue, shoe।",
+            "mr": "Blue आणि shoe यांचे शेवटचे ध्वनी सारखे आहेत. ऐका blue, shoe."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s08-t02",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "rhyme",
+          "targets": [
+            "blue",
+            "shoe"
+          ],
+          "text": {
+            "en": "Say blue and shoe together.",
+            "hi": "Blue और shoe साथ बोलो।",
+            "mr": "Blue आणि shoe एकत्र म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s08-t03",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this leaf. This colour is green.",
+            "hi": "इस चित्र को देखो। यह हरा रंग है। अंग्रेज़ी में green कहते हैं।",
+            "mr": "हे चित्र पाहा. हा हिरवा रंग आहे. इंग्रजीत green म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s08-t04",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "green"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s09",
+      "week": 3,
+      "title": {
+        "en": "Paint shop",
+        "mr": "रंगांचे दुकान",
+        "hi": "रंगों की दुकान"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s09-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this flower. This colour is pink.",
+            "hi": "इस चित्र को देखो। यह गुलाबी रंग है। अंग्रेज़ी में pink कहते हैं।",
+            "mr": "हे चित्र पाहा. हा गुलाबी रंग आहे. इंग्रजीत pink म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t02",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see pink.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see pink.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see pink."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t03",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "pink"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t04",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this carrot. This colour is orange.",
+            "hi": "इस चित्र को देखो। यह नारंगी रंग है। अंग्रेज़ी में orange कहते हैं।",
+            "mr": "हे चित्र पाहा. हा नारिंगी रंग आहे. इंग्रजीत orange म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t05",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see orange.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see orange.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see orange."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "orange"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this basket. This colour is brown.",
+            "hi": "इस चित्र को देखो। यह भूरा रंग है। अंग्रेज़ी में brown कहते हैं।",
+            "mr": "हे चित्र पाहा. हा तपकिरी रंग आहे. इंग्रजीत brown म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t08",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see brown.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see brown.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see brown."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t09",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "brown"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t10",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this grapes. This colour is purple.",
+            "hi": "इस चित्र को देखो। यह बैंगनी रंग है। अंग्रेज़ी में purple कहते हैं।",
+            "mr": "हे चित्र पाहा. हा जांभळा रंग आहे. इंग्रजीत purple म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t11",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see purple.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see purple.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see purple."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s09-t12",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "purple"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s10",
+      "week": 3,
+      "title": {
+        "en": "Two colours",
+        "mr": "दोन रंग",
+        "hi": "दो रंग"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s10-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this hat. This colour is black.",
+            "hi": "इस चित्र को देखो। यह काला रंग है। अंग्रेज़ी में black कहते हैं।",
+            "mr": "हे चित्र पाहा. हा काळा रंग आहे. इंग्रजीत black म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s10-t02",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is black.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is black.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is black."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s10-t03",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "black"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s10-t04",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this cloud. This colour is white.",
+            "hi": "इस चित्र को देखो। यह सफेद रंग है। अंग्रेज़ी में white कहते हैं।",
+            "mr": "हे चित्र पाहा. हा पांढरा रंग आहे. इंग्रजीत white म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s10-t05",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "It is white.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। It is white.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. It is white."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s10-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "white"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s11",
+      "week": 3,
+      "title": {
+        "en": "Ask and answer",
+        "mr": "प्रश्न आणि उत्तर",
+        "hi": "सवाल और जवाब"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s11-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this apple. This colour is red.",
+            "hi": "इस चित्र को देखो। यह लाल रंग है। अंग्रेज़ी में red कहते हैं।",
+            "mr": "हे चित्र पाहा. हा लाल रंग आहे. इंग्रजीत red म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t02",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see red.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see red.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see red."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t03",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "red"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t04",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this leaf. This colour is green.",
+            "hi": "इस चित्र को देखो। यह हरा रंग है। अंग्रेज़ी में green कहते हैं।",
+            "mr": "हे चित्र पाहा. हा हिरवा रंग आहे. इंग्रजीत green म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t05",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see green.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see green.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see green."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "green"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this grapes. This colour is purple.",
+            "hi": "इस चित्र को देखो। यह बैंगनी रंग है। अंग्रेज़ी में purple कहते हैं।",
+            "mr": "हे चित्र पाहा. हा जांभळा रंग आहे. इंग्रजीत purple म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t08",
+          "kind": "model",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "I see purple.",
+            "hi": "मेरे साथ अंग्रेज़ी में बोलो। I see purple.",
+            "mr": "माझ्यासोबत इंग्रजीत म्हणा. I see purple."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s11-t09",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "purple"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s12",
+      "week": 3,
+      "title": {
+        "en": "My colour choice",
+        "mr": "माझी रंग निवड",
+        "hi": "मेरी रंग पसंद"
+      },
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s12-t01",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": null,
+          "gesture": "welcome",
+          "pattern": "either-sentence",
+          "targets": [
+            "red",
+            "pink",
+            "blue",
+            "orange"
+          ],
+          "text": {
+            "en": "Choose one of the displayed colours. Say a full English sentence.",
+            "hi": "एक रंग चुनो और पूरा अंग्रेज़ी वाक्य बोलो।",
+            "mr": "एक रंग निवडा आणि पूर्ण इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s13",
+      "week": 4,
+      "title": {
+        "en": "Remember colours",
+        "mr": "रंग आठवा",
+        "hi": "रंग याद करो"
+      },
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s13-t01",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "red"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t02",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "blue"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t03",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "green"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t04",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "yellow"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t05",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "black"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t06",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "white"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t07",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "pink"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t08",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "orange"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t09",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "brown"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s13-t10",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "purple"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s14",
+      "week": 4,
+      "title": {
+        "en": "Clear sounds",
+        "mr": "स्पष्ट ध्वनी",
+        "hi": "साफ़ आवाज़"
+      },
+      "independent": false,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s14-t01",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this hat. This colour is black.",
+            "hi": "इस चित्र को देखो। यह काला रंग है। अंग्रेज़ी में black कहते हैं।",
+            "mr": "हे चित्र पाहा. हा काळा रंग आहे. इंग्रजीत black म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s14-t02",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "black"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s14-t03",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this basket. This colour is brown.",
+            "hi": "इस चित्र को देखो। यह भूरा रंग है। अंग्रेज़ी में brown कहते हैं।",
+            "mr": "हे चित्र पाहा. हा तपकिरी रंग आहे. इंग्रजीत brown म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s14-t04",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "brown"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s14-t05",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this grapes. This colour is purple.",
+            "hi": "इस चित्र को देखो। यह बैंगनी रंग है। अंग्रेज़ी में purple कहते हैं।",
+            "mr": "हे चित्र पाहा. हा जांभळा रंग आहे. इंग्रजीत purple म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s14-t06",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "purple"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s14-t07",
+          "kind": "teach",
+          "listenAfter": false,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "none",
+          "targets": [],
+          "text": {
+            "en": "Look at this flower. This colour is pink.",
+            "hi": "इस चित्र को देखो। यह गुलाबी रंग है। अंग्रेज़ी में pink कहते हैं।",
+            "mr": "हे चित्र पाहा. हा गुलाबी रंग आहे. इंग्रजीत pink म्हणतात."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s14-t08",
+          "kind": "practice",
+          "listenAfter": true,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "pink"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s15",
+      "week": 4,
+      "title": {
+        "en": "Colour detective",
+        "mr": "रंग शोधक",
+        "hi": "रंग खोजी"
+      },
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s15-t01",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": null,
+          "gesture": "welcome",
+          "pattern": "either-sentence",
+          "targets": [
+            "red",
+            "blue",
+            "green",
+            "yellow",
+            "black",
+            "white",
+            "pink",
+            "orange",
+            "brown",
+            "purple"
+          ],
+          "text": {
+            "en": "Find a colour near you or choose a displayed card. Say a full English sentence.",
+            "hi": "एक रंग चुनो और पूरा अंग्रेज़ी वाक्य बोलो।",
+            "mr": "एक रंग निवडा आणि पूर्ण इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l02-s16",
+      "week": 4,
+      "title": {
+        "en": "Colour unit check",
+        "mr": "रंगांचा सराव",
+        "hi": "रंगों की जाँच"
+      },
+      "independent": true,
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l02-s16-t01",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "red",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "red"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t02",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "blue"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t03",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "green",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "green"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t04",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "yellow"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t05",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "black",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "black"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t06",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "white",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "white"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t07",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "pink",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "pink"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t08",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "orange",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "orange"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t09",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "brown",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "brown"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t10",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "purple",
+          "gesture": "pointing",
+          "pattern": "name",
+          "targets": [
+            "purple"
+          ],
+          "text": {
+            "en": "What colour is this? Say the colour.",
+            "hi": "यह कौन सा रंग है? अंग्रेज़ी में बोलो।",
+            "mr": "हा कोणता रंग आहे? इंग्रजीत सांगा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t11",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "blue",
+          "gesture": "pointing",
+          "pattern": "it-is",
+          "targets": [
+            "blue"
+          ],
+          "text": {
+            "en": "Say a sentence starting with It is.",
+            "hi": "It is से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "It is वापरून इंग्रजी वाक्य म्हणा."
+          }
+        },
+        {
+          "id": "spoken-v2-g01-l02-s16-t12",
+          "kind": "recall",
+          "listenAfter": true,
+          "cue": "yellow",
+          "gesture": "pointing",
+          "pattern": "i-see",
+          "targets": [
+            "yellow"
+          ],
+          "text": {
+            "en": "Say a sentence starting with I see.",
+            "hi": "I see से अंग्रेज़ी वाक्य बोलो।",
+            "mr": "I see वापरून इंग्रजी वाक्य म्हणा."
+          }
+        }
+      ]
+    }
+  ]
+}
