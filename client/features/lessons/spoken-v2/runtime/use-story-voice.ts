@@ -1,6 +1,6 @@
 'use client'
 import { useEffect,useRef,useState } from 'react'
-import { apiClient,getStoredToken } from '@/lib/api-client'
+import { ApiError,apiClient,getStoredToken } from '@/lib/api-client'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
@@ -15,6 +15,7 @@ export type GuidedClassroomState={revision:string;cursor:number;total:number;pra
 export type HelloPractice={lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
 export type StoryVoiceAudience='staff'|'student'
 type Feedback=AudioReply&{teacherContext?:string;teachingSource?:string;message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
+type RecoveryPayload={kind:'feedback';feedback:Feedback}|{kind:'taught';ticket:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
 export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void){
  const baseEndpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
@@ -34,9 +35,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [availabilityAttempt,setAvailabilityAttempt]=useState(0)
  const [availabilityFailed,setAvailabilityFailed]=useState(false)
  const spokenPreference=useRef<{selected:AppLocale;active:AppLocale}>({selected:locale,active:locale})
- const pending=useRef<PendingFeedback<Feedback>|null>(null)
+ const pending=useRef<PendingFeedback<RecoveryPayload>|null>(null)
  const pendingTimer=useRef<number|null>(null)
  const clearPending=()=>{pending.current=null;if(pendingTimer.current!==null)window.clearTimeout(pendingTimer.current);pendingTimer.current=null}
+ const remember=(entry:PendingFeedback<RecoveryPayload>)=>{clearPending();pending.current=entry;pendingTimer.current=window.setTimeout(()=>{if(pending.current===entry)clearPending()},RECOVERY_TTL_MS)}
  useEffect(()=>{clearPending();return clearPending},[key,enabled])
  const generation=useRef(0)
  const audioUnlocked=useRef(false)
@@ -76,7 +78,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(!token)return
   const abort=new AbortController();r.abort=abort
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
-  const fail=()=>{if(current()){audioUnlocked.current=false;cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
+  const fail=(error?:unknown)=>{if(current()){if(error instanceof ApiError&&[400,401,403,409].includes(error.status))clearPending();audioUnlocked.current=false;cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
   let timingId:string|undefined
   let messageIsFeedback=false
   const mark=(stage:Parameters<typeof lessonTurnTelemetry.markFor>[1])=>{if(timingId)lessonTurnTelemetry.markFor(timingId,stage)}
@@ -111,7 +113,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    const state=await apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:abort.signal})
    if(current()){mark('ackDone');setPhase('feedback');onGuidedState?.(state)}
   }
-  const handleReply=async(reply:Feedback,recovered?:PendingFeedback<Feedback>)=>{
+  const handleReply=async(reply:Feedback,recovered?:PendingFeedback<RecoveryPayload>)=>{
    if(!current())return
    if(audience==='student'&&reply.heard&&['en-IN','hi-IN','mr-IN'].includes(reply.language||'')){
     const observed=reply.language==='hi-IN'?'hi':reply.language==='mr-IN'?'mr':'en'
@@ -119,8 +121,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }
    silentTurns=reply.heard?0:silentTurns+1
    if(micro&&promptTicket&&!recovered&&reply.audioBase64?.length<=3*1024*1024){
-    clearPending();const entry=makePending(key,token,promptTicket,reply);pending.current=entry
-    pendingTimer.current=window.setTimeout(()=>{if(pending.current===entry)clearPending()},RECOVERY_TTL_MS)
+    remember(makePending(key,token,promptTicket,{kind:'feedback',feedback:reply}))
    }
    setTeachingSource(reply.teachingSource??null)
    if(!guided&&reply.practice)onPractice?.(reply.practice)
@@ -130,8 +131,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    messageIsFeedback=false
    if(!current())return
    teacherContext=micro&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048?reply.teacherContext:undefined
-   if(pending.current?.reply===reply)pending.current.played=true
-   if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);clearPending();return}
+   if(pending.current?.reply.kind==='feedback'&&pending.current.reply.feedback===reply)pending.current.played=true
+   if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);if(current())clearPending();return}
    clearPending()
    if(guided){
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
@@ -170,7 +171,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     stopTracks(stream);r.stream=null
    }
    recorder.ondataavailable=e=>{if(e.data.size&&current())chunks.push(e.data)}
-   recorder.onerror=fail
+   recorder.onerror=()=>fail()
    recorder.onstop=()=>{
     const durationMs=Math.round(performance.now()-started)
     r.recorder=null
@@ -206,7 +207,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(!current())return
    if(url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}
    const recovery=micro?recoverPending(pending.current,key,token):null
-   if(recovery){promptTicket=recovery.promptTicket;await handleReply(recovery.reply,recovery);return}
+   if(recovery){promptTicket=recovery.promptTicket;if(recovery.reply.kind==='taught'){await ack(recovery.reply.ticket);if(current())clearPending()}else await handleReply(recovery.reply.feedback,recovery);return}
    clearPending()
    const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale()}),signal:abort.signal})
    if(!current())return
@@ -220,8 +221,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if(!current())return
    }
    setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');await play(prompt,'fixed')
-   if(current()){if(micro&&prompt.listenAfter===false)await ack(promptTicket);else if(mode==='practice')await listen();else setPhase('idle')}
-  }catch{fail()}
+   if(current()){if(micro&&prompt.listenAfter===false&&promptTicket){const entry=makePending<RecoveryPayload>(key,token,promptTicket,{kind:'taught',ticket:promptTicket});entry.played=true;remember(entry);await ack(promptTicket);if(current())clearPending()}else if(mode==='practice')await listen();else setPhase('idle')}
+  }catch(error){fail(error)}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
  return {phase,message,messageKind,messageLocale,activeSpokenLocale,classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,recheck:()=>{setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
