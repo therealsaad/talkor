@@ -13,7 +13,7 @@ type Prompt=AudioReply&{text:string;ticket?:string;listenAfter?:boolean;support?
 export type GuidedClassroomState={revision:string;cursor:number;total:number;practisedSessionIds:string[];step:{id:string;sessionId:string;text:string;kind:string;cue:string|null;gesture:string;listenAfter:boolean;independent:boolean}|null}
 export type HelloPractice={lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
 export type StoryVoiceAudience='staff'|'student'
-type Feedback=AudioReply&{teachingSource?:string;message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
+type Feedback=AudioReply&{teacherContext?:string;teachingSource?:string;message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
 export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void){
  const baseEndpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
@@ -99,6 +99,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let silentTurns=0
   const spokenLocale=()=>audience==='student'?spokenPreference.current.active:locale
   let promptTicket:string|undefined
+  // Scope is one active prompt. Never write this token to browser storage.
+  let teacherContext:string|undefined
   const ack=async(ticket:string|undefined)=>{
    if(!ticket||!current())throw Error('missing teaching playback ticket')
    const state=await apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:abort.signal})
@@ -118,6 +120,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    await play(reply)
    messageIsFeedback=false
    if(!current())return
+   teacherContext=micro&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048?reply.teacherContext:undefined
    if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);return}
    if(guided){
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
@@ -164,7 +167,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if((!heard&&!detectorUnavailable)||durationMs<250||!chunks.length){silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){silenceRetry();return}
-    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if(micro&&promptTicket)form.append('ticket',promptTicket)
+    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if(micro&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext)
     if(micro){
      if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd','class1-l1',lastVoiceAt)
      lessonTurnTelemetry.mark('recorderStop','class1-l1')

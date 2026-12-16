@@ -5,6 +5,7 @@ export interface SpeechRecognitionProvider {
     audioBase64: string
     mimeType?: string
     durationMs?: number
+    signal?: AbortSignal
     detectLanguage?: boolean
     languageCode?: 'en-IN' | 'hi-IN' | 'mr-IN'
   }): Promise<{

@@ -1,5 +1,5 @@
 import {classroomGreeting,matchesGreetingReply} from '../curriculum/spoken-v2/classroom-greetings'
-import {env} from '../config/env'
+import {requestTeacherBrain} from './teacher-brain-client'
 import {GUIDED_REVISION,type GuidedStep} from '../curriculum/spoken-v2/guided-classroom'
 import {hasFalsePraise} from '../curriculum/spoken-v2/guided-teaching-bridge'
 import type {PreviewLocale} from '../curriculum/spoken-v2/teaching-feedback'
@@ -45,12 +45,10 @@ export async function guidedConversation(step:GuidedStep,transcript:string|null,
  const teacherNameQuestion=/^(?:what is your name|what's your name|your name please|आपका नाम क्या है|तुमचं नाव काय आहे)[?.! ]*$/iu.test(transcript.trim())
  const restricted=step.independent||!safeConversationInput(transcript)||(!teacherNameQuestion&&step.targets.some(target=>target.includes('name')||target.includes('i am')))||/\b(?:i am|i'm|my name is)\s+/i.test(transcript.trim())
  const utterance=restricted?(accepted?'The learner completed the speaking task.':'The learner made a speaking attempt.'):safeConversationInput(transcript)
- const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
- if(!utterance||key.length<32)return null
+ if(!utterance)return null
  try{
-  const response=await fetch('http://127.0.0.1:8002/v1/brain/guided-conversation',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),body:JSON.stringify({revision:GUIDED_REVISION,stepId:step.id,prompt:restricted?'Give only brief encouragement without answers.':(step.text+' Learning focus: '+step.targets.join(', ')+'.').slice(0,240),utterance,locale,mode:restricted?'encouragement':accepted?'accepted':'conversation'})})
-  if(!response.ok)return null
-  const reply=validateConversationReply(await response.json(),locale)
+  const body=await requestTeacherBrain({revision:GUIDED_REVISION,stepId:step.id,prompt:restricted?'Give only brief encouragement without answers.':(step.text+' Learning focus: '+step.targets.join(', ')+'.').slice(0,240),utterance,locale,mode:restricted?'encouragement':accepted?'accepted':'conversation'},signal)
+  const reply=validateConversationReply(body,locale)
   if(!accepted&&reply&&hasFalsePraise(reply))return null
   if(restricted&&reply&&!restrictedReplies[locale][accepted?'accepted':'retry'].includes(reply))return null
   // A recognized salaam must receive a respectful response, never an unrelated answer.
@@ -63,17 +61,10 @@ export async function guidedConversation(step:GuidedStep,transcript:string|null,
  * canonical greeting, not the child's words or the independent target. */
 export async function guidedSocialReply(step:GuidedStep,greeting:NonNullable<ReturnType<typeof classroomGreeting>>,signal:AbortSignal){
  const fallback={reply:greeting.fallback,source:'AUTHORED_GREETING' as const}
- const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
- if(!conversationEnabled()||!step.listenAfter||signal.aborted||key.length<32)return fallback
+ if(!conversationEnabled()||!step.listenAfter||signal.aborted)return fallback
  try{
-  const response=await fetch('http://127.0.0.1:8002/v1/brain/guided-conversation',{
-   method:'POST',redirect:'error',
-   headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
-   signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),
-   body:JSON.stringify({revision:GUIDED_REVISION,stepId:step.id,prompt:'Respond directly and warmly to the greeting or courtesy. Do not teach or grade this social turn.',utterance:greeting.canonical,locale:greeting.locale,mode:'conversation'})
-  })
-  if(!response.ok)return fallback
-  const reply=validateConversationReply(await response.json(),greeting.locale)
+  const body=await requestTeacherBrain({revision:GUIDED_REVISION,stepId:step.id,prompt:'Respond directly and warmly to the greeting or courtesy. Do not teach or grade this social turn.',utterance:greeting.canonical,locale:greeting.locale,mode:'conversation'},signal)
+  const reply=validateConversationReply(body,greeting.locale)
   return reply&&matchesGreetingReply(greeting,reply)&&!hasFalsePraise(reply)?{reply,source:'QWEN_CONVERSATION' as const}:fallback
  }catch{return fallback}
 }

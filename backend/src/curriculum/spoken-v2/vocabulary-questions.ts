@@ -38,3 +38,22 @@ export function vocabularyQuestion(transcript:string|null,observed:PreviewLocale
 export function deferVocabularyQuestion(locale:PreviewLocale){
  return locale==='hi'?'अच्छा सवाल। पहले खुद कोशिश करो। हम अभ्यास के बाद इसका मतलब समझेंगे।':locale==='mr'?'छान प्रश्न. आधी स्वतः प्रयत्न कर. सरावानंतर आपण अर्थ समजून घेऊ.':'Good question. Try this on your own first. We can review the meaning after practice.'
 }
+
+export const classroomVocabularyTopics=Object.freeze(Object.keys(glossary))
+/** A follow-up may refer only to the most recently explained canonical word.
+ * Deliberately narrow: a different explicit topic wins, and arbitrary speech
+ * is never reconstructed from memory. */
+export function vocabularyFollowUp(transcript:string|null,observed:PreviewLocale,topic:string|undefined){
+ if(!topic||!classroomVocabularyTopics.includes(topic))return null
+ const text=(transcript||'').normalize('NFKC').toLowerCase().trim().replace(/[.!?।]+$/u,'').trim()
+ if(!text||text.length>100||unsafe.test(text))return null
+ const lang=/^(?:(?:and|what about) )?(?:in )?(hindi|marathi|english)$/iu.exec(text)?.[1]
+ const native=/^(?:और )?(हिंदी|हिन्दी|मराठी|अंग्रेज़ी)(?: में|त)?$/u.exec(text)?.[1]
+ const latin=/^(?:aur )?(hindi|marathi|english)(?: mein| mei| me| madhe| madhye)$/iu.exec(text)?.[1]
+ const repeat=/^(?:say it again|repeat(?: it)?|explain(?: it)? again|again please|i (?:do not|don't|did not|didn't) understand|mujhe samajh nahi aaya|phir se(?: batao)?|मुझे समझ नहीं आया|फिर से(?: बताओ)?|मला समजलं नाही|पुन्हा(?: सांगा)?)$/iu.test(text)
+ const requested=lang||native||latin
+ if(!requested&&!repeat)return null
+ const locale:PreviewLocale=requested?['hindi','हिंदी','हिन्दी'].includes(requested)?'hi':['marathi','मराठी'].includes(requested)?'mr':'en':observed
+ const word=glossary[topic]
+ return {locale,message:word[locale],englishReturn:word.example,words:[topic]}
+}
