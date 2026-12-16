@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {once} from 'node:events'
+import {guidedTurnAdmission} from '../services/guided-turn-admission'
 import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import { z } from 'zod'
 import { voiceMediaLimiter,guidedSchoolVoiceLimiter } from '../middleware/rateLimit'
@@ -195,7 +196,7 @@ router.post('/guided/realtime-ticket',voiceMediaLimiter,guidedSchoolVoiceLimiter
  const ticket=await issueGuidedRealtimeTicket(req.auth.id,input.sessionId,authorization.slice(7),input.ticket)
  res.setHeader('Cache-Control','no-store');ok(res,ticket)
 }))
-router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
+router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,catchAsync(async(req,res)=>{
  const parsed=guidedRequest.extend({streamTicket:z.string().regex(/^[a-f0-9]{48}$/)}).safeParse(req.body)
  if(!parsed.success||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))throw ApiError.forbidden()
  const input=parsed.data,access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
@@ -218,7 +219,7 @@ router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimit
   finally{await reader.cancel().catch(()=>undefined);reader.releaseLock()}
  })
 }))
-router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
+router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
  const input=guidedInput({sessionId:fields.sessionId,locale:fields.locale,ticket:fields.ticket})
