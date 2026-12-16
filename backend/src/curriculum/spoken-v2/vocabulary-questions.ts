@@ -50,7 +50,7 @@ export function vocabularyFollowUp(transcript:string|null,observed:PreviewLocale
  const lang=/^(?:(?:and|what about) )?(?:in )?(hindi|marathi|english)$/iu.exec(text)?.[1]
  const native=/^(?:और )?(हिंदी|हिन्दी|मराठी|अंग्रेज़ी)(?: में|त)?$/u.exec(text)?.[1]
  const latin=/^(?:aur )?(hindi|marathi|english)(?: mein| mei| me| madhe| madhye)$/iu.exec(text)?.[1]
- const repeat=/^(?:say it again|repeat(?: it)?|explain(?: it)? again|again please|phir se(?: batao)?|फिर से(?: बताओ)?|पुन्हा(?: सांगा)?)$/iu.test(text)
+ const repeat=/^(?:say it again|repeat(?: it)?|explain(?: it)? again|again please|i (?:do not|don't|did not|didn't) understand|mujhe samajh nahi aaya|phir se(?: batao)?|मुझे समझ नहीं आया|फिर से(?: बताओ)?|मला समजलं नाही|पुन्हा(?: सांगा)?)$/iu.test(text)
  const requested=lang||native||latin
  if(!requested&&!repeat)return null
  const locale:PreviewLocale=requested?['hindi','हिंदी','हिन्दी'].includes(requested)?'hi':['marathi','मराठी'].includes(requested)?'mr':'en':observed
