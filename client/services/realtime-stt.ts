@@ -1,11 +1,22 @@
 import { apiClient, getApiUrl, getStoredToken, AUTH_INVALIDATED_EVENT } from '@/lib/api-client'
 import type { VoiceTranscription } from './voice-service'
 
-export type RealtimeStt = { finish(): Promise<VoiceTranscription | null>; cancel(): void }
+export type RealtimeStt<T=VoiceTranscription> = { finish(): Promise<T | null>; cancel(): void }
+type GuidedRecognition={recognitionReceipt:string}
+export function beginGuidedRealtimeStt(stream:MediaStream,stepId:string,promptTicket:string,locale:'en'|'hi'|'mr'):RealtimeStt<GuidedRecognition>|null{
+ return beginCapture(stream, '/spoken-v2-student/guided/realtime-ticket', JSON.stringify({sessionId:stepId,ticket:promptTicket,locale}), event=>typeof event.recognitionReceipt==='string'&&/^[a-f0-9]{48}$/.test(event.recognitionReceipt)?{recognitionReceipt:event.recognitionReceipt}:null)
+}
 
 // One opt-in, already-authorized classroom turn. Keep the normal recorder for
 // a bounded REST fallback, and never use interim text as assessment evidence.
 export function beginRealtimeStt(stream: MediaStream, sessionId: string, timingId?: string): RealtimeStt | null {
+ return beginCapture(stream,`/voice/sessions/${encodeURIComponent(sessionId)}/realtime-ticket`,undefined,event=>{
+  if(typeof event.transcript!=='string'||!event.transcript.trim()||event.transcript.length>500)return null
+  const languageCode=['en-IN','hi-IN','mr-IN'].includes(event.languageCode as string)?event.languageCode as VoiceTranscription['languageCode']:undefined
+  return {transcript:event.transcript.trim(),languageCode}
+ },timingId)
+}
+function beginCapture<T>(stream:MediaStream,ticketEndpoint:string,body:string|undefined,decodeFinal:(event:Record<string,unknown>)=>T|null,timingId?:string):RealtimeStt<T>|null{
   if (process.env.NEXT_PUBLIC_TALKORA_REALTIME_STT_ENABLED !== 'true' ||
       typeof AudioContext === 'undefined' || typeof AudioWorkletNode === 'undefined' ||
       typeof WebSocket === 'undefined') return null
@@ -24,8 +35,8 @@ export function beginRealtimeStt(stream: MediaStream, sessionId: string, timingI
   let ready = false, stopping = false, flushed = false, finishSent = false, settled = false
   let total = 0
   const queue: ArrayBuffer[] = []
-  let resolve!: (result: VoiceTranscription | null) => void
-  const result = new Promise<VoiceTranscription | null>(done => { resolve = done })
+  let resolve!: (result: T | null) => void
+  const result = new Promise<T | null>(done => { resolve = done })
   const started = performance.now()
   const abort = new AbortController()
   let timer: ReturnType<typeof setTimeout>
@@ -35,7 +46,7 @@ export function beginRealtimeStt(stream: MediaStream, sessionId: string, timingI
     if (node) node.port.onmessage = null
     if (context.state !== 'closed') void context.close().catch(() => undefined)
   }
-  const settle = (value: VoiceTranscription | null) => {
+  const settle = (value: T | null) => {
     if (settled) return
     settled = true
     clearTimeout(timer)
@@ -94,8 +105,8 @@ export function beginRealtimeStt(stream: MediaStream, sessionId: string, timingI
       node.connect(context.destination)
     }).catch(cancel)
 
-  void apiClient<{ ticket: string }>(`/voice/sessions/${encodeURIComponent(sessionId)}/realtime-ticket`,
-    { method: 'POST', signal: abort.signal, ...(timingId ? { headers: { 'X-Talkora-Latency-Id': timingId } } : {}) }).then(({ ticket }) => {
+  void apiClient<{ ticket: string }>(ticketEndpoint,
+    { method: 'POST', body, signal: abort.signal, ...(timingId ? { headers: { 'X-Talkora-Latency-Id': timingId } } : {}) }).then(({ ticket }) => {
     if (settled || getStoredToken() !== token || !/^[a-f0-9]{48}$/.test(ticket)) { cancel(); return }
     const url = new URL(getApiUrl('/voice/realtime'))
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -115,10 +126,8 @@ export function beginRealtimeStt(stream: MediaStream, sessionId: string, timingI
           clearTimeout(timer)
           timer = setTimeout(cancel, 16_000)
           pump()
-        } else if (event.type === 'final' && finishSent && typeof event.transcript === 'string' &&
-                   event.transcript.trim() && event.transcript.length <= 500) {
-          const languageCode = ['en-IN', 'hi-IN', 'mr-IN'].includes(event.languageCode) ? event.languageCode : undefined
-          settle({ transcript: event.transcript.trim(), languageCode })
+        } else if (event.type === 'final' && finishSent) {
+          settle(decodeFinal(event))
         } else if (event.type === 'unavailable') cancel()
         // Partial transcripts deliberately never update classroom state.
       } catch { cancel() }
