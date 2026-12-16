@@ -7,6 +7,9 @@ foreach ($name in $names) {
     if (-not $value) { throw "Missing required pilot configuration: $name" }
     Set-Item "Env:$name" $value
 }
+$version = [Environment]::GetEnvironmentVariable('TALKORA_TEACHER_CONTRACT_V2', 'Process')
+if (-not $version) { $version = [Environment]::GetEnvironmentVariable('TALKORA_TEACHER_CONTRACT_V2', 'User') }
+if ($version) { $env:TALKORA_TEACHER_CONTRACT_V2 = $version }
 $env:TALKORA_GUIDED_TURN_TIMING = 'true'
 if ($env:TALKORA_GUIDED_PILOT_ENABLED -cne 'YES' -or $env:TALKORA_GUIDED_QWEN_ENABLED -cne 'true' -or $env:TALKORA_GUIDED_CONVERSATION_ENABLED -cne 'true') { throw 'Guided pilot and both Qwen flags must be enabled' }
 if (Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue) { throw 'Port 5000 is already in use. Stop the old backend terminal first.' }

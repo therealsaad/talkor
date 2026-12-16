@@ -16,6 +16,7 @@ import {spokenLanguage} from '../curriculum/spoken-v2/spoken-language-support'
 import {hasExpectedAudioHeader} from '../services/voice-audio-format'
 import {guidedConversation,guidedSocialReply} from '../services/guided-classroom-conversation'
 import {ApiError} from '../utils/ApiError'
+import {teacherContractVersion} from '../services/teacher-brain-client'
 
 async function main(){
  if(env.isProd)throw Error('Run the supervised preflight in a local development environment')
@@ -47,7 +48,7 @@ async function main(){
   const start=Date.now()
   const reply=await guidedConversation(step,'Assalamualaikum','en',new AbortController().signal)
   if(!reply)throw Error('Qwen conversational reply failed; verify both conversation flags, shared service key, updated Python and Ollama')
-  console.log('PASS: real Qwen conversation; '+(Date.now()-start)+' ms; '+reply)
+  console.log('PASS: real Qwen conversation ['+teacherContractVersion()+']; '+(Date.now()-start)+' ms; '+reply)
  }
  if(process.argv.includes('--live-greetings')){
   // Explicit paid Azure smoke on synthetic greetings only; never student speech.
