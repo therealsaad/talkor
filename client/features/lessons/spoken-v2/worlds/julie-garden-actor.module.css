@@ -24,3 +24,5 @@
 .pose[data-motion=on][data-gesture=point]{animation:pointEmphasis .55s ease-out both}
 @keyframes pointEmphasis{0%,100%{transform:translateX(0)}50%{transform:translateX(1.2%)}}
 @media(prefers-reduced-motion:reduce){.pose[data-gesture=point]{animation:none!important}}
+
+.rig{position:absolute;inset:0;z-index:2;pointer-events:none}.rig canvas{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 10px #172f4760)}
