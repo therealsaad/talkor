@@ -14,6 +14,7 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     audioBase64: string
     mimeType?: string
     durationMs?: number
+    signal?: AbortSignal
     detectLanguage?: boolean
     languageCode?: 'en-IN' | 'hi-IN' | 'mr-IN'
   }) {
@@ -34,11 +35,12 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     if (!['codemix', 'transcribe', 'verbatim'].includes(mode)) throw ApiError.provider('Invalid Sarvam STT mode configuration')
 
     const controller = new AbortController()
+    const signal = input.signal ? AbortSignal.any([input.signal, controller.signal]) : controller.signal
     const startedAt = Date.now()
     const timeout = setTimeout(() => controller.abort(), Math.min(Math.max(1000, env.sarvamTimeoutMs), 30000))
     let release: (() => void) | undefined
     try {
-      release = await acquireSarvamRest(controller.signal)
+      release = await acquireSarvamRest(signal)
       const bytes = Buffer.from(audioBase64, 'base64')
       if (!bytes.length) throw ApiError.badRequest('Audio payload is empty')
       const form = new FormData()
@@ -50,7 +52,7 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
         method: 'POST', redirect: 'error',
         headers: { 'api-subscription-key': env.sarvamApiKey },
         body: form,
-        signal: controller.signal,
+        signal,
       })
       if (!response.ok) {
         await response.body?.cancel().catch(() => undefined)
