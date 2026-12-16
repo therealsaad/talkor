@@ -1,4 +1,6 @@
 import { Router } from 'express'
+import {once} from 'node:events'
+import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import { z } from 'zod'
 import { voiceMediaLimiter,guidedSchoolVoiceLimiter } from '../middleware/rateLimit'
 import { parseVoiceUpload, type VoiceUploadRequest } from '../middleware/voice-upload'
@@ -58,7 +60,7 @@ async function azure(text:string,language:string,signal:AbortSignal,englishRetur
 router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
  const guidedState=await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
- res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),...(guidedState?{guidedState}:{})})
+ res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale}=parse(req.body)
@@ -192,6 +194,29 @@ router.post('/guided/realtime-ticket',voiceMediaLimiter,guidedSchoolVoiceLimiter
  const ticket=await issueGuidedRealtimeTicket(req.auth.id,input.sessionId,authorization.slice(7),input.ticket)
  res.setHeader('Cache-Control','no-store');ok(res,ticket)
 }))
+router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
+ const parsed=guidedRequest.extend({streamTicket:z.string().regex(/^[a-f0-9]{48}$/)}).safeParse(req.body)
+ if(!parsed.success||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))throw ApiError.forbidden()
+ const input=parsed.data,access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
+ if(!step.listenAfter||step.independent)throw ApiError.forbidden()
+ verifyGuidedTicket(access,input.ticket,['prompt'])
+ const scope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:input.ticket||''}
+ const abort=new AbortController()
+ res.once('close',()=>{if(!res.writableEnded)abort.abort()})
+ await withGuidedProgressiveReply(scope,input.streamTicket,abort.signal,async body=>{
+  const reader=body.getReader()
+  try{
+   res.setHeader('Cache-Control','no-store')
+   res.setHeader('Content-Type','application/x-ndjson')
+   res.setHeader('X-Accel-Buffering','no')
+   while(!abort.signal.aborted){
+    const chunk=await reader.read();if(chunk.done){if(!res.destroyed)res.end();return}
+    if(!res.write(chunk.value))await once(res,'drain',{signal:abort.signal})
+   }
+  }catch(error){if(res.headersSent)res.destroy();else throw error}
+  finally{await reader.cancel().catch(()=>undefined);reader.releaseLock()}
+ })
+}))
 router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
@@ -213,6 +238,14 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
+ const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
+  if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
+  const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
+  if(!streamTicket)return false
+  res.setHeader('Cache-Control','no-store');res.setHeader('Server-Timing',serverTimingHeader(timer.finish().steps))
+  ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource,streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:'',...(teacherContext?{teacherContext}:{})})
+  return true
+ }
  const social=classroomGreeting(result.transcript,observed)
  if(social){
   const socialAccepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
@@ -222,6 +255,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
   // forcing the same English instruction into every greeting.
   const language=spokenLanguage(social.locale)
   let message=spoken.reply,teachingSource:string=spoken.source
+  if(!socialAccepted&&offerProgressive(message,language,'',teachingSource))return
   let audio
   try{audio=await timer.time('tts',()=>azure(message,language,abort.signal))}
   catch(error){
@@ -251,6 +285,8 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
   const message=step.independent?deferVocabularyQuestion(meaning.locale):[acknowledgement,meaning.message,meaning.locale==='en'?example:''].filter(Boolean).join(' ')
   const englishReturn=meaning.locale==='en'?'':example
   const language=spokenLanguage(meaning.locale)
+  const contextToken=!step.independent&&meaning.words.length===1?issueTeacherContext(contextScope,{kind:'vocabulary',topic:meaning.words[0],attempts:Math.min(12,(context?.attempts??0)+1)},classroomVocabularyTopics):undefined
+  if(offerProgressive(message,language,englishReturn,acknowledgement?'QWEN_GROUNDED_VOCABULARY':'AUTHORED_VOCABULARY',contextToken))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
   if(!res.destroyed&&!abort.signal.aborted){
    const timing=timer.finish().steps
@@ -288,6 +324,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,parseVoice
  const englishReturn=translation?.englishReturn??localized?.englishReturn??''
  // If Azure rejects generated text, use the reviewed fallback rather than
  // break the lesson. Advancement depends only on server-side accepted evidence.
+ if(!accepted&&category!=='silence'&&offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED'))return
  let spokenMessage=message
  let usedGenerated=!!generated
  let audio
