@@ -44,7 +44,7 @@ after(async () => { await browser?.close(); server?.kill('SIGTERM') })
 
 const guidedDraft=JSON.parse(await readFile(new URL('../../backend/src/curriculum/spoken-v2/hello-guided-microturns-draft.json',import.meta.url),'utf8'))
 const pilotSteps=guidedDraft.sessions.flatMap(session=>session.turns.map(turn=>({id:turn.id,sessionId:session.sessionId,text:turn.text,kind:turn.kind,cue:turn.cue,gesture:turn.gesture,listenAfter:turn.listenAfter,independent:session.independent})))
-async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false, autoVoice = false, nativeFeedback = false, pilot = false, autoLanguages = false } = {}) {
+async function fixture({ resumed = false, failStart = false, blockAutoplay = false, publishedHello = false, oldBookmark = false, autoVoice = false, nativeFeedback = false, pilot = false, autoLanguages = false, interruptFeedbackAck = false } = {}) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   await page.setViewport({ width: 1366, height: 768 })
@@ -53,6 +53,7 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
   const token = `fixture.${Buffer.from(JSON.stringify({ role: 'STUDENT', exp: Math.floor(Date.now()/1000)+3600 })).toString('base64url')}.fixture`
   let signedIn = false, starts = 0, pilotCursor=0
   const pilotAcks=[]
+  let rejectedFeedbackAcks=0
   const pilotState=()=>({revision:guidedDraft.revision,cursor:pilotCursor,total:pilotSteps.length,step:pilotSteps[pilotCursor]??null,practisedSessionIds:guidedDraft.sessions.filter(s=>s.turns.every(t=>pilotSteps.findIndex(x=>x.id===t.id)<pilotCursor)).map(s=>s.sessionId)})
   const calls = [], errors = [], startRequests = [], guidedTurns = [], guidedPrompts = [], spokenLocales = []
   // A short valid silent WAV exercises actual browser playback, not a fake onended.
@@ -137,6 +138,7 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
        const body=JSON.parse(request.postData()),step=pilotSteps[pilotCursor]
        assert.equal(body.sessionId,step.id)
        assert.equal(body.ticket,(step.listenAfter?'accepted-':'prompt-')+pilotCursor)
+       if(interruptFeedbackAck&&step.listenAfter&&rejectedFeedbackAcks<2){rejectedFeedbackAcks++;return await json('Synthetic interrupted acknowledgement',503)}
        pilotAcks.push(step.id)
        pilotCursor++
        return await json(pilotState())
@@ -392,6 +394,28 @@ test('guided classroom switches Hindi Marathi and English automatically with no 
   await f.page.click('[data-pause-lesson]')
   await f.page.waitForSelector('[data-running="false"][data-phase="idle"]')
   assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),0)
+  assert.deepEqual(f.errors,[])
+ }finally{await f.context.close()}
+})
+
+test('interrupted feedback acknowledgement resumes without resubmitting the speaking attempt',{timeout:60000},async()=>{
+ const f=await fixture({publishedHello:true,autoVoice:true,pilot:true,interruptFeedbackAck:true})
+ try{
+  await f.page.goto(base+'/login/student',{waitUntil:'domcontentloaded'})
+  await f.page.waitForSelector('input[inputmode="numeric"]')
+  await f.page.type('input[inputmode="numeric"]','00000')
+  await f.page.click('form button[type="submit"]')
+  await f.page.waitForSelector('[data-guided-step="spoken-v2-g01-l01-s01-t04"][data-running="false"][data-phase="error"]',{timeout:40000})
+  assert.equal(f.pilotCursor(),3)
+  assert.equal(f.guidedTurns.length,1)
+  assert.equal(await f.page.evaluate(()=>window.__activeLessonTracks),0)
+  await f.page.click('[data-start-lesson]')
+  await f.page.waitForSelector('[data-guided-step="spoken-v2-g01-l01-s01-t06"][data-phase="listening"]',{timeout:20000})
+  assert.equal(f.guidedTurns.length,1)
+  assert.equal(f.guidedPrompts.filter(id=>id==='spoken-v2-g01-l01-s01-t04').length,1)
+  assert.deepEqual(f.pilotAcks,pilotSteps.slice(0,5).map(s=>s.id))
+  await f.page.click('[data-pause-lesson]')
+  await f.page.waitForSelector('[data-running="false"][data-phase="idle"]')
   assert.deepEqual(f.errors,[])
  }finally{await f.context.close()}
 })
