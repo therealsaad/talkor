@@ -25,6 +25,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
  const coloursReview=audience==='staff'&&staffRehearsal==='colours'
+ const helloGuided=audience==='student'&&micro&&/^spoken-v2-g01-l01-s\d{2}-t\d{2}$/.test(sessionId)
  const coloursStudent=audience==='student'&&/^spoken-v2-g01-l02-s\d{2}(?:-t\d{2})?$/.test(sessionId)
  const baseEndpoint=audience==='student'?(coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'):coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
  const endpoint=baseEndpoint+(micro?'/guided':'')
@@ -99,6 +100,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(!token)return
   const abort=new AbortController();r.abort=abort
   if(greetings){setLevels([]);setProblem(null)}
+  if(helloGuided)setProblem(null)
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
   const fail=(error?:unknown)=>{if(current()){
    if(greetings){
@@ -202,7 +204,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
      onPractice?.(reply.practice);setCompletedSession(sessionId);setPhase('feedback');return
     }
-    if(micro?(silentTurns<3&&attempts<12):attempts<3){await listen();return}
+    if(helloGuided?attempts<4&&silentTurns<2:micro?(silentTurns<3&&attempts<12):attempts<3){await listen();return}
+    if(helloGuided&&!reply.heard)setProblem('silence')
     setPhase('retry');return
    }
    if(greetings){
@@ -251,7 +254,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     const durationMs=Math.round(performance.now()-started)
     r.recorder=null
     if(!current())return
-    if((!heard&&!detectorUnavailable)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
+    // A quiet/short word may be missed by local VAD. Only the consented Hello
+    // microturn may send this already captured recording to Sarvam for a real
+    // decision; do not credit the VAD signal, and retain all size/time guards.
+    if((!heard&&!detectorUnavailable&&!helloGuided)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if((micro||greetings)&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')

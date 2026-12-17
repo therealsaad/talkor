@@ -25,7 +25,7 @@ import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridg
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
-import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
+import { classifyGuidedAnswer,guidedAnswerEvidence,guidedPictureRetryHint,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedClassroomEligible,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,acknowledgeGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
@@ -228,9 +228,10 @@ router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsyn
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- const message=spokenRetry(input.locale),language=spokenLanguage(input.locale)
- const audio=await azure(message,language,abort.signal)
- if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,...audio})}
+ const hint=guidedPictureRetryHint(step)
+ const message=spokenRetry(input.locale)+(hint&&input.locale==='en'?' '+hint:''),language=spokenLanguage(input.locale),englishReturn=input.locale==='en'?'':hint
+ const audio=await azure(message,language,abort.signal,englishReturn||undefined)
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,englishReturn,...audio})}
 }))
 router.post('/guided/realtime-ticket',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
@@ -283,6 +284,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
+ const {category,accepted:answerMatches}=guidedAnswerEvidence(step,result.transcript)
  const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
   const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
@@ -330,8 +332,10 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
   return
  }
- const directMeaning=vocabularyQuestion(result.transcript,observed)
- const meaning=directMeaning??(!step.independent&&context?.kind==='vocabulary'?vocabularyFollowUp(result.transcript,observed,context.topic):null)
+ // A tentative correct answer (for example, Sarvam's 'bag?') is not a
+ // vocabulary question. Explicit questions/requests still receive help.
+ const directMeaning=answerMatches?null:vocabularyQuestion(result.transcript,observed)
+ const meaning=answerMatches?null:directMeaning??(!step.independent&&context?.kind==='vocabulary'?vocabularyFollowUp(result.transcript,observed,context.topic):null)
  if(meaning){
   // Keep the factual definition authoritative. Qwen may acknowledge a doubt,
   // but cannot replace a known translation with an invented one.
@@ -357,11 +361,9 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   }
   return
  }
- const translation=guidedTranslation(step,result.transcript,observed)
- const detectedLocale=translation?.locale??observed
- const locale=detectedLocale
- const category=classifyGuidedAnswer(step,result.transcript)
- const accepted=detectedLocale==='en'&&category==='accepted'
+ const accepted=answerMatches
+ const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
+ const locale=accepted?'en':translation?.locale??observed
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
@@ -374,10 +376,11 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  // Do not incur a second Qwen inference after a conversation timeout.
  const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
+ const pictureHint=accepted?'':guidedPictureRetryHint(step)
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
- const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):null
- const authoredMessage=translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
- const message=naturalReply?(accepted||step.independent||(!translation&&directTeachingDoubt(result.transcript))?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?step.text:guidedSpokenSupport(step,locale)))):authoredMessage
+ const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),pictureHint||((action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text)):null
+ const authoredMessage=translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en')+(pictureHint?' '+pictureHint:''):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+(pictureHint||hint+step.text))
+ const message=naturalReply?(accepted||step.independent||(!translation&&directTeachingDoubt(result.transcript))?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?(pictureHint||step.text):guidedSpokenSupport(step,locale)))):authoredMessage
  const language=spokenLanguage(locale)
  const englishReturn=translation?.englishReturn??localized?.englishReturn??''
  // If Azure rejects generated text, use the reviewed fallback rather than

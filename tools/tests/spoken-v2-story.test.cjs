@@ -51,7 +51,9 @@ test('automatic retry is bounded and follows teacher audio',()=>{
  const voice=read('client/features/lessons/use-story-voice.ts')
  assert.match(voice,/reply.retry&&reply.heard&&attempts<2/)
  assert.match(voice,/await play\(reply\)[\s\S]*?await listen\(\)/)
- assert.match(voice,/if\(\(!heard&&!detectorUnavailable\)\|\|durationMs<250/)
+ assert.match(voice,/const helloGuided=audience==='student'&&micro&&/)
+ assert.match(voice,/if\(\(!heard&&!detectorUnavailable&&!helloGuided\)\|\|durationMs<250\|\|!chunks.length/)
+ assert.match(voice,/if\(!audio.size\|\|audio.size>4\*1024\*1024\)/)
 })
 
 test('presentation uses original illustrated assets and accessible preview navigation without grading claims',()=>{
@@ -196,7 +198,7 @@ test('student lesson advances only after server acceptance and complete spoken f
  const player=readPlayer()
  const handlers=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  assert.match(voice,/await play\(reply\)[\s\S]*?reply.advance===true&&!reply.retry&&reply.practice\?\.practisedSessionIds.includes\(sessionId\)/)
- assert.match(voice,/if\(micro\?\(silentTurns<3&&attempts<12\):attempts<3\)\{await listen\(\);return\}/)
+ assert.match(voice,/if\(helloGuided\?attempts<4&&silentTurns<2:micro\?\(silentTurns<3&&attempts<12\):attempts<3\)\{await listen\(\);return\}/)
  assert.match(voice,/endpoint\+'\/retry'/)
  assert.match(voice,/stopTracks\(stream\);r.stream=null/)
  assert.match(player,/voice.completedSession!==step.id/)
@@ -298,7 +300,9 @@ test('spoken language is passed to actual audio requests, not just translated la
  assert.match(voice,/await play\(prompt.support\)[\s\S]*?await play\(prompt,'fixed'\)/)
  assert.match(handlers,/await azure\(supportText,spokenLanguage\(input.locale\),abort.signal\)/)
  assert.match(handlers,/spokenRetry\(input.locale\)/)
- assert.match(handlers,/accepted=detectedLocale==='en'&&category==='accepted'/)
+ assert.match(handlers,/const \{category,accepted:answerMatches\}=guidedAnswerEvidence\(step,result.transcript\)/)
+ assert.match(handlers,/const accepted=answerMatches/)
+ assert.match(handlers,/const locale=accepted\?'en':translation\?\.locale\?\?observed/)
 })
 
 test('guided voice preserves automatic progression and records only opt-in timing',()=>{
@@ -311,7 +315,9 @@ test('guided voice preserves automatic progression and records only opt-in timin
  assert.match(handlers,/timer.time\('tts'/)
  assert.match(handlers,/TALKORA_GUIDED_TURN_TIMING==='true'/)
  assert.match(handlers,/translation\?\.englishReturn/)
- assert.match(handlers,/accepted=detectedLocale==='en'&&category==='accepted'/)
+ assert.match(handlers,/const \{category,accepted:answerMatches\}=guidedAnswerEvidence\(step,result.transcript\)/)
+ assert.match(handlers,/const accepted=answerMatches/)
+ assert.match(handlers,/const locale=accepted\?'en':translation\?\.locale\?\?observed/)
 })
 
 test('both classroom routes answer vocabulary doubts before grading or issuing a receipt',()=>{
@@ -323,7 +329,10 @@ test('both classroom routes answer vocabulary doubts before grading or issuing a
   assert.match(route,/if\(meaning\)\{[\s\S]*?deferVocabularyQuestion[\s\S]*?await (?:timer.time\('tts',\(\)=>)?azure[\s\S]*?advance:false[\s\S]*?return/)
  }
  assert.ok(legacy.indexOf('if(meaning)')<legacy.indexOf('const baseFeedback='))
- assert.ok(guided.indexOf('if(meaning)')<guided.indexOf('const accepted='))
+ assert.match(guided,/const directMeaning=answerMatches\?null:vocabularyQuestion/)
+ assert.match(guided,/const meaning=answerMatches\?null:directMeaning/)
+ assert.ok(guided.indexOf('if(meaning)')<guided.indexOf('const accepted=answerMatches'))
+ assert.match(guided,/accepted\?\{ticket:guidedTicket\(access,'accepted'\)\}/)
 })
 
 test('guided social turns consult Qwen, speak the reply and gate advancement',()=>{
