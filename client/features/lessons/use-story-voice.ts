@@ -22,7 +22,8 @@ type RecoveryPayload={kind:'feedback';feedback:Feedback}|{kind:'taught';ticket:s
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
 export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'){
  const coloursReview=audience==='staff'&&staffRehearsal==='colours'
- const baseEndpoint=audience==='student'?'/spoken-v2-student':coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
+ const coloursStudent=audience==='student'&&/^spoken-v2-g01-l02-s\d{2}(?:-t\d{2})?$/.test(sessionId)
+ const baseEndpoint=audience==='student'?(coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'):coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
  const endpoint=baseEndpoint+(micro?'/guided':'')
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
@@ -233,7 +234,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if(micro&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')
-    if(micro){
+    if(micro&&!coloursStudent){
      if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd','class1-l1',lastVoiceAt)
      lessonTurnTelemetry.mark('recorderStop','class1-l1')
      timingId=crypto.randomUUID();lessonTurnTelemetry.bind(timingId);mark('requestStart')
@@ -281,7 +282,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if(!current())return
    }
    setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');if(coloursReview)await play(prompt,'live');else await play(prompt,'fixed')
-   if(current()){if(micro&&prompt.listenAfter===false&&promptTicket){const entry=makePending<RecoveryPayload>(key,token,promptTicket,{kind:'taught',ticket:promptTicket});entry.played=true;remember(entry);await ack(promptTicket);if(current())clearPending()}else if(mode==='practice'&&(!coloursReview||prompt.listenAfter===true))await listen();else setPhase('idle')}
+   if(current()&&coloursReview&&prompt.listenAfter!==true){setPhase('idle');return}
+   if(current()){if(micro&&prompt.listenAfter===false&&promptTicket){const entry=makePending<RecoveryPayload>(key,token,promptTicket,{kind:'taught',ticket:promptTicket});entry.played=true;remember(entry);await ack(promptTicket);if(current())clearPending()}else if(mode==='practice')await listen();else setPhase('idle')}
   }catch(error){fail(error)}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}

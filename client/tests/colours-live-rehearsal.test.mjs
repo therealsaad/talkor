@@ -15,3 +15,16 @@ test('Colours live rehearsal is staff-only and explicitly enabled, never writes 
  assert.match(view,/step.listenAfter\?'practice':'listen'/)
  assert.match(hook,/if\(coloursReview\)await play\(prompt,'live'\);else await play\(prompt,'fixed'\)/)
 })
+
+test('student Colours uses the shared guided player only after the authenticated grant',async()=>{
+ const [student,route,progress,view,hook]=await Promise.all(['backend/src/routes/spoken-v2-student.routes.ts','backend/src/routes/spoken-v2-colours-guided.routes.ts','backend/src/services/colours-guided-progress.ts','client/features/lessons/grades/class-01/level-02/StudentColours.tsx','client/features/lessons/use-story-voice.ts'].map(read))
+ assert.match(student,/router.use\('\/colours',guidedColours\)/)
+ assert.match(route,/verifyGuidedTicket/)
+ assert.match(route,/acknowledgeColours/)
+ assert.match(progress,/TALKORA_COLOURS_STUDENT_ENABLED/)
+ assert.match(progress,/studentConsentApproved/)
+ assert.match(progress,/advanceGuidedCursor/)
+ assert.match(view,/Class1AdventurePlayer/)
+ assert.match(view,/eligible&&state==='ready'/)
+ assert.match(hook,/\/spoken-v2-student\/colours/)
+})
