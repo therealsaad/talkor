@@ -30,7 +30,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED'] as const
+const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -133,7 +133,36 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect((await availability(fresh).expect(200)).body.data.guidedState.cursor).toBe(3)
  expect((await GuidedClassroomProgress.findById(teachingId(a)).lean())?.cursor).toBe(guidedSteps.length)
  expect((await availability(otherToken).expect(200)).body.data.guidedState.cursor).toBe(0)
+ // Synthetic checkpoint for a sentence turn; verify shadow, partial, Qwen and signed ACK.
+ const sentenceIndex=coloursSteps.findIndex(t=>t.id==='spoken-v2-g01-l02-s04-t03')
+ await GuidedClassroomProgress.updateOne({_id:id},{$set:{cursor:sentenceIndex}})
+ process.env.TALKORA_GUIDED_QWEN_ENABLED='true'
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='YES'
+ process.env.TALKORA_GUIDED_PILOT_STUDENT_IDS=String(a._id)
+ process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH='a'.repeat(64)
+ process.env.TALKORA_SERVICE_KEY='synthetic-semantic-bridge-key-000000'
+ process.env.TALKORA_UNIVERSAL_SEMANTIC_ENABLED='true'
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='shadow'
+ const brain=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
+  const {phrase,...scope}=JSON.parse(String(options?.body))
+  expect(phrase).toBe('this is red')
+  return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+ })
+ const sentencePrompt=await prompt(sentenceIndex,fresh).expect(200)
+ const sentenceTurn=()=>request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+ transcript='this is red'
+ expect((await sentenceTurn().expect(200)).body.data.ticket).toBeUndefined()
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='approve'
+ transcript='red'
+ expect((await sentenceTurn().expect(200)).body.data.ticket).toBeUndefined()
+ transcript='this is red'
+ const semantic=await sentenceTurn().expect(200)
+ expect(semantic.body.data).toMatchObject({advance:true,retry:false,evaluationSource:'QWEN_SEMANTIC'})
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
+ expect((await ack(sentenceIndex,semantic.body.data.ticket,fresh).expect(200)).body.data.cursor).toBe(sentenceIndex+1)
+ expect(brain).toHaveBeenCalledTimes(2)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
  await availability(fresh).expect(403)
- expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(3)
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex+1)
 },60000)
+
