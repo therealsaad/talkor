@@ -70,7 +70,9 @@ test('preview is staff gated, with shared staff voice and no scoring or storage 
   assert.match(ui,/onEnded=\{finish\}/)
   assert.match(ui,/useStoryVoice\(id, locale, 'staff', undefined, !intro\)/)
   const media = path.resolve(__dirname,'../../client/public/lessons/spoken-v2/class-02/level-01/greetings-and-manners-introduction.mp4')
-  assert.equal(fs.statSync(media).size,85658818)
+  assert.equal(fs.statSync(media).size,9115492)
+  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(media)).digest('hex'),
+    '96dfb43617d6711ab6ab05aef296aeb86207388e3be3b4b1cd605a3b918b00b8')
   const sessions=JSON.parse(read(source+'greetings-turns.json'))
   assert.deepEqual(sessions.map(s=>s.id),unit.sessions.map(s=>s.id))
   for(const s of sessions.filter(s=>s.independent))assert.ok(s.turns.every(t=>t.model===null))
