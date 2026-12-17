@@ -74,10 +74,11 @@ export function requireGuidedStep(access:GuidedAccess,id:unknown):GuidedStep{
  return access.step
 }
 type TicketKind='prompt'|'accepted'|'taught'
-export function guidedTicket(access:GuidedAccess,kind:TicketKind){
+type TicketScope={id:string;cursor:number;step?:{id:string}}
+export function guidedTicket(access:TicketScope,kind:TicketKind){
  return jwt.sign({scope:'guided-classroom',key:access.id,step:access.step?.id,cursor:access.cursor,kind},env.jwtSecret,{expiresIn:'10m',algorithm:'HS256'})
 }
-export function verifyGuidedTicket(access:GuidedAccess,value:unknown,kinds:TicketKind[]){
+export function verifyGuidedTicket(access:TicketScope,value:unknown,kinds:TicketKind[]){
  try{
   if(typeof value!=='string'||value.length>4096)throw Error()
   const data=jwt.verify(value,env.jwtSecret,{algorithms:['HS256']})
@@ -87,10 +88,15 @@ export function verifyGuidedTicket(access:GuidedAccess,value:unknown,kinds:Ticke
 export async function advanceGuided(access:GuidedAccess){
  const current=await guidedAccess(access.actor)
  if(current.id!==access.id||current.cursor!==access.cursor||!current.step)throw ApiError.conflict('Teaching step changed; resume the lesson')
- if(current.cursor===0)await GuidedClassroomProgress.updateOne({_id:current.id},{$setOnInsert:{cursor:0}},{upsert:true})
- const result=await GuidedClassroomProgress.updateOne({_id:current.id,cursor:current.cursor},{$inc:{cursor:1}})
- if(result.modifiedCount!==1)throw ApiError.conflict('Teaching step changed; resume the lesson')
+ await advanceGuidedCursor(current.id,current.cursor)
  return guidedPublicState(current.cursor+1)
+}
+/** Reusable atomic cursor mutation; caller must reauthorize and verify the signed receipt first. */
+export async function advanceGuidedCursor(id:string,cursor:number){
+ if(!Number.isSafeInteger(cursor)||cursor<0)throw ApiError.conflict('Invalid teaching cursor')
+ if(cursor===0)await GuidedClassroomProgress.updateOne({_id:id},{$setOnInsert:{cursor:0}},{upsert:true})
+ const result=await GuidedClassroomProgress.updateOne({_id:id,cursor},{$inc:{cursor:1}})
+ if(result.modifiedCount!==1)throw ApiError.conflict('Teaching step changed; resume the lesson')
 }
 export function verifyGuidedAudio(access:GuidedAccess,step:GuidedStep,base64:string){
  if(digest(Buffer.from(base64,'base64'))!==access.digests.get(step.line.s3Key))throw ApiError.serviceUnavailable('Guided audio does not match reviewed bytes')
