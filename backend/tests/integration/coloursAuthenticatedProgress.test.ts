@@ -1,0 +1,139 @@
+/** Real JWT/Express and disposable Mongo. Provider audio and STT are synthetic test doubles. */
+import express from 'express'
+import request from 'supertest'
+import mongoose from 'mongoose'
+import { createHash,randomUUID } from 'node:crypto'
+import { MongoMemoryServer } from 'mongodb-memory-server'
+import studentRoutes from '../../src/routes/spoken-v2-student.routes'
+import * as voiceHandlers from '../../src/routes/spoken-v2-voice-handlers'
+import * as speech from '../../src/providers/speech'
+import { errorHandler } from '../../src/middleware/error'
+import { School } from '../../src/models/School'
+import { Student } from '../../src/models/Student'
+import { CurriculumClass } from '../../src/models/CurriculumClass'
+import { Level } from '../../src/models/Level'
+import { Lesson } from '../../src/models/Lesson'
+import { GuidedClassroomProgress } from '../../src/models/GuidedClassroomProgress'
+import { GuidedUnitSchoolRelease } from '../../src/models/GuidedUnitSchoolRelease'
+import { GuidedStudentConsent } from '../../src/models/GuidedSchoolRelease'
+import { HELLO_RELEASE_FILTER } from '../../src/services/spoken-v2-release'
+import { GUIDED_REVISION,guidedSteps } from '../../src/curriculum/spoken-v2/guided-classroom'
+import { COLOURS_LEVEL,coloursDraft,coloursMicroturnNarrationDraft } from '../../src/curriculum/spoken-v2/colours-authoring'
+import { coloursProgressKey,coloursSteps } from '../../src/services/colours-guided-progress'
+import { S3Service } from '../../src/services/S3Service'
+import { signToken } from '../../src/utils/jwt'
+
+const app=express()
+app.use(express.json())
+app.use('/student',studentRoutes)
+app.use(errorHandler)
+const route='/student/colours'
+const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
+let memory:MongoMemoryServer|null=null
+const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED'] as const
+const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
+const audio=Buffer.alloc(16044)
+audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
+const sha256=createHash('sha256').update(audio).digest('hex')
+const reviewHash=createHash('sha256').update(JSON.stringify(coloursMicroturnNarrationDraft().map(line=>({key:line.s3Key,sha256,textHash:line.textHash,tempo:line.tempo})))).digest('hex')
+const expiresAt=new Date(Date.now()+3600000)
+const revision=coloursDraft.revision
+const header=(token:string)=>({Authorization:'Bearer '+token})
+
+beforeAll(async()=>{
+ const external=process.env.TALKORA_CHECKPOINT_TEST_MONGO_URI
+ if(external&&external!=='mongodb://127.0.0.1:27017')throw Error('Refusing a non-local test database')
+ if(!external)memory=await MongoMemoryServer.create({binary:{version:process.env.MONGOMS_VERSION||'7.0.14'}})
+ await mongoose.connect(external||memory!.getUri(),{dbName,serverSelectionTimeoutMS:15000})
+ await Promise.all([GuidedClassroomProgress.init(),GuidedStudentConsent.init(),GuidedUnitSchoolRelease.init()])
+ process.env.TALKORA_SHARED_RATE_LIMITS='true'
+ process.env.TALKORA_COLOURS_REVIEW_HASH=reviewHash
+ process.env.TALKORA_COLOURS_STUDENT_ENABLED='YES'
+ process.env.TALKORA_COLOURS_QWEN_ENABLED='false'
+},90000)
+
+afterAll(async()=>{
+ jest.restoreAllMocks()
+ for(const key of flags){if(original[key]===undefined)delete process.env[key];else process.env[key]=original[key]}
+ if(mongoose.connection.readyState===1){
+  if(mongoose.connection.name!==dbName)throw Error('Refusing to drop an unexpected database')
+  await mongoose.connection.dropDatabase()
+  await mongoose.disconnect()
+ }
+ if(memory)await memory.stop()
+},90000)
+
+it('enforces publication, consent, completed L1, signed receipts, atomic replay and fresh-session resume',async()=>{
+ // No network provider or S3 call is allowed from this synthetic test.
+ jest.spyOn(S3Service,'headAudio').mockResolvedValue({contentLength:audio.length,contentType:'audio/wav',cacheControl:null,serverSideEncryption:'AES256',sha256})
+ jest.spyOn(S3Service,'getAudio').mockResolvedValue(audio)
+ jest.spyOn(voiceHandlers,'checkProvider').mockImplementation(()=>{})
+ jest.spyOn(voiceHandlers,'azure').mockResolvedValue({audioBase64:audio.toString('base64'),provider:'azure',contentType:'audio/wav'})
+ let transcript='blue'
+ jest.spyOn(speech,'getSpeechProvider').mockReturnValue({name:'sarvam',transcribe:async()=>({available:true,transcript,languageCode:'en-IN'})})
+ const school=await School.create({name:'Synthetic A',code:'COLA',passwordHash:'fixture',status:'active'})
+ const otherSchool=await School.create({name:'Synthetic B',code:'COLB',passwordHash:'fixture',status:'active'})
+ const cls=await CurriculumClass.create({grade:1,name:'Class 1',order:1,status:'active'})
+ const level1=await Level.create({classId:cls._id,number:1,order:1,title:'Hello',place:'Garden',status:'active',availability:'PUBLISHED'})
+ const level2=await Level.create({classId:cls._id,number:2,order:2,title:'Colours',place:'Workshop',status:'active',availability:'UPCOMING'})
+ const hello=await Lesson.create({levelId:level1._id,order:1,title:'Hello',status:'active',settings:{experienceId:HELLO_RELEASE_FILTER['settings.experienceId'],spokenV2Release:HELLO_RELEASE_FILTER['settings.spokenV2Release'],narrationRevision:'v2',studentPlayable:true}})
+ const lesson=await Lesson.create({levelId:level2._id,order:1,title:'Colours',status:'active',settings:{experienceId:COLOURS_LEVEL,guidedRevision:revision,studentPlayable:true}})
+ const a=await Student.create({schoolId:school._id,grade:1,fullName:'Synthetic A',rollNumber:'1',passwordHash:'fixture'})
+ const b=await Student.create({schoolId:otherSchool._id,grade:1,fullName:'Synthetic B',rollNumber:'1',passwordHash:'fixture'})
+ const tokenFor=(student:typeof a)=>signToken({sub:String(student._id),schoolId:String(student.schoolId),role:'STUDENT',sv:student.authVersion})
+ const token=tokenFor(a),otherToken=tokenFor(b)
+ const teachingId=(student:typeof a)=>[student.schoolId,student._id,cls._id,hello._id,GUIDED_REVISION].join(':')
+ const id=coloursProgressKey(String(school._id),String(a._id),String(cls._id),String(lesson._id),reviewHash)
+ const otherId=coloursProgressKey(String(otherSchool._id),String(b._id),String(cls._id),String(lesson._id),reviewHash)
+ const availability=(t=token)=>request(app).get(route+'/availability').set(header(t))
+ const prompt=(i:number,t=token)=>request(app).post(route+'/guided/prompt').set(header(t)).send({sessionId:coloursSteps[i].id,locale:'en'})
+ const ack=(i:number,ticket:string,t=token)=>request(app).post(route+'/guided/ack').set(header(t)).send({sessionId:coloursSteps[i].id,locale:'en',ticket})
+ await request(app).get(route+'/availability').expect(401)
+ await availability(signToken({sub:String(school._id),schoolId:String(school._id),role:'SCHOOL_ADMIN'})).expect(403)
+ await availability().expect(403) // L1 locked
+ await GuidedClassroomProgress.create([{_id:teachingId(a),cursor:guidedSteps.length},{_id:teachingId(b),cursor:guidedSteps.length}])
+ await availability().expect(403) // L2 not published
+ await Level.updateOne({_id:level2._id},{$set:{availability:'PUBLISHED'}})
+ await availability().expect(403) // no approval
+ const evidence={educatorReview:'fixture-educator',consentReview:'fixture-consent',liveVoiceReview:'fixture-voice',safetyReview:'fixture-safety',capacityReview:'fixture-capacity'}
+ for(const student of [a,b])await GuidedUnitSchoolRelease.create({schoolId:student.schoolId,lessonId:lesson._id,revision,status:'APPROVED',reviewHash,expiresAt,...evidence})
+ await availability().expect(403) // no individual consent
+ for(const student of [a,b])await GuidedStudentConsent.create({schoolId:student.schoolId,studentId:student._id,revision,status:'APPROVED',expiresAt})
+ process.env.TALKORA_COLOURS_STUDENT_ENABLED='NO'
+ await availability().expect(403)
+ process.env.TALKORA_COLOURS_STUDENT_ENABLED='YES'
+ expect((await availability().expect(200)).body.data.guidedState.cursor).toBe(0)
+ await prompt(1).expect(409)
+ const intro=await prompt(0).expect(200)
+ expect(intro.body.data.provider).toBe('priya-v7')
+ expect(await GuidedClassroomProgress.exists({_id:id})).toBeNull()
+ await ack(0,intro.body.data.ticket,otherToken).expect(409)
+ expect(await GuidedClassroomProgress.exists({_id:otherId})).toBeNull()
+ await ack(0,intro.body.data.ticket+'tampered').expect(409)
+ expect((await ack(0,intro.body.data.ticket).expect(200)).body.data.cursor).toBe(1)
+ const model=await prompt(1).expect(200)
+ const replay=await Promise.all([ack(1,model.body.data.ticket),ack(1,model.body.data.ticket)])
+ expect(replay.map(r=>r.status)).toEqual([200,200])
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(2)
+ const practice=await prompt(2).expect(200)
+ await ack(2,practice.body.data.ticket).expect(409)
+ const turn=()=>request(app).post(route+'/guided/turn').set(header(token)).field('sessionId',coloursSteps[2].id).field('locale','en').field('ticket',practice.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+ const wrong=await turn().expect(200)
+ expect(wrong.body.data).toMatchObject({advance:false,retry:true})
+ expect(wrong.body.data.ticket).toBeUndefined()
+ transcript='red'
+ const accepted=await turn().expect(200)
+ expect(accepted.body.data).toMatchObject({advance:true,retry:false})
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(2)
+ await ack(2,accepted.body.data.ticket).expect(200)
+ expect((await ack(2,accepted.body.data.ticket).expect(200)).body.data.cursor).toBe(3)
+ await Student.updateOne({_id:a._id},{$inc:{authVersion:1}})
+ await availability(token).expect(401)
+ const fresh=signToken({sub:String(a._id),schoolId:String(a.schoolId),role:'STUDENT',sv:1})
+ expect((await availability(fresh).expect(200)).body.data.guidedState.cursor).toBe(3)
+ expect((await GuidedClassroomProgress.findById(teachingId(a)).lean())?.cursor).toBe(guidedSteps.length)
+ expect((await availability(otherToken).expect(200)).body.data.guidedState.cursor).toBe(0)
+ await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
+ await availability(fresh).expect(403)
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(3)
+},60000)
