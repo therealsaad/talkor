@@ -1,3 +1,4 @@
+import {brainOrigin} from '../config/voice-service-origins'
 import {env} from '../config/env'
 import {buildTeacherTurnV2,unwrapTeacherReply} from './teacher-curriculum-adapters'
 import {GUIDED_LEVEL} from '../curriculum/spoken-v2/guided-classroom'
@@ -18,7 +19,7 @@ export async function requestTeacherBrain(payload:TeacherBrainRequest,signal:Abo
  if(!body)return null
  try{
   const endpoint=v2?'/v2/brain/teacher-turn':'/v1/brain/guided-conversation'
-  const response=await fetch('http://127.0.0.1:8002'+endpoint,{method:'POST',redirect:'error',
+  const response=await fetch(brainOrigin()+endpoint,{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
    signal:AbortSignal.any([signal,AbortSignal.timeout(7500)]),body:JSON.stringify(body)})
   if(!response.ok||signal.aborted)return null

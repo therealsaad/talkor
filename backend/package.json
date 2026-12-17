@@ -5,6 +5,8 @@
   "description": "Talkora backend engine — auth, curriculum, progress, AI (Miss Julie) and voice service boundaries",
   "main": "dist/server.js",
   "scripts": {
+    "check:colours:production": "tsx src/scripts/check-colours-production.ts",
+    "narration:colours": "tsx src/scripts/spoken-v2-hello-narration.ts --colours-draft --all",
     "smoke:class1-azure-voice": "tsx src/scripts/smoke-class1-azure-voice-e2e.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",

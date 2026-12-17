@@ -12,7 +12,7 @@ import { S3Service } from '../services/S3Service'
 import { buildColoursNarrationReview } from '../services/colours-narration-review'
 import { checkNarrationFfmpeg,slowHelloNarrationWav } from '../services/spoken-v2-narration-tempo'
 const hash=(b:Buffer)=>createHash('sha256').update(b).digest('hex')
-const url='http://127.0.0.1:8001'
+import {fetchPriya} from '../config/voice-service-origins'
 function validLocal(line:typeof helloNarration[number],bytes:Buffer,meta:Record<string,unknown>){
  return meta.voice===line.voice&&meta.textHash===line.textHash&&meta.sha256===hash(bytes)&&meta.language===line.language&&meta.revision===line.revision&&meta.tempo===line.tempo&&bytes.length<=2*1024*1024&&hasExpectedAudioHeader(bytes,'audio/wav')
 }
@@ -63,17 +63,19 @@ async function main(){
  if(generate){
   if(process.env.TALKORA_SPOKEN_V2_GENERATE!=='YES')throw Error('Explicit generation opt-in required')
   await checkNarrationFfmpeg()
-  const probe=await fetch(url+'/health',{redirect:'error',signal:AbortSignal.timeout(7000)})
-  if(!probe.ok)throw Error('Priya health unavailable')
+  const probe=await fetchPriya('/health',{redirect:'error',signal:AbortSignal.timeout(7000)})
+  if(!probe.ok)throw Error('Priya health unavailable (HTTP '+probe.status+'). Check the configured TTS service.')
   const health=parsePriyaHealth(await probe.json())
-  if(health.voiceId!==HELLO_PRIYA_VOICE||checkPriyaHealth(health).length)throw Error('Exact Priya v7 is not ready')
+  const issues=checkPriyaHealth(health)
+  if(health.voiceId!==HELLO_PRIYA_VOICE)throw Error('Exact Priya v7 is not ready: wrong voice ID')
+  if(issues.length)throw Error('Exact Priya v7 is not ready: '+issues.join('; '))
   await fs.mkdir(dir,{recursive:true})
   for(const line of lines){
    const dest=path.join(dir,line.output)
    let existing:Buffer|undefined
    try{existing=await fs.readFile(dest)}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}
    if(existing){const meta=JSON.parse(await fs.readFile(dest+'.json','utf8'));if(!validLocal(line,existing,meta))throw Error('Existing local file is not valid for this revision: '+line.id+'; choose a clean --out folder');console.log('EXISTS',line.id);continue}
-   const response=await fetch(url+'/v1/tts',{method:'POST',redirect:'error',
+   const response=await fetchPriya('/v1/tts',{method:'POST',redirect:'error',
     headers:{'Content-Type':'application/json',...(process.env.AI_SERVICE_API_KEY?{'X-Service-API-Key':process.env.AI_SERVICE_API_KEY}:{})},
     body:JSON.stringify({text:line.text,voice:HELLO_PRIYA_VOICE,language:'en-IN'}),signal:AbortSignal.timeout(180000)})
    if(!response.ok)throw Error('Priya generation failed: '+response.status)
