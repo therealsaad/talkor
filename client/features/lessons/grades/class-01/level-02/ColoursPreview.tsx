@@ -1,6 +1,7 @@
 'use client'
 import {useAuth} from '@/components/auth/auth-provider'
 import {Class1AdventurePlayer,type Class1AdventurePresentation} from '../../../Class1AdventurePlayer'
+import {ColoursVoiceRehearsal} from './ColoursVoiceRehearsal'
 import {RainbowPaintLab} from './RainbowPaintLab'
 import plan from './colours-draft.json'
 import styles from './rainbow-workshop.module.css'
@@ -15,5 +16,5 @@ const presentation:Class1AdventurePresentation={
 export function ColoursPreview(){
  const {status,role}=useAuth()
  if(status!=='authenticated'||(role!=='TEACHER'&&role!=='SCHOOL_ADMIN'))return null
- return <div className={styles.workshop}><Class1AdventurePlayer key={plan.levelId} plan={plan} presentation={presentation} visualPreview/><RainbowPaintLab/></div>
+ return <div className={styles.workshop}><Class1AdventurePlayer key={plan.levelId} plan={plan} presentation={presentation} visualPreview/><RainbowPaintLab/><ColoursVoiceRehearsal/></div>
 }

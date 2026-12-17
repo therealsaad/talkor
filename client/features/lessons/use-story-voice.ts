@@ -20,8 +20,9 @@ export type StoryVoiceAudience='staff'|'student'
 type Feedback=AudioReply&{streamTicket?:string;teacherContext?:string;teachingSource?:string;message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
 type RecoveryPayload={kind:'feedback';feedback:Feedback}|{kind:'taught';ticket:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
-export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void){
- const baseEndpoint=audience==='student'?'/spoken-v2-student':'/spoken-v2-staff-voice'
+export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'){
+ const coloursReview=audience==='staff'&&staffRehearsal==='colours'
+ const baseEndpoint=audience==='student'?'/spoken-v2-student':coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
  const endpoint=baseEndpoint+(micro?'/guided':'')
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
@@ -115,7 +116,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }
   let attempts=0
   let silentTurns=0
-  const spokenLocale=()=>audience==='student'?spokenPreference.current.active:locale
+  const spokenLocale=()=>audience==='student'||coloursReview?spokenPreference.current.active:locale
   let promptTicket:string|undefined
   // Scope is one active prompt. Never write this token to browser storage.
   let teacherContext:string|undefined
@@ -134,7 +135,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }
   const handleReply=async(reply:Feedback,recovered?:PendingFeedback<RecoveryPayload>)=>{
    if(!current())return
-   if(audience==='student'&&reply.heard&&['en-IN','hi-IN','mr-IN'].includes(reply.language||'')){
+   if((audience==='student'||coloursReview)&&reply.heard&&['en-IN','hi-IN','mr-IN'].includes(reply.language||'')){
     const observed=reply.language==='hi-IN'?'hi':reply.language==='mr-IN'?'mr':'en'
     spokenPreference.current.active=observed;setActiveSpokenLocale(observed)
    }
@@ -279,8 +280,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     await play(prompt.support)
     if(!current())return
    }
-   setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');await play(prompt,'fixed')
-   if(current()){if(micro&&prompt.listenAfter===false&&promptTicket){const entry=makePending<RecoveryPayload>(key,token,promptTicket,{kind:'taught',ticket:promptTicket});entry.played=true;remember(entry);await ack(promptTicket);if(current())clearPending()}else if(mode==='practice')await listen();else setPhase('idle')}
+   setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');await play(prompt,coloursReview?'live':'fixed')
+   if(current()){if(micro&&prompt.listenAfter===false&&promptTicket){const entry=makePending<RecoveryPayload>(key,token,promptTicket,{kind:'taught',ticket:promptTicket});entry.played=true;remember(entry);await ack(promptTicket);if(current())clearPending()}else if(mode==='practice'&&(!coloursReview||prompt.listenAfter===true))await listen();else setPhase('idle')}
   }catch(error){fail(error)}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
