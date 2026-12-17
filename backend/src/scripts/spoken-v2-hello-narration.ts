@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import {coloursMicroturnNarrationDraft,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
 import {guidedSteps,GUIDED_REVISION} from '../curriculum/spoken-v2/guided-classroom'
 import { helloNarration,HELLO_PRIYA_VOICE } from '../curriculum/spoken-v2/hello-narration'
 import { parsePriyaHealth,checkPriyaHealth } from '../services/priya-tts-health'
@@ -20,12 +21,14 @@ async function main(){
  if(generate&&upload)throw Error('Separate generation and reviewed upload')
  const all=args.includes('--all')
  const guided=args.includes('--guided-draft')
+ const colours=args.includes('--colours-draft')
+ if(guided&&colours)throw Error('Choose one lesson revision')
  const checkLocal=args.includes('--check-local'),verify=args.includes('--verify')
  if([generate,upload,checkLocal,verify].filter(Boolean).length>1)throw Error('Choose one operation')
- if(guided&&(upload||checkLocal||verify)&&!all)throw Error('Guided media review and upload require --all')
+ if((guided||colours)&&(upload||checkLocal||verify)&&!all)throw Error('Guided media review and upload require --all')
  const guidedLines=guidedSteps.map(step=>step.line)
- const selected=guided?guidedLines:helloNarration
- const defaultDir=guided?'tmp/spoken-v2-hello-'+GUIDED_REVISION:'tmp/spoken-v2-hello-v2'
+ const selected=colours?coloursMicroturnNarrationDraft():guided?guidedLines:helloNarration
+ const defaultDir=colours?'tmp/spoken-v2-colours-'+coloursDraft.revision:guided?'tmp/spoken-v2-hello-'+GUIDED_REVISION:'tmp/spoken-v2-hello-v2'
  const i=args.indexOf('--out')
  const dir=path.resolve(i>=0?args[i+1]||defaultDir:defaultDir)
  const lines=all?selected:selected.slice(0,1)
@@ -74,7 +77,7 @@ async function main(){
  }else{
   if(upload&&(process.env.TALKORA_SPOKEN_V2_S3_WRITE!=='YES'||process.env.TALKORA_SPOKEN_V2_AUDIO_CHECKED!=='YES'))throw Error('Explicit asset quality check and S3 write opt-in required')
   const {files,reviewHash}=await local()
-  if(guided&&upload&&process.env.TALKORA_SPOKEN_V2_REVIEW_HASH!==reviewHash)throw Error('Review all guided clips and set TALKORA_SPOKEN_V2_REVIEW_HASH to the current --check-local reviewHash')
+  if((guided||colours)&&upload&&process.env.TALKORA_SPOKEN_V2_REVIEW_HASH!==reviewHash)throw Error('Review all guided clips and set TALKORA_SPOKEN_V2_REVIEW_HASH to the current --check-local reviewHash')
   // The private draft prefix is media storage only; no student registry or release is changed.
   async function verifyObject(item:typeof files[number]){
    const {line,bytes,digest}=item

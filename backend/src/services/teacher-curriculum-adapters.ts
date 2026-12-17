@@ -1,5 +1,7 @@
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 
+import {coloursDraft,COLOURS_LEVEL} from '../curriculum/spoken-v2/colours-authoring'
+
 export const TEACHER_CONTRACT_VERSION='teacher-turn-v2' as const
 export type TeacherIntent='conversation'|'accepted'|'encouragement'|'social'
 export type TeacherLocale='en'|'hi'|'mr'
@@ -24,7 +26,7 @@ export function createTeacherCurriculumRegistry(specs:readonly TeacherCurriculum
 // in both repositories. A catalog entry is not a student release.
 export const teacherCurricula=createTeacherCurriculumRegistry([{
  lessonId:GUIDED_LEVEL,revision:GUIDED_REVISION,steps:guidedSteps.filter(s=>s.listenAfter).map(s=>({id:s.id,independent:s.independent}))
-}])
+},{lessonId:COLOURS_LEVEL,revision:coloursDraft.revision,steps:coloursDraft.sessions.flatMap(s=>s.turns.filter(t=>t.listenAfter).map(t=>({id:t.id,independent:s.independent||s.recall}))) }])
 const socialWords=new Set(['Assalamualaikum','Hello','Good morning','Good afternoon','Good evening','Namaste','Namaskar','How are you','Thank you','Goodbye'])
 const observations=new Set(['The learner completed the speaking task.','The learner made a speaking attempt.'])
 export function buildTeacherTurnV2(input:{lessonId:string;revision:string;stepId:string;utterance:string;locale:TeacherLocale;intent:TeacherIntent}):TeacherTurnV2|null{

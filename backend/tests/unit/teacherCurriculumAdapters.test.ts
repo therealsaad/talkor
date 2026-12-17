@@ -48,3 +48,28 @@ describe('versioned teacher curriculum adapter',()=>{
   }finally{globalThis.fetch=original;keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i]})}
  })
 })
+
+it('routes the Colours lesson through the same v2 contract but never through the Level 1 legacy endpoint',async()=>{
+ const lessonId='spoken-v2-g01-l02'
+ const adapter=teacherCurricula.get(lessonId)!
+ expect(adapter.revision).toBe('v1-colours-guided-draft')
+ expect(adapter.steps.length).toBeGreaterThan(50)
+ const stepId=adapter.steps[0].id
+ const input={lessonId,revision:adapter.revision,stepId,utterance:'The learner made a speaking attempt.',locale:'en' as const,intent:'encouragement' as const}
+ expect(buildTeacherTurnV2(input)).toEqual({...input,version:'teacher-turn-v2'})
+ expect(buildTeacherTurnV2({...input,utterance:'private text'})).toBeNull()
+ const independent=adapter.steps.find(s=>s.independent)!
+ expect(buildTeacherTurnV2({...input,stepId:independent.id,intent:'conversation'})).toBeNull()
+ const old=process.env.TALKORA_TEACHER_CONTRACT_V2,key=process.env.TALKORA_SERVICE_KEY,fetcher=globalThis.fetch
+ const mock=jest.fn(async (_url:unknown,_options?:RequestInit)=>new Response(JSON.stringify({version:'teacher-turn-v2',reply:'Good try!'}),{status:200}))
+ try{
+  process.env.TALKORA_SERVICE_KEY='a'.repeat(64);globalThis.fetch=mock as unknown as typeof fetch
+  delete process.env.TALKORA_TEACHER_CONTRACT_V2
+  const req={lessonId,revision:adapter.revision,stepId,utterance:input.utterance,locale:input.locale,prompt:'Encouragement only',mode:'encouragement' as const}
+  expect(await requestTeacherBrain(req,new AbortController().signal)).toBeNull()
+  expect(mock).not.toHaveBeenCalled()
+  process.env.TALKORA_TEACHER_CONTRACT_V2='true'
+  expect(await requestTeacherBrain(req,new AbortController().signal)).toEqual({reply:'Good try!'})
+  expect(JSON.parse(String(mock.mock.calls[0][1]?.body))).toEqual({...input,version:'teacher-turn-v2'})
+ }finally{globalThis.fetch=fetcher;if(old===undefined)delete process.env.TALKORA_TEACHER_CONTRACT_V2;else process.env.TALKORA_TEACHER_CONTRACT_V2=old;if(key===undefined)delete process.env.TALKORA_SERVICE_KEY;else process.env.TALKORA_SERVICE_KEY=key}
+})
