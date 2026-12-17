@@ -8,11 +8,13 @@ import {ApiError} from '../utils/ApiError'
 import {ok} from '../utils/ApiResponse'
 import {getSpeechProvider} from '../providers/speech'
 import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
-import {classifyColoursAttempt} from '../curriculum/spoken-v2/colours-authoring'
+import {evaluateUniversalAnswer,universalSemanticEnabled} from '../services/universal-semantic-answer'
+import {semanticMode} from '../services/semantic-answer-evaluator'
+import {classifyColoursAttempt,coloursDraft,COLOURS_LEVEL} from '../curriculum/spoken-v2/colours-authoring'
 import {automaticSpokenLocale,spokenLanguage,spokenPraise,spokenRetry} from '../curriculum/spoken-v2/spoken-language-support'
 import {coloursBrainEncouragement} from '../services/colours-brain-encouragement'
 import {coloursStudentAccess,requireColoursStep,verifyColoursAudio,acknowledgeColours} from '../services/colours-guided-progress'
-import {guidedTicket,verifyGuidedTicket} from '../services/guided-classroom-access'
+import {guidedTicket,verifyGuidedTicket,guidedPilotEligible} from '../services/guided-classroom-access'
 import {readSpokenNarration} from '../services/spoken-v2-fixed-narration'
 import {azure,checkProvider} from './spoken-v2-voice-handlers'
 const router=Router()
@@ -59,7 +61,12 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
- const category=classifyColoursAttempt(step,result.transcript),accepted=category==='accepted'
+ const category=classifyColoursAttempt(step,result.transcript)
+ const semantic=category==='retry'&&universalSemanticEnabled()&&guidedPilotEligible(req.auth)
+  ?await evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,step,result.transcript,abort.signal):null
+ if(res.destroyed||abort.signal.aborted)return
+ const accepted=category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')
+ const evaluationSource=category==='accepted'?'RULE':accepted?semantic?.source:'RETRY'
  const locale=accepted?'en':automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
  const coached=category==='silence'?null:await coloursBrainEncouragement(step.id,accepted,locale,abort.signal)
  if(res.destroyed||abort.signal.aborted)return
@@ -69,6 +76,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  // Recheck grant and exact cursor before issuing evidence; only playback ACK advances.
  const current=await coloursStudentAccess(req.auth)
  if(current.id!==access.id||current.cursor!==access.cursor)throw ApiError.conflict('Teaching step changed')
- if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+ if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
 }))
 export default router
+

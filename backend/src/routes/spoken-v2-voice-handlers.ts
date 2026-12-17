@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {once} from 'node:events'
+import {evaluateUniversalAnswer,universalSemanticEnabled} from '../services/universal-semantic-answer'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
 import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
@@ -26,7 +27,7 @@ import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridg
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
-import { classifyGuidedAnswer,guidedAnswerEvidence,guidedPictureRetryHint,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
+import { classifyGuidedAnswer,guidedAnswerEvidence,guidedPictureRetryHint,guidedSteps,GUIDED_LEVEL,GUIDED_REVISION } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedClassroomEligible,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,acknowledgeGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
@@ -365,12 +366,14 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  // Semantic approval is opt-in for explicitly allowlisted pilot accounts only.
  // Do not evaluate social/help turns, exact matches or independent recall.
  const mode=semanticMode()
- const semantic=category==='partial'&&!answerMatches&&mode!=='off'&&guidedPilotEligible(req.auth)
+ const universal=category==='partial'&&!answerMatches&&universalSemanticEnabled()&&guidedPilotEligible(req.auth)
+  ?await timer.time('llm',()=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
+ const semantic=!universalSemanticEnabled()&&category==='partial'&&!answerMatches&&mode!=='off'&&guidedPilotEligible(req.auth)
   ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  if(semantic)logger.info('Class1 semantic evaluation',{mode,verdict:semantic})
- const accepted=answerMatches||(mode==='approve'&&semantic==='match')
- const evaluationSource=answerMatches?'RULE':accepted?'QWEN_SEMANTIC':'RETRY'
+ const accepted=answerMatches||(mode==='approve'&&(semantic==='match'||universal?.verdict==='match'))
+ const evaluationSource=answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
  const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
  const locale=accepted?'en':translation?.locale??observed
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
@@ -414,3 +417,4 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  }
 }))
 export default router
+
