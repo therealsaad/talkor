@@ -284,7 +284,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
- const {category,accepted}=guidedAnswerEvidence(step,result.transcript)
+ const {category,accepted:answerMatches}=guidedAnswerEvidence(step,result.transcript)
  const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
   const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
@@ -334,8 +334,8 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  }
  // A tentative correct answer (for example, Sarvam's 'bag?') is not a
  // vocabulary question. Explicit questions/requests still receive help.
- const directMeaning=accepted?null:vocabularyQuestion(result.transcript,observed)
- const meaning=accepted?null:directMeaning??(!step.independent&&context?.kind==='vocabulary'?vocabularyFollowUp(result.transcript,observed,context.topic):null)
+ const directMeaning=answerMatches?null:vocabularyQuestion(result.transcript,observed)
+ const meaning=answerMatches?null:directMeaning??(!step.independent&&context?.kind==='vocabulary'?vocabularyFollowUp(result.transcript,observed,context.topic):null)
  if(meaning){
   // Keep the factual definition authoritative. Qwen may acknowledge a doubt,
   // but cannot replace a known translation with an invented one.
@@ -361,7 +361,8 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   }
   return
  }
- const translation=guidedTranslation(step,result.transcript,observed)
+ const accepted=answerMatches
+ const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
  const locale=accepted?'en':translation?.locale??observed
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
