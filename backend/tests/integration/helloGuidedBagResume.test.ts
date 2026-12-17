@@ -31,7 +31,7 @@ app.use(errorHandler)
 const route='/student'
 const dbName='talkora_hello_bag_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY'] as const
+const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY'] as const
 const originalProvider={speechProvider:env.speechProvider,sarvamSttModel:env.sarvamSttModel,sarvamApiKey:env.sarvamApiKey}
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
@@ -52,6 +52,7 @@ beforeAll(async()=>{
  process.env.TALKORA_GUIDED_QWEN_ENABLED='false'
  process.env.TALKORA_GUIDED_CONVERSATION_ENABLED='false'
  process.env.AZURE_SPEECH_KEY='synthetic-fixture'
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='off'
  Object.assign(env,{speechProvider:'sarvam',sarvamSttModel:'saaras:v4',sarvamApiKey:'synthetic-fixture'})
 },90000)
 
@@ -100,13 +101,31 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  expect(wrong.body.data).toMatchObject({advance:false,retry:true})
  expect(wrong.body.data.ticket).toBeUndefined()
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
- transcript='school bag'
+ // Exact wrong-object evidence still fails. Shadow mode cannot issue a receipt.
+ process.env.TALKORA_GUIDED_QWEN_ENABLED='true'
+ process.env.TALKORA_SERVICE_KEY='synthetic-semantic-bridge-key-000000'
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='shadow'
+ transcript='backpack'
+ const brain=jest.spyOn(global,'fetch').mockImplementation(async(url,options)=>{
+  if(String(url).endsWith('/v2/brain/semantic-answer')){
+   const {phrase,...scope}=JSON.parse(String(options?.body))
+   expect(phrase).toBe('backpack')
+   return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+  }
+  return new Response('',{status:503})
+ })
+ const shadow=await turn().expect(200)
+ expect(shadow.body.data).toMatchObject({advance:false,retry:true})
+ expect(shadow.body.data.ticket).toBeUndefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='approve'
  const accepted=await turn().expect(200)
- expect(accepted.body.data).toMatchObject({advance:true,retry:false,language:'en-IN'})
+ expect(accepted.body.data).toMatchObject({advance:true,retry:false,language:'en-IN',evaluationSource:'QWEN_SEMANTIC'})
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
  const next=(await ack(accepted.body.data.ticket).expect(200)).body.data
  expect(next.cursor).toBe(38)
  expect(next.practisedSessionIds).toHaveLength(7)
  expect((await ack(accepted.body.data.ticket).expect(200)).body.data.cursor).toBe(38)
  expect((await availability().expect(200)).body.data.guidedState.cursor).toBe(38)
+ expect(brain.mock.calls.filter(([url])=>String(url).endsWith('/v2/brain/semantic-answer'))).toHaveLength(2)
 },60000)

@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {once} from 'node:events'
+import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
 import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import { z } from 'zod'
@@ -361,7 +362,15 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   }
   return
  }
- const accepted=answerMatches
+ // Semantic approval is opt-in for explicitly allowlisted pilot accounts only.
+ // Do not evaluate social/help turns, exact matches or independent recall.
+ const mode=semanticMode()
+ const semantic=category==='partial'&&!answerMatches&&mode!=='off'&&guidedPilotEligible(req.auth)
+  ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
+ if(res.destroyed||abort.signal.aborted)return
+ if(semantic)logger.info('Class1 semantic evaluation',{mode,verdict:semantic})
+ const accepted=answerMatches||(mode==='approve'&&semantic==='match')
+ const evaluationSource=answerMatches?'RULE':accepted?'QWEN_SEMANTIC':'RETRY'
  const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
  const locale=accepted?'en':translation?.locale??observed
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
@@ -401,7 +410,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   res.setHeader('Server-Timing',serverTimingHeader(timing))
   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted,translation:!!translation})
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router
