@@ -23,10 +23,10 @@ const release={classId:new Types.ObjectId(),levelId:new Types.ObjectId(),lessonI
 const actor={id:new Types.ObjectId().toString(),schoolId:new Types.ObjectId().toString(),role:'STUDENT'}
 
 describe('server-owned spoken teaching registry',()=>{
- it('only exposes the existing release; the planned unit is not registered',()=>{
-  expect(spokenTeachingRegistry.units.map(x=>x.levelId)).toEqual([hello.unit.levelId])
+ it('registers Greetings for staff and keeps Colours unavailable',()=>{
+  expect(spokenTeachingRegistry.units.map(x=>x.levelId)).toEqual([hello.unit.levelId,'spoken-v2-g02-l01'])
   expect(spokenTeachingRegistry.getSession(coloursId+'-s01')).toBeUndefined()
-  for(const id of ['spoken-v2-g01-l01-s00','spoken-v2-g01-l01-s17','spoken-v2-g02-l01-s01','g01-l01','__proto__'])expect(spokenTeachingRegistry.getSession(id)).toBeUndefined()
+  for(const id of ['spoken-v2-g01-l01-s00','spoken-v2-g01-l01-s17','spoken-v2-g02-l02-s01','g01-l01','__proto__'])expect(spokenTeachingRegistry.getSession(id)).toBeUndefined()
  })
  it('can build independent test registries for two units without changing the runtime allowlist',()=>{
   const registry=createSpokenTeachingRegistry([helloSpec,colourSpec])

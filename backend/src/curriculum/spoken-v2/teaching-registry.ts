@@ -1,3 +1,4 @@
+import { greetingsId, greetingsPrompts } from './greetings'
 import { findSpokenLevel, sessionBlueprint } from './contract'
 import { helloPreviewPrompts } from './hello-preview'
 import { activeHelloNarration, HELLO_NARRATION_REVISION, HELLO_NARRATION_TEMPO } from './hello-narration'
@@ -27,7 +28,7 @@ export function createSpokenTeachingRegistry(specs:readonly TeachingUnitSpec[]){
  const sessions=new Map<string,TeachingSession>()
  for(const spec of specs){
   const level=findSpokenLevel(spec.levelId),blueprint=sessionBlueprint(spec.levelId)
-  if(!level||level.grade!==1||!blueprint||units.has(spec.levelId)||!spec.releaseId.startsWith(spec.levelId+'-r')||!/^r[1-9][0-9]*$/.test(spec.releaseId.slice(spec.levelId.length+1)))throw Error('Invalid teaching unit')
+  if(!level||(level.grade!==1 && level.id!==greetingsId)||!blueprint||units.has(spec.levelId)||!spec.releaseId.startsWith(spec.levelId+'-r')||!/^r[1-9][0-9]*$/.test(spec.releaseId.slice(spec.levelId.length+1)))throw Error('Invalid teaching unit')
   if(spec.prompts.length!==blueprint.length)throw Error('Incomplete teaching unit')
   const prompts=Object.freeze(spec.prompts.map((p,i)=>{
    if(p.id!==blueprint[i].id||sessions.has(p.id)||!p.question.trim()||!p.locale.hi.trim()||!p.locale.mr.trim()||!p.words.length||p.words.some(w=>!level.vocabulary.includes(w))||(p.independent&&p.model!==null))throw Error('Invalid teaching prompt')
@@ -45,11 +46,14 @@ export function createSpokenTeachingRegistry(specs:readonly TeachingUnitSpec[]){
  })
 }
 
-// Only the reviewed Hello contract is registered. Planned levels are not voice releases.
+// Teaching prompts do not confer a student release. Only Hello has a release adapter.
 export const spokenTeachingRegistry=createSpokenTeachingRegistry([{
  levelId:HELLO_TEACHING_EXPERIENCE,releaseId:HELLO_TEACHING_RELEASE,
  publishedRevision:HELLO_NARRATION_REVISION,publishedTempo:HELLO_NARRATION_TEMPO,
  prompts:helloPreviewPrompts,staffNarration:()=>activeHelloNarration(),
+},{
+ levelId:greetingsId,releaseId:greetingsId+'-r1',publishedRevision:'v1',publishedTempo:1,
+ prompts:greetingsPrompts,staffNarration:()=>[],
 }])
 
 export function teachingNarrationLine(session:TeachingSession,audience:TeachingAudience){
