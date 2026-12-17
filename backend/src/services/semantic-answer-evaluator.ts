@@ -24,7 +24,7 @@ const phonetic:Readonly<Record<string,string>>={
  'बुक':'book','टेक्स्टबुक':'textbook','नोटबुक':'notebook','स्कूल':'school','टीचर':'teacher',
 }
 export function boundedSemanticPhrase(step:GuidedStep,transcript:string|null):string|null{
- if(!step.listenAfter||step.independent||step.targets.length!==1||!Object.hasOwn(concepts,step.targets[0])||! /^(?:What|Who) /.test(step.text)||!transcript||transcript.length>160)return null
+ if(!step.listenAfter||step.independent||step.targets.length!==1||!Object.prototype.hasOwnProperty.call(concepts,step.targets[0])||! /^(?:What|Who) /.test(step.text)||!transcript||transcript.length>160)return null
  const raw=transcript.normalize('NFKC').toLowerCase().trim()
  if(!/^[\p{L}\p{M} '’.,!?।-]+$/u.test(raw))return null
  const tokens=(raw.match(/[\p{L}\p{M}]+/gu)??[]).map(w=>phonetic[w]??w)
