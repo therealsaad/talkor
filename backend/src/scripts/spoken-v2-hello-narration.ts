@@ -9,6 +9,7 @@ import { helloNarration,HELLO_PRIYA_VOICE } from '../curriculum/spoken-v2/hello-
 import { parsePriyaHealth,checkPriyaHealth } from '../services/priya-tts-health'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { S3Service } from '../services/S3Service'
+import { buildColoursNarrationReview } from '../services/colours-narration-review'
 import { checkNarrationFfmpeg,slowHelloNarrationWav } from '../services/spoken-v2-narration-tempo'
 const hash=(b:Buffer)=>createHash('sha256').update(b).digest('hex')
 const url='http://127.0.0.1:8001'
@@ -23,8 +24,9 @@ async function main(){
  const guided=args.includes('--guided-draft')
  const colours=args.includes('--colours-draft')
  if(guided&&colours)throw Error('Choose one lesson revision')
- const checkLocal=args.includes('--check-local'),verify=args.includes('--verify')
- if([generate,upload,checkLocal,verify].filter(Boolean).length>1)throw Error('Choose one operation')
+ const checkLocal=args.includes('--check-local'),verify=args.includes('--verify'),reviewPack=args.includes('--review-pack')
+ if([generate,upload,checkLocal,verify,reviewPack].filter(Boolean).length>1)throw Error('Choose one operation')
+ if(reviewPack&&(!colours||!all))throw Error('Review pack requires --colours-draft --all')
  if((guided||colours)&&(upload||checkLocal||verify)&&!all)throw Error('Guided media review and upload require --all')
  const guidedLines=guidedSteps.map(step=>step.line)
  const selected=colours?coloursMicroturnNarrationDraft():guided?guidedLines:helloNarration
@@ -32,7 +34,7 @@ async function main(){
  const i=args.indexOf('--out')
  const dir=path.resolve(i>=0?args[i+1]||defaultDir:defaultDir)
  const lines=all?selected:selected.slice(0,1)
- if(!generate&&!upload&&!checkLocal&&!verify){console.log(JSON.stringify({mode:'dry-run',count:lines.length,lines},null,2));return}
+ if(!generate&&!upload&&!checkLocal&&!verify&&!reviewPack){console.log(JSON.stringify({mode:'dry-run',count:lines.length,lines},null,2));return}
  if(process.env.NODE_ENV==='production')throw Error('Local development/staging only')
  // Preflight the entire local revision before the first cloud write.
  const local=async()=>{
@@ -45,6 +47,13 @@ async function main(){
   }))
   const reviewHash=hash(Buffer.from(JSON.stringify(files.map(({line,digest})=>({key:line.s3Key,sha256:digest,textHash:line.textHash,tempo:line.tempo})))))
   return {files,reviewHash}
+ }
+ if(reviewPack){
+  const {files,reviewHash}=await local()
+  const output=path.join(dir,'review-'+reviewHash+'.html')
+  await fs.writeFile(output,buildColoursNarrationReview(coloursDraft.revision,reviewHash,files.map(({line,digest})=>({id:line.id,text:line.text,output:line.output,sha256:digest}))),{flag:'wx'})
+  console.log(JSON.stringify({mode:'review-pack',count:files.length,reviewHash,output,approved:false},null,2))
+  return
  }
  if(checkLocal){
   const {files,reviewHash}=await local()
