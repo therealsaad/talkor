@@ -1,0 +1,540 @@
+{
+  "levelId": "spoken-v2-g02-l01",
+  "standard": "Pre-A1",
+  "vocabulary": [
+    {
+      "en": "please",
+      "hi": "कृपया",
+      "mr": "कृपया",
+      "meaning": {
+        "en": "Ask kindly for something.",
+        "hi": "प्यार से कुछ माँगो।",
+        "mr": "काही मागताना नम्रपणे बोल."
+      },
+      "dialogue": "I have a pencil. Ask to borrow it.",
+      "example": "A pencil, please.",
+      "sound": "Join p and l. Stretch the ee, then buzz like a bee.",
+      "praise": "That was a kind request!",
+      "retry": "Put the polite word after pencil.",
+      "prop": "✏️"
+    },
+    {
+      "en": "thank you",
+      "hi": "धन्यवाद",
+      "mr": "धन्यवाद",
+      "meaning": {
+        "en": "Show you are happy someone helped.",
+        "hi": "मदद के लिए आभार जताओ।",
+        "mr": "मदत मिळाल्यावर आभार मान."
+      },
+      "dialogue": "Here is your book. What do you say?",
+      "example": "Thank you, Miss Julie.",
+      "sound": "Let a little air out between your tongue and teeth for th.",
+      "praise": "You noticed my help!",
+      "retry": "Start with thank, then add you.",
+      "prop": "📘"
+    },
+    {
+      "en": "sorry",
+      "hi": "माफ़ कीजिए",
+      "mr": "क्षमस्व",
+      "meaning": {
+        "en": "Say this when you make a mistake.",
+        "hi": "गलती होने पर माफ़ी माँगो।",
+        "mr": "चूक झाल्यावर माफी माग."
+      },
+      "dialogue": "Oops! You bumped my bag. What could you say?",
+      "example": "I am sorry.",
+      "sound": "Hiss softly for s. Tap twice for sor-ry.",
+      "praise": "That helps a friend feel better.",
+      "retry": "Try I am, then add sorry.",
+      "prop": "🎒"
+    },
+    {
+      "en": "welcome",
+      "hi": "स्वागत",
+      "mr": "स्वागत",
+      "meaning": {
+        "en": "Greet a visitor. You can also reply to thanks.",
+        "hi": "मेहमान का स्वागत करो। धन्यवाद का जवाब भी दे सकते हो।",
+        "mr": "पाहुण्यांचे स्वागत कर. आभारांनाही उत्तर देता येते."
+      },
+      "dialogue": "A new friend is at our door. Greet them!",
+      "example": "Welcome to our class!",
+      "sound": "Round your lips for w. Stress the first beat, WEL.",
+      "praise": "What a friendly greeting!",
+      "retry": "Wave and begin with welcome.",
+      "prop": "👋"
+    },
+    {
+      "en": "excuse me",
+      "hi": "क्षमा कीजिए",
+      "mr": "माफ करा",
+      "meaning": {
+        "en": "Get attention politely before you speak.",
+        "hi": "बोलने से पहले विनम्रता से ध्यान खींचो।",
+        "mr": "बोलण्याआधी नम्रपणे लक्ष वेध."
+      },
+      "dialogue": "I am reading. How can you get my attention?",
+      "example": "Excuse me, Miss Julie.",
+      "sound": "Tap three beats. Ex-cuse-me. Keep me clear.",
+      "praise": "You waited and asked politely!",
+      "retry": "Say excuse first. Finish with me.",
+      "prop": "🙋"
+    },
+    {
+      "en": "good morning",
+      "hi": "सुप्रभात",
+      "mr": "शुभ सकाळ",
+      "meaning": {
+        "en": "Greet someone early in the day.",
+        "hi": "सुबह मिलने पर नमस्ते कहो।",
+        "mr": "सकाळी भेटल्यावर अभिवादन कर."
+      },
+      "dialogue": "The sun is up. Greet your teacher.",
+      "example": "Good morning, teacher.",
+      "sound": "Use the short sound in good and book. Hum m for morning.",
+      "praise": "What a bright start to class!",
+      "retry": "Start with Good. Add morning, then teacher.",
+      "prop": "🌤️"
+    },
+    {
+      "en": "good night",
+      "hi": "शुभ रात्रि",
+      "mr": "शुभ रात्री",
+      "meaning": {
+        "en": "Say goodbye before sleep.",
+        "hi": "सोने से पहले विदा लो।",
+        "mr": "झोपण्याआधी निरोप घे."
+      },
+      "dialogue": "The moon is out. What do you say at bedtime?",
+      "example": "Good night, Mum.",
+      "sound": "Keep good short. Let the final t in night pop softly.",
+      "praise": "A lovely bedtime goodbye!",
+      "retry": "Think of the moon. Say Good, then night.",
+      "prop": "🌙"
+    },
+    {
+      "en": "yes",
+      "hi": "हाँ",
+      "mr": "हो",
+      "meaning": {
+        "en": "Show that you agree.",
+        "hi": "सहमति दिखाओ।",
+        "mr": "होकार दे."
+      },
+      "dialogue": "Would you like an apple? Accept it politely.",
+      "example": "Yes, please.",
+      "sound": "Smile for the short e in yes and end with s.",
+      "praise": "You accepted politely!",
+      "retry": "Nod and start with yes.",
+      "prop": "🍎"
+    },
+    {
+      "en": "no",
+      "hi": "नहीं",
+      "mr": "नाही",
+      "meaning": {
+        "en": "Say you do not want something.",
+        "hi": "मना करना हो तो प्यार से कहो।",
+        "mr": "नको असेल तर नम्रपणे नकार दे."
+      },
+      "dialogue": "Another apple? You are full. Say no kindly.",
+      "example": "No, thank you.",
+      "sound": "Hum n, then round your lips for the long o.",
+      "praise": "You said no kindly!",
+      "retry": "Shake your head. Add thank you after no.",
+      "prop": "🍏"
+    },
+    {
+      "en": "help",
+      "hi": "मदद",
+      "mr": "मदत",
+      "meaning": {
+        "en": "Ask someone to make a hard job easier.",
+        "hi": "कठिन काम में किसी का साथ माँगो।",
+        "mr": "अवघड कामासाठी मदत माग."
+      },
+      "dialogue": "This box is heavy. Ask me to help.",
+      "example": "Can you help me, please?",
+      "sound": "Breathe out for h. Keep e short like the e in pen. Close with p.",
+      "praise": "Now I know what you need!",
+      "retry": "Try Can you, then help me, please.",
+      "prop": "📦"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "spoken-v2-g02-l01-s01",
+      "week": 1,
+      "minutes": 6,
+      "title": "Morning at the door",
+      "module": "vocabulary",
+      "question": "You enter your classroom in the morning. What will you say to your teacher?",
+      "locale": {
+        "hi": "तुम सुबह कक्षा में आते हो। शिक्षक से क्या कहोगे?",
+        "mr": "तू सकाळी वर्गात येतोस. शिक्षकांना काय म्हणशील?"
+      },
+      "words": [
+        "good morning"
+      ],
+      "model": "Good morning, teacher.",
+      "independent": false,
+      "recall": false,
+      "activity": "Wave, echo twice, then greet a friend by name."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s02",
+      "week": 1,
+      "minutes": 6,
+      "title": "After lunch",
+      "module": "vocabulary",
+      "question": "You meet your teacher after lunch. What will you say?",
+      "locale": {
+        "hi": "दोपहर में शिक्षक का अभिवादन करो।",
+        "mr": "दुपारी शिक्षकांना अभिवादन कर."
+      },
+      "words": [
+        "good morning"
+      ],
+      "model": "Good afternoon, teacher.",
+      "independent": false,
+      "recall": false,
+      "activity": "Greet your teacher after lunch. Compare this with the morning greeting."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s03",
+      "week": 1,
+      "minutes": 6,
+      "title": "A little request",
+      "module": "vocabulary",
+      "question": "I have two pencils. Ask me for one kindly.",
+      "locale": {
+        "hi": "मुझसे एक पेंसिल विनम्रता से माँगो।",
+        "mr": "माझ्याकडे नम्रपणे एक पेन्सिल माग."
+      },
+      "words": [
+        "please"
+      ],
+      "model": "Can I have a pencil, please?",
+      "independent": false,
+      "recall": false,
+      "activity": "Point to a pencil. Repeat with a book and a ruler."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s04",
+      "week": 1,
+      "minutes": 6,
+      "title": "Pass the book",
+      "module": "vocabulary",
+      "question": "Here is your book. What do you say?",
+      "locale": {
+        "hi": "किताब मिलने पर आभार व्यक्त करो।",
+        "mr": "पुस्तक मिळाल्यावर आभार मान."
+      },
+      "words": [
+        "thank you",
+        "welcome"
+      ],
+      "model": "Thank you.",
+      "independent": false,
+      "recall": false,
+      "activity": "Pass a book and swap speakers. Welcome a new classmate to the group."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s05",
+      "week": 2,
+      "minutes": 6,
+      "title": "A small bump",
+      "module": "conversation",
+      "question": "You bumped my bag by accident. What can you say?",
+      "locale": {
+        "hi": "गलती से मेरे बैग से टकरा गए। क्या कहोगे?",
+        "mr": "चुकून माझ्या दप्तराला धक्का लागला. काय म्हणशील?"
+      },
+      "words": [
+        "sorry"
+      ],
+      "model": "I am sorry.",
+      "independent": false,
+      "recall": false,
+      "activity": "Act out a dropped pencil. Apologise and offer to pick it up."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s06",
+      "week": 2,
+      "minutes": 6,
+      "title": "Wait your turn",
+      "module": "conversation",
+      "question": "I am talking. How can you politely get my attention?",
+      "locale": {
+        "hi": "मैं बात कर रही हूँ। मेरा ध्यान कैसे खींचोगे?",
+        "mr": "मी बोलत आहे. माझे लक्ष नम्रपणे कसे वेधशील?"
+      },
+      "words": [
+        "excuse me",
+        "sorry"
+      ],
+      "model": "Excuse me, Miss Julie.",
+      "independent": false,
+      "recall": false,
+      "activity": "Contrast getting attention before speaking with apologising after a bump."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s07",
+      "week": 2,
+      "minutes": 6,
+      "title": "A heavy box",
+      "module": "conversation",
+      "question": "Pretend to lift a heavy box. Ask me for help.",
+      "locale": {
+        "hi": "भारी डिब्बा उठाने के लिए मदद माँगो।",
+        "mr": "जड खोका उचलण्यासाठी मदत माग."
+      },
+      "words": [
+        "help",
+        "please"
+      ],
+      "model": "Can you help me, please?",
+      "independent": false,
+      "recall": false,
+      "activity": "Repeat for a tight lid. Swap helpers and thank each other."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s08",
+      "week": 2,
+      "minutes": 6,
+      "title": "Apple picnic",
+      "module": "conversation",
+      "question": "Would you like an apple? Accept one. Then politely refuse another.",
+      "locale": {
+        "hi": "एक सेब लो। दूसरा सेब विनम्रता से मना करो।",
+        "mr": "एक सफरचंद घे. दुसऱ्याला नम्रपणे नकार दे."
+      },
+      "words": [
+        "yes",
+        "no",
+        "thank you",
+        "please"
+      ],
+      "model": "Yes, please. • No, thank you.",
+      "independent": false,
+      "recall": false,
+      "activity": "Nod or shake your head. Switch choices with a partner."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s09",
+      "week": 3,
+      "minutes": 6,
+      "title": "Sun and moon",
+      "module": "conversation",
+      "question": "First the sun rises. Then it is bedtime. Finish both Good… phrases.",
+      "locale": {
+        "hi": "सुबह और सोते समय क्या कहोगे?",
+        "mr": "सकाळी आणि झोपताना काय म्हणशील?"
+      },
+      "words": [
+        "good morning",
+        "good night"
+      ],
+      "model": "Good morning! • Good night!",
+      "independent": false,
+      "recall": false,
+      "activity": "Raise a sun or moon drawing in a new order. Say the matching phrase."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s10",
+      "week": 3,
+      "minutes": 6,
+      "title": "Short vowel beat",
+      "module": "chant",
+      "question": "Clap the short e in yes, pen and help. Tap the short vowel in good and book.",
+      "locale": {
+        "hi": "छोटी ध्वनियों पर ताली बजाओ और मेरे साथ बोलो।",
+        "mr": "लहान स्वरांवर टाळी दे आणि माझ्यासोबत म्हण."
+      },
+      "words": [
+        "yes",
+        "help",
+        "good morning"
+      ],
+      "model": "Yes, yes, help! • Good book, good book!",
+      "independent": false,
+      "recall": false,
+      "activity": "Chant slowly, then softly. Contrast good with the longer vowel in food."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s11",
+      "week": 3,
+      "minutes": 6,
+      "title": "Knock and ask",
+      "module": "conversation",
+      "question": "Knock gently. Ask your teacher for permission to enter.",
+      "locale": {
+        "hi": "दरवाज़ा खटखटाकर अंदर आने की अनुमति माँगो।",
+        "mr": "दार ठोठावून आत येण्याची परवानगी माग."
+      },
+      "words": [
+        "excuse me",
+        "please"
+      ],
+      "model": "May I come in?",
+      "independent": false,
+      "recall": false,
+      "activity": "Tap on in. Wait for permission before stepping through the door."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s12",
+      "week": 3,
+      "minutes": 6,
+      "title": "Two polite questions",
+      "module": "conversation",
+      "question": "Ask to enter. Now ask to sit here using Can I…",
+      "locale": {
+        "hi": "पहले अंदर आने की, फिर बैठने की अनुमति माँगो।",
+        "mr": "आधी आत येण्याची, मग बसण्याची परवानगी माग."
+      },
+      "words": [
+        "please",
+        "good morning"
+      ],
+      "model": "May I come in? • Can I sit here, please?",
+      "independent": false,
+      "recall": false,
+      "activity": "Practise the short i in sit and in. Swap roles and ask to borrow a pen."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s13",
+      "week": 4,
+      "minutes": 6,
+      "title": "Doorstep chant",
+      "module": "role-play",
+      "question": "One voice greets and asks. A second voice welcomes. Clap together!",
+      "locale": {
+        "hi": "एक बच्चा पूछे, दूसरा स्वागत करे। ताली बजाओ!",
+        "mr": "एकाने विचारावे, दुसऱ्याने स्वागत करावे. टाळी द्या!"
+      },
+      "words": [
+        "good morning",
+        "welcome",
+        "yes"
+      ],
+      "model": "Good morning, teacher. May I come in? • Yes, welcome in!",
+      "independent": false,
+      "recall": false,
+      "activity": "Chant in two groups. Change parts and repeat without clapping."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s14",
+      "week": 4,
+      "minutes": 6,
+      "title": "Which words fit?",
+      "module": "role-play",
+      "question": "You bump a bag, need attention, then need a hand. What do you say each time?",
+      "locale": {
+        "hi": "बैग से टकराने, ध्यान खींचने और मदद माँगने पर क्या कहोगे?",
+        "mr": "दप्तराला धक्का लागल्यावर, लक्ष वेधताना आणि मदत मागताना काय म्हणशील?"
+      },
+      "words": [
+        "sorry",
+        "excuse me",
+        "help"
+      ],
+      "model": null,
+      "independent": true,
+      "recall": true,
+      "activity": "Act out the three situations in a different order. Allow quiet thinking time."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s15",
+      "week": 4,
+      "minutes": 6,
+      "title": "My turn at the door",
+      "module": "role-play",
+      "question": "Arrive at school. Greet your teacher and ask to come in on your own.",
+      "locale": {
+        "hi": "शिक्षक का अभिवादन करो और अंदर आने की अनुमति माँगो।",
+        "mr": "शिक्षकांना अभिवादन कर आणि आत येण्याची परवानगी माग."
+      },
+      "words": [
+        "good morning",
+        "please"
+      ],
+      "model": null,
+      "independent": true,
+      "recall": false,
+      "activity": "Pause outside the door. Wait for an answer. Repeat with a different partner."
+    },
+    {
+      "id": "spoken-v2-g02-l01-s16",
+      "week": 4,
+      "minutes": 7,
+      "title": "Show what you know",
+      "module": "assessment",
+      "question": "Respond to five little situations. Then greet your teacher and ask to enter by yourself.",
+      "locale": {
+        "hi": "पाँच स्थितियों में जवाब दो। फिर अभिवादन करके अंदर आने की अनुमति माँगो।",
+        "mr": "पाच प्रसंगांत उत्तर दे. मग अभिवादन करून आत येण्याची परवानगी माग."
+      },
+      "words": [
+        "please",
+        "thank you",
+        "sorry",
+        "excuse me",
+        "help"
+      ],
+      "model": null,
+      "independent": true,
+      "recall": false,
+      "activity": "Give each cue separately. Allow a pause. Observe the final role-play without modelling."
+    }
+  ],
+  "assessment": {
+    "items": [
+      {
+        "target": "please",
+        "cue": "Ask politely for a pencil."
+      },
+      {
+        "target": "thank you",
+        "cue": "Someone hands you a book. Respond."
+      },
+      {
+        "target": "sorry",
+        "cue": "You accidentally step on a shoe. Respond."
+      },
+      {
+        "target": "excuse me",
+        "cue": "Your teacher is busy. Get her attention politely."
+      },
+      {
+        "target": "help",
+        "cue": "Your bag is stuck. Ask a friend for assistance."
+      }
+    ],
+    "task": "Greet the teacher at the classroom door and ask to enter. Wait for permission.",
+    "expected": [
+      "Good morning, teacher.",
+      "May I come in?"
+    ],
+    "pronunciation": {
+      "minimum": 3,
+      "levels": [
+        "Most words unclear even after support",
+        "Some words clear with repeated support",
+        "Most words and both lines intelligible independently, including short vowels",
+        "Consistently clear words and phrases with natural stress"
+      ]
+    },
+    "vocabulary": {
+      "minimum": 3,
+      "levels": [
+        "Uses zero or one target appropriately",
+        "Uses two or three targets appropriately",
+        "Uses four targets independently in context",
+        "Uses all five independently in context"
+      ]
+    },
+    "policy": "Draft for educator review. Require the independent task and both thresholds. Missing or unreliable evidence stays unscored. No transcript-derived pronunciation."
+  }
+}

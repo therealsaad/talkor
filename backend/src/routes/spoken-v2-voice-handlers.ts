@@ -34,14 +34,18 @@ import { spokenPreviewCoach } from '../services/spoken-v2-preview-coach'
 import { readSpokenNarration,prefetchSpokenNarration } from '../services/spoken-v2-fixed-narration'
 
 import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken-v2-teaching-access'
+import { greetingsId, greetingTurn, greetingFeedback } from '../curriculum/spoken-v2/greetings'
 const router=Router()
-const request=z.object({sessionId:z.string().regex(/^spoken-v2-g01-l\d{2}-s\d{2}$/),locale:z.enum(['en','mr','hi'])}).strict()
+const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
 function parse(body:unknown){
  const parsed=request.safeParse(body)
  if(!parsed.success)throw ApiError.badRequest('Invalid story preview request')
- const session=spokenTeachingRegistry.getSession(parsed.data.sessionId)
+ const [id,part] = parsed.data.sessionId.split('-t')
+ const session=part ? spokenTeachingRegistry.getSession(id) : spokenTeachingRegistry.getSession(parsed.data.sessionId)
  if(!session)throw ApiError.notFound()
- return {...parsed.data,session}
+ const greeting = session.unit.levelId===greetingsId ? greetingTurn(id,Number(part??0)) : null
+ if(session.unit.levelId===greetingsId && !greeting)throw ApiError.notFound()
+ return {...parsed.data,session,greeting}
 }
 export function checkProvider(){
  if(env.speechProvider!=='sarvam'||env.sarvamSttModel!=='saaras:v4'||!env.sarvamApiKey.trim()||!process.env.AZURE_SPEECH_KEY?.trim())throw ApiError.serviceUnavailable('Sarvam v4 and Azure must be configured for the preview')
@@ -65,13 +69,26 @@ router.get('/availability',catchAsync(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
- const {session,locale}=parse(req.body)
+ const {session,locale,sessionId,greeting}=parse(req.body)
  const access=await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
+ if(greeting){
+  if(access.audience!=='staff')throw ApiError.forbidden()
+  const text=locale==='en'?greeting.text:greeting[locale]
+  const audio=await azure(text,spokenLanguage(locale),abort.signal,locale==='en'?undefined:greeting.text)
+  const scope={activity:greetingsId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
+  const ticket=issueTeacherContext(scope,{kind:'practice',topic:sessionId,attempts:0},[sessionId])
+  if(!ticket)throw ApiError.forbidden()
+  if(!res.destroyed&&!abort.signal.aborted){
+   res.setHeader('Cache-Control','no-store')
+   ok(res,{...audio,text,ticket})
+  }
+  return
+ }
  const line=teachingNarrationLine(session,access.audience)
  if(!line)throw ApiError.serviceUnavailable('Fixed Priya narration is not ready')
  const audio=await readSpokenNarration(line)
@@ -96,7 +113,7 @@ router.post('/retry',voiceMediaLimiter,catchAsync(async(req,res)=>{
 router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const upload=req as VoiceUploadRequest
  const fields=upload.voiceFields||{}
- const {sessionId,locale,session}=parse({sessionId:fields.sessionId,locale:fields.locale})
+ const {sessionId,locale,session,greeting}=parse({sessionId:fields.sessionId,locale:fields.locale})
  const access=await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
@@ -106,12 +123,38 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid preview recording')
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
+ if(greeting){
+  const scope={activity:greetingsId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
+  if(access.audience!=='staff'||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
+ }
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
  const published=access.audience==='published'
- const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,...(published?{detectLanguage:true}:{})})
+ const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
+ if(greeting){
+  const feedback=greetingFeedback(greeting,result.transcript??'',locale)
+  // Only a bounded coaching phrase may vary. Never send the recording or
+  // transcript to the coach, or let it choose correctness or reveal recall.
+  const coach=feedback.heard&&!greeting.independent&&!greeting.opening
+   ? await spokenPreviewCoach(session.prompt.id,locale,feedback.retry,abort.signal,'staff') : null
+  if(res.destroyed||abort.signal.aborted)return
+  const allowed={
+   en:feedback.retry?['Take your time.','Listen carefully.']:['Great job!','Well done!'],
+   hi:feedback.retry?['ध्यान से सुनो।','कोई जल्दी नहीं है।']:['बहुत अच्छे!','शाबाश!'],
+   mr:feedback.retry?['लक्ष देऊन ऐक.','घाई नाही.']:['शाबास!','खूप छान!'],
+  }
+  const usable=coach&&allowed[locale].includes(coach)
+  const message=usable?coach+' '+feedback.message:feedback.message
+  const language=spokenLanguage(locale)
+  const audio=await azure(message,language,abort.signal,feedback.englishReturn||undefined)
+  if(!res.destroyed&&!abort.signal.aborted){
+   res.setHeader('Cache-Control','no-store')
+   ok(res,{...feedback,message,language,...audio,teachingSource:usable?'QWEN':'AUTHORED'})
+  }
+  return
+ }
  // The legacy route remains available to non-pilot learners, but never
  // silently presents a generic practice response as an AI greeting.
  const social=published?classroomGreeting(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null
