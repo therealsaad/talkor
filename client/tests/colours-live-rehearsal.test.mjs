@@ -13,5 +13,5 @@ test('Colours live rehearsal is staff-only and explicitly enabled, never writes 
  assert.doesNotMatch(route,/recordTeachingPractice|GuidedClassroomProgress|recordHelloPractice/)
  assert.match(view,/JulieGardenActor/)
  assert.match(view,/step.listenAfter\?'practice':'listen'/)
- assert.match(hook,/coloursReview\?'live':'fixed'/)
+ assert.match(hook,/if\(coloursReview\)await play\(prompt,'live'\);else await play\(prompt,'fixed'\)/)
 })

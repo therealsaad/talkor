@@ -280,7 +280,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     await play(prompt.support)
     if(!current())return
    }
-   setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');await play(prompt,coloursReview?'live':'fixed')
+   setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');if(coloursReview)await play(prompt,'live');else await play(prompt,'fixed')
    if(current()){if(micro&&prompt.listenAfter===false&&promptTicket){const entry=makePending<RecoveryPayload>(key,token,promptTicket,{kind:'taught',ticket:promptTicket});entry.played=true;remember(entry);await ack(promptTicket);if(current())clearPending()}else if(mode==='practice'&&(!coloursReview||prompt.listenAfter===true))await listen();else setPhase('idle')}
   }catch(error){fail(error)}
  }
