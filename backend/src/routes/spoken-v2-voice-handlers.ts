@@ -43,10 +43,10 @@ function parse(body:unknown){
  if(!session)throw ApiError.notFound()
  return {...parsed.data,session}
 }
-function checkProvider(){
+export function checkProvider(){
  if(env.speechProvider!=='sarvam'||env.sarvamSttModel!=='saaras:v4'||!env.sarvamApiKey.trim()||!process.env.AZURE_SPEECH_KEY?.trim())throw ApiError.serviceUnavailable('Sarvam v4 and Azure must be configured for the preview')
 }
-async function azure(text:string,language:string,signal:AbortSignal,englishReturn?:string){
+export async function azure(text:string,language:string,signal:AbortSignal,englishReturn?:string){
  const stream=await new AzureVoiceProvider().synthesizeStream(text,{conversation:true,class1Lesson:true,language,persistent:true,signal,...(englishReturn?{englishReturn}:{})})
  const reader=stream.body.getReader()
  const chunks:Uint8Array[]=[]

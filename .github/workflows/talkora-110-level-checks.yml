@@ -42,7 +42,7 @@ jobs:
       - run: pnpm build
         working-directory: client
       - name: Verify Spoken V2 story navigation and independent practice boundaries
-        run: node --test tests/ui/spoken-v2-story-state.test.mjs tests/colours-workshop.test.mjs
+        run: node --test tests/ui/spoken-v2-story-state.test.mjs tests/colours-workshop.test.mjs tests/colours-live-rehearsal.test.mjs
         working-directory: client
       - name: Guard development-only classroom preview and static asset
         run: node --test tests/ui/classroom-preview-production-gate.test.mjs

@@ -11,3 +11,10 @@
 .lab button:focus-visible{outline:3px solid #38268c;outline-offset:3px}
 @media(max-width:600px){.play{grid-template-columns:1fr}.canvas svg{max-height:220px}}
 @media(prefers-reduced-motion:reduce){.canvas svg{transition:none}.canvas:active svg{transform:none}}
+
+.rehearsalStage{display:grid;grid-template-columns:minmax(120px,1fr) 1.3fr;gap:16px;align-items:center;border-radius:24px;background:linear-gradient(135deg,#dceeff,#f4dcff);padding:16px;min-height:230px}
+.rehearsalJulie{height:clamp(180px,32vw,340px);position:relative;display:grid;align-items:end}
+.rehearsalBubble{background:#fff;border:2px solid #b697e7;border-radius:24px;padding:16px;display:grid;gap:12px;align-items:center;font-size:clamp(1rem,2.6vw,1.5rem)}
+.rehearsalCard{width:min(100%,130px);aspect-ratio:1;border:3px solid #493868;border-radius:24px}
+.rehearsalControls{display:flex;flex-wrap:wrap;gap:12px}.rehearsalControls button,.lab>button{min-height:48px;padding:10px 16px;border:2px solid #b697e7;background:white;color:#282147;border-radius:16px;font:inherit;font-weight:700}.rehearsalControls button:disabled{opacity:.5}
+@media(max-width:480px){.rehearsalStage{grid-template-columns:1fr}.rehearsalJulie{height:180px}}
