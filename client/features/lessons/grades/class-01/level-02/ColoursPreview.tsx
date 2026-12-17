@@ -7,7 +7,7 @@ import plan from './colours-draft.json'
 import styles from './rainbow-workshop.module.css'
 
 const colours:Record<string,string>={red:'#e43e42',blue:'#287ae6',green:'#24934f',yellow:'#f8d329',black:'#202026',white:'#fff',pink:'#ec73af',orange:'#f58b24',brown:'#87502f',purple:'#8244c9'}
-const presentation:Class1AdventurePresentation={
+export const coloursPresentation:Class1AdventurePresentation={
  title:{en:'Colours • Rainbow Workshop',mr:'रंगांची कार्यशाळा',hi:'रंगों की कार्यशाला'},
  gradeLevel:{en:'Class 1 • Level 2',mr:'इयत्ता १ • स्तर २',hi:'कक्षा १ • स्तर २'},
  backdrop:'/lessons/class-01/level-02/rainbow-workshop.svg',artId:'rainbow-workshop-v1',showWordCards:true,
@@ -16,5 +16,5 @@ const presentation:Class1AdventurePresentation={
 export function ColoursPreview(){
  const {status,role}=useAuth()
  if(status!=='authenticated'||(role!=='TEACHER'&&role!=='SCHOOL_ADMIN'))return null
- return <div className={styles.workshop}><Class1AdventurePlayer key={plan.levelId} plan={plan} presentation={presentation} visualPreview/><RainbowPaintLab/><ColoursVoiceRehearsal/></div>
+ return <div className={styles.workshop}><Class1AdventurePlayer key={plan.levelId} plan={plan} presentation={coloursPresentation} visualPreview/><RainbowPaintLab/><ColoursVoiceRehearsal/></div>
 }

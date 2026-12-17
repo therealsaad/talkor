@@ -10,6 +10,7 @@ import {getSpeechProvider} from '../providers/speech'
 import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
 import {coloursDraft,classifyColoursAttempt} from '../curriculum/spoken-v2/colours-authoring'
 import {automaticSpokenLocale,spokenLanguage,spokenPraise,spokenRetry} from '../curriculum/spoken-v2/spoken-language-support'
+import {coloursBrainEncouragement} from '../services/colours-brain-encouragement'
 import {azure,checkProvider} from './spoken-v2-voice-handlers'
 
 const router=Router()
@@ -32,7 +33,7 @@ function parse(body:unknown){
 router.get('/availability',catchAsync(async(_req,res)=>{
  checkProvider()
  res.setHeader('Cache-Control','no-store')
- ok(res,{available:true,classroomMode:'legacy',conversationConfigured:false})
+ ok(res,{available:true,classroomMode:'legacy',conversationConfigured:process.env.TALKORA_COLOURS_QWEN_ENABLED==='true'&&process.env.TALKORA_TEACHER_CONTRACT_V2==='true'})
 }))
 router.get('/plan',catchAsync(async(_req,res)=>{
  res.setHeader('Cache-Control','no-store')
@@ -71,11 +72,13 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const accepted=category==='accepted'
  const observed=accepted?'en':automaticSpokenLocale(result.transcript,result.languageCode,locale)
  const language=spokenLanguage(observed)
- const message=accepted?spokenPraise(observed):spokenRetry(observed)+(!independent&&category!=='silence'?' '+turn.localized[observed]:'')
+ const coached=category!=='silence'?await coloursBrainEncouragement(turn.id,accepted,observed,abort.signal):null
+ if(res.destroyed||abort.signal.aborted)return
+ const message=(coached??(accepted?spokenPraise(observed):spokenRetry(observed)))+(!accepted&&!independent&&category!=='silence'?' '+turn.localized[observed]:'')
  const audio=await azure(message,language,abort.signal)
  if(!res.destroyed&&!abort.signal.aborted){
   res.setHeader('Cache-Control','no-store')
-  ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,teachingSource:'AUTHORED',englishReturn:''})
+  ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,teachingSource:coached?'QWEN':'AUTHORED',englishReturn:''})
  }
 }))
 export default router
