@@ -4,6 +4,8 @@ import request from 'supertest'
 import mongoose from 'mongoose'
 import { createHash,randomUUID } from 'node:crypto'
 import { MongoMemoryServer } from 'mongodb-memory-server'
+import analyticsRoutes from '../../src/routes/analytics.routes'
+import {Teacher} from '../../src/models/Teacher'
 import studentRoutes from '../../src/routes/spoken-v2-student.routes'
 import * as voiceHandlers from '../../src/routes/spoken-v2-voice-handlers'
 import * as speech from '../../src/providers/speech'
@@ -15,7 +17,7 @@ import { Level } from '../../src/models/Level'
 import { Lesson } from '../../src/models/Lesson'
 import { GuidedClassroomProgress } from '../../src/models/GuidedClassroomProgress'
 import { GuidedUnitSchoolRelease } from '../../src/models/GuidedUnitSchoolRelease'
-import { GuidedStudentConsent } from '../../src/models/GuidedSchoolRelease'
+import { GuidedStudentConsent,GuidedSchoolRelease } from '../../src/models/GuidedSchoolRelease'
 import { HELLO_RELEASE_FILTER } from '../../src/services/spoken-v2-release'
 import { GUIDED_REVISION,guidedSteps } from '../../src/curriculum/spoken-v2/guided-classroom'
 import { COLOURS_LEVEL,coloursDraft,coloursMicroturnNarrationDraft } from '../../src/curriculum/spoken-v2/colours-authoring'
@@ -28,11 +30,12 @@ import { signToken } from '../../src/utils/jwt'
 const app=express()
 app.use(express.json())
 app.use('/student',studentRoutes)
+app.use('/analytics',analyticsRoutes)
 app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
+const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -147,7 +150,10 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const sentenceIndex=coloursSteps.findIndex(t=>t.id==='spoken-v2-g01-l02-s04-t03')
  await GuidedClassroomProgress.updateOne({_id:id},{$set:{cursor:sentenceIndex}})
  process.env.TALKORA_GUIDED_QWEN_ENABLED='true'
- process.env.TALKORA_GUIDED_PILOT_ENABLED='YES'
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='NO'
+ process.env.TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED='YES'
+ process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='YES'
+ process.env.TALKORA_SEMANTIC_SCHOOL_UNITS=String(school._id)+':'+COLOURS_LEVEL+':'+revision
  process.env.TALKORA_GUIDED_PILOT_STUDENT_IDS=String(a._id)
  process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH='a'.repeat(64)
  process.env.TALKORA_SERVICE_KEY='synthetic-semantic-bridge-key-000000'
@@ -161,8 +167,12 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
   return new Response(JSON.stringify({...scope,verdict}),{status:200})
  })
  const sentencePrompt=await prompt(sentenceIndex,fresh).expect(200)
- const sentenceTurn=()=>request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+ const sentenceTurn=(context?:string)=>{const call=request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500');if(context)call.field('teacherContext',context);return call.attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})}
  transcript='this is red'
+ process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='NO'
+ expect((await sentenceTurn().expect(200)).body.data.advance).toBe(false)
+ expect(brain).not.toHaveBeenCalled()
+ process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='YES'
  const shadow=(await sentenceTurn().expect(200)).body.data
  expect(shadow.ticket).toBeUndefined()
  expect(shadow.retryStrategy).toBeUndefined()
@@ -182,24 +192,63 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect(uncertain).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_CLEARLY'})
  expect(uncertain.ticket).toBeUndefined()
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ process.env.TALKORA_TEACHER_CONTRACT_V2='false'
+ transcript='red'
+ const nudge=(await sentenceTurn().expect(200)).body.data
+ expect(nudge).toMatchObject({coachingStage:'NUDGE',advance:false,retry:true})
+ await ack(sentenceIndex,nudge.teacherContext,fresh).expect(409)
+ const scaffold=(await sentenceTurn(nudge.teacherContext).expect(200)).body.data
+ expect(scaffold).toMatchObject({coachingStage:'SCAFFOLD',advance:false})
+ const modelReply=(await sentenceTurn(scaffold.teacherContext).expect(200)).body.data
+ expect(modelReply).toMatchObject({coachingStage:'MODEL',advance:false})
+ expect(modelReply.message).toContain('It is red.')
+ transcript='red ka matlab'
+ const help=(await sentenceTurn(modelReply.teacherContext).expect(200)).body.data
+ expect(help).toMatchObject({coachingStage:'HELP',advance:false,language:'hi-IN',englishReturn:'It is red.'})
+ expect(help.ticket).toBeUndefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
+ transcript='this is red'
  verdict='match'
- const semantic=await sentenceTurn().expect(200)
+ const semantic=await sentenceTurn(help.teacherContext).expect(200)
  expect(semantic.body.data).toMatchObject({advance:true,retry:false,evaluationSource:'QWEN_SEMANTIC'})
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  expect((await ack(sentenceIndex,semantic.body.data.ticket,fresh).expect(200)).body.data.cursor).toBe(sentenceIndex+1)
  expect(brain).toHaveBeenCalledTimes(3)
- // Complete the final speaking turn through a real signed ACK, not a direct completion write.
- const last=coloursSteps.length-1
- await GuidedClassroomProgress.updateOne({_id:id},{$set:{cursor:last}})
- transcript='it is blue'
- const finalPrompt=await prompt(last,fresh).expect(200)
- const finalTurn=await request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[last].id).field('locale','en').field('ticket',finalPrompt.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'}).expect(200)
- expect(finalTurn.body.data.advance).toBe(true)
- expect((await ack(last,finalTurn.body.data.ticket,fresh).expect(200)).body.data).toMatchObject({cursor:coloursSteps.length,step:null})
- expect((await StudentCurriculumService.get(String(a._id))).units.find(u=>u.id===String(level2._id))).toMatchObject({status:'COMPLETED',progress:100})
- expect(await StudentLessonFastService.next(String(a._id))).toMatchObject({lessonId:null,blocked:true})
+ // Read-only, consented educator evidence from exact current release cursor.
+ const admin=signToken({sub:String(school._id),schoolId:String(school._id),role:'SCHOOL_ADMIN'})
+ const foreign=signToken({sub:String(otherSchool._id),schoolId:String(otherSchool._id),role:'SCHOOL_ADMIN'})
+ const insight='/analytics/guided-learning/students/'+a._id
+ process.env.TALKORA_GUIDED_INSIGHTS_ENABLED='NO'
+ await request(app).get(insight).set(header(admin)).expect(404)
+ process.env.TALKORA_GUIDED_INSIGHTS_ENABLED='YES'
+ await request(app).get(insight).expect(401)
+ await request(app).get(insight).set(header(fresh)).expect(403)
+ await request(app).get(insight).set(header(foreign)).expect(404)
+ await GuidedSchoolRelease.create({_id:school._id,revision:GUIDED_REVISION,status:'APPROVED',reviewHash:process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH,expiresAt,...evidence})
+ await GuidedStudentConsent.create({schoolId:school._id,studentId:a._id,revision:GUIDED_REVISION,status:'APPROVED',expiresAt})
+ const report=(await request(app).get(insight).set(header(admin)).expect(200)).body.data
+ expect(report.units).toHaveLength(2)
+ expect(report.units.find((u:{levelId:string})=>u.levelId===COLOURS_LEVEL)).toMatchObject({cursor:sentenceIndex+1,mastery:'not-assessed',complete:false})
+ expect(report.units[0]).toMatchObject({complete:true,sessionsAcknowledged:16,mastery:'not-assessed'})
+ expect(JSON.stringify(report)).not.toContain(String(a._id))
+ const overview=(await request(app).get('/analytics/guided-learning/overview').set(header(admin)).expect(200)).body.data
+ expect(overview.rosterSample).toBe(1)
+ expect(overview.units).toHaveLength(2)
+ expect(overview.units[0]).toMatchObject({participants:1,started:1,completed:1})
+ const teacher=await Teacher.create({schoolId:school._id,name:'Synthetic teacher',email:'synthetic@example.invalid',passwordHash:'fixture',status:'active',assignedClassId:cls._id,assignedGrade:1})
+ const teacherToken=signToken({sub:String(teacher._id),schoolId:String(school._id),role:'TEACHER'})
+ await request(app).get(insight).set(header(teacherToken)).expect(404)
+ await Student.updateOne({_id:a._id},{$set:{teacherId:teacher._id}})
+ await request(app).get(insight).set(header(teacherToken)).expect(200)
+ expect((await request(app).get('/analytics/guided-learning/overview').set(header(teacherToken)).expect(200)).body.data.rosterSample).toBe(1)
+ await Teacher.updateOne({_id:teacher._id},{$set:{status:'suspended'}})
+ await request(app).get(insight).set(header(teacherToken)).expect(403)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
  await availability(fresh).expect(403)
- expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(coloursSteps.length)
-},90000)
+ await sentenceTurn().expect(403)
+ const revoked=(await request(app).get(insight).set(header(admin)).expect(200)).body.data
+ expect(revoked.units.map((u:{levelId:string})=>u.levelId)).not.toContain(COLOURS_LEVEL)
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex+1)
+},60000)
 

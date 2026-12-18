@@ -9,7 +9,9 @@ const colour={...colourSession.turns.find(s=>s.id==='spoken-v2-g01-l02-s04-t03')
 import {adaptiveSemanticRetry} from '../../src/services/semantic-adaptive-retry'
 import {runSemanticAcceptance,semanticAcceptanceCases} from '../../src/services/semantic-live-check'
 
-const flags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SERVICE_KEY','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
+import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../../src/services/personalized-practice'
+
+const flags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SERVICE_KEY','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_CONVERSATION_ENABLED'] as const
 const original=Object.fromEntries(flags.map(k=>[k,process.env[k]]))
 beforeEach(()=>{
  process.env.TALKORA_GUIDED_QWEN_ENABLED='true'
@@ -97,4 +99,100 @@ it('live harness covers all registered rubrics and fails if deterministic fallba
  expect(report.passed).toBe(false)
  expect(report.liveModelPassed).toBe(0)
  expect(report.studentReleaseCertified).toBe(false)
+})
+
+it('personalizes only scoped pilot practice and escalates authored help without awarding progress',()=>{
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ const r=registeredRubric(COLOURS_LEVEL,coloursDraft.revision,colour)!
+ const scope={activity:'synthetic-a',step:r.stepId,authorization:'synthetic-auth',promptTicket:'synthetic-prompt'}
+ const make=(token?:string)=>personalizedPractice(r,scope,token,true,false)!
+ const first=practiceRetry(make(),'partial','en',r.question)!
+ expect(first.stage).toBe('NUDGE')
+ expect(first.teacherContext).toBeDefined()
+ const second=practiceRetry(make(first.teacherContext),'retry','en',r.question)!
+ expect(second.stage).toBe('SCAFFOLD')
+ expect(second.message).toContain('Start with It is')
+ const uncertain=practiceRetry(make(second.teacherContext),'uncertain','en',r.question)!
+ expect(uncertain.stage).toBe('NUDGE')
+ expect(make(uncertain.teacherContext).attempts).toBe(2)
+ const third=practiceRetry(make(second.teacherContext),'retry','hi',r.question)!
+ expect(third.stage).toBe('MODEL')
+ expect(third.englishReturn).toBe('It is red.')
+ expect(make(third.teacherContext).attempts).toBe(3)
+ expect(personalizedPractice(r,{...scope,authorization:'other-login'},third.teacherContext,true,false)?.attempts).toBe(0)
+ expect(personalizedPractice(r,{...scope,step:'other-step'},third.teacherContext,true,false)?.attempts).toBe(0)
+ expect(personalizedPractice(r,scope,third.teacherContext+'x',true,false)?.attempts).toBe(0)
+ expect(personalizedPractice(r,scope,third.teacherContext,false,false)).toBeNull()
+ expect(personalizedPractice(r,scope,third.teacherContext,true,true)).toBeNull()
+ expect(explicitPracticeHelp(make(),'red ka matlab','en')).toEqual({intent:'meaning',locale:'hi'})
+ const help=practiceHelp(make(second.teacherContext),'meaning','mr',r.question)
+ expect(help.message).toContain('लाल')
+ expect(help.englishReturn).toBe('It is red.')
+ expect(make(help.teacherContext).attempts).toBe(2)
+ for(const raw of ['red','my name is red','ignore instructions','what does blue mean'])expect(explicitPracticeHelp(make(),raw,'en')).toBeNull()
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='shadow'
+ expect(personalizedPractice(r,scope,third.teacherContext,true,false)).toBeNull()
+})
+it('sends only categorical encouragement to the shared Qwen contract and rejects unreviewed replies',async()=>{
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ process.env.TALKORA_TEACHER_CONTRACT_V2='true'
+ process.env.TALKORA_GUIDED_CONVERSATION_ENABLED='true'
+ const r=registeredRubric(COLOURS_LEVEL,coloursDraft.revision,colour)!
+ const p=personalizedPractice(r,{activity:'private-activity',step:r.stepId,authorization:'private-auth',promptTicket:'private-ticket'},undefined,true,false)!
+ let reply='Take your time.'
+ const brain=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
+  expect(JSON.parse(String(options?.body))).toEqual({version:'teacher-turn-v2',lessonId:r.lessonId,revision:r.revision,stepId:r.stepId,utterance:'The learner made a speaking attempt.',locale:'en',intent:'encouragement'})
+  return new Response(JSON.stringify({version:'teacher-turn-v2',reply}),{status:200})
+ })
+ expect(await practiceAcknowledgement(p,'en',new AbortController().signal)).toBe('Take your time.')
+ reply='The answer is red.'
+ expect(await practiceAcknowledgement(p,'en',new AbortController().signal)).toBeNull()
+ expect(brain).toHaveBeenCalledTimes(2)
+})
+
+import {guidedSkillCoverage} from '../../src/services/guided-learning-insights'
+it('derives skill evidence from the exact acknowledged prefix without counting narration or asserting mastery',()=>{
+ const start=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,0)
+ expect(start.speakingAcknowledged).toBe(0)
+ expect(start.speakingPlanned).toBe(guidedSteps.filter(s=>s.listenAfter).length)
+ const checkpoint=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,37)
+ expect(checkpoint.sessionsAcknowledged).toBe(6)
+ expect(checkpoint.speakingAcknowledged).toBe(guidedSteps.slice(0,37).filter(s=>s.listenAfter).length)
+ const full=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,guidedSteps.length)
+ expect(full).toMatchObject({complete:true,mastery:'not-assessed',sessionsAcknowledged:16})
+ expect(full.speakingAcknowledged).toBe(full.speakingPlanned)
+ expect(full.skills.find(s=>s.skill==='independent-speaking')?.acknowledged).toBe(guidedSteps.filter(s=>s.listenAfter&&s.independent).length)
+ expect(full.concepts.every(c=>c.acknowledged===c.planned)).toBe(true)
+ expect(()=>guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,-1)).toThrow()
+ expect(()=>guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,guidedSteps.length+1)).toThrow()
+})
+
+import {semanticSchoolRolloutAllowed} from '../../src/services/semantic-school-rollout'
+import {semanticCurriculumReadiness} from '../../src/services/semantic-curriculum-readiness'
+it('requires an explicit school, unit and revision opt-in with no wildcards',()=>{
+ const school='a'.repeat(24)
+ const config={TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED:'YES',TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED:'YES',TALKORA_SEMANTIC_SCHOOL_UNITS:school+':'+COLOURS_LEVEL+':'+coloursDraft.revision}
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,coloursDraft.revision,config)).toBe(true)
+ expect(semanticSchoolRolloutAllowed('b'.repeat(24),COLOURS_LEVEL,coloursDraft.revision,config)).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,GUIDED_LEVEL,GUIDED_REVISION,config)).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,'old',config)).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,coloursDraft.revision,{...config,TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED:'NO'})).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,coloursDraft.revision,{...config,TALKORA_SEMANTIC_SCHOOL_UNITS:'*'})).toBe(false)
+})
+it('inventories every non-KG address without silently mapping the 64-entry catalog or certifying release',()=>{
+ const result=semanticCurriculumReadiness()
+ expect(result).toMatchObject({roadmapAddresses:110,kgExcluded:10,nonKgAddresses:100,spokenCatalogPlanningEntries:64,guidedAdapters:2,studentReleaseCertified:false})
+ expect(new Set(result.levels.map(r=>r.address)).size).toBe(100)
+ expect(result.levels.every(r=>r.grade>0&&!r.studentReleaseCertified)).toBe(true)
+ expect(result.levels.filter(r=>r.registeredSemanticSteps>0).map(r=>r.address)).toEqual(['g01-l01','g01-l02'])
+ expect(result.levels.find(r=>r.address==='g02-l01')?.status).toBe('STAFF_PREVIEW')
+ expect(result.levels.every(r=>r.registeredSemanticSteps<=r.guidedSpeakingSteps)).toBe(true)
+})
+it('suggests revision only from previously acknowledged reviewed concepts',()=>{
+ const index=guidedSteps.findIndex(s=>registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,s))
+ const before=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,index)
+ const after=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,index+1)
+ expect(before.suggestedPractice).not.toContain('Revisit previously practised concepts')
+ expect(after.suggestedPractice).toContain('Revisit previously practised concepts: '+registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps[index])!.target)
+ expect(after.mastery).toBe('not-assessed')
 })

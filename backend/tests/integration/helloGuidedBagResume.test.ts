@@ -14,11 +14,12 @@ import { Student } from '../../src/models/Student'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Level } from '../../src/models/Level'
 import { Lesson } from '../../src/models/Lesson'
+import { GuidedSchoolRelease,GuidedStudentConsent } from '../../src/models/GuidedSchoolRelease'
 import { GuidedClassroomProgress } from '../../src/models/GuidedClassroomProgress'
 
 
 import { HELLO_RELEASE_FILTER } from '../../src/services/spoken-v2-release'
-import { GUIDED_REVISION,guidedSteps } from '../../src/curriculum/spoken-v2/guided-classroom'
+import { GUIDED_LEVEL,GUIDED_REVISION,guidedSteps } from '../../src/curriculum/spoken-v2/guided-classroom'
 
 
 import { S3Service } from '../../src/services/S3Service'
@@ -31,7 +32,7 @@ app.use(errorHandler)
 const route='/student'
 const dbName='talkora_hello_bag_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
+const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS'] as const
 const originalProvider={speechProvider:env.speechProvider,sarvamSttModel:env.sarvamSttModel,sarvamApiKey:env.sarvamApiKey}
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
@@ -124,6 +125,17 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  const shadowV2=await turn().expect(200)
  expect(shadowV2.body.data.ticket).toBeUndefined()
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
+ // Switch from the original pilot into the school-authorized exact revision rollout.
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='NO'
+ process.env.TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED='YES'
+ process.env.TALKORA_GUIDED_CONVERSATION_ENABLED='true'
+ process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='YES'
+ process.env.TALKORA_SEMANTIC_SCHOOL_UNITS=String(school._id)+':'+GUIDED_LEVEL+':'+GUIDED_REVISION
+ await turn().expect(403)
+ const expiresAt=new Date(Date.now()+3600000)
+ await GuidedSchoolRelease.create({_id:school._id,revision:GUIDED_REVISION,reviewHash,status:'APPROVED',expiresAt,educatorReview:'fixture-educator',consentReview:'fixture-consent',liveVoiceReview:'fixture-voice',safetyReview:'fixture-safety',capacityReview:'fixture-capacity'})
+ await turn().expect(403)
+ await GuidedStudentConsent.create({schoolId:school._id,studentId:student._id,revision:GUIDED_REVISION,status:'APPROVED',expiresAt})
  process.env.TALKORA_SEMANTIC_EVALUATION_MODE='approve'
  process.env.TALKORA_ADAPTIVE_RETRY_ENABLED='true'
  verdict='uncertain'
@@ -131,6 +143,15 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  expect(uncertain).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_CLEARLY'})
  expect(uncertain.ticket).toBeUndefined()
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ process.env.TALKORA_TEACHER_CONTRACT_V2='false'
+ transcript='example please'
+ const help=(await turn().expect(200)).body.data
+ expect(help).toMatchObject({coachingStage:'HELP',advance:false,retry:true})
+ expect(help.ticket).toBeUndefined()
+ expect(help.teacherContext).toBeDefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
+ transcript='backpack'
  verdict='match'
  const accepted=await turn().expect(200)
  expect(accepted.body.data).toMatchObject({advance:true,retry:false,language:'en-IN',evaluationSource:'QWEN_SEMANTIC'})
@@ -142,4 +163,7 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  expect((await availability().expect(200)).body.data.guidedState.cursor).toBe(38)
  expect(brain.mock.calls.filter(([url])=>String(url).endsWith('/v2/brain/semantic-answer'))).toHaveLength(1)
  expect(brain.mock.calls.filter(([url])=>String(url).endsWith('/v2/brain/semantic-answer-v2'))).toHaveLength(3)
+ await GuidedStudentConsent.updateOne({studentId:student._id,revision:GUIDED_REVISION},{$set:{status:'REVOKED'}})
+ await turn().expect(403)
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(38)
 },60000)
