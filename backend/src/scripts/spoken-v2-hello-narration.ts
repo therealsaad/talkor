@@ -2,6 +2,7 @@ import 'dotenv/config'
 /** Dry run by default. Run locally with existing Priya and AWS credentials.
  * No arbitrary text, no student data, no production process writes. */
 import fs from 'node:fs/promises'
+import 'dotenv/config'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import {coloursMicroturnNarrationDraft,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
