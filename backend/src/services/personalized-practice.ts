@@ -33,8 +33,8 @@ const copy={
  hi:{repeat:'ज़रूर। सवाल फिर से सुनो।',example:'यह उदाहरण सुनो।',nudge:'आराम से सवाल फिर से आज़माओ।',scaffold:'चलो आसान तरीके से कोशिश करें। चित्र देखो और बताओ।',sentence:'It is से शुरू करो, फिर रंग बताओ।',model:'उदाहरण सुनो, फिर खुद कोशिश करो।',return:'अब अंग्रेज़ी में कोशिश करो।'},
  mr:{repeat:'नक्की. प्रश्न पुन्हा ऐक.',example:'हे उदाहरण ऐक.',nudge:'निवांतपणे प्रश्न पुन्हा सोडव.',scaffold:'चला, सोप्या पद्धतीने प्रयत्न करू. चित्र बघ आणि सांग.',sentence:'It is ने सुरुवात कर, मग रंग सांग.',model:'उदाहरण ऐक, मग स्वतः प्रयत्न कर.',return:'आता इंग्रजीत प्रयत्न कर.'}
 }
-export function personalizedPractice(rubric:Rubric|undefined,scope:TeacherContextScope,token:unknown,pilot:boolean,independent:boolean):Practice|null{
- if(process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED!=='true'||!universalSemanticEnabled()||semanticMode()!=='approve'||!pilot||independent||!rubric||!Object.prototype.hasOwnProperty.call(dictionary,rubric.target))return null
+export function personalizedPractice(rubric:Rubric|undefined,scope:TeacherContextScope,token:unknown,eligible:boolean,independent:boolean):Practice|null{
+ if(process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED!=='true'||!universalSemanticEnabled()||semanticMode()!=='approve'||!eligible||independent||!rubric||!Object.prototype.hasOwnProperty.call(dictionary,rubric.target))return null
  const context=readTeacherContext(scope,token,topics)
  return {rubric,scope,attempts:context?.kind==='practice'?context.attempts:0}
 }

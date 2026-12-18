@@ -9,6 +9,7 @@ import {ok} from '../utils/ApiResponse'
 import {getSpeechProvider} from '../providers/speech'
 import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
+import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
 import {semanticMode} from '../services/semantic-answer-evaluator'
@@ -65,7 +66,9 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const category=classifyColoursAttempt(step,result.transcript)
  const scope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:p.ticket||''}
- const practice=personalizedPractice(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),scope,fields.teacherContext,guidedPilotEligible(req.auth),step.independent)
+ // Access and prompt receipt were verified above. School-wide AI still requires an exact revision opt-in.
+ const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,COLOURS_LEVEL,coloursDraft.revision)
+ const practice=personalizedPractice(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),scope,fields.teacherContext,semanticEligible,step.independent)
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
  const help=category==='accepted'?null:explicitPracticeHelp(practice,result.transcript,observed)
  if(practice&&help){
@@ -77,7 +80,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn:reply.englishReturn,heard:true,retry:true,advance:false,teachingSource:acknowledgement?'QWEN_GROUNDED_PRACTICE':'AUTHORED',coachingStage:reply.stage,teacherContext:reply.teacherContext})
   return
  }
- const semantic=category==='retry'&&universalSemanticEnabled()&&guidedPilotEligible(req.auth)
+ const semantic=category==='retry'&&universalSemanticEnabled()&&semanticEligible&&!step.independent
   ?await evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,step,result.transcript,abort.signal):null
  if(res.destroyed||abort.signal.aborted)return
  const accepted=category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')

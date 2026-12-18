@@ -166,3 +166,33 @@ it('derives skill evidence from the exact acknowledged prefix without counting n
  expect(()=>guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,-1)).toThrow()
  expect(()=>guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,guidedSteps.length+1)).toThrow()
 })
+
+import {semanticSchoolRolloutAllowed} from '../../src/services/semantic-school-rollout'
+import {semanticCurriculumReadiness} from '../../src/services/semantic-curriculum-readiness'
+it('requires an explicit school, unit and revision opt-in with no wildcards',()=>{
+ const school='a'.repeat(24)
+ const config={TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED:'YES',TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED:'YES',TALKORA_SEMANTIC_SCHOOL_UNITS:school+':'+COLOURS_LEVEL+':'+coloursDraft.revision}
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,coloursDraft.revision,config)).toBe(true)
+ expect(semanticSchoolRolloutAllowed('b'.repeat(24),COLOURS_LEVEL,coloursDraft.revision,config)).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,GUIDED_LEVEL,GUIDED_REVISION,config)).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,'old',config)).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,coloursDraft.revision,{...config,TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED:'NO'})).toBe(false)
+ expect(semanticSchoolRolloutAllowed(school,COLOURS_LEVEL,coloursDraft.revision,{...config,TALKORA_SEMANTIC_SCHOOL_UNITS:'*'})).toBe(false)
+})
+it('inventories every non-KG address without silently mapping the 64-entry catalog or certifying release',()=>{
+ const result=semanticCurriculumReadiness()
+ expect(result).toMatchObject({roadmapAddresses:110,kgExcluded:10,nonKgAddresses:100,spokenCatalogPlanningEntries:64,guidedAdapters:2,studentReleaseCertified:false})
+ expect(new Set(result.levels.map(r=>r.address)).size).toBe(100)
+ expect(result.levels.every(r=>r.grade>0&&!r.studentReleaseCertified)).toBe(true)
+ expect(result.levels.filter(r=>r.registeredSemanticSteps>0).map(r=>r.address)).toEqual(['g01-l01','g01-l02'])
+ expect(result.levels.find(r=>r.address==='g02-l01')?.status).toBe('STAFF_PREVIEW')
+ expect(result.levels.every(r=>r.registeredSemanticSteps<=r.guidedSpeakingSteps)).toBe(true)
+})
+it('suggests revision only from previously acknowledged reviewed concepts',()=>{
+ const index=guidedSteps.findIndex(s=>registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,s))
+ const before=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,index)
+ const after=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,index+1)
+ expect(before.suggestedPractice).not.toContain('Revisit previously practised concepts')
+ expect(after.suggestedPractice).toContain('Revisit previously practised concepts: '+registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps[index])!.target)
+ expect(after.mastery).toBe('not-assessed')
+})
