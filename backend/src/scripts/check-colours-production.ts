@@ -28,17 +28,25 @@ async function main(){
  }
  const rows:{key:string;sha256:string;textHash:string;tempo:number}[]=[]
  let valid=0
- for(const line of media){
+ const failures:Record<string,number>={}
+ const fail=(code:string)=>{failures[code]=(failures[code]||0)+1}
+ const missingAWS=['AWS_REGION','AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_S3_BUCKET'].filter(k=>!process.env[k]?.trim())
+ add('S3 configuration',missingAWS.length===0,missingAWS.length?'Missing '+missingAWS.join(', '):'Required settings present; credentials not printed')
+ for(const line of missingAWS.length?[]:media){
   try{
    const head=await S3Service.headAudio(line.s3Key)
-   if(!head?.sha256)continue
+   if(!head?.sha256){fail('missing-object-or-digest');continue}
    const audio=await readSpokenNarration(line)
    const sha256=createHash('sha256').update(Buffer.from(audio.audioBase64,'base64')).digest('hex')
-   if(sha256!==head.sha256)continue
+   if(sha256!==head.sha256){fail('digest-mismatch');continue}
    rows.push({key:line.s3Key,sha256,textHash:line.textHash,tempo:line.tempo});valid++
-  }catch{/* Continue so the operator sees the complete count. */}
+  }catch(error){
+   const name=(error as {name?:string})?.name
+   const safe=['AccessDenied','InvalidAccessKeyId','SignatureDoesNotMatch','ExpiredToken','PermanentRedirect','NoSuchBucket','TimeoutError','CredentialsProviderError']
+   fail(name&&safe.includes(name)?name:'media-read-failed')
+  }
  }
- add('Reviewed Priya WAV bytes',valid===media.length,valid+'/'+media.length+' verified')
+ add('Reviewed Priya WAV bytes',valid===media.length,valid+'/'+media.length+' verified'+(Object.keys(failures).length?' ('+Object.entries(failures).map(([k,v])=>k+': '+v).join(', ')+')':''))
  const hash=createHash('sha256').update(JSON.stringify(rows)).digest('hex')
  add('Approved media hash',valid===media.length&&/^[a-f0-9]{64}$/.test(expected)&&hash===expected,'Must match the human-reviewed full revision')
  const passed=checks.every(c=>c.passed)
