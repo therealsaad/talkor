@@ -8,7 +8,8 @@ import {ApiError} from '../utils/ApiError'
 import {ok} from '../utils/ApiResponse'
 import {getSpeechProvider} from '../providers/speech'
 import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
-import {evaluateUniversalAnswer,universalSemanticEnabled} from '../services/universal-semantic-answer'
+import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
+import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
 import {semanticMode} from '../services/semantic-answer-evaluator'
 import {classifyColoursAttempt,coloursDraft,COLOURS_LEVEL} from '../curriculum/spoken-v2/colours-authoring'
 import {automaticSpokenLocale,spokenLanguage,spokenPraise,spokenRetry} from '../curriculum/spoken-v2/spoken-language-support'
@@ -68,15 +69,16 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const accepted=category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')
  const evaluationSource=category==='accepted'?'RULE':accepted?semantic?.source:'RETRY'
  const locale=accepted?'en':automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
- const coached=category==='silence'?null:await coloursBrainEncouragement(step.id,accepted,locale,abort.signal)
+ const adaptive=adaptiveSemanticRetry(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),semantic?.verdict,locale,accepted,step.independent)
+ const coached=adaptive||category==='silence'?null:await coloursBrainEncouragement(step.id,accepted,locale,abort.signal)
  if(res.destroyed||abort.signal.aborted)return
- const message=(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&!step.independent&&category!=='silence'?' '+step.localized[locale]:'')
+ const message=adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&!step.independent&&category!=='silence'?' '+step.localized[locale]:'')
  const language=spokenLanguage(locale),audio=await azure(message,language,abort.signal)
  if(res.destroyed||abort.signal.aborted)return
  // Recheck grant and exact cursor before issuing evidence; only playback ACK advances.
  const current=await coloursStudentAccess(req.auth)
  if(current.id!==access.id||current.cursor!==access.cursor)throw ApiError.conflict('Teaching step changed')
- if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+ if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
 }))
 export default router
 

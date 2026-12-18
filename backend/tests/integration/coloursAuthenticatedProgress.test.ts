@@ -30,7 +30,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED'] as const
+const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -143,24 +143,41 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  process.env.TALKORA_SERVICE_KEY='synthetic-semantic-bridge-key-000000'
  process.env.TALKORA_UNIVERSAL_SEMANTIC_ENABLED='true'
  process.env.TALKORA_SEMANTIC_EVALUATION_MODE='shadow'
+ process.env.TALKORA_ADAPTIVE_RETRY_ENABLED='true'
+ let verdict='match'
  const brain=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
   const {phrase,...scope}=JSON.parse(String(options?.body))
   expect(phrase).toBe('this is red')
-  return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+  return new Response(JSON.stringify({...scope,verdict}),{status:200})
  })
  const sentencePrompt=await prompt(sentenceIndex,fresh).expect(200)
  const sentenceTurn=()=>request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
  transcript='this is red'
- expect((await sentenceTurn().expect(200)).body.data.ticket).toBeUndefined()
+ const shadow=(await sentenceTurn().expect(200)).body.data
+ expect(shadow.ticket).toBeUndefined()
+ expect(shadow.retryStrategy).toBeUndefined()
  process.env.TALKORA_SEMANTIC_EVALUATION_MODE='approve'
  transcript='red'
- expect((await sentenceTurn().expect(200)).body.data.ticket).toBeUndefined()
+ const partial=(await sentenceTurn().expect(200)).body.data
+ expect(partial).toMatchObject({retry:true,advance:false,retryStrategy:'COMPLETE_SENTENCE'})
+ expect(partial.ticket).toBeUndefined()
+ expect(partial.message).toContain('full English sentence')
+ transcript='this is blue'
+ const wrongSentence=(await sentenceTurn().expect(200)).body.data
+ expect(wrongSentence).toMatchObject({retry:true,advance:false,retryStrategy:'REFOCUS'})
+ expect(wrongSentence.ticket).toBeUndefined()
  transcript='this is red'
+ verdict='uncertain'
+ const uncertain=(await sentenceTurn().expect(200)).body.data
+ expect(uncertain).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_CLEARLY'})
+ expect(uncertain.ticket).toBeUndefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
+ verdict='match'
  const semantic=await sentenceTurn().expect(200)
  expect(semantic.body.data).toMatchObject({advance:true,retry:false,evaluationSource:'QWEN_SEMANTIC'})
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  expect((await ack(sentenceIndex,semantic.body.data.ticket,fresh).expect(200)).body.data.cursor).toBe(sentenceIndex+1)
- expect(brain).toHaveBeenCalledTimes(2)
+ expect(brain).toHaveBeenCalledTimes(3)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
  await availability(fresh).expect(403)
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex+1)

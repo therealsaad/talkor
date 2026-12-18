@@ -6,7 +6,10 @@ import {registeredRubric,boundedRubricCandidate,evaluateUniversalAnswer,parseUni
 const hello=guidedSteps.find(s=>s.id==='spoken-v2-g01-l01-s07-t05')!
 const colourSession=coloursDraft.sessions.find(s=>s.sessionId==='spoken-v2-g01-l02-s04')!
 const colour={...colourSession.turns.find(s=>s.id==='spoken-v2-g01-l02-s04-t03')!,independent:false}
-const flags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SERVICE_KEY'] as const
+import {adaptiveSemanticRetry} from '../../src/services/semantic-adaptive-retry'
+import {runSemanticAcceptance,semanticAcceptanceCases} from '../../src/services/semantic-live-check'
+
+const flags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SERVICE_KEY','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
 const original=Object.fromEntries(flags.map(k=>[k,process.env[k]]))
 beforeEach(()=>{
  process.env.TALKORA_GUIDED_QWEN_ENABLED='true'
@@ -64,4 +67,34 @@ it('uses conservative fallback only for service failures, never for partial or u
  expect(await run('this is red')).toEqual({verdict:'retry',source:'QWEN_SEMANTIC'})
  process.env.TALKORA_UNIVERSAL_SEMANTIC_ENABLED='false'
  expect(await run('this is red')).toBeNull()
+})
+
+it('adapts only enabled, approved, non-independent practice and never discloses the target',()=>{
+ const r=registeredRubric(COLOURS_LEVEL,coloursDraft.revision,colour)!
+ process.env.TALKORA_ADAPTIVE_RETRY_ENABLED='true'
+ for(const locale of ['en','hi','mr'] as const){
+  const partial=adaptiveSemanticRetry(r,'partial',locale,false,false)
+  expect(partial?.strategy).toBe('COMPLETE_SENTENCE')
+  expect(partial?.message).not.toMatch(/\bred\b|लाल/)
+  expect(adaptiveSemanticRetry(r,'uncertain',locale,false,false)?.strategy).toBe('REPEAT_CLEARLY')
+  expect(adaptiveSemanticRetry(r,'retry',locale,false,false)?.strategy).toBe('REFOCUS')
+  expect(adaptiveSemanticRetry(r,'partial',locale,false,true)).toBeNull()
+  expect(adaptiveSemanticRetry(r,'match',locale,true,false)).toBeNull()
+ }
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='shadow'
+ expect(adaptiveSemanticRetry(r,'partial','en',false,false)).toBeNull()
+})
+it('live harness covers all registered rubrics and fails if deterministic fallback masks a missing Qwen',async()=>{
+ const cases=semanticAcceptanceCases(true)
+ expect(new Set(cases.filter(c=>c.name==='rubric-coverage').map(c=>c.rubric.stepId)).size).toBe(registry.length)
+ const evaluate:typeof evaluateUniversalAnswer=async(_lesson,_revision,step,phrase)=>{
+  const c=cases.find(c=>c.rubric.stepId===step.id&&c.phrase===phrase)!
+  return {verdict:c.verdict,source:c.source}
+ }
+ expect((await runSemanticAcceptance(true,evaluate)).passed).toBe(true)
+ const offline:typeof evaluateUniversalAnswer=async()=>({verdict:'match',source:'RULE'})
+ const report=await runSemanticAcceptance(false,offline)
+ expect(report.passed).toBe(false)
+ expect(report.liveModelPassed).toBe(0)
+ expect(report.studentReleaseCertified).toBe(false)
 })
