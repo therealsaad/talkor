@@ -18,6 +18,9 @@ import '../models/KGAlphabetAttempt'
 import '../models/KGAlphabetProgress'
 import '../models/KGAlphabetSubmission'
 import '../models/KGIntroPlayback'
+import '../models/GuidedSchoolRelease'
+import '../models/GuidedUnitSchoolRelease'
+import '../models/GuidedClassroomProgress'
 
 export type StudentIndexCollection = ReturnType<NonNullable<typeof mongoose.connection.db>['collection']>
 

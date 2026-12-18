@@ -1,3 +1,4 @@
+import 'dotenv/config'
 /** Dry run by default. Run locally with existing Priya and AWS credentials.
  * No arbitrary text, no student data, no production process writes. */
 import fs from 'node:fs/promises'
@@ -51,7 +52,12 @@ async function main(){
  if(reviewPack){
   const {files,reviewHash}=await local()
   const output=path.join(dir,'review-'+reviewHash+'.html')
-  await fs.writeFile(output,buildColoursNarrationReview(coloursDraft.revision,reviewHash,files.map(({line,digest})=>({id:line.id,text:line.text,output:line.output,sha256:digest}))),{flag:'wx'})
+  const html=buildColoursNarrationReview(coloursDraft.revision,reviewHash,files.map(({line,digest})=>({id:line.id,text:line.text,output:line.output,sha256:digest})))
+  try{await fs.writeFile(output,html,{flag:'wx'})}
+  catch(error){
+   if((error as NodeJS.ErrnoException).code!=='EEXIST')throw error
+   if(await fs.readFile(output,'utf8')!==html)throw Error('Existing review pack differs from the current manifest; keep it and select a clean --out folder')
+  }
   console.log(JSON.stringify({mode:'review-pack',count:files.length,reviewHash,output,approved:false},null,2))
   return
  }

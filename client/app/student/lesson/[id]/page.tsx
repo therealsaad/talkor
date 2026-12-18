@@ -6,6 +6,7 @@ import { ActivityEngine } from '@/components/lessons/activity-engine'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService, type FastLessonPackage } from '@/services/curriculum-service'
+import { StudentColours } from '@/features/lessons/grades/class-01/level-02/StudentColours'
 import { StoryPlayer } from '@/features/lessons/grades/class-01/level-01/HelloAndMePreview'
 import type { HelloPractice } from '@/features/lessons/use-story-voice'
 import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Class1Immersion'
@@ -60,6 +61,7 @@ export default function StudentLessonPage() {
   }
   if(hello&&hello.token===token&&student?.grade===1&&hello.practice.lessonId===lessonId)return <StoryPlayer key={lessonId} audience="student" initialPractice={hello.practice}/>
   if (!lesson || !session?.student) return <TalkoraLoader message="Miss Julie is getting your lesson ready..." />
+  if (student?.grade===1 && lesson.grade===1 && lesson.lesson.id===lessonId && lesson.experienceId==='spoken-v2-g01-l02') return <StudentColours key={lessonId}/>
   if (!lesson.activities.length) {
     return <main className="talkora-error"><h1>This lesson has no activities yet.</h1>
       <button type="button" onClick={() => router.replace('/student/home')}>Back to classroom</button>

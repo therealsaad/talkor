@@ -1,5 +1,6 @@
 /** Local, synthetic model-only acceptance. No database, STT, TTS or student data. */
 import { performance } from 'node:perf_hooks'
+import { brainOrigin } from '../config/voice-service-origins'
 import { env } from '../config/env'
 import { coloursDraft, COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
 import { coloursBrainEncouragement } from '../services/colours-brain-encouragement'
@@ -9,7 +10,7 @@ async function main() {
  if (env.isProd || process.env.TALKORA_COLOURS_QWEN_TEST_ACK !== 'LOCAL_SYNTHETIC') throw Error('Use LOCAL_SYNTHETIC acknowledgement on a non-production brain')
  if (teacherContractVersion() !== 'teacher-turn-v2' || process.env.TALKORA_COLOURS_QWEN_ENABLED !== 'true') throw Error('Enable the v2 contract and Colours Qwen flag')
  if ((process.env.TALKORA_SERVICE_KEY || env.talkoraServiceKey).length < 32) throw Error('Configure your existing local brain service key; do not print or share it')
- const readiness = await fetch('http://127.0.0.1:8002/v1/brain/ready', {redirect:'error',headers:{'X-Talkora-Service-Key':process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey},signal:AbortSignal.timeout(20000)})
+ const readiness = await fetch(brainOrigin()+'/v1/brain/ready', {redirect:'error',headers:{'X-Talkora-Service-Key':process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey},signal:AbortSignal.timeout(20000)})
  if (!readiness.ok) throw Error('Local brain readiness failed (HTTP '+readiness.status+')')
  const normal = coloursDraft.sessions.filter(s=>!s.independent&&!s.recall).flatMap(s=>s.turns).find(t=>t.listenAfter)
  const independent = coloursDraft.sessions.filter(s=>s.independent||s.recall).flatMap(s=>s.turns).find(t=>t.listenAfter)
