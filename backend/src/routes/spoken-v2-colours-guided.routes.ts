@@ -8,6 +8,7 @@ import {ApiError} from '../utils/ApiError'
 import {ok} from '../utils/ApiResponse'
 import {getSpeechProvider} from '../providers/speech'
 import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
+import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
 import {semanticMode} from '../services/semantic-answer-evaluator'
@@ -63,22 +64,36 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const category=classifyColoursAttempt(step,result.transcript)
+ const scope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:p.ticket||''}
+ const practice=personalizedPractice(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),scope,fields.teacherContext,guidedPilotEligible(req.auth),step.independent)
+ const observed=automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
+ const help=category==='accepted'?null:explicitPracticeHelp(practice,result.transcript,observed)
+ if(practice&&help){
+  const reply=practiceHelp(practice,help.intent,help.locale,step.localized[help.locale])
+  const acknowledgement=await practiceAcknowledgement(practice,help.locale,abort.signal)
+  if(res.destroyed||abort.signal.aborted)return
+  const message=[acknowledgement,reply.message].filter(Boolean).join(' '),language=spokenLanguage(reply.locale)
+  const audio=await azure(message,language,abort.signal,reply.englishReturn||undefined)
+  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn:reply.englishReturn,heard:true,retry:true,advance:false,teachingSource:acknowledgement?'QWEN_GROUNDED_PRACTICE':'AUTHORED',coachingStage:reply.stage,teacherContext:reply.teacherContext})
+  return
+ }
  const semantic=category==='retry'&&universalSemanticEnabled()&&guidedPilotEligible(req.auth)
   ?await evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,step,result.transcript,abort.signal):null
  if(res.destroyed||abort.signal.aborted)return
  const accepted=category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')
  const evaluationSource=category==='accepted'?'RULE':accepted?semantic?.source:'RETRY'
- const locale=accepted?'en':automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
- const adaptive=adaptiveSemanticRetry(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),semantic?.verdict,locale,accepted,step.independent)
- const coached=adaptive||category==='silence'?null:await coloursBrainEncouragement(step.id,accepted,locale,abort.signal)
+ const locale=accepted?'en':observed
+ const personalized=accepted?null:practiceRetry(practice,semantic?.verdict,locale,step.localized[locale])
+ const adaptive=personalized?null:adaptiveSemanticRetry(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),semantic?.verdict,locale,accepted,step.independent)
+ const coached=personalized||adaptive||category==='silence'?null:await coloursBrainEncouragement(step.id,accepted,locale,abort.signal)
  if(res.destroyed||abort.signal.aborted)return
- const message=adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&!step.independent&&category!=='silence'?' '+step.localized[locale]:'')
- const language=spokenLanguage(locale),audio=await azure(message,language,abort.signal)
+ const message=personalized?personalized.message:adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&!step.independent&&category!=='silence'?' '+step.localized[locale]:'')
+ const language=spokenLanguage(locale),audio=await azure(message,language,abort.signal,personalized?.englishReturn||undefined)
  if(res.destroyed||abort.signal.aborted)return
  // Recheck grant and exact cursor before issuing evidence; only playback ACK advances.
  const current=await coloursStudentAccess(req.auth)
  if(current.id!==access.id||current.cursor!==access.cursor)throw ApiError.conflict('Teaching step changed')
- if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+ if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext,englishReturn:personalized.englishReturn}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
 }))
 export default router
 

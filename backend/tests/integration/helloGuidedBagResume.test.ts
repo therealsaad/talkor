@@ -31,7 +31,7 @@ app.use(errorHandler)
 const route='/student'
 const dbName='talkora_hello_bag_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
+const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2'] as const
 const originalProvider={speechProvider:env.speechProvider,sarvamSttModel:env.sarvamSttModel,sarvamApiKey:env.sarvamApiKey}
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
@@ -131,6 +131,15 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  expect(uncertain).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_CLEARLY'})
  expect(uncertain.ticket).toBeUndefined()
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ process.env.TALKORA_TEACHER_CONTRACT_V2='false'
+ transcript='example please'
+ const help=(await turn().expect(200)).body.data
+ expect(help).toMatchObject({coachingStage:'HELP',advance:false,retry:true})
+ expect(help.ticket).toBeUndefined()
+ expect(help.teacherContext).toBeDefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
+ transcript='backpack'
  verdict='match'
  const accepted=await turn().expect(200)
  expect(accepted.body.data).toMatchObject({advance:true,retry:false,language:'en-IN',evaluationSource:'QWEN_SEMANTIC'})
