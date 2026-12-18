@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import { spokenLevelPlan } from '../../../spoken-curriculum-registry'
@@ -64,18 +64,67 @@ const modes: Record<StoryVoicePhase, Mode> = {
   feedback:'Praise', retry:'Retry', error:'Retry',
 }
 
-function Classroom() {
+type Position = {index:number;part:number}
+const pictures = [[0],[1],[2],[3,4,4],[5],[6],[7],[8,9],[0,10,11],[7],[0],[0,6],[0,4]]
+function StudentFilm({finish}:{finish:()=>Promise<void>}) {
+  const ref=useRef<HTMLVideoElement>(null)
+  const playedThrough=useRef(0)
+  const [resume,setResume]=useState(false)
+  const [error,setError]=useState(false)
+  const [loading,setLoading]=useState(true)
+  const play=useCallback(()=>{
+    const v=ref.current
+    if(v)void v.play().then(()=>setResume(false)).catch(()=>setResume(true))
+  },[])
+  useEffect(()=>{play()},[play])
+  return <section className={s.cinema}>
+    <video ref={ref} className={s.video} controls={false} playsInline disablePictureInPicture disableRemotePlayback
+      tabIndex={-1} src={movie} lang="en" aria-label="English introduction" preload="auto"
+      onContextMenu={e=>e.preventDefault()} onKeyDown={e=>e.preventDefault()} onWaiting={()=>setLoading(true)}
+      onPlaying={()=>{setResume(false);setLoading(false)}} onError={()=>setError(true)}
+      onPause={e=>{
+        const video=e.currentTarget
+        if(!video.ended&&video.currentTime>0)play()
+      }}
+      onSeeking={e=>{
+        const video=e.currentTarget
+        if(Math.abs(video.currentTime-playedThrough.current)>.5)video.currentTime=playedThrough.current
+      }}
+      onTimeUpdate={e=>{
+        const video=e.currentTarget
+        if(!video.seeking&&!video.paused)playedThrough.current=video.currentTime
+      }}
+      onRateChange={e=>{if(e.currentTarget.playbackRate!==1)e.currentTarget.playbackRate=1}}
+      onEnded={e=>{
+        const v=e.currentTarget
+        const played=v.played
+        const gapless=Array.from({length:Math.max(0,played.length-1)},(_,i)=>
+          played.start(i+1)-played.end(i)).every(gap=>gap<=.25)
+        if(!v.ended||v.duration<89.9||played.length===0||played.start(0)>.15||
+          played.end(played.length-1)<v.duration-.2||!gapless){
+          setError(true);return
+        }
+        void finish().catch(()=>setError(true))
+      }}/>
+    {error?<button onClick={()=>location.reload()}>Reload introduction</button>:
+      resume?<button onClick={play}>Start introduction</button>:loading?<p role="status">Loading introduction…</p>:null}
+  </section>
+}
+
+export function Classroom({student=false,position,watched=false,finishFilm}:{
+  student?:boolean;position?:Position;watched?:boolean;finishFilm?:()=>Promise<void>
+}={}) {
   const { locale } = useLanguage()
-  const [intro, setIntro] = useState(true)
-  const [state, setState] = useState(initialStoryState)
-  const [part, setPart] = useState(0)
+  const [intro, setIntro] = useState(!watched)
+  const [state, setState] = useState({...initialStoryState,index:position?.index??0})
+  const [part, setPart] = useState(position?.part??0)
   const step = draft.sessions[state.index]
   const turns = sequence[state.index].turns
   const turn = turns[part]
   const guided = canShowModel(step)
   const lesson = guided && 'teach' in turn ? turn : null
   const id = step.id + (part ? '-t'+part : '')
-  const voice = useStoryVoice(id, locale, 'staff', undefined, !intro)
+  const voice = useStoryVoice(id, locale, student?'student':'staff', undefined, !intro)
   const {phase, available, availabilityFailed, problem, providerMissing} = voice
   const text = cues[locale]
   const busy = ['loading','speaking','listening','thinking'].includes(phase)
@@ -94,12 +143,14 @@ function Classroom() {
     }
   }
 
-  // Only a verified staff turn whose feedback audio has ended reaches feedback.
-  // Moving the rehearsal cursor has no relationship to saved progress.
+  // Student feedback is acknowledged by the server before the cursor moves.
   useEffect(() => {
     if (!available || !correct || last || intro) return
-    const timer = window.setTimeout(() => {
-      if (document.hidden) return
+    function advance() {
+      if (document.hidden) {
+        document.addEventListener('visibilitychange', advance, {once:true})
+        return
+      }
       if (part+1 < turns.length) {
         setState(old => ({...old,selected:null}))
         setPart(part+1)
@@ -107,32 +158,40 @@ function Classroom() {
         setState(old => storyTransition(old,{type:'NEXT'},draft.sessions))
         setPart(0)
       }
-    }, 1250)
-    return () => window.clearTimeout(timer)
+    }
+    const timer = window.setTimeout(advance, 1250)
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', advance) }
   }, [available, correct, intro, last, part, turns.length, locale, id])
 
+  const picture=guided?pictures[state.index]?.[part]:undefined
+  if(student&&last&&correct)return <main className={s.page}>Practice saved. Pronunciation review pending.</main>
   return <main className={s.page}>
     <header>
-      <Link href="/school/curriculum-map?curriculum=spoken-v2">← Curriculum</Link>
-      <strong>Staff preview · No scores or saved progress</strong>
+      {student?<strong>Class 2 · Level 1</strong>:<> <Link href="/school/curriculum-map?curriculum=spoken-v2">← Curriculum</Link>
+      <strong>Staff preview · No scores or saved progress</strong></>}
       <LanguageSelector />
     </header>
-    {intro ? <Introduction finish={() => open(state.index)} /> :
+    {intro && student ? <StudentFilm finish={async()=>{await finishFilm!();setIntro(false)}}/> : intro ? <Introduction finish={() => open(state.index)} /> :
     <section className={s.stage}>
       <div className={s.scene}>
         <Entrance />
         <ClassroomJulie pose={modes[phase]} />
       </div>
       <div className={s.card}>
+        <div className={s.visual}>
+        {picture!==undefined&&<div key={id} className={s.picture} role="img" aria-label={turn.question}
+          style={{backgroundPosition:(picture%4)*100/3+'% '+Math.floor(picture/4)*50+'%'}}/>}
+        </div>
         <small>CLASS 2　/　LEVEL 1　 ·　{draft.standard}</small>
         <h1>{plan.title[locale]}</h1>
-        <label className={s.picker}>{copy[locale][0]} {step.week} · {step.minutes} min
+        {!student&&<label className={s.picker}>{copy[locale][0]} {step.week} · {step.minutes} min
           <select aria-label={copy[locale][1]} value={state.index} onChange={e => open(Number(e.target.value))}>
             {draft.sessions.map((a,i) => <option key={a.id} value={i}>{i+1}. {a.title}</option>)}
           </select>
-        </label>
+        </label>}
         <section key={id} className={s.lesson} data-phase={phase}>
           <small>MISS JULIE · {part+1}/{turns.length}</small>
+          {lesson && <strong className={s.target} lang="en">{turn.model}</strong>}
           {lesson && <p className={s.teach}>{lesson.teach[locale]}</p>}
           <h2 lang="en">{turn.question}</h2>
           {locale!=='en' && <p lang={locale}>{turn[locale]}</p>}
@@ -154,10 +213,11 @@ function Classroom() {
               else if (busy) voice.stop()
               else void voice.start('practice',false)
             }}>
-            <Mic size={23} aria-hidden />{availabilityFailed?text[13]:busy?text[7]:retry?text[6]:text[0]}
+            <Mic size={23} aria-hidden />{availabilityFailed?text[13]:busy?text[7]:text[0]}
           </button>
+          {retry&&available&&<button className={s.retry} onClick={()=>void voice.start('practice',false)}>{text[6]}</button>}
         </section>
-        <button className={s.back} onClick={() => open(-1)}>↶ Introduction</button>
+        {!student&&<button className={s.back} onClick={() => open(-1)}>↶ Introduction</button>}
       </div>
     </section>}
   </main>
