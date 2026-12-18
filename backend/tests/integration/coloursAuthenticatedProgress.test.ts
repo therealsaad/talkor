@@ -15,6 +15,8 @@ import { Student } from '../../src/models/Student'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Level } from '../../src/models/Level'
 import { Lesson } from '../../src/models/Lesson'
+import {GuidedLearningMemory} from '../../src/models/GuidedLearningMemory'
+import {memoryOwner} from '../../src/services/guided-learning-memory'
 import { GuidedClassroomProgress } from '../../src/models/GuidedClassroomProgress'
 import { GuidedUnitSchoolRelease } from '../../src/models/GuidedUnitSchoolRelease'
 import { GuidedStudentConsent,GuidedSchoolRelease } from '../../src/models/GuidedSchoolRelease'
@@ -35,7 +37,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED'] as const
+const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_GUIDED_MEMORY_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -50,10 +52,12 @@ beforeAll(async()=>{
  if(external&&external!=='mongodb://127.0.0.1:27017')throw Error('Refusing a non-local test database')
  if(!external)memory=await MongoMemoryServer.create({binary:{version:process.env.MONGOMS_VERSION||'7.0.14'}})
  await mongoose.connect(external||memory!.getUri(),{dbName,serverSelectionTimeoutMS:15000})
- await Promise.all([GuidedClassroomProgress.init(),GuidedStudentConsent.init(),GuidedUnitSchoolRelease.init()])
+ await Promise.all([GuidedClassroomProgress.init(),GuidedStudentConsent.init(),GuidedUnitSchoolRelease.init(),GuidedLearningMemory.init()])
  process.env.TALKORA_SHARED_RATE_LIMITS='true'
  process.env.TALKORA_COLOURS_REVIEW_HASH=reviewHash
  process.env.TALKORA_COLOURS_STUDENT_ENABLED='YES'
+ process.env.TALKORA_GUIDED_MEMORY_ENABLED='YES'
+ process.env.TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED='YES'
  process.env.TALKORA_COLOURS_QWEN_ENABLED='false'
 },90000)
 
@@ -146,6 +150,54 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect((await availability(fresh).expect(200)).body.data.guidedState.cursor).toBe(3)
  expect((await GuidedClassroomProgress.findById(teachingId(a)).lean())?.cursor).toBe(guidedSteps.length)
  expect((await availability(otherToken).expect(200)).body.data.guidedState.cursor).toBe(0)
+ // Isolated second student: explicit memory consent, a real signed lesson ACK,
+ // due review, separate signed review ACK, replay rejection and privacy deletion.
+ const memoryRoute='/student/learning-memory/colours'
+ await request(app).get(memoryRoute).set(header(otherToken)).expect(403)
+ expect(await GuidedLearningMemory.countDocuments()).toBe(0)
+ await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{learningMemoryApproved:true,expiresAt:new Date(Date.now()+30*86400000)}})
+ await GuidedUnitSchoolRelease.updateOne({schoolId:b.schoolId,revision},{$set:{expiresAt:new Date(Date.now()+30*86400000)}})
+ const empty=(await request(app).get(memoryRoute).set(header(otherToken)).expect(200)).body.data
+ expect(empty.recordedItems).toBe(0)
+ // Fixture cursor only; no historical backfill occurs.
+ await GuidedClassroomProgress.create({_id:otherId,cursor:2})
+ const memoryPractice=await prompt(2,otherToken).expect(200)
+ const bTurn=await request(app).post(route+'/guided/turn').set(header(otherToken)).field('sessionId',coloursSteps[2].id).field('locale','en').field('ticket',memoryPractice.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'}).expect(200)
+ expect(await GuidedLearningMemory.countDocuments()).toBe(0)
+ await ack(2,bTurn.body.data.ticket,otherToken).expect(200)
+ await ack(2,bTurn.body.data.ticket,otherToken).expect(200)
+ const owner=memoryOwner({id:String(b._id),schoolId:String(b.schoolId),role:'STUDENT'})
+ expect(await GuidedLearningMemory.countDocuments({owner})).toBe(1)
+ const saved=(await GuidedLearningMemory.findOne({owner}).lean())!
+ expect(saved.reviews).toBe(0)
+ expect(saved.dueAt.getTime()-saved.lastPractisedAt.getTime()).toBe(86400000)
+ expect(JSON.stringify(saved)).not.toContain(String(b._id))
+ expect((await request(app).get(memoryRoute).set(header(otherToken)).expect(200)).body.data.due).toHaveLength(0)
+ await GuidedLearningMemory.updateOne({_id:saved._id},{$set:{dueAt:new Date(Date.now()-1000)}})
+ const due=(await request(app).get(memoryRoute).set(header(otherToken)).expect(200)).body.data.due
+ expect(due).toHaveLength(1)
+ expect(due[0].stepId).toBe(coloursSteps[2].id)
+ const revisionPrompt=(await request(app).post(memoryRoute+'/prompt').set(header(otherToken)).send({stepId:due[0].stepId}).expect(200)).body.data
+ const reviewTurn=()=>request(app).post(memoryRoute+'/turn').set(header(otherToken)).field('stepId',due[0].stepId).field('ticket',revisionPrompt.ticket).field('locale','en').field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+ transcript='blue'
+ const failedReview=(await reviewTurn().expect(200)).body.data
+ expect(failedReview).toMatchObject({accepted:false,retry:true})
+ expect(failedReview.ticket).toBeUndefined()
+ transcript='red'
+ const passedReview=(await reviewTurn().expect(200)).body.data
+ expect(passedReview.accepted).toBe(true)
+ expect((await GuidedLearningMemory.findById(saved._id).lean())?.reviews).toBe(0)
+ const reviewAck=(ticket:string)=>request(app).post(memoryRoute+'/ack').set(header(otherToken)).send({stepId:due[0].stepId,ticket})
+ await reviewAck(revisionPrompt.ticket).expect(409)
+ const reviewState=(await reviewAck(passedReview.ticket).expect(200)).body.data
+ expect(reviewState).toMatchObject({reviews:1,mastery:'not-assessed'})
+ await reviewAck(passedReview.ticket).expect(404)
+ expect((await GuidedClassroomProgress.findById(otherId).lean())?.cursor).toBe(3)
+ await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{learningMemoryApproved:false}})
+ await request(app).get(memoryRoute).set(header(otherToken)).expect(403)
+ await request(app).delete('/student/learning-memory').set(header(otherToken)).expect(200)
+ expect(await GuidedLearningMemory.countDocuments({owner})).toBe(0)
+
  // Synthetic checkpoint for a sentence turn; verify shadow, partial, Qwen and signed ACK.
  const sentenceIndex=coloursSteps.findIndex(t=>t.id==='spoken-v2-g01-l02-s04-t03')
  await GuidedClassroomProgress.updateOne({_id:id},{$set:{cursor:sentenceIndex}})

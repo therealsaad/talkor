@@ -1,0 +1,14 @@
+# Phase 7: consent-scoped learning memory
+
+Disabled by default. The new memory collection is separate from lesson progress and holds only a pseudonymous owner/scope hash, authored step ID, review count and scheduling dates. No raw speech, transcript, name, generated profile or inferred mastery. No automatic historic backfill. Capture occurs after a valid signed lesson ACK for a currently acknowledged, reviewed, non-independent rubric. Optional memory failure does not break lesson progress.
+
+Before enabling `TALKORA_GUIDED_MEMORY_ENABLED=YES`, require shared school rate limits (`TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED=YES` and distributed limits), ensure model indexes are installed through the existing index setup, including the `guided_memory_expiry` TTL index. Confirm the separate memory purpose with school/guardian and record explicit `learningMemoryApproved: true` on the current GuidedStudentConsent document; the existing voice consent alone is insufficient. Current school approval, exact media hash, active student, revision, and lesson access remain required, even for pilot identities. Updating consent rotates the memory scope; expired/superseded data is not returned. Rows expire at the earliest of school/consent expiry or 90 days from creation. Expired rows are never served even before Mongo's TTL sweep. The student may clear their existing revision records through DELETE; an operator must revoke the separate consent to prevent future captures, and can purge revoked records under the approved privacy procedure. 
+
+Authenticated student routes beneath the existing spoken-v2 student router:
+- GET /learning-memory/hello or /learning-memory/colours: up to five due reviewed prompts, next due date and count of current records.
+- POST /learning-memory/:unit/prompt: body stepId, optional locale. Returns reviewed fixed narration and isolated prompt receipt.
+- POST /learning-memory/:unit/turn: multipart audio, stepId, ticket, durationMs, locale. Uses Sarvam, deterministic reviewed answer patterns and Azure feedback; no transcript retention or Qwen memory payload.
+- POST /learning-memory/:unit/ack: body stepId and accepted review receipt after playback. Atomic schedule advance; no XP, unlock, lesson cursor or mastery mutation.
+- DELETE /learning-memory: clears this authenticated student's revision records, even when the feature is disabled.
+
+Spacing starts at one day, then successful acknowledged reviews schedule 3, 7, 14 and 30 days (capped at 30). Retry leaves the item due without penalizing the student. The prompt stays curriculum-approved; no new generated difficulty content is claimed. Receipt scope is separate from the lesson ACK. No KG interaction or production activation. This PR provides backend revision APIs; a dedicated learner-facing revision page and live provider acceptance are follow-up work.

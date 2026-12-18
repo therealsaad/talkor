@@ -3,6 +3,7 @@ import { Router } from 'express'
 import {once} from 'node:events'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
+import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
@@ -237,6 +238,7 @@ router.post('/guided/ack',catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
  const access=await guidedAccess(req.auth)
  const state=await acknowledgeGuided(access,input.sessionId,input.ticket)
+ await rememberAcknowledgedStep(access,state.cursor,input.sessionId,GUIDED_LEVEL,GUIDED_REVISION,process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'','hello')
  res.setHeader('Cache-Control','no-store');ok(res,state)
 }))
 router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
