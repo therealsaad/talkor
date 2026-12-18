@@ -31,7 +31,7 @@ app.use(errorHandler)
 const route='/student'
 const dbName='talkora_hello_bag_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY','TALKORA_UNIVERSAL_SEMANTIC_ENABLED'] as const
+const flags=['TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','AZURE_SPEECH_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
 const originalProvider={speechProvider:env.speechProvider,sarvamSttModel:env.sarvamSttModel,sarvamApiKey:env.sarvamApiKey}
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
@@ -107,11 +107,12 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  process.env.TALKORA_SERVICE_KEY='synthetic-semantic-bridge-key-000000'
  process.env.TALKORA_SEMANTIC_EVALUATION_MODE='shadow'
  transcript='backpack'
+ let verdict='match'
  const brain=jest.spyOn(global,'fetch').mockImplementation(async(url,options)=>{
   if(String(url).endsWith('/v2/brain/semantic-answer')||String(url).endsWith('/v2/brain/semantic-answer-v2')){
    const {phrase,...scope}=JSON.parse(String(options?.body))
    expect(phrase).toBe('backpack')
-   return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+   return new Response(JSON.stringify({...scope,verdict}),{status:200})
   }
   return new Response('',{status:503})
  })
@@ -124,6 +125,13 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  expect(shadowV2.body.data.ticket).toBeUndefined()
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
  process.env.TALKORA_SEMANTIC_EVALUATION_MODE='approve'
+ process.env.TALKORA_ADAPTIVE_RETRY_ENABLED='true'
+ verdict='uncertain'
+ const uncertain=(await turn().expect(200)).body.data
+ expect(uncertain).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_CLEARLY'})
+ expect(uncertain.ticket).toBeUndefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
+ verdict='match'
  const accepted=await turn().expect(200)
  expect(accepted.body.data).toMatchObject({advance:true,retry:false,language:'en-IN',evaluationSource:'QWEN_SEMANTIC'})
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(37)
@@ -133,5 +141,5 @@ it('resumes the persisted 6/16 bag checkpoint through authenticated speech and s
  expect((await ack(accepted.body.data.ticket).expect(200)).body.data.cursor).toBe(38)
  expect((await availability().expect(200)).body.data.guidedState.cursor).toBe(38)
  expect(brain.mock.calls.filter(([url])=>String(url).endsWith('/v2/brain/semantic-answer'))).toHaveLength(1)
- expect(brain.mock.calls.filter(([url])=>String(url).endsWith('/v2/brain/semantic-answer-v2'))).toHaveLength(2)
+ expect(brain.mock.calls.filter(([url])=>String(url).endsWith('/v2/brain/semantic-answer-v2'))).toHaveLength(3)
 },60000)

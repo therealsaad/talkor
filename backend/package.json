@@ -38,7 +38,8 @@
     "kg:azure:warm": "tsx src/scripts/prewarm-kg-azure-audio.ts",
     "test:kg-azure-audio": "node --test tests/kg-azure-narration.node.test.cjs",
     "test:synthetic-teaching-harness": "jest --runInBand tests/unit/syntheticTeachingHarness.test.ts",
-    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts"
+    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts",
+    "check:semantic:live": "tsx src/scripts/check-semantic-live.ts"
   },
   "engines": {
     "node": ">=18"

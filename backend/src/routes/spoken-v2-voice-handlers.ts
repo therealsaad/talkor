@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import {once} from 'node:events'
-import {evaluateUniversalAnswer,universalSemanticEnabled} from '../services/universal-semantic-answer'
+import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
+import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
 import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
@@ -376,25 +377,26 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const evaluationSource=answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
  const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
  const locale=accepted?'en':translation?.locale??observed
+ const adaptive=translation?null:adaptiveSemanticRetry(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),universal?.verdict,locale,accepted,step.independent)
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
  // All recognized turns receive Qwen feedback when enabled. Independent and
  // sensitive turns use a categorical observation and exact encouragement choices.
- const conversational=category!=='silence'&&conversationEnabled()
+ const conversational=!adaptive&&category!=='silence'&&conversationEnabled()
  const generated=conversational?await timer.time('llm',()=>guidedConversation(step,result.transcript,locale,abort.signal,accepted)):null
  if(res.destroyed||abort.signal.aborted)return
  const naturalReply=generated
  // Do not incur a second Qwen inference after a conversation timeout.
- const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
+ const action=!adaptive&&!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  const pictureHint=accepted?'':guidedPictureRetryHint(step)
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
  const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),pictureHint||((action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text)):null
- const authoredMessage=translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en')+(pictureHint?' '+pictureHint:''):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+(pictureHint||hint+step.text))
+ const authoredMessage=(adaptive?adaptive.message+' '+(locale==='en'?step.text:guidedSpokenSupport(step,locale)):null)??translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en')+(pictureHint?' '+pictureHint:''):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+(pictureHint||hint+step.text))
  const message=naturalReply?(accepted||step.independent||(!translation&&directTeachingDoubt(result.transcript))?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?(pictureHint||step.text):guidedSpokenSupport(step,locale)))):authoredMessage
  const language=spokenLanguage(locale)
- const englishReturn=translation?.englishReturn??localized?.englishReturn??''
+ const englishReturn=adaptive?'':translation?.englishReturn??localized?.englishReturn??''
  // If Azure rejects generated text, use the reviewed fallback rather than
  // break the lesson. Advancement depends only on server-side accepted evidence.
  if(!accepted&&category!=='silence'&&offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED'))return
@@ -413,7 +415,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   res.setHeader('Server-Timing',serverTimingHeader(timing))
   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted,translation:!!translation})
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router
