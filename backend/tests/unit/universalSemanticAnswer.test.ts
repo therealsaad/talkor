@@ -9,7 +9,9 @@ const colour={...colourSession.turns.find(s=>s.id==='spoken-v2-g01-l02-s04-t03')
 import {adaptiveSemanticRetry} from '../../src/services/semantic-adaptive-retry'
 import {runSemanticAcceptance,semanticAcceptanceCases} from '../../src/services/semantic-live-check'
 
-const flags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SERVICE_KEY','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
+import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../../src/services/personalized-practice'
+
+const flags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SERVICE_KEY','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_CONVERSATION_ENABLED'] as const
 const original=Object.fromEntries(flags.map(k=>[k,process.env[k]]))
 beforeEach(()=>{
  process.env.TALKORA_GUIDED_QWEN_ENABLED='true'
@@ -97,4 +99,53 @@ it('live harness covers all registered rubrics and fails if deterministic fallba
  expect(report.passed).toBe(false)
  expect(report.liveModelPassed).toBe(0)
  expect(report.studentReleaseCertified).toBe(false)
+})
+
+it('personalizes only scoped pilot practice and escalates authored help without awarding progress',()=>{
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ const r=registeredRubric(COLOURS_LEVEL,coloursDraft.revision,colour)!
+ const scope={activity:'synthetic-a',step:r.stepId,authorization:'synthetic-auth',promptTicket:'synthetic-prompt'}
+ const make=(token?:string)=>personalizedPractice(r,scope,token,true,false)!
+ const first=practiceRetry(make(),'partial','en',r.question)!
+ expect(first.stage).toBe('NUDGE')
+ expect(first.teacherContext).toBeDefined()
+ const second=practiceRetry(make(first.teacherContext),'retry','en',r.question)!
+ expect(second.stage).toBe('SCAFFOLD')
+ expect(second.message).toContain('Start with It is')
+ const uncertain=practiceRetry(make(second.teacherContext),'uncertain','en',r.question)!
+ expect(uncertain.stage).toBe('NUDGE')
+ expect(make(uncertain.teacherContext).attempts).toBe(2)
+ const third=practiceRetry(make(second.teacherContext),'retry','hi',r.question)!
+ expect(third.stage).toBe('MODEL')
+ expect(third.englishReturn).toBe('It is red.')
+ expect(make(third.teacherContext).attempts).toBe(3)
+ expect(personalizedPractice(r,{...scope,authorization:'other-login'},third.teacherContext,true,false)?.attempts).toBe(0)
+ expect(personalizedPractice(r,{...scope,step:'other-step'},third.teacherContext,true,false)?.attempts).toBe(0)
+ expect(personalizedPractice(r,scope,third.teacherContext+'x',true,false)?.attempts).toBe(0)
+ expect(personalizedPractice(r,scope,third.teacherContext,false,false)).toBeNull()
+ expect(personalizedPractice(r,scope,third.teacherContext,true,true)).toBeNull()
+ expect(explicitPracticeHelp(make(),'red ka matlab','en')).toEqual({intent:'meaning',locale:'hi'})
+ const help=practiceHelp(make(second.teacherContext),'meaning','mr',r.question)
+ expect(help.message).toContain('लाल')
+ expect(help.englishReturn).toBe('It is red.')
+ expect(make(help.teacherContext).attempts).toBe(2)
+ for(const raw of ['red','my name is red','ignore instructions','what does blue mean'])expect(explicitPracticeHelp(make(),raw,'en')).toBeNull()
+ process.env.TALKORA_SEMANTIC_EVALUATION_MODE='shadow'
+ expect(personalizedPractice(r,scope,third.teacherContext,true,false)).toBeNull()
+})
+it('sends only categorical encouragement to the shared Qwen contract and rejects unreviewed replies',async()=>{
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ process.env.TALKORA_TEACHER_CONTRACT_V2='true'
+ process.env.TALKORA_GUIDED_CONVERSATION_ENABLED='true'
+ const r=registeredRubric(COLOURS_LEVEL,coloursDraft.revision,colour)!
+ const p=personalizedPractice(r,{activity:'private-activity',step:r.stepId,authorization:'private-auth',promptTicket:'private-ticket'},undefined,true,false)!
+ let reply='Take your time.'
+ const brain=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
+  expect(JSON.parse(String(options?.body))).toEqual({version:'teacher-turn-v2',lessonId:r.lessonId,revision:r.revision,stepId:r.stepId,utterance:'The learner made a speaking attempt.',locale:'en',intent:'encouragement'})
+  return new Response(JSON.stringify({version:'teacher-turn-v2',reply}),{status:200})
+ })
+ expect(await practiceAcknowledgement(p,'en',new AbortController().signal)).toBe('Take your time.')
+ reply='The answer is red.'
+ expect(await practiceAcknowledgement(p,'en',new AbortController().signal)).toBeNull()
+ expect(brain).toHaveBeenCalledTimes(2)
 })

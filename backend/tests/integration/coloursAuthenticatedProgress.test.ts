@@ -30,7 +30,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED'] as const
+const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -151,7 +151,7 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
   return new Response(JSON.stringify({...scope,verdict}),{status:200})
  })
  const sentencePrompt=await prompt(sentenceIndex,fresh).expect(200)
- const sentenceTurn=()=>request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+ const sentenceTurn=(context?:string)=>{const call=request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500');if(context)call.field('teacherContext',context);return call.attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})}
  transcript='this is red'
  const shadow=(await sentenceTurn().expect(200)).body.data
  expect(shadow.ticket).toBeUndefined()
@@ -172,8 +172,25 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect(uncertain).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_CLEARLY'})
  expect(uncertain.ticket).toBeUndefined()
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
+ process.env.TALKORA_PERSONALIZED_TEACHER_ENABLED='true'
+ process.env.TALKORA_TEACHER_CONTRACT_V2='false'
+ transcript='red'
+ const nudge=(await sentenceTurn().expect(200)).body.data
+ expect(nudge).toMatchObject({coachingStage:'NUDGE',advance:false,retry:true})
+ await ack(sentenceIndex,nudge.teacherContext,fresh).expect(409)
+ const scaffold=(await sentenceTurn(nudge.teacherContext).expect(200)).body.data
+ expect(scaffold).toMatchObject({coachingStage:'SCAFFOLD',advance:false})
+ const modelReply=(await sentenceTurn(scaffold.teacherContext).expect(200)).body.data
+ expect(modelReply).toMatchObject({coachingStage:'MODEL',advance:false})
+ expect(modelReply.message).toContain('It is red.')
+ transcript='red ka matlab'
+ const help=(await sentenceTurn(modelReply.teacherContext).expect(200)).body.data
+ expect(help).toMatchObject({coachingStage:'HELP',advance:false,language:'hi-IN',englishReturn:'It is red.'})
+ expect(help.ticket).toBeUndefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
+ transcript='this is red'
  verdict='match'
- const semantic=await sentenceTurn().expect(200)
+ const semantic=await sentenceTurn(help.teacherContext).expect(200)
  expect(semantic.body.data).toMatchObject({advance:true,retry:false,evaluationSource:'QWEN_SEMANTIC'})
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  expect((await ack(sentenceIndex,semantic.body.data.ticket,fresh).expect(200)).body.data.cursor).toBe(sentenceIndex+1)
