@@ -21,6 +21,7 @@ import '../models/KGIntroPlayback'
 import '../models/GuidedSchoolRelease'
 import '../models/GuidedUnitSchoolRelease'
 import '../models/GuidedClassroomProgress'
+import '../models/GuidedLearningMemory'
 
 export type StudentIndexCollection = ReturnType<NonNullable<typeof mongoose.connection.db>['collection']>
 

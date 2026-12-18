@@ -196,3 +196,24 @@ it('suggests revision only from previously acknowledged reviewed concepts',()=>{
  expect(after.suggestedPractice).toContain('Revisit previously practised concepts: '+registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps[index])!.target)
  expect(after.mastery).toBe('not-assessed')
 })
+
+import {memoryDueAt,memoryPatternAccepted,memoryTicket,verifyMemoryTicket} from '../../src/services/guided-learning-memory'
+it('schedules spaced practice without claiming mastery and rejects unreviewed or independent answers',()=>{
+ const now=new Date('2026-01-01T00:00:00Z')
+ expect([0,1,2,3,4,5].map(n=>(memoryDueAt(now,n).getTime()-now.getTime())/86400000)).toEqual([1,3,7,14,30,30])
+ expect(()=>memoryDueAt(now,-1)).toThrow()
+ expect(memoryPatternAccepted(COLOURS_LEVEL,coloursDraft.revision,colour,'this is red')).toBe(true)
+ expect(memoryPatternAccepted(COLOURS_LEVEL,coloursDraft.revision,colour,'red')).toBe(false)
+ expect(memoryPatternAccepted(COLOURS_LEVEL,coloursDraft.revision,colour,'my name is red')).toBe(false)
+ expect(memoryPatternAccepted(COLOURS_LEVEL,coloursDraft.revision,{...colour,independent:true},'this is red')).toBe(false)
+})
+it('binds revision receipts to the consent scope, item, scheduled date and review count',()=>{
+ const now=new Date(),row={_id:'fixture',stepId:colour.id,reviews:0,dueAt:now,expiresAt:new Date(now.getTime()+86400000)}
+ const scope={owner:'owner',key:'consentA',expiresAt:row.expiresAt}
+ const receipt=memoryTicket(row,scope,'accepted')
+ expect(()=>verifyMemoryTicket(receipt,row,scope,'accepted')).not.toThrow()
+ expect(()=>verifyMemoryTicket(receipt,row,scope,'prompt')).toThrow()
+ expect(()=>verifyMemoryTicket(receipt,row,{...scope,key:'consentB'},'accepted')).toThrow()
+ expect(()=>verifyMemoryTicket(receipt,{...row,reviews:1},scope,'accepted')).toThrow()
+ expect(()=>verifyMemoryTicket(receipt,{...row,dueAt:new Date(now.getTime()+1)},scope,'accepted')).toThrow()
+})

@@ -10,6 +10,7 @@ import {getSpeechProvider} from '../providers/speech'
 import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
+import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
 import {semanticMode} from '../services/semantic-answer-evaluator'
@@ -40,7 +41,9 @@ router.post('/guided/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsy
 }))
 router.post('/guided/ack',catchAsync(async(req,res)=>{
  const p=input(req.body),access=await coloursStudentAccess(req.auth)
- ok(res,await acknowledgeColours(access,p.sessionId,p.ticket))
+ const state=await acknowledgeColours(access,p.sessionId,p.ticket)
+ await rememberAcknowledgedStep(access,state.cursor,p.sessionId,COLOURS_LEVEL,coloursDraft.revision,process.env.TALKORA_COLOURS_REVIEW_HASH||'','colours')
+ ok(res,state)
 }))
 router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const p=input(req.body),access=await coloursStudentAccess(req.auth),step=requireColoursStep(access,p.sessionId)

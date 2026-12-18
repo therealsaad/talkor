@@ -15,6 +15,7 @@ const consentSchema=new Schema({
  schoolId:{type:Schema.Types.ObjectId,ref:'School',required:true},
  studentId:{type:Schema.Types.ObjectId,ref:'Student',required:true},
  revision:{type:String,required:true},
+ learningMemoryApproved:{type:Boolean,default:false},
  status:{type:String,enum:['PENDING','APPROVED','REVOKED'],default:'PENDING',required:true},
  expiresAt:{type:Date,required:true},
 },{timestamps:true,versionKey:false})
