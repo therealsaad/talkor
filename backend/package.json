@@ -40,7 +40,8 @@
     "test:kg-azure-audio": "node --test tests/kg-azure-narration.node.test.cjs",
     "test:synthetic-teaching-harness": "jest --runInBand tests/unit/syntheticTeachingHarness.test.ts",
     "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts",
-    "check:semantic:live": "tsx src/scripts/check-semantic-live.ts"
+    "check:semantic:live": "tsx src/scripts/check-semantic-live.ts",
+    "check:semantic:curriculum": "tsx src/scripts/check-semantic-curriculum.ts"
   },
   "engines": {
     "node": ">=18"

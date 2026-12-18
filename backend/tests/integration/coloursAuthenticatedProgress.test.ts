@@ -33,7 +33,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED'] as const
+const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -140,7 +140,10 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const sentenceIndex=coloursSteps.findIndex(t=>t.id==='spoken-v2-g01-l02-s04-t03')
  await GuidedClassroomProgress.updateOne({_id:id},{$set:{cursor:sentenceIndex}})
  process.env.TALKORA_GUIDED_QWEN_ENABLED='true'
- process.env.TALKORA_GUIDED_PILOT_ENABLED='YES'
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='NO'
+ process.env.TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED='YES'
+ process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='YES'
+ process.env.TALKORA_SEMANTIC_SCHOOL_UNITS=String(school._id)+':'+COLOURS_LEVEL+':'+revision
  process.env.TALKORA_GUIDED_PILOT_STUDENT_IDS=String(a._id)
  process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH='a'.repeat(64)
  process.env.TALKORA_SERVICE_KEY='synthetic-semantic-bridge-key-000000'
@@ -156,6 +159,10 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const sentencePrompt=await prompt(sentenceIndex,fresh).expect(200)
  const sentenceTurn=(context?:string)=>{const call=request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500');if(context)call.field('teacherContext',context);return call.attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})}
  transcript='this is red'
+ process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='NO'
+ expect((await sentenceTurn().expect(200)).body.data.advance).toBe(false)
+ expect(brain).not.toHaveBeenCalled()
+ process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='YES'
  const shadow=(await sentenceTurn().expect(200)).body.data
  expect(shadow.ticket).toBeUndefined()
  expect(shadow.retryStrategy).toBeUndefined()
@@ -229,6 +236,7 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  await request(app).get(insight).set(header(teacherToken)).expect(403)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
  await availability(fresh).expect(403)
+ await sentenceTurn().expect(403)
  const revoked=(await request(app).get(insight).set(header(admin)).expect(200)).body.data
  expect(revoked.units.map((u:{levelId:string})=>u.levelId)).not.toContain(COLOURS_LEVEL)
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex+1)

@@ -44,11 +44,14 @@ export function guidedSkillCoverage(lessonId:string,revision:string,steps:readon
  }
  const skills=[...map.values()].map(r=>({...r,label:labels[r.skill],status:r.acknowledged===0?'not-recorded':r.acknowledged===r.planned?'evidence-complete':'in-practice'}))
  const pending=skills.find(r=>r.acknowledged<r.planned)
+ // Revision recommendations only use previously acknowledged reviewed practice; no inferred weakness or independent answers.
+ const revisionTopics=[...new Set(steps.slice(0,cursor).reverse().flatMap(step=>{const rubric=registeredRubric(lessonId,revision,step);return rubric?[rubric.target]:[]}))].slice(0,3)
+ const revisionAdvice=revisionTopics.length?' Revisit previously practised concepts: '+revisionTopics.join(', ')+'.': ''
  const sessions=new Map<string,number>()
  for(const [i,step] of steps.entries())sessions.set(step.sessionId,i)
  return {cursor,totalSteps:steps.length,sessionsAcknowledged:[...sessions.values()].filter(i=>i<cursor).length,totalSessions:sessions.size,
   speakingAcknowledged:skills.reduce((n,r)=>n+r.acknowledged,0),speakingPlanned:skills.reduce((n,r)=>n+r.planned,0),complete:cursor===steps.length,skills,concepts:[...concepts.values()],
-  suggestedPractice:pending?advice[pending.skill]:'Review independent performance with the educator.',mastery:'not-assessed' as const}
+  suggestedPractice:(pending?advice[pending.skill]:'Review independent performance with the educator.')+revisionAdvice,mastery:'not-assessed' as const}
 }
 async function rosterFilter(scope:Scope){
  if(process.env.TALKORA_GUIDED_INSIGHTS_ENABLED!=='YES')throw ApiError.notFound('Guided insights not enabled')

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import {once} from 'node:events'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
+import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
@@ -289,7 +290,9 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
  const {category,accepted:answerMatches}=guidedAnswerEvidence(step,result.transcript)
- const practice=personalizedPractice(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),contextScope,fields.teacherContext,guidedPilotEligible(req.auth),step.independent)
+ // Access and prompt receipt were verified above. School-wide AI still requires an exact revision opt-in.
+ const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,GUIDED_LEVEL,GUIDED_REVISION)
+ const practice=personalizedPractice(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),contextScope,fields.teacherContext,semanticEligible,step.independent)
  const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
   const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
@@ -378,10 +381,10 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   }
   return
  }
- // Semantic approval is opt-in for explicitly allowlisted pilot accounts only.
+ // Universal semantic approval is opt-in per pilot or exact authorized school revision.
  // Do not evaluate social/help turns, exact matches or independent recall.
  const mode=semanticMode()
- const universal=category==='partial'&&!answerMatches&&universalSemanticEnabled()&&guidedPilotEligible(req.auth)
+ const universal=category==='partial'&&!answerMatches&&universalSemanticEnabled()&&semanticEligible&&!step.independent
   ?await timer.time('llm',()=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
  const semantic=!universalSemanticEnabled()&&category==='partial'&&!answerMatches&&mode!=='off'&&guidedPilotEligible(req.auth)
   ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
