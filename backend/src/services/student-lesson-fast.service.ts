@@ -20,6 +20,8 @@ import {
 import { omitClass2LessonContract, resolveClass2StudentContract } from './class2-student-lesson-contract'
 import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
 import { publishedHelloForStudent,resolveHelloBookmark,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
+import { spokenClass1Journey } from './spoken-class1-journey'
+import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
 import { VoiceSession } from '../models/VoiceSession'
 
 async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
@@ -38,7 +40,12 @@ async function class2DraftRehearsedActivities(studentId: string, lessonId: strin
 export const StudentLessonFastService = {
   async next(studentId: string) {
     const hello=await publishedHelloForStudent(studentId)
-    if(hello)return {grade:1,lessonId:String(hello.lessonId),unitTitle:'Hello and Me',activityId:null,complete:false}
+    if(hello){
+      const journey=await spokenClass1Journey(studentId,hello)
+      if(!journey.helloComplete)return {grade:1,lessonId:String(hello.lessonId),unitTitle:'Hello and Me',activityId:null,complete:false}
+      if(journey.colours&&!journey.colours.complete)return {grade:1,lessonId:journey.colours.lessonId,unitTitle:'Colours',activityId:null,complete:false}
+      return {grade:1,lessonId:null,unitTitle:null,activityId:null,complete:false,blocked:true,blockedMessage:'Your completed practice is saved. Miss Julie is preparing your next approved lesson.'}
+    }
     const access = await CurriculumAccessService.context(studentId)
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     if (access.isClass2DraftAcceptance && access.class2DraftContract) {
@@ -188,6 +195,14 @@ export const StudentLessonFastService = {
           lessonId: item.lessonId.toString(),
         })),
         completedActivityIds: await class2DraftRehearsedActivities(studentId, lessonId),
+      }
+    }
+    if(student.grade===1&&level.number===2){
+      const helloRelease=await publishedHelloForStudent(studentId)
+      if(helloRelease||requested.lesson.settings?.experienceId===COLOURS_LEVEL){
+        const colours=helloRelease?(await spokenClass1Journey(studentId,helloRelease,String(student.schoolId))).colours:null
+        if(!colours||colours.lessonId!==lessonId||colours.levelId!==String(level._id))throw ApiError.activityUnavailable('Colours is not approved for this student')
+        return {grade:1,experienceId:COLOURS_LEVEL,curriculumClass:{id:String(curriculumClass._id),grade:1,name:curriculumClass.name,order:curriculumClass.order},level:{...level,title:'Colours',place:'Rainbow Workshop',id:String(level._id),classId:String(level.classId)},lesson:{...requested.lesson,id:lessonId,levelId:String(level._id)},activities:[],completedActivityIds:[]}
       }
     }
     // A published URL is not itself permission to skip an unfinished level.
