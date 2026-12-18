@@ -149,3 +149,20 @@ it('sends only categorical encouragement to the shared Qwen contract and rejects
  expect(await practiceAcknowledgement(p,'en',new AbortController().signal)).toBeNull()
  expect(brain).toHaveBeenCalledTimes(2)
 })
+
+import {guidedSkillCoverage} from '../../src/services/guided-learning-insights'
+it('derives skill evidence from the exact acknowledged prefix without counting narration or asserting mastery',()=>{
+ const start=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,0)
+ expect(start.speakingAcknowledged).toBe(0)
+ expect(start.speakingPlanned).toBe(guidedSteps.filter(s=>s.listenAfter).length)
+ const checkpoint=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,37)
+ expect(checkpoint.sessionsAcknowledged).toBe(6)
+ expect(checkpoint.speakingAcknowledged).toBe(guidedSteps.slice(0,37).filter(s=>s.listenAfter).length)
+ const full=guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,guidedSteps.length)
+ expect(full).toMatchObject({complete:true,mastery:'not-assessed',sessionsAcknowledged:16})
+ expect(full.speakingAcknowledged).toBe(full.speakingPlanned)
+ expect(full.skills.find(s=>s.skill==='independent-speaking')?.acknowledged).toBe(guidedSteps.filter(s=>s.listenAfter&&s.independent).length)
+ expect(full.concepts.every(c=>c.acknowledged===c.planned)).toBe(true)
+ expect(()=>guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,-1)).toThrow()
+ expect(()=>guidedSkillCoverage(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,guidedSteps.length+1)).toThrow()
+})

@@ -34,6 +34,7 @@ import {
   type LearningProgressStudentDetail,
 } from '@/services/school-service'
 import { gradeLabel } from '@/lib/grade-label'
+import { GuidedLearningInsights } from '@/components/school/guided-learning-insights'
 import { KGAlphabetReport } from '@/components/school/kg-alphabet-report'
 import { ReportCsvDownload } from '@/components/school/report-csv-download'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -1452,6 +1453,7 @@ function LearningProgressReportsContent() {
                 <p className="school-reports__empty-note">No unresolved skill gaps recorded.</p>
               )}
             </div>
+            {(selectedGrade === undefined || selectedGrade === 1) && <GuidedLearningInsights division={division || undefined} />}
             <KGAlphabetReport />
             <ReportCsvDownload grade={selectedGrade} division={division || undefined} />
           </div>
