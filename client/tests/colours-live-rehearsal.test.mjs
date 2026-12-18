@@ -36,3 +36,12 @@ test('canonical student lesson route selects Colours only after a grade-authoriz
  assert.ok(lesson.indexOf('return <StudentColours')<lesson.indexOf('if (!lesson.activities.length)'))
  assert.match(lesson,/return <StoryPlayer/)
 })
+
+test('completion offers a server-resolved next lesson and colours choreography remains scoped',async()=>{
+ const [player,actor,css]=await Promise.all(['client/features/lessons/Class1AdventurePlayer.tsx','client/features/lessons/JulieGardenActor.tsx','client/features/lessons/julie-garden-actor.module.css'].map(read))
+ assert.match(player,/guidedState&&guidedState.cursor===guidedState.total/)
+ assert.match(player,/data-next-approved-level/)
+ assert.match(player,/coloursChoreography=\{plan.levelId==='spoken-v2-g01-l02'\}/)
+ assert.match(actor,/data-julie-theme/)
+ assert.match(css,/prefers-reduced-motion:reduce/)
+})

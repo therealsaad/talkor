@@ -21,6 +21,8 @@ import { GUIDED_REVISION,guidedSteps } from '../../src/curriculum/spoken-v2/guid
 import { COLOURS_LEVEL,coloursDraft,coloursMicroturnNarrationDraft } from '../../src/curriculum/spoken-v2/colours-authoring'
 import { coloursProgressKey,coloursSteps } from '../../src/services/colours-guided-progress'
 import { S3Service } from '../../src/services/S3Service'
+import { StudentCurriculumService } from '../../src/services/student-curriculum.service'
+import { StudentLessonFastService } from '../../src/services/student-lesson-fast.service'
 import { signToken } from '../../src/utils/jwt'
 
 const app=express()
@@ -91,6 +93,8 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  await request(app).get(route+'/availability').expect(401)
  await availability(signToken({sub:String(school._id),schoolId:String(school._id),role:'SCHOOL_ADMIN'})).expect(403)
  await availability().expect(403) // L1 locked
+ expect((await StudentLessonFastService.next(String(a._id))).lessonId).toBe(String(hello._id))
+ await expect(StudentLessonFastService.lesson(String(a._id),String(lesson._id))).rejects.toThrow()
  await GuidedClassroomProgress.create([{_id:teachingId(a),cursor:guidedSteps.length},{_id:teachingId(b),cursor:guidedSteps.length}])
  await availability().expect(403) // L2 not published
  await Level.updateOne({_id:level2._id},{$set:{availability:'PUBLISHED'}})
@@ -98,11 +102,17 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const evidence={educatorReview:'fixture-educator',consentReview:'fixture-consent',liveVoiceReview:'fixture-voice',safetyReview:'fixture-safety',capacityReview:'fixture-capacity'}
  for(const student of [a,b])await GuidedUnitSchoolRelease.create({schoolId:student.schoolId,lessonId:lesson._id,revision,status:'APPROVED',reviewHash,expiresAt,...evidence})
  await availability().expect(403) // no individual consent
+ expect(await StudentLessonFastService.next(String(a._id))).toMatchObject({lessonId:null,blocked:true})
  for(const student of [a,b])await GuidedStudentConsent.create({schoolId:student.schoolId,studentId:student._id,revision,status:'APPROVED',expiresAt})
  process.env.TALKORA_COLOURS_STUDENT_ENABLED='NO'
  await availability().expect(403)
  process.env.TALKORA_COLOURS_STUDENT_ENABLED='YES'
  expect((await availability().expect(200)).body.data.guidedState.cursor).toBe(0)
+ expect(await StudentLessonFastService.next(String(a._id))).toMatchObject({lessonId:String(lesson._id),complete:false})
+ expect(await StudentLessonFastService.lesson(String(a._id),String(lesson._id))).toMatchObject({experienceId:COLOURS_LEVEL,activities:[]})
+ const journey=await StudentCurriculumService.get(String(a._id))
+ expect(journey.units.find(u=>u.id===String(level1._id))).toMatchObject({status:'COMPLETED',progress:100})
+ expect(journey.units.find(u=>u.id===String(level2._id))).toMatchObject({status:'CURRENT',progress:0})
  await prompt(1).expect(409)
  const intro=await prompt(0).expect(200)
  expect(intro.body.data.provider).toBe('priya-v7')
@@ -178,8 +188,18 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  expect((await ack(sentenceIndex,semantic.body.data.ticket,fresh).expect(200)).body.data.cursor).toBe(sentenceIndex+1)
  expect(brain).toHaveBeenCalledTimes(3)
+ // Complete the final speaking turn through a real signed ACK, not a direct completion write.
+ const last=coloursSteps.length-1
+ await GuidedClassroomProgress.updateOne({_id:id},{$set:{cursor:last}})
+ transcript='it is blue'
+ const finalPrompt=await prompt(last,fresh).expect(200)
+ const finalTurn=await request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[last].id).field('locale','en').field('ticket',finalPrompt.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'}).expect(200)
+ expect(finalTurn.body.data.advance).toBe(true)
+ expect((await ack(last,finalTurn.body.data.ticket,fresh).expect(200)).body.data).toMatchObject({cursor:coloursSteps.length,step:null})
+ expect((await StudentCurriculumService.get(String(a._id))).units.find(u=>u.id===String(level2._id))).toMatchObject({status:'COMPLETED',progress:100})
+ expect(await StudentLessonFastService.next(String(a._id))).toMatchObject({lessonId:null,blocked:true})
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
  await availability(fresh).expect(403)
- expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex+1)
-},60000)
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(coloursSteps.length)
+},90000)
 
