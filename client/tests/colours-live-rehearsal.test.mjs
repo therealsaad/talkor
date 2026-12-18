@@ -28,3 +28,11 @@ test('student Colours uses the shared guided player only after the authenticated
  assert.match(view,/eligible&&state==='ready'/)
  assert.match(hook,/\/spoken-v2-student\/colours/)
 })
+
+test('canonical student lesson route selects Colours only after a grade-authorized package',async()=>{
+ const lesson=await read('client/app/student/lesson/[id]/page.tsx')
+ assert.match(lesson,/curriculumService.getLessonPackage\(lessonId\)/)
+ assert.match(lesson,/student\?\.grade===1 && lesson\.grade===1 && lesson\.lesson\.id===lessonId && lesson\.experienceId==='spoken-v2-g01-l02'\) return <StudentColours/)
+ assert.ok(lesson.indexOf('return <StudentColours')<lesson.indexOf('if (!lesson.activities.length)'))
+ assert.match(lesson,/return <StoryPlayer/)
+})
