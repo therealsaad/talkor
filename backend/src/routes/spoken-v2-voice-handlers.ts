@@ -1,5 +1,12 @@
+import {checkReviewTurn,reviewReceipt} from '../services/greetings-review'
 import { Router } from 'express'
 import {once} from 'node:events'
+import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
+import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
+import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
+import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
+import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
+import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
 import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import { z } from 'zod'
@@ -25,7 +32,7 @@ import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridg
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
-import { classifyGuidedAnswer,guidedSteps } from '../curriculum/spoken-v2/guided-classroom'
+import { classifyGuidedAnswer,guidedAnswerEvidence,guidedPictureRetryHint,guidedSteps,GUIDED_LEVEL,GUIDED_REVISION } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedClassroomEligible,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,acknowledgeGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
@@ -47,8 +54,12 @@ function parse(body:unknown){
  if(session.unit.levelId===greetingsId && !greeting)throw ApiError.notFound()
  return {...parsed.data,session,greeting}
 }
+function providerConfigured(){
+ if(env.speechProvider!=='sarvam'||env.sarvamSttModel!=='saaras:v4'||!env.sarvamApiKey.trim()||!process.env.AZURE_SPEECH_KEY?.trim())return false
+ return true
+}
 export function checkProvider(){
- if(env.speechProvider!=='sarvam'||env.sarvamSttModel!=='saaras:v4'||!env.sarvamApiKey.trim()||!process.env.AZURE_SPEECH_KEY?.trim())throw ApiError.serviceUnavailable('Sarvam v4 and Azure must be configured for the preview')
+ if(!providerConfigured())throw ApiError.serviceUnavailable('Sarvam v4 and Azure must be configured for the preview')
 }
 export async function azure(text:string,language:string,signal:AbortSignal,englishReturn?:string){
  const stream=await new AzureVoiceProvider().synthesizeStream(text,{conversation:true,class1Lesson:true,language,persistent:true,signal,...(englishReturn?{englishReturn}:{})})
@@ -64,20 +75,25 @@ export async function azure(text:string,language:string,signal:AbortSignal,engli
  return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
 router.get('/availability',catchAsync(async(req,res)=>{
+ if(req.query.lesson==='greetings'&&!providerConfigured()){
+  res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
+ }
  checkProvider()
  const guidedState=await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
  res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale,sessionId,greeting}=parse(req.body)
- const access=await resolveTeachingAccess(session,req.auth)
+ const review=greeting && req.auth?.role==='STUDENT'
+ if(review)await checkReviewTurn(req.auth,sessionId)
+ const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  if(greeting){
-  if(access.audience!=='staff')throw ApiError.forbidden()
+  if(!review&&access?.audience!=='staff')throw ApiError.forbidden()
   const text=locale==='en'?greeting.text:greeting[locale]
   const audio=await azure(text,spokenLanguage(locale),abort.signal,locale==='en'?undefined:greeting.text)
   const scope={activity:greetingsId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
@@ -89,6 +105,7 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
   }
   return
  }
+ if(!access)throw ApiError.forbidden()
  const line=teachingNarrationLine(session,access.audience)
  if(!line)throw ApiError.serviceUnavailable('Fixed Priya narration is not ready')
  const audio=await readSpokenNarration(line)
@@ -114,7 +131,9 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const upload=req as VoiceUploadRequest
  const fields=upload.voiceFields||{}
  const {sessionId,locale,session,greeting}=parse({sessionId:fields.sessionId,locale:fields.locale})
- const access=await resolveTeachingAccess(session,req.auth)
+ const review=greeting && req.auth?.role==='STUDENT'
+ if(review)await checkReviewTurn(req.auth,sessionId)
+ const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
@@ -125,11 +144,11 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  if(greeting){
   const scope={activity:greetingsId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
-  if(access.audience!=='staff'||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
+  if((!review&&access?.audience!=='staff')||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
  }
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
- const published=access.audience==='published'
+ const published=access?.audience==='published'
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
@@ -137,24 +156,25 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   const feedback=greetingFeedback(greeting,result.transcript??'',locale)
   // Only a bounded coaching phrase may vary. Never send the recording or
   // transcript to the coach, or let it choose correctness or reveal recall.
-  const coach=feedback.heard&&!greeting.independent&&!greeting.opening
-   ? await spokenPreviewCoach(session.prompt.id,locale,feedback.retry,abort.signal,'staff') : null
-  if(res.destroyed||abort.signal.aborted)return
   const allowed={
    en:feedback.retry?['Take your time.','Listen carefully.']:['Great job!','Well done!'],
    hi:feedback.retry?['ध्यान से सुनो।','कोई जल्दी नहीं है।']:['बहुत अच्छे!','शाबाश!'],
    mr:feedback.retry?['लक्ष देऊन ऐक.','घाई नाही.']:['शाबास!','खूप छान!'],
   }
+  const coach=feedback.heard&&!greeting.independent&&!greeting.opening
+   ? await spokenPreviewCoach(session.prompt.id,locale,feedback.retry,abort.signal,review?'published':'staff',{question:greeting.question,choices:allowed[locale]}) : null
+  if(res.destroyed||abort.signal.aborted)return
   const usable=coach&&allowed[locale].includes(coach)
   const message=usable?coach+' '+feedback.message:feedback.message
   const language=spokenLanguage(locale)
   const audio=await azure(message,language,abort.signal,feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
-   ok(res,{...feedback,message,language,...audio,teachingSource:usable?'QWEN':'AUTHORED'})
+   ok(res,{...feedback,message,language,...audio,ticket:review&&feedback.advance?reviewReceipt(sessionId,req.headers.authorization||''):undefined,teachingSource:usable?'QWEN':'AUTHORED'})
   }
   return
  }
+ if(!access)throw ApiError.forbidden()
  // The legacy route remains available to non-pilot learners, but never
  // silently presents a generic practice response as an AI greeting.
  const social=published?classroomGreeting(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null
@@ -218,6 +238,7 @@ router.post('/guided/ack',catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
  const access=await guidedAccess(req.auth)
  const state=await acknowledgeGuided(access,input.sessionId,input.ticket)
+ await rememberAcknowledgedStep(access,state.cursor,input.sessionId,GUIDED_LEVEL,GUIDED_REVISION,process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'','hello')
  res.setHeader('Cache-Control','no-store');ok(res,state)
 }))
 router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
@@ -228,9 +249,10 @@ router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsyn
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- const message=spokenRetry(input.locale),language=spokenLanguage(input.locale)
- const audio=await azure(message,language,abort.signal)
- if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,...audio})}
+ const hint=guidedPictureRetryHint(step)
+ const message=spokenRetry(input.locale)+(hint&&input.locale==='en'?' '+hint:''),language=spokenLanguage(input.locale),englishReturn=input.locale==='en'?'':hint
+ const audio=await azure(message,language,abort.signal,englishReturn||undefined)
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,englishReturn,...audio})}
 }))
 router.post('/guided/realtime-ticket',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
@@ -283,6 +305,10 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
+ const {category,accepted:answerMatches}=guidedAnswerEvidence(step,result.transcript)
+ // Access and prompt receipt were verified above. School-wide AI still requires an exact revision opt-in.
+ const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,GUIDED_LEVEL,GUIDED_REVISION)
+ const practice=personalizedPractice(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),contextScope,fields.teacherContext,semanticEligible,step.independent)
  const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
   const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
@@ -330,8 +356,22 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
   return
  }
- const directMeaning=vocabularyQuestion(result.transcript,observed)
- const meaning=directMeaning??(!step.independent&&context?.kind==='vocabulary'?vocabularyFollowUp(result.transcript,observed,context.topic):null)
+ const help=answerMatches?null:explicitPracticeHelp(practice,result.transcript,observed)
+ if(practice&&help){
+  const reply=practiceHelp(practice,help.intent,help.locale,help.locale==='en'?step.text:guidedSpokenSupport(step,help.locale))
+  const acknowledgement=await timer.time('llm',()=>practiceAcknowledgement(practice,help.locale,abort.signal))
+  if(res.destroyed||abort.signal.aborted)return
+  const message=[acknowledgement,reply.message].filter(Boolean).join(' '),language=spokenLanguage(reply.locale)
+  const teachingSource=acknowledgement?'QWEN_GROUNDED_PRACTICE':'AUTHORED'
+  if(offerProgressive(message,language,reply.englishReturn,teachingSource,reply.teacherContext))return
+  const audio=await timer.time('tts',()=>azure(message,language,abort.signal,reply.englishReturn||undefined))
+  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn:reply.englishReturn,heard:true,retry:true,advance:false,teachingSource,coachingStage:reply.stage,teacherContext:reply.teacherContext})
+  return
+ }
+ // A tentative correct answer (for example, Sarvam's 'bag?') is not a
+ // vocabulary question. Explicit questions/requests still receive help.
+ const directMeaning=answerMatches?null:vocabularyQuestion(result.transcript,observed)
+ const meaning=answerMatches?null:directMeaning??(!step.independent&&context?.kind==='vocabulary'?vocabularyFollowUp(result.transcript,observed,context.topic):null)
  if(meaning){
   // Keep the factual definition authoritative. Qwen may acknowledge a doubt,
   // but cannot replace a known translation with an invented one.
@@ -357,32 +397,43 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   }
   return
  }
- const translation=guidedTranslation(step,result.transcript,observed)
- const detectedLocale=translation?.locale??observed
- const locale=detectedLocale
- const category=classifyGuidedAnswer(step,result.transcript)
- const accepted=detectedLocale==='en'&&category==='accepted'
+ // Universal semantic approval is opt-in per pilot or exact authorized school revision.
+ // Do not evaluate social/help turns, exact matches or independent recall.
+ const mode=semanticMode()
+ const universal=category==='partial'&&!answerMatches&&universalSemanticEnabled()&&semanticEligible&&!step.independent
+  ?await timer.time('llm',()=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
+ const semantic=!universalSemanticEnabled()&&category==='partial'&&!answerMatches&&mode!=='off'&&guidedPilotEligible(req.auth)
+  ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
+ if(res.destroyed||abort.signal.aborted)return
+ if(semantic)logger.info('Class1 semantic evaluation',{mode,verdict:semantic})
+ const accepted=answerMatches||(mode==='approve'&&(semantic==='match'||universal?.verdict==='match'))
+ const evaluationSource=answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
+ const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
+ const locale=accepted?'en':translation?.locale??observed
+ const personalized=accepted||translation?null:practiceRetry(practice,universal?.verdict,locale,locale==='en'?step.text:guidedSpokenSupport(step,locale))
+ const adaptive=personalized||translation?null:adaptiveSemanticRetry(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),universal?.verdict,locale,accepted,step.independent)
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
  // All recognized turns receive Qwen feedback when enabled. Independent and
  // sensitive turns use a categorical observation and exact encouragement choices.
- const conversational=category!=='silence'&&conversationEnabled()
+ const conversational=!personalized&&!adaptive&&category!=='silence'&&conversationEnabled()
  const generated=conversational?await timer.time('llm',()=>guidedConversation(step,result.transcript,locale,abort.signal,accepted)):null
  if(res.destroyed||abort.signal.aborted)return
  const naturalReply=generated
  // Do not incur a second Qwen inference after a conversation timeout.
- const action=!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
+ const action=!personalized&&!adaptive&&!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
+ const pictureHint=accepted?'':guidedPictureRetryHint(step)
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
- const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),(action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text):null
- const authoredMessage=translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en'):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+hint+step.text)
- const message=naturalReply?(accepted||step.independent||(!translation&&directTeachingDoubt(result.transcript))?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?step.text:guidedSpokenSupport(step,locale)))):authoredMessage
+ const localized=locale!=='en'?localizedCheckpointFeedback(locale,accepted,step.independent,guidedSpokenSupport(step,locale),pictureHint||((action==='BRIDGE_MODEL'&&model?model+' ':'')+step.text)):null
+ const authoredMessage=personalized?.message??(adaptive?adaptive.message+' '+(locale==='en'?step.text:guidedSpokenSupport(step,locale)):null)??translation?.message??localized?.message??(accepted?spokenPraise('en'):category==='silence'?spokenRetry('en')+(pictureHint?' '+pictureHint:''):step.independent?'Take your time. Try again on your own.':(action==='REPEAT'?'':category==='help'?'Let me help you. ':'Good try. ')+(pictureHint||hint+step.text))
+ const message=naturalReply?(accepted||step.independent||(!translation&&directTeachingDoubt(result.transcript))?naturalReply:naturalReply+' '+(translation?.message??(locale==='en'?(pictureHint||step.text):guidedSpokenSupport(step,locale)))):authoredMessage
  const language=spokenLanguage(locale)
- const englishReturn=translation?.englishReturn??localized?.englishReturn??''
+ const englishReturn=personalized?personalized.englishReturn:adaptive?'':translation?.englishReturn??localized?.englishReturn??''
  // If Azure rejects generated text, use the reviewed fallback rather than
  // break the lesson. Advancement depends only on server-side accepted evidence.
- if(!accepted&&category!=='silence'&&offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED'))return
+ if(!accepted&&category!=='silence'&&offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED',personalized?.teacherContext))return
  let spokenMessage=message
  let usedGenerated=!!generated
  let audio
@@ -398,7 +449,8 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   res.setHeader('Server-Timing',serverTimingHeader(timing))
   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted,translation:!!translation})
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext}:{}),...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router
+

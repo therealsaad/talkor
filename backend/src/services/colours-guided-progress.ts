@@ -72,7 +72,7 @@ export async function coloursStudentAccess(actor:Actor|undefined){
  const id=coloursProgressKey(schoolId,actor.id,String(hello.classId),lessonId,hash)
  const doc=await GuidedClassroomProgress.findById(id).lean()
  const cursor=doc?.cursor??0
- return {id,cursor,step:coloursSteps[cursor],state:coloursPublicState(cursor),actor,digests}
+ return {id,cursor,step:coloursSteps[cursor],state:coloursPublicState(cursor),actor,digests,levelId:String(level._id),lessonId}
 }
 export type ColoursAccess=Awaited<ReturnType<typeof coloursStudentAccess>>
 export function requireColoursStep(access:ColoursAccess,id:string){

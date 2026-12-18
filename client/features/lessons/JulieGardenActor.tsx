@@ -35,7 +35,7 @@ function PoseLayer({phase, motion, pointing,teachingGesture,faceRig}: {phase: St
  </div>
 }
 
-export function JulieGardenActor({phase,pointing=false,teachingGesture,faceRig=false}:{phase:StoryVoicePhase;pointing?:boolean;teachingGesture?:string;faceRig?:boolean}){
+export function JulieGardenActor({phase,pointing=false,teachingGesture,faceRig=false,coloursChoreography=false}:{phase:StoryVoicePhase;pointing?:boolean;teachingGesture?:string;faceRig?:boolean;coloursChoreography?:boolean}){
  const [motion,setMotion]=useState(false)
  useEffect(()=>{
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -46,8 +46,9 @@ export function JulieGardenActor({phase,pointing=false,teachingGesture,faceRig=f
   return ()=>{preference.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)}
  },[])
  const pose=selectPose(phase,pointing,teachingGesture)
- return <div className={styles.actor} data-julie-phase={phase} data-julie-gesture={pose.gesture} data-julie-motion={motion?'on':'off'}>
+ return <div className={styles.actor} data-julie-theme={coloursChoreography?'colours':undefined} data-julie-phase={phase} data-julie-gesture={pose.gesture} data-julie-motion={motion?'on':'off'}>
   <PoseLayer key={phase+':'+pose.gesture+':'+(motion?'motion':'still')} phase={phase} motion={motion} pointing={pointing} teachingGesture={teachingGesture} faceRig={faceRig}/>
+  {coloursChoreography&&motion&&(phase==='feedback'||(phase==='speaking'&&teachingGesture==='pointing'))&&<div className={styles.colourRibbon} aria-hidden="true">{[0,1,2,3,4,5].map(i=><i key={i}/>)}</div>}
   {phase==='feedback'&&motion&&<div className={styles.encouragement} aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>}
  </div>
 }

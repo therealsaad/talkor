@@ -5,6 +5,7 @@
   "description": "Talkora backend engine — auth, curriculum, progress, AI (Miss Julie) and voice service boundaries",
   "main": "dist/server.js",
   "scripts": {
+    "check:colours:qwen": "tsx src/scripts/check-colours-qwen.ts",
     "check:colours:production": "tsx src/scripts/check-colours-production.ts",
     "narration:colours": "tsx src/scripts/spoken-v2-hello-narration.ts --colours-draft --all",
     "smoke:class1-azure-voice": "tsx src/scripts/smoke-class1-azure-voice-e2e.ts",
@@ -38,7 +39,9 @@
     "kg:azure:warm": "tsx src/scripts/prewarm-kg-azure-audio.ts",
     "test:kg-azure-audio": "node --test tests/kg-azure-narration.node.test.cjs",
     "test:synthetic-teaching-harness": "jest --runInBand tests/unit/syntheticTeachingHarness.test.ts",
-    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts"
+    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts",
+    "check:semantic:live": "tsx src/scripts/check-semantic-live.ts",
+    "check:semantic:curriculum": "tsx src/scripts/check-semantic-curriculum.ts"
   },
   "engines": {
     "node": ">=18"

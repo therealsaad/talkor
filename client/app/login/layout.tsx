@@ -12,6 +12,10 @@ export default function LoginLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status !== 'authenticated' || !role) return
+    if (role === 'STUDENT' && student?.grade === 2 && student.greetingsReview) {
+      router.replace('/student/greetings')
+      return
+    }
     if (role === 'STUDENT' && student?.grade === 0) {
       let active = true
       nextKGStudentRoute()
@@ -20,7 +24,7 @@ export default function LoginLayout({ children }: { children: ReactNode }) {
       return () => { active = false }
     }
     router.replace(homeForRole(role))
-  }, [role, router, status, student?.grade, student?.id])
+  }, [role, router, status, student?.grade, student?.greetingsReview, student?.id])
 
   return children
 }

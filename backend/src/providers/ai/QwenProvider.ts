@@ -84,6 +84,26 @@ function buildContextPayload(context: MissJulieContext): string {
 }
 
 export class QwenProvider implements AIProvider {
+  /** Local Greetings rehearsal. The model can select a phrase, never grade a child. */
+  static async greetingsCue(question:string, choices:readonly string[], signal:AbortSignal) {
+    if(env.nodeEnv!=='development'||process.env.C2_REVIEW_QWEN!=='true'||choices.length!==2)return null
+    const response=await fetch('http://127.0.0.1:11434/api/chat',{
+      method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+      signal:AbortSignal.any([signal,AbortSignal.timeout(8000)]),
+      body:JSON.stringify({
+        model:process.env.CLASS2_LOCAL_QWEN_MODEL||'qwen2.5:3b',stream:false,
+        format:{type:'object',properties:{choice:{type:'integer',enum:[0,1]}},required:['choice']},
+        options:{temperature:0,num_predict:16,num_ctx:1024},
+        messages:[{role:'system',content:'Choose the gentler classroom feedback for this English question. Return the zero-based choice in JSON.'},
+          {role:'user',content:JSON.stringify({question,choices})}]
+      })
+    })
+    if(!response.ok)return null
+    const body=await response.json() as {message?:{content?:string}}
+    const {choice}=JSON.parse(body.message?.content||'{}')
+    return choice===0||choice===1?choices[choice]:null
+  }
+
   name = 'qwen'
   private pythonFallback = new PythonAIProvider()
   private groqFallback = new GroqProvider()

@@ -1,9 +1,15 @@
+import { QwenProvider } from '../providers/ai/QwenProvider'
 import type { PreviewLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,buildTeachingCoachRequest } from '../curriculum/spoken-v2/teaching-registry'
 import { env } from '../config/env'
-export async function spokenPreviewCoach(id:string,locale:PreviewLocale,retry:boolean,signal:AbortSignal,audience:'staff'|'published'='staff'):Promise<string|null>{
+export async function spokenPreviewCoach(id:string,locale:PreviewLocale,retry:boolean,signal:AbortSignal,audience:'staff'|'published'='staff',cue?:{question:string;choices:string[]}):Promise<string|null>{
  const session=spokenTeachingRegistry.getSession(id)
  const payload=session?buildTeachingCoachRequest(session,locale,retry,audience):null
+ if(payload&&session?.unit.levelId==='spoken-v2-g02-l01'&&cue&&process.env.C2_REVIEW_QWEN==='true'&&env.nodeEnv==='development'){
+  try{
+   return await QwenProvider.greetingsCue(cue.question,cue.choices,signal)
+  }catch{return null}
+ }
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  if(!payload||process.env[audience==='published'?'TALKORA_SPOKEN_V2_QWEN_ENABLED':'TALKORA_SPOKEN_V2_STAFF_QWEN_ENABLED']!=='true'||key.length<32||signal.aborted)return null
  try{

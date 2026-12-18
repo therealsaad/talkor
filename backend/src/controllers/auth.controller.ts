@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import { catchAsync } from '../utils/catchAsync'
 import { ok } from '../utils/ApiResponse'
-import { AuthService } from '../services/auth.service'
+import { AuthService, greetingsReviewFlag } from '../services/auth.service'
 import { School } from '../models/School'
 import { Teacher } from '../models/Teacher'
 import { Student } from '../models/Student'
@@ -87,7 +87,7 @@ export const AuthController = {
     if (!student) throw ApiError.notFound('Student not found')
     const school = await School.findById(schoolId).select('name code')
     if (!school) throw ApiError.notFound('School not found')
-    ok(res, { role, student: { ...student.toObject(), avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' }, school })
+    ok(res, { role, student: { ...student.toObject(), ...greetingsReviewFlag(student.id, school.id, student.grade), avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' }, school })
   }),
 
   logout: catchAsync(async (req: Request, res: Response) => {

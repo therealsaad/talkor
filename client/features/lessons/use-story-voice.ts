@@ -21,10 +21,11 @@ type Feedback=AudioReply&{streamTicket?:string;teacherContext?:string;teachingSo
 type RecoveryPayload={kind:'feedback';feedback:Feedback}|{kind:'taught';ticket:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
 export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'){
- const greetings=audience==='staff' && sessionId.startsWith('spoken-v2-g02-l01-')
+ const greetings=sessionId.startsWith('spoken-v2-g02-l01-')
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
  const coloursReview=audience==='staff'&&staffRehearsal==='colours'
+ const helloGuided=audience==='student'&&micro&&/^spoken-v2-g01-l01-s\d{2}-t\d{2}$/.test(sessionId)
  const coloursStudent=audience==='student'&&/^spoken-v2-g01-l02-s\d{2}(?:-t\d{2})?$/.test(sessionId)
  const baseEndpoint=audience==='student'?(coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'):coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
  const endpoint=baseEndpoint+(micro?'/guided':'')
@@ -79,7 +80,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setProviderMissing(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean}>(baseEndpoint+'/availability',{signal:abort.signal}).then(r=>{if(alive){setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
+  void apiClient<{available:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean}>(baseEndpoint+'/availability'+(greetings?'?lesson=greetings':''),{signal:abort.signal}).then(r=>{if(alive){setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
     if(!alive)return
     setProviderMissing(greetings && error?.status===503)
     setAvailabilityFailed(true)
@@ -99,6 +100,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   if(!token)return
   const abort=new AbortController();r.abort=abort
   if(greetings){setLevels([]);setProblem(null)}
+  if(helloGuided)setProblem(null)
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
   const fail=(error?:unknown)=>{if(current()){
    if(greetings){
@@ -131,7 +133,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }
   let attempts=0
   let silentTurns=0
-  const spokenLocale=()=>audience==='student'||coloursReview?spokenPreference.current.active:locale
+  const spokenLocale=()=>greetings?locale:audience==='student'||coloursReview?spokenPreference.current.active:locale
   let promptTicket:string|undefined
   // Scope is one active prompt. Never write this token to browser storage.
   let teacherContext:string|undefined
@@ -202,10 +204,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
      onPractice?.(reply.practice);setCompletedSession(sessionId);setPhase('feedback');return
     }
-    if(micro?(silentTurns<3&&attempts<12):attempts<3){await listen();return}
+    if(helloGuided?attempts<4&&silentTurns<2:micro?(silentTurns<3&&attempts<12):attempts<3){await listen();return}
+    if(helloGuided&&!reply.heard)setProblem('silence')
     setPhase('retry');return
    }
    if(greetings){
+    if(audience==='student'&&reply.advance&&reply.heard&&!reply.retry){
+     await apiClient(endpoint+'/greetings/ack',{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
+     if(!current())return
+    }
     if(!reply.heard)setProblem('silence')
     setPhase(reply.heard && reply.advance===true && !reply.retry?'feedback':'retry')
     return
@@ -251,7 +258,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     const durationMs=Math.round(performance.now()-started)
     r.recorder=null
     if(!current())return
-    if((!heard&&!detectorUnavailable)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
+    // A quiet/short word may be missed by local VAD. Only the consented Hello
+    // microturn may send this already captured recording to Sarvam for a real
+    // decision; do not credit the VAD signal, and retain all size/time guards.
+    if((!heard&&!detectorUnavailable&&!helloGuided)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if((micro||greetings)&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')
@@ -295,7 +305,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(!current())return
    promptTicket=prompt.ticket
    if(micro&&(!promptTicket||typeof prompt.listenAfter!=='boolean'))throw Error('invalid teaching step')
-   if(audience==='student'&&spokenLocale()!=='en'&&!prompt.support)throw Error('spoken support missing')
+   if(!greetings&&audience==='student'&&spokenLocale()!=='en'&&!prompt.support)throw Error('spoken support missing')
    if(prompt.support){
     if(prompt.support.language!==(spokenLocale()==='mr'?'mr-IN':'hi-IN')||!prompt.support.text?.trim())throw Error('invalid spoken support')
     setMessage(prompt.support.text);setMessageLocale(prompt.support.language==='mr-IN'?'mr':'hi');setMessageKind('prompt');setPhase('speaking')
