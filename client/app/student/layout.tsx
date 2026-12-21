@@ -43,7 +43,7 @@ export default function StudentLayout({
 
   if (status !== 'authenticated' || role !== 'STUDENT' || !student) return null
 
-  if (pathname === '/student/greetings') return <>{children}</>
+  if (pathname === '/student/greetings' || pathname === '/student/my-home') return <>{children}</>
 
   return (
     <StudentPortalShell>

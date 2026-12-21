@@ -1,3 +1,5 @@
+import {checkHomeTurn,homeReceipt} from '../services/my-home-practice'
+import { homeFeedback, homeId, homeNarration } from '../curriculum/spoken-v2/my-home'
 import {checkReviewTurn,reviewReceipt} from '../services/greetings-review'
 import { Router } from 'express'
 import {once} from 'node:events'
@@ -43,7 +45,7 @@ import { readSpokenNarration,prefetchSpokenNarration } from '../services/spoken-
 import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken-v2-teaching-access'
 import { greetingsId, greetingTurn, greetingFeedback } from '../curriculum/spoken-v2/greetings'
 const router=Router()
-const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
+const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g02-l02-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
 function parse(body:unknown){
  const parsed=request.safeParse(body)
  if(!parsed.success)throw ApiError.badRequest('Invalid story preview request')
@@ -75,7 +77,7 @@ export async function azure(text:string,language:string,signal:AbortSignal,engli
  return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
 router.get('/availability',catchAsync(async(req,res)=>{
- if(req.query.lesson==='greetings'&&!providerConfigured()){
+ if((req.query.lesson==='greetings'||req.query.lesson==='home')&&!providerConfigured()){
   res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
  }
  checkProvider()
@@ -84,19 +86,21 @@ router.get('/availability',catchAsync(async(req,res)=>{
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale,sessionId,greeting}=parse(req.body)
- const review=greeting && req.auth?.role==='STUDENT'
- if(review)await checkReviewTurn(req.auth,sessionId)
+ const review=(greeting || session.unit.levelId===homeId) && req.auth?.role==='STUDENT'
+ if(review)await (greeting ? checkReviewTurn : checkHomeTurn)(req.auth,sessionId)
  const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(greeting){
+ if(greeting || session.unit.levelId===homeId){
   if(!review&&access?.audience!=='staff')throw ApiError.forbidden()
-  const text=locale==='en'?greeting.text:greeting[locale]
-  const audio=await azure(text,spokenLanguage(locale),abort.signal,locale==='en'?undefined:greeting.text)
-  const scope={activity:greetingsId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
+  const {text,englishReturn}=greeting
+   ? {text:locale==='en'?greeting.text:greeting[locale],englishReturn:locale==='en'?'':greeting.text}
+   : homeNarration(session.prompt,locale)
+  const audio=await azure(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
+  const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   const ticket=issueTeacherContext(scope,{kind:'practice',topic:sessionId,attempts:0},[sessionId])
   if(!ticket)throw ApiError.forbidden()
   if(!res.destroyed&&!abort.signal.aborted){
@@ -131,8 +135,8 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const upload=req as VoiceUploadRequest
  const fields=upload.voiceFields||{}
  const {sessionId,locale,session,greeting}=parse({sessionId:fields.sessionId,locale:fields.locale})
- const review=greeting && req.auth?.role==='STUDENT'
- if(review)await checkReviewTurn(req.auth,sessionId)
+ const review=(greeting || session.unit.levelId===homeId) && req.auth?.role==='STUDENT'
+ if(review)await (greeting ? checkReviewTurn : checkHomeTurn)(req.auth,sessionId)
  const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
@@ -142,8 +146,8 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid preview recording')
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(greeting){
-  const scope={activity:greetingsId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
+ if(greeting || session.unit.levelId===homeId){
+  const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   if((!review&&access?.audience!=='staff')||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
  }
  const provider=getSpeechProvider()
@@ -152,6 +156,24 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
+ if(session.unit.levelId===homeId){
+  const feedback=homeFeedback(session.prompt,result.transcript??'',locale)
+  if(feedback.retry&&feedback.heard&&!session.prompt.independent){
+   const choices=[feedback.message,spokenRetry(locale)]
+   const cue=await spokenPreviewCoach(sessionId,locale,true,abort.signal,review?'published':'staff',{question:session.prompt.question,choices})
+   if(cue&&choices.includes(cue))feedback.message=cue
+  }
+  if(abort.signal.aborted)return
+  const language=spokenLanguage(feedback.advance?'en':locale)
+  const line=locale==='en'&&feedback.englishReturn ? feedback.message+' '+feedback.englishReturn : feedback.message
+  const audio=await azure(line,language,abort.signal,feedback.englishReturn||undefined)
+  if(!res.destroyed&&!abort.signal.aborted){
+   res.setHeader('Cache-Control','no-store')
+   const ticket=review&&feedback.advance?await homeReceipt(req.auth,sessionId,req.headers.authorization||''):undefined
+   ok(res,{...feedback,language,...audio,ticket})
+  }
+  return
+ }
  if(greeting){
   const feedback=greetingFeedback(greeting,result.transcript??'',locale)
   // Only a bounded coaching phrase may vary. Never send the recording or

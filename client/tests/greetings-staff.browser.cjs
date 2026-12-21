@@ -6,7 +6,8 @@ const path = require('node:path')
 const fs = require('node:fs')
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 const out = path.resolve(__dirname,'../node_modules/review-local')
-const url = 'http://localhost:3001/school/spoken-v2/story/spoken-v2-g02-l01'
+const home = process.argv.includes('--my-home')
+const url = 'http://localhost:3001/school/spoken-v2/story/spoken-v2-g02-l0'+(home?'2':'1')
 function wav() {
   const buffer=Buffer.alloc(8044)
   buffer.write('RIFF'); buffer.writeUInt32LE(buffer.length-8,4); buffer.write('WAVEfmt ',8)
@@ -22,6 +23,7 @@ async function run(){
   const browser=await puppeteer.connect({browserURL:'http://127.0.0.1:'+port,defaultViewport:null})
   const page=await browser.newPage()
   try{
+    if(home) page.on('pageerror',error=>console.error(error.message))
     await page.setViewport({width:1366,height:850})
     await page.evaluateOnNewDocument(()=>{
       window.testCapture={tries:0,streams:[],mode:'denied'}
@@ -39,7 +41,7 @@ async function run(){
         return dest.stream
       }
     })
-    let result='wrong',turns=0
+    let result='wrong',turns=0,locale
     await page.setRequestInterception(true)
     page.on('request',async req=>{
       const u=new URL(req.url())
@@ -47,16 +49,23 @@ async function run(){
       const headers={'Access-Control-Allow-Origin':'http://localhost:3001','Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}
       if(req.method()==='OPTIONS')return req.respond({status:204,headers})
       let data={available:true}
-      if(u.pathname.endsWith('/prompt')) data={...wav(),ticket:'test-only',text:'You enter your classroom in the morning. What will you say to your teacher?'}
+      if(u.pathname.endsWith('/prompt')) locale=JSON.parse(req.postData()).locale
+      if(u.pathname.endsWith('/prompt')) data={...wav(),ticket:'test-only',text:home?'House. This is my house.':'You enter your classroom in the morning. What will you say to your teacher?'}
       if(u.pathname.endsWith('/turn')){
         turns++
         if(result==='fail')return req.respond({status:503,headers,contentType:'application/json',body:'{"success":false}'})
         const advance=result==='correct'
-        data={...wav(),advance,retry:!advance,heard:true,message:advance?'Perfect! Well done!':'Almost! It is morning, so try saying good morning.'}
+        data={...wav(),advance,retry:!advance,heard:true,message:advance?'Perfect! Well done!':home?'Try the whole sentence.':'Almost! It is morning, so try saying good morning.'}
       }
       return req.respond({status:200,headers,contentType:'application/json',body:JSON.stringify({success:true,data})})
     })
     await page.goto(url)
+    if(home){
+      await require('./my-home.browser.cjs')(page,{
+        result:value=>{result=value},turns:()=>turns,locale:()=>locale,
+      })
+      return
+    }
     await page.waitForSelector('video[controls]',{timeout:8000})
     await page.waitForFunction(()=>document.querySelector('video')?.readyState>=2)
     const video=await page.evaluate(async()=>{
@@ -116,6 +125,6 @@ async function run(){
     await page.select('select[aria-label]','15')
     assert.equal(await page.$$eval('[aria-pressed]',els=>els.length),0)
     console.log('PASS video ended, permission denial, wrong answer, retry, provider error, silence, cancellation, language, playback, advancement, assessment isolation')
-  }finally{await page.close();browser.disconnect()}
+  }catch(error){if(home) console.error(await page.evaluate(()=>[document.querySelector('main')?.dataset.phase, document.querySelector('[role=status]')?.textContent,window.testCapture?.tries,document.hidden]));throw error}finally{await page.close();browser.disconnect()}
 }
 run().catch(e=>{console.error(e.name,e.message.slice(0,150));process.exitCode=1})

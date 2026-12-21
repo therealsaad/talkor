@@ -1,0 +1,144 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, House, Mic, RotateCcw, Square } from 'lucide-react'
+import { useAuth } from '@/components/auth/auth-provider'
+import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
+import cards from '../../../../../../backend/src/curriculum/spoken-v2/my-home.json'
+import { JulieGardenActor } from '../../../JulieGardenActor'
+import { useStoryVoice } from '../../../use-story-voice'
+import { Introduction } from '../level-01/GreetingsPreview'
+import { HomeScene } from './HomeScene'
+import styles from './home.module.css'
+
+export const homeMovie = '/lessons/spoken-v2/class-02/level-02/my-home-introduction.mp4'
+
+const copy = {
+  en: {
+    preview:'Staff preview', scene:'Preview scene', start:'Practise speaking',
+    idle:'Listen to Miss Julie, then repeat.', loading:'Getting ready…', speaking:'Miss Julie is speaking',
+    listening:'Your turn. Speak in English.', thinking:'Listening back…', feedback:'Perfect! Well done!',
+    retry:'Try Again', stop:'Stop', silence:'I didn’t hear you. Try speaking a little louder.',
+    permission:'Allow microphone access, then try again.', service:'Audio unavailable. Please try again.',
+    offline:'Voice service unavailable', check:'Check voice', done:'Preview complete', independent:'Speak in your own words',
+  },
+  hi: {
+    preview:'स्टाफ़ पूर्वावलोकन', scene:'दृश्य', start:'बोलने का अभ्यास',
+    idle:'मिस जूली को सुनो, फिर दोहराओ।', loading:'तैयारी हो रही है…', speaking:'मिस जूली बोल रही हैं',
+    listening:'अब अंग्रेज़ी में बोलो।', thinking:'जवाब सुन रही हूँ…', feedback:'शाबाश!',
+    retry:'फिर कोशिश करो', stop:'रुको', silence:'आवाज़ नहीं आई। थोड़ा ज़ोर से बोलो।',
+    permission:'माइक्रोफ़ोन की अनुमति देकर फिर कोशिश करो।', service:'आवाज़ उपलब्ध नहीं है। फिर कोशिश करो।',
+    offline:'आवाज़ सेवा उपलब्ध नहीं है', check:'आवाज़ जाँचें', done:'पूर्वावलोकन पूरा हुआ', independent:'अपने शब्दों में बोलो',
+  },
+  mr: {
+    preview:'कर्मचारी पूर्वदृश्य', scene:'दृश्य', start:'बोलण्याचा सराव',
+    idle:'मिस ज्यूलीचे ऐक, मग पुन्हा म्हण.', loading:'तयारी सुरू आहे…', speaking:'मिस ज्यूली बोलत आहेत',
+    listening:'आता इंग्रजीत बोल.', thinking:'उत्तर ऐकत आहे…', feedback:'शाबास!',
+    retry:'पुन्हा प्रयत्न कर', stop:'थांब', silence:'आवाज आला नाही. जरा मोठ्याने बोल.',
+    permission:'मायक्रोफोनला परवानगी देऊन पुन्हा प्रयत्न कर.', service:'आवाज उपलब्ध नाही. पुन्हा प्रयत्न कर.',
+    offline:'आवाज सेवा उपलब्ध नाही', check:'आवाज तपासा', done:'पूर्वदृश्य पूर्ण झाले', independent:'स्वतःच्या शब्दांत सांग',
+  },
+}
+
+export function HomePreview() {
+  const { status, role } = useAuth()
+  if (status !== 'authenticated' || (role !== 'TEACHER' && role !== 'SCHOOL_ADMIN')) return null
+  return <HomeLesson />
+}
+
+export function HomeLesson({student=false,cursor=0}:{student?:boolean;cursor?:number}) {
+  const [film,setFilm] = useState(!student)
+  const { locale } = useLanguage()
+  const t = copy[locale]
+  const [index, setIndex] = useState(cursor)
+  const card = cards[index]
+  const id = 'spoken-v2-g02-l02-s' + String(index + 1).padStart(2, '0')
+  const voice = useStoryVoice(id, locale, student?'student':'staff', undefined, !film)
+  const { available, phase, availabilityFailed, problem } = voice
+  const last = index === cards.length - 1
+  const busy = ['speaking','loading','listening','thinking'].includes(phase)
+  const retry = phase === 'retry' || phase === 'error'
+  const autoplay = useRef(student)
+  const start = useRef(voice.start)
+  useEffect(() => { start.current = voice.start })
+
+  const advanced = useRef<string | null>(null)
+  // Only a completed feedback clip can start the next teaching turn.
+  useEffect(() => {
+    if (phase !== 'feedback') { advanced.current = null; return }
+    if (last || advanced.current) return
+    advanced.current = id
+    autoplay.current = true
+    setIndex(index + 1)
+  }, [id, index, phase, last, locale])
+
+  useEffect(() => {
+    if (availabilityFailed) autoplay.current = false
+    if (available && phase === 'idle' && autoplay.current) {
+      autoplay.current = false
+      void start.current('practice', false)
+    }
+  }, [available, availabilityFailed, phase, id])
+
+  if (film) return <Introduction source={homeMovie} title="My Home" finish={()=>setFilm(false)}/>
+  const status = availabilityFailed ? t.offline : !available ? t.loading :
+    retry && problem ? t[problem] : voice.messageKind === 'feedback' && voice.message ? voice.message :
+    phase === 'error' ? t.service : phase === 'idle' && last ? t.independent : t[phase]
+  const label = availabilityFailed ? t.check : busy ? t.stop : retry ? t.retry :
+    phase === 'feedback' ? (last && !student ? t.done : t.feedback) : t.start
+  const Icon = busy ? Square : retry ? RotateCcw : Mic
+
+  return <main className={styles.room} data-session-id={id} data-phase={phase}>
+    <header className={styles.bar}>
+      {!student && <>
+      <Link href="/school/curriculum-map?curriculum=spoken-v2" aria-label="Curriculum"><ArrowLeft size={21}/></Link>
+      <strong>{t.preview}</strong>
+      <button onClick={()=>{voice.stop();setFilm(true)}}>Introduction</button>
+      <select aria-label={t.scene} value={index} onChange={e => {
+        autoplay.current = false
+        voice.stop()
+        setIndex(Number(e.target.value))
+      }}>
+        {cards.map((c,i) => <option key={i} value={i}>{i+1}. {c.word}</option>)}
+      </select></>}
+      <LanguageSelector/>
+    </header>
+    <div className={styles.stage}>
+      <aside className={styles.teacher}>
+        <div className={styles.window} aria-hidden="true"/>
+        <div className={styles.julie}><JulieGardenActor phase={phase === 'error' ? 'retry' : phase} fullBody pointing={phase === 'idle'} /></div>
+      </aside>
+      <section className={styles.board} aria-label="My Home">
+        <div className={styles.title}><House aria-hidden="true"/> My Home
+          <span>{index + 1} / {cards.length}</span>
+        </div>
+        <div className={styles.lesson} key={id}>
+          <HomeScene scene={card.scene} plural={index===10} independent={last} />
+          <div className={styles.words}>
+            <small>{last ? t.independent : 'CLASS 2   ·   LEVEL 2'}</small>
+            <h1 lang="en">{card.word}</h1>
+            <p lang={locale}>{card[locale]}</p>
+            {card.model && <h2 lang="en">{card.model}</h2>}
+          </div>
+        </div>
+        <div className={styles.dock}>
+          <div role="status">
+            {phase === 'listening' && <div className={styles.wave} aria-hidden="true">
+              {voice.levels.map((v,i)=><i key={i} style={{height:4+v*28}}/>)}
+            </div>}
+            {status}
+          </div>
+          <button disabled={!availabilityFailed && (!available || phase === 'feedback')}
+            onClick={() => {
+              if (availabilityFailed) { autoplay.current = true; voice.recheck() }
+              else if (busy) voice.stop()
+              else void voice.start('practice', false)
+            }}>
+            <Icon size={23} aria-hidden="true"/>{label}
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+}
