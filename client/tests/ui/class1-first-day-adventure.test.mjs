@@ -29,8 +29,8 @@ test('First Day uses motion-first Miss Julie and voice recovery controls, not fa
   assert.doesNotMatch(scene, /onSelectChoice|onLocalComplete|completeLocalActivity|new MediaRecorder/)
   assert.match(stage, /onStartMic=\{onStartMic\}/)
   assert.match(stage, /onStopMic=\{onStopMic\}/)
-  assert.match(css, /overflow:hidden/)
-  assert.match(css, /orientation:portrait/)
+  assert.match(css, /overflow\s*:\s*hidden\b/)
+  assert.match(css, /orientation\s*:\s*portrait\b/)
 })
 
 test('the Class 1 mic tolerates quiet voices with no extra STT requests', async () => {
