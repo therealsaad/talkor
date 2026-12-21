@@ -1,3 +1,4 @@
+import { homeId, homePrompts } from './my-home'
 import { greetingsId, greetingsPrompts } from './greetings'
 import { findSpokenLevel, sessionBlueprint } from './contract'
 import { helloPreviewPrompts } from './hello-preview'
@@ -28,7 +29,7 @@ export function createSpokenTeachingRegistry(specs:readonly TeachingUnitSpec[]){
  const sessions=new Map<string,TeachingSession>()
  for(const spec of specs){
   const level=findSpokenLevel(spec.levelId),blueprint=sessionBlueprint(spec.levelId)
-  if(!level||(level.grade!==1 && level.id!==greetingsId)||!blueprint||units.has(spec.levelId)||!spec.releaseId.startsWith(spec.levelId+'-r')||!/^r[1-9][0-9]*$/.test(spec.releaseId.slice(spec.levelId.length+1)))throw Error('Invalid teaching unit')
+  if(!level||(level.grade!==1 && level.id!==greetingsId && level.id!==homeId)||!blueprint||units.has(spec.levelId)||!spec.releaseId.startsWith(spec.levelId+'-r')||!/^r[1-9][0-9]*$/.test(spec.releaseId.slice(spec.levelId.length+1)))throw Error('Invalid teaching unit')
   if(spec.prompts.length!==blueprint.length)throw Error('Incomplete teaching unit')
   const prompts=Object.freeze(spec.prompts.map((p,i)=>{
    if(p.id!==blueprint[i].id||sessions.has(p.id)||!p.question.trim()||!p.locale.hi.trim()||!p.locale.mr.trim()||!p.words.length||p.words.some(w=>!level.vocabulary.includes(w))||(p.independent&&p.model!==null))throw Error('Invalid teaching prompt')
@@ -54,6 +55,9 @@ export const spokenTeachingRegistry=createSpokenTeachingRegistry([{
 },{
  levelId:greetingsId,releaseId:greetingsId+'-r1',publishedRevision:'v1',publishedTempo:1,
  prompts:greetingsPrompts,staffNarration:()=>[],
+},{
+ levelId:homeId,releaseId:homeId+'-r1',publishedRevision:'v1',publishedTempo:1,
+ prompts:homePrompts,staffNarration:()=>[],
 }])
 
 export function teachingNarrationLine(session:TeachingSession,audience:TeachingAudience){

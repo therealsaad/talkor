@@ -55,6 +55,7 @@ export interface IProgress extends Document {
   curriculumVersion: string
   levels: ILevelProgress[]
   class1Volumes: IClass1VolumeProgress[]
+  homePractice?: { started: Date; watched: boolean; cursor: number; attempt: string; levelId: Types.ObjectId }
   greetingsReview?: { started: Date; watched: boolean; cursor: number }
   spokenV2HelloPractice?: { practisedSessionIds: string[] }
   xp: number
@@ -136,6 +137,7 @@ const progressSchema = new Schema<IProgress>(
     curriculumVersion: { type: String, required: true, default: 'legacy' },
     levels: [levelProgressSchema],
     class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
+    homePractice: { type: new Schema({ started: Date, watched: Boolean, cursor: Number, attempt: String, levelId: Schema.Types.ObjectId }, { _id: false }), default: undefined },
     greetingsReview: { type: new Schema({ started: Date, watched: Boolean, cursor: Number }, { _id: false }), default: undefined },
     spokenV2HelloPractice: { type: new Schema({ practisedSessionIds: { type: [String], default: [] } }, { _id: false }), default: undefined },
     xp: { type: Number, default: 0 },

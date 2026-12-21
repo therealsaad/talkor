@@ -1,3 +1,4 @@
+import {homeState, acknowledgeHome} from '../services/my-home-practice'
 import {reviewState,acknowledgeReview} from '../services/greetings-review'
 import {ok} from '../utils/ApiResponse'
 import { Router } from 'express'
@@ -12,6 +13,21 @@ import guidedColours from './spoken-v2-colours-guided.routes'
 const router=Router()
 router.use(authenticate,requireRole('STUDENT'))
 router.use(voiceLimiter)
+router.get('/home',catchAsync(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store')
+  try {
+    const state = await homeState(req.auth)
+    ok(res,{eligible:true, complete:state.sessionId===null})
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code!=='FORBIDDEN') throw error
+    ok(res,{eligible:false})
+  }
+}))
+router.post('/home/start',catchAsync(async(req,res)=>{ok(res,await homeState(req.auth,'start'))}))
+router.post('/home/finish',catchAsync(async(req,res)=>{ok(res,await homeState(req.auth,'finish',req.body?.attempt))}))
+router.post('/home/ack',catchAsync(async(req,res)=>{
+  ok(res,await acknowledgeHome(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket))
+}))
 router.post('/greetings/start',catchAsync(async(req,res)=>{ok(res,await reviewState(req.auth,'start'))}))
 router.post('/greetings/finish',catchAsync(async(req,res)=>{ok(res,await reviewState(req.auth,'finish'))}))
 router.post('/greetings/ack',catchAsync(async(req,res)=>{
@@ -19,6 +35,7 @@ router.post('/greetings/ack',catchAsync(async(req,res)=>{
 }))
 // Availability is an existing no-session capability check. Prompt/turn authorize the actual session.
 router.get('/availability',catchAsync(async(req,_res,next)=>{
+ if(req.query.lesson==='home'){if(!(await homeState(req.auth)).watched)throw ApiError.forbidden();return next()}
  if(req.query.lesson==='greetings'){await reviewState(req.auth);return next()}
  if(!req.auth||!await hasPublishedTeachingAccess(req.auth))throw ApiError.forbidden('Speaking lesson is not published for your class')
  next()

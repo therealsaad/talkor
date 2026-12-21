@@ -27,11 +27,14 @@ type Mode = keyof typeof poses
 
 const movie = '/lessons/spoken-v2/class-02/level-01/greetings-and-manners-introduction.mp4'
 
-function Introduction({ finish }: { finish: () => void }) {
+type StaffFilmProps = { source?: string; title?: string; finish: () => void }
+
+export function Introduction(props: StaffFilmProps) {
   const [status, setStatus] = useState<'loading'|'ready'|'error'>('loading')
+  const {source = movie, title = 'Greetings and Manners', finish} = props
   return <section className={s.film}>
-    <h1>Greetings and Manners</h1>
-    <video className={s.video} src={movie} lang="en" aria-label="English introduction"
+    <h1>{title}</h1>
+    <video className={s.video} src={source} lang="en" aria-label="English introduction"
       controls playsInline preload="auto" onEnded={finish}
       onWaiting={() => setStatus('loading')} onCanPlay={() => setStatus('ready')}
       onPlaying={() => setStatus('ready')} onError={() => setStatus('error')} />
@@ -66,7 +69,7 @@ const modes: Record<StoryVoicePhase, Mode> = {
 
 type Position = {index:number;part:number}
 const pictures = [[0],[1],[2],[3,4,4],[5],[6],[7],[8,9],[0,10,11],[7],[0],[0,6],[0,4]]
-function StudentFilm({finish}:{finish:()=>Promise<void>}) {
+export function StudentFilm({finish,source=movie,duration=90}:{finish:()=>Promise<void>;source?:string;duration?:number}) {
   const ref=useRef<HTMLVideoElement>(null)
   const playedThrough=useRef(0)
   const [resume,setResume]=useState(false)
@@ -79,7 +82,7 @@ function StudentFilm({finish}:{finish:()=>Promise<void>}) {
   useEffect(()=>{play()},[play])
   return <section className={s.cinema}>
     <video ref={ref} className={s.video} controls={false} playsInline disablePictureInPicture disableRemotePlayback
-      tabIndex={-1} src={movie} lang="en" aria-label="English introduction" preload="auto"
+      tabIndex={-1} src={source} lang="en" aria-label="English introduction" preload="auto"
       onContextMenu={e=>e.preventDefault()} onKeyDown={e=>e.preventDefault()} onWaiting={()=>setLoading(true)}
       onPlaying={()=>{setResume(false);setLoading(false)}} onError={()=>setError(true)}
       onPause={e=>{
@@ -100,7 +103,7 @@ function StudentFilm({finish}:{finish:()=>Promise<void>}) {
         const played=v.played
         const gapless=Array.from({length:Math.max(0,played.length-1)},(_,i)=>
           played.start(i+1)-played.end(i)).every(gap=>gap<=.25)
-        if(!v.ended||v.duration<89.9||played.length===0||played.start(0)>.15||
+        if(!v.ended||!Number.isFinite(v.duration)||v.duration<duration-.1||played.length===0||played.start(0)>.15||
           played.end(played.length-1)<v.duration-.2||!gapless){
           setError(true);return
         }
