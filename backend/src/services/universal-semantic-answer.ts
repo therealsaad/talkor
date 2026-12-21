@@ -3,6 +3,7 @@ import {brainOrigin} from '../config/voice-service-origins'
 import {logger} from '../utils/logger'
 import {env} from '../config/env'
 import type {SemanticCircuitBreaker} from './semantic-circuit-breaker'
+import {canonicalSpokenEnglish} from './semantic-transliteration'
 import {semanticMode} from './semantic-answer-evaluator'
 
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
@@ -19,10 +20,11 @@ export function registeredRubric(lessonId:string,revision:string,step:SemanticSt
 }
 // Only exact authored expressions can cross the brain boundary. No identity,
 // IDs of children, raw audio, unrelated words, arbitrary prompts or names.
-export function boundedRubricCandidate(r:Rubric,transcript:string|null){
+export function boundedRubricCandidate(r:Rubric,transcript:string|null,allowTransliteration=false){
  if(!transcript||transcript.length>120)return null
- const raw=transcript.normalize('NFKC').toLowerCase().trim()
- if(!/^[a-z '’.,!]+$/.test(raw))return null
+ const normalized=transcript.normalize('NFKC').toLowerCase().trim()
+ const raw=allowTransliteration?canonicalSpokenEnglish(normalized):normalized
+ if(!raw||! /^[a-z '’.,!]+$/.test(raw))return null
  const phrase=raw.replace(/[.,!]+$/,'').replace(/['’]/g,' ').replace(/ +/g,' ').trim()
  if(r.matches.includes(phrase))return {phrase,local:'match' as const}
  if(r.candidates.includes(phrase))return {phrase,local:'uncertain' as const}
@@ -39,7 +41,7 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  if(!universalSemanticEnabled()||signal.aborted)return null
  const rubric=registeredRubric(lessonId,revision,step)
  if(!rubric)return null
- const candidate=boundedRubricCandidate(rubric,transcript)
+ const candidate=boundedRubricCandidate(rubric,transcript,process.env.TALKORA_SEMANTIC_MULTILINGUAL_ENABLED==='true')
  if(!candidate)return {verdict:'retry',source:'RULE'}
  if(candidate.local==='partial')return {verdict:'partial',source:'RULE'}
  const scope={version:UNIVERSAL_SEMANTIC_VERSION,lessonId,revision,stepId:step.id}

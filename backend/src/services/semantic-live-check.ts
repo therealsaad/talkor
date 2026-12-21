@@ -20,7 +20,7 @@ export function semanticAcceptanceCases(all=false):Check[]{
   {name:'synthetic-private',rubric:red,phrase:'my name is red',verdict:'retry',source:'RULE'},
  ]
  if(all)for(const r of registry){
-  const phrase=r.kind==='sentence'?'this is '+r.target:r.target
+  const phrase=r.lessonId.startsWith('spoken-v2-g02-')?r.matches[0]:r.kind==='sentence'?'this is '+r.target:r.target
   if(!r.matches.includes(phrase))throw Error('Missing deterministic synthetic fixture')
   cases.push({name:'rubric-coverage',rubric:r,phrase,verdict:'match',source:'QWEN_SEMANTIC'})
  }

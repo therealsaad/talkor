@@ -4,6 +4,8 @@ import {spokenTeachingRegistry} from '../curriculum/spoken-v2/teaching-registry'
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 import {COLOURS_LEVEL,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
 import {coloursSteps} from './colours-guided-progress'
+import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
+import {class2SemanticStep,CLASS2_SEMANTIC_REVISION} from './class2-semantic-staff'
 import {registeredRubric} from './universal-semantic-answer'
 
 /** Static code inventory only. Planned catalog entries are not proof of published
@@ -15,18 +17,21 @@ export function semanticCurriculumReadiness(){
  ]
  const levels=GRADE_ROADMAP.filter(r=>r.grade!==0).map(r=>{
   const unit=guided.find(u=>u.address===r.id)
-  const staff=r.id==='g02-l01'?spokenTeachingRegistry.getUnit('spoken-v2-g02-l01'):undefined
+  const staff=r.grade===2?spokenTeachingRegistry.getUnit('spoken-v2-'+r.id):undefined
+  const staffSteps=staff?registry.filter(x=>x.lessonId===staff.levelId&&!!class2SemanticStep(x.lessonId,x.stepId)):[]
   const eligible=unit?.steps.filter(s=>s.listenAfter&&!s.independent)??[]
   const covered=unit?eligible.filter(s=>registeredRubric(unit.levelId,unit.revision,s)).length:0
   return {address:r.id,grade:r.grade,level:r.level,roadmapTitle:r.title,
-   guidedLevelId:unit?.levelId??staff?.levelId??null,revision:unit?.revision??null,
+   guidedLevelId:unit?.levelId??staff?.levelId??null,revision:unit?.revision??(staffSteps.length?CLASS2_SEMANTIC_REVISION:null),
    status:unit?'GUIDED_ADAPTER':staff?'STAFF_PREVIEW':'NO_GUIDED_ADAPTER',
-   guidedSpeakingSteps:eligible.length,registeredSemanticSteps:covered,
+   guidedSpeakingSteps:eligible.length,staffSemanticSteps:staffSteps.length,registeredSemanticSteps:covered+staffSteps.length,
    studentReleaseCertified:false as const,
-   remaining:unit?['Verify live Qwen rubric suite','Verify reviewed narration and live voice','Confirm school review and individual consent','Exercise authenticated journey and signed progress']:['Author and review the level','Register a scoped guided adapter and semantic rubrics','Complete live release acceptance']}
+   remaining:unit?['Verify live Qwen rubric suite','Verify reviewed narration and live voice','Confirm school review and individual consent','Exercise authenticated journey and signed progress']:staffSteps.length?['Verify staff-only Qwen evaluation','Educator and consent review before any student semantic integration']:['Author and review the level','Register a scoped guided adapter and semantic rubrics','Complete live release acceptance']}
  })
  return {roadmapAddresses:GRADE_ROADMAP.length,kgExcluded:GRADE_ROADMAP.length-levels.length,
   spokenCatalogPlanningEntries:spokenCatalog.levels.length,nonKgAddresses:levels.length,
   guidedAdapters:levels.filter(r=>r.status==='GUIDED_ADAPTER').length,
+  staffSemanticAdapters:levels.filter(r=>r.status==='STAFF_PREVIEW'&&r.registeredSemanticSteps>0).length,
   studentReleaseCertified:false as const,levels}
 }
+

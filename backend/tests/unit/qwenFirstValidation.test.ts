@@ -122,7 +122,7 @@ it('reports model latency and discrepancies without treating fallback as model a
   return {verdict:c.verdict,source:c.source}
  })
  expect(report.passed).toBe(false)
- expect(report.diagnostics).toMatchObject({modelResponses:52,modelDisagreements:1,ruleFallbacks:1,unavailable:0,modelNegativeCases:0})
+ expect(report.diagnostics).toMatchObject({modelResponses:cases.filter(c=>c.source==='QWEN_SEMANTIC').length-1,modelDisagreements:1,ruleFallbacks:1,unavailable:0,modelNegativeCases:0})
  expect(report.diagnostics.modelP95Ms).not.toBeNull()
  expect(report.studentReleaseCertified).toBe(false)
 })

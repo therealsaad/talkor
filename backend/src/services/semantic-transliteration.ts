@@ -1,0 +1,28 @@
+/** Sarvam can render spoken English as Devanagari. Transliterate only
+ * explicitly listed English sounds; native translations never earn English
+ * credit. Every normalized phrase is still checked against the exact rubric. */
+const englishSounds:Readonly<Record<string,string>>=Object.freeze({
+ 'बैग':'bag','बॅग':'bag','बैकपैक':'backpack','बॅकपॅक':'backpack',
+ 'बुक':'book','स्कूल':'school','टीचर':'teacher','रेड':'red','ब्लू':'blue','ग्रीन':'green',
+ 'येलो':'yellow','येल्लो':'yellow','ब्लैक':'black','ब्लॅक':'black','व्हाइट':'white','वाइट':'white',
+ 'पिंक':'pink','ब्राउन':'brown','ऑरेंज':'orange','पर्पल':'purple',
+ 'दिस':'this','धिस':'this','इज़':'is','इज':'is','इट':'it','दैट':'that',
+ 'लुक्स':'looks','अ':'a','द':'the','आय':'i','सी':'see','कैन':'can','कॅन':'can',
+ 'हॅव':'have','हैव':'have','माय':'my','गुड':'good','मॉर्निंग':'morning','आफ्टरनून':'afternoon',
+ 'प्लीज':'please','प्लीज़':'please','थैंक':'thank','थॅंक':'thank','यू':'you','सॉरी':'sorry',
+ 'एक्सक्यूज':'excuse','एक्सक्यूज़':'excuse','हेल्प':'help','येस':'yes','नो':'no',
+ 'वेलकम':'welcome','आर':'are','गुडबाय':'goodbye','बाय':'bye','नाइट':'night',
+ 'देअर':'there','हाउस':'house','रूम':'room','किचन':'kitchen',
+ 'बेड':'bed','टेबल':'table','डोर':'door','विंडो':'window','विंडोज':'windows','फैन':'fan','फॅन':'fan',
+ 'लाइट':'light','गार्डन':'garden','टू':'two',
+})
+export function canonicalSpokenEnglish(raw:string):string|null{
+ if(!/[\u0900-\u097f]/u.test(raw))return raw
+ // No deletion, fuzzy matching, translation or user-controlled instructions.
+ const clean=raw.replace(/[.!।]+$/u,'').trim()
+ if(!/^[a-z\u0900-\u097f '’]+$/u.test(clean))return null
+ const parts=clean.split(/ +/)
+ if(parts.length>12)return null
+ const mapped=parts.map(word=>/^[a-z]+$/.test(word)?word:Object.prototype.hasOwnProperty.call(englishSounds,word)?englishSounds[word]:null)
+ return mapped.some(word=>word===null)?null:mapped.join(' ')
+}
