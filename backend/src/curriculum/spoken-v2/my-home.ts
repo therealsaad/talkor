@@ -36,13 +36,13 @@ export function describesRoom(text: string) {
   return objects.size >= 4
 }
 
-export function homeFeedback(prompt: TeachingPrompt, transcript: string, locale: PreviewLocale) {
+export function homeFeedback(prompt: TeachingPrompt, transcript: string, locale: PreviewLocale, semanticAccepted?:boolean) {
   const text = normalize(transcript)
   const heard = text.length > 0
   const spoken = text.replace(/\b2\b/g, 'two')
   const target = prompt.model && normalize(prompt.model)
   const word = prompt.words[0] + (spoken.startsWith('windows ') ? 's' : '')
-  const advance = heard && (target ? spoken === target || spoken === word + ' ' + target : describesRoom(text))
+  const advance = heard && (semanticAccepted ?? (target ? spoken === target || spoken === word + ' ' + target : describesRoom(text)))
   const retry = prompt.independent
     ? {en:'Try describing four different things in your room.',hi:'कमरे की चार अलग चीज़ों का वर्णन फिर से करो।',mr:'खोलीतील चार वेगवेगळ्या वस्तूंचे वर्णन पुन्हा कर.'}
     : {en:'Almost. Say the whole sentence with me.',hi:'फिर कोशिश करो। मेरे साथ पूरा वाक्य बोलो।',mr:'पुन्हा प्रयत्न कर. माझ्यासोबत पूर्ण वाक्य म्हण.'}
@@ -52,3 +52,4 @@ export function homeFeedback(prompt: TeachingPrompt, transcript: string, locale:
     englishReturn: advance ? '' : prompt.model ?? '',
   }
 }
+

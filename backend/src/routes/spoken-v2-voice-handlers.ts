@@ -8,6 +8,7 @@ import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
+import {class2StaffSemanticDecision} from '../services/class2-semantic-staff'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
@@ -158,7 +159,10 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  if(session.unit.levelId===homeId){
-  const feedback=homeFeedback(session.prompt,result.transcript??'',locale)
+  const initial=homeFeedback(session.prompt,result.transcript??'',locale)
+  const decision=await class2StaffSemanticDecision({levelId:homeId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
+  if(res.destroyed||abort.signal.aborted)return
+  const feedback=decision?homeFeedback(session.prompt,result.transcript??'',locale,decision.accepted):initial
   if(feedback.retry&&feedback.heard&&!session.prompt.independent){
    const choices=[feedback.message,spokenRetry(locale)]
    const cue=await spokenPreviewCoach(sessionId,locale,true,abort.signal,review?'published':'staff',{question:session.prompt.question,choices})
@@ -171,12 +175,15 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
    const ticket=review&&feedback.advance?await homeReceipt(req.auth,sessionId,req.headers.authorization||''):undefined
-   ok(res,{...feedback,language,...audio,ticket})
+   ok(res,{...feedback,language,...audio,ticket,...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
   }
   return
  }
  if(greeting){
-  const feedback=greetingFeedback(greeting,result.transcript??'',locale)
+  const initial=greetingFeedback(greeting,result.transcript??'',locale)
+  const decision=await class2StaffSemanticDecision({levelId:greetingsId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
+  if(res.destroyed||abort.signal.aborted)return
+  const feedback=decision?greetingFeedback(greeting,result.transcript??'',locale,decision.accepted):initial
   // Only a bounded coaching phrase may vary. Never send the recording or
   // transcript to the coach, or let it choose correctness or reveal recall.
   const allowed={
@@ -193,7 +200,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   const audio=await azure(message,language,abort.signal,feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
-   ok(res,{...feedback,message,language,...audio,ticket:review&&feedback.advance?reviewReceipt(sessionId,req.headers.authorization||''):undefined,teachingSource:usable?'QWEN':'AUTHORED'})
+   ok(res,{...feedback,message,language,...audio,ticket:review&&feedback.advance?reviewReceipt(sessionId,req.headers.authorization||''):undefined,teachingSource:usable?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
   }
   return
  }

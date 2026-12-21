@@ -1,3 +1,4 @@
+import {class2SemanticStep} from '../../src/services/class2-semantic-staff'
 import registry from '../../src/curriculum/spoken-v2/semantic-rubrics.json'
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../../src/curriculum/spoken-v2/guided-classroom'
 import {COLOURS_LEVEL,coloursDraft} from '../../src/curriculum/spoken-v2/colours-authoring'
@@ -27,7 +28,7 @@ it('registers only matching authored supported steps, excluding recall and perso
  const seen=new Set<string>()
  for(const r of registry){
   expect(seen.has(r.stepId)).toBe(false);seen.add(r.stepId)
-  const step=r.lessonId===GUIDED_LEVEL?guidedSteps.find(s=>s.id===r.stepId):
+  const step=r.lessonId.startsWith('spoken-v2-g02-')?class2SemanticStep(r.lessonId,r.stepId):r.lessonId===GUIDED_LEVEL?guidedSteps.find(s=>s.id===r.stepId):
    coloursDraft.sessions.flatMap(s=>s.turns.map(t=>({...t,independent:s.independent||s.recall}))).find(s=>s.id===r.stepId)
   expect(step).toBeDefined()
   expect(registeredRubric(r.lessonId,r.revision,step!)).toBe(r)
@@ -181,12 +182,12 @@ it('requires an explicit school, unit and revision opt-in with no wildcards',()=
 })
 it('inventories every non-KG address without silently mapping the 64-entry catalog or certifying release',()=>{
  const result=semanticCurriculumReadiness()
- expect(result).toMatchObject({roadmapAddresses:110,kgExcluded:10,nonKgAddresses:100,spokenCatalogPlanningEntries:64,guidedAdapters:2,studentReleaseCertified:false})
+ expect(result).toMatchObject({roadmapAddresses:110,kgExcluded:10,nonKgAddresses:100,spokenCatalogPlanningEntries:64,guidedAdapters:2,staffSemanticAdapters:2,studentReleaseCertified:false})
  expect(new Set(result.levels.map(r=>r.address)).size).toBe(100)
  expect(result.levels.every(r=>r.grade>0&&!r.studentReleaseCertified)).toBe(true)
- expect(result.levels.filter(r=>r.registeredSemanticSteps>0).map(r=>r.address)).toEqual(['g01-l01','g01-l02'])
+ expect(result.levels.filter(r=>r.registeredSemanticSteps>0).map(r=>r.address)).toEqual(['g01-l01','g01-l02','g02-l01','g02-l02'])
  expect(result.levels.find(r=>r.address==='g02-l01')?.status).toBe('STAFF_PREVIEW')
- expect(result.levels.every(r=>r.registeredSemanticSteps<=r.guidedSpeakingSteps)).toBe(true)
+ expect(result.levels.every(r=>r.registeredSemanticSteps<=r.guidedSpeakingSteps+r.staffSemanticSteps)).toBe(true)
 })
 it('suggests revision only from previously acknowledged reviewed concepts',()=>{
  const index=guidedSteps.findIndex(s=>registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,s))

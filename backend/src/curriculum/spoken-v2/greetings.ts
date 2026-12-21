@@ -45,9 +45,9 @@ export function greetingTurn(id:string, part:number) {
   }
 }
 
-export function greetingFeedback(turn:NonNullable<ReturnType<typeof greetingTurn>>, transcript:string, locale:PreviewLocale) {
+export function greetingFeedback(turn:NonNullable<ReturnType<typeof greetingTurn>>, transcript:string, locale:PreviewLocale, semanticAccepted?:boolean) {
   const heard = !!transcript.trim()
-  const advance = heard && turn.accepts(transcript)
+  const advance = heard && (semanticAccepted ?? turn.accepts(transcript))
   if (advance && turn.opening) {
     const praise={en:'Perfect! Well done!',hi:'बिल्कुल सही! शाबाश!',mr:'अगदी बरोबर! शाबास!'}
     return {heard,advance,retry:false,message:praise[locale],englishReturn:''}
@@ -66,3 +66,4 @@ export function greetingFeedback(turn:NonNullable<ReturnType<typeof greetingTurn
   return {heard,advance,retry:!advance,message:locale==='en' && hint ? message+' '+hint : message,
     englishReturn:locale!=='en' ? hint : ''}
 }
+
