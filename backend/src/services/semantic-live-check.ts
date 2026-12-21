@@ -33,5 +33,16 @@ export async function runSemanticAcceptance(all=false,evaluate:typeof evaluateUn
   const result=await evaluate(r.lessonId,r.revision,{id:r.stepId,text:r.question,targets:[r.target],listenAfter:true,independent:false},c.phrase,AbortSignal.timeout(6500)).catch(()=>null)
   checks.push({name:c.name,stepId:r.stepId,expected:c.verdict,expectedSource:c.source,actual:result?.verdict??'unavailable',source:result?.source??'NONE',elapsedMs:Math.round(performance.now()-start),passed:result?.verdict===c.verdict&&result?.source===c.source})
  }
- return {checks,passed:checks.every(c=>c.passed),liveModelChecks:checks.filter(c=>c.expectedSource==='QWEN_SEMANTIC').length,liveModelPassed:checks.filter(c=>c.expectedSource==='QWEN_SEMANTIC'&&c.passed).length,studentReleaseCertified:false}
+ const model=checks.filter(c=>c.expectedSource==='QWEN_SEMANTIC')
+ const live=model.filter(c=>c.source==='QWEN_SEMANTIC')
+ const latency=live.map(c=>c.elapsedMs).sort((a,b)=>a-b)
+ return {checks,passed:checks.every(c=>c.passed),liveModelChecks:model.length,liveModelPassed:model.filter(c=>c.passed).length,
+  diagnostics:{modelResponses:live.length,modelDisagreements:live.filter(c=>!c.passed).length,
+   ruleFallbacks:model.filter(c=>c.source==='RULE').length,unavailable:model.filter(c=>c.source==='NONE').length,
+   modelP95Ms:latency.length?latency[Math.ceil(latency.length*0.95)-1]:null,
+   // The existing positive Qwen fixtures do not establish model false-accept
+   // accuracy. Negative/private fixtures must remain local until reviewed.
+   modelNegativeCases:model.filter(c=>c.expected!=='match').length},
+  studentReleaseCertified:false}
 }
+

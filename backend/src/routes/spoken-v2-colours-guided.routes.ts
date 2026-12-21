@@ -14,6 +14,7 @@ import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
+import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {semanticMode} from '../services/semantic-answer-evaluator'
 import {classifyColoursAttempt,coloursDraft,COLOURS_LEVEL} from '../curriculum/spoken-v2/colours-authoring'
 import {automaticSpokenLocale,spokenLanguage,spokenPraise,spokenRetry} from '../curriculum/spoken-v2/spoken-language-support'
@@ -84,11 +85,16 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn:reply.englishReturn,heard:true,retry:true,advance:false,teachingSource:acknowledgement?'QWEN_GROUNDED_PRACTICE':'AUTHORED',coachingStage:reply.stage,teacherContext:reply.teacherContext})
   return
  }
- const semantic=category==='retry'&&universalSemanticEnabled()&&semanticEligible&&!step.independent
-  ?await evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,step,result.transcript,abort.signal):null
+ const primary=qwenFirstApplies(COLOURS_LEVEL,coloursDraft.revision,step,semanticEligible,category!=='silence')
+ const semantic=primary
+  ?await evaluateQwenFirstAnswer(COLOURS_LEVEL,coloursDraft.revision,step,result.transcript,abort.signal)
+  :category==='retry'&&universalSemanticEnabled()&&semanticEligible&&!step.independent
+   ?await evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,step,result.transcript,abort.signal):null
  if(res.destroyed||abort.signal.aborted)return
- const accepted=category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')
- const evaluationSource=category==='accepted'?'RULE':accepted?semantic?.source:'RETRY'
+ const hybrid=primary?resolveQwenFirstDecision(category==='accepted',semantic):null
+ const accepted=hybrid?hybrid.accepted:category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')
+ const evaluationSource=hybrid?hybrid.evaluationSource:category==='accepted'?'RULE':accepted?semantic?.source:'RETRY'
+ if(hybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:COLOURS_LEVEL,stepId:step.id,mode:semanticMode(),accepted,source:semantic?.source??'NONE',disagreement:hybrid.disagreement})
  if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:COLOURS_LEVEL,stepId:step.id,mode:semanticMode(),semanticEligible,ruleAccepted:category==='accepted',semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null})
  const locale=accepted?'en':observed
  const personalized=accepted?null:practiceRetry(practice,semantic?.verdict,locale,step.localized[locale])

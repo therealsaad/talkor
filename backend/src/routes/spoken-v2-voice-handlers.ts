@@ -8,6 +8,7 @@ import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
+import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
 import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
@@ -420,17 +421,22 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   return
  }
  // Universal semantic approval is opt-in per pilot or exact authorized school revision.
- // Do not evaluate social/help turns, exact matches or independent recall.
+ // Social/help and independent recall remain protected; Phase 8 also evaluates exact matches.
  const mode=semanticMode()
- const universal=category==='partial'&&!answerMatches&&universalSemanticEnabled()&&semanticEligible&&!step.independent
-  ?await timer.time('llm',()=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
+ const primary=qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,step,semanticEligible,category!=='silence')
+ const universal=primary
+  ?await timer.time('llm',()=>evaluateQwenFirstAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal))
+  :category==='partial'&&!answerMatches&&universalSemanticEnabled()&&semanticEligible&&!step.independent
+   ?await timer.time('llm',()=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
  const semantic=!universalSemanticEnabled()&&category==='partial'&&!answerMatches&&mode!=='off'&&guidedPilotEligible(req.auth)
   ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  if(semantic)logger.info('Class1 semantic evaluation',{mode,verdict:semantic})
  if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,semanticEligible,ruleAccepted:answerMatches,semanticSource:universal?.source??(semantic?'QWEN_SEMANTIC':'NONE'),semanticVerdict:universal?.verdict??semantic??null})
- const accepted=answerMatches||(mode==='approve'&&(semantic==='match'||universal?.verdict==='match'))
- const evaluationSource=answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
+ const hybrid=primary?resolveQwenFirstDecision(answerMatches,universal,mode):null
+ const accepted=hybrid?hybrid.accepted:answerMatches||(mode==='approve'&&(semantic==='match'||universal?.verdict==='match'))
+ const evaluationSource=hybrid?hybrid.evaluationSource:answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
+ if(hybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,accepted,source:universal?.source??'NONE',disagreement:hybrid.disagreement})
  const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
  const locale=accepted?'en':translation?.locale??observed
  const personalized=accepted||translation?null:practiceRetry(practice,universal?.verdict,locale,locale==='en'?step.text:guidedSpokenSupport(step,locale))
