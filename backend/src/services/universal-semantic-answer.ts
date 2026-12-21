@@ -1,5 +1,6 @@
 import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
 import {brainOrigin} from '../config/voice-service-origins'
+import {logger} from '../utils/logger'
 import {env} from '../config/env'
 import {semanticMode} from './semantic-answer-evaluator'
 
@@ -45,16 +46,30 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  // Do not silently replace an explicit model rejection with a rule match.
  // On genuine service failure only the conservative reviewed patterns qualify.
- if(key.length<32)return null
+ const unavailable=(reason:string,meta:Record<string,unknown>={})=>{
+  logger.warn('Universal semantic evaluation unavailable',{...scope,reason,...meta})
+ }
+ if(key.length<32){unavailable('missing_service_credential');return null}
+ let origin:string
+ try{origin=brainOrigin()}catch{unavailable('invalid_origin');return null}
  try{
-  const response=await fetch(brainOrigin()+'/v2/brain/semantic-answer-v2',{method:'POST',redirect:'error',
+  const response=await fetch(origin+'/v2/brain/semantic-answer-v2',{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
    body:JSON.stringify({...scope,phrase:candidate.phrase}),signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])})
   if(signal.aborted)return null
-  if(!response.ok)return response.status>=500?fallback:null
+  if(!response.ok){
+   unavailable('http_status',{status:response.status,fallback:response.status>=500?'RULE':'NONE'})
+   return response.status>=500?fallback:null
+  }
   const payload=await response.json().catch(()=>null)
   const result=parseUniversalDecision(payload,scope)
   if(signal.aborted)return null
-  return result?{verdict:result,source:'QWEN_SEMANTIC'}:null
- }catch{return signal.aborted?null:fallback}
+  if(!result){unavailable('invalid_scoped_response');return null}
+  return {verdict:result,source:'QWEN_SEMANTIC'}
+ }catch{
+  if(signal.aborted)return null
+  unavailable('transport_or_timeout',{fallback:'RULE'})
+  return fallback
+ }
 }
+

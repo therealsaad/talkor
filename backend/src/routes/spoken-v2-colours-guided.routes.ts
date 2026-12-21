@@ -1,3 +1,4 @@
+import {logger} from '../utils/logger'
 import {Router} from 'express'
 import {z} from 'zod'
 import {voiceMediaLimiter,guidedSchoolVoiceLimiter} from '../middleware/rateLimit'
@@ -88,6 +89,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(res.destroyed||abort.signal.aborted)return
  const accepted=category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')
  const evaluationSource=category==='accepted'?'RULE':accepted?semantic?.source:'RETRY'
+ if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:COLOURS_LEVEL,stepId:step.id,mode:semanticMode(),semanticEligible,ruleAccepted:category==='accepted',semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null})
  const locale=accepted?'en':observed
  const personalized=accepted?null:practiceRetry(practice,semantic?.verdict,locale,step.localized[locale])
  const adaptive=personalized?null:adaptiveSemanticRetry(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),semantic?.verdict,locale,accepted,step.independent)
@@ -102,4 +104,5 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext,englishReturn:personalized.englishReturn}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
 }))
 export default router
+
 

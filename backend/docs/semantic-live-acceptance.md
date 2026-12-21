@@ -25,3 +25,53 @@ on the question, and uncertain answers ask for a clear repeat. No feedback
 issues an approval ticket, changes the cursor or reveals independent recall.
 No attempt history or new persistence is introduced. Shadow remains observation
 only; prior flags and the signed playback ACK workflow are unchanged.
+
+
+## Windows: configure both running processes
+
+A successful /v1/brain/ready response checks the configured Ollama model is
+loaded. It does not exercise the warmup response contract or semantic endpoint.
+Python does not inherit environment changes made in a different PowerShell
+window. Restart the brain after setting the three flags in its own terminal:
+
+```powershell
+$env:TALKORA_GUIDED_QWEN_ENABLED="true"
+$env:TALKORA_SEMANTIC_EVALUATION_ENABLED="true"
+$env:TALKORA_UNIVERSAL_SEMANTIC_ENABLED="true"
+$env:OLLAMA_URL="http://127.0.0.1:11434"
+$env:OLLAMA_MODEL="talkora-qwen:16k"
+# Set TALKORA_SERVICE_KEY to the existing shared key in this process.
+python -m uvicorn server.main:app --host 127.0.0.1 --port 8002
+```
+
+Run from the brain's talkora-ai-starter directory with its virtual environment
+active. Keep the approved alias in guarded production. For development only,
+if using a different installed runner, set OLLAMA_MODEL in Python and the same
+TALKORA_QWEN_EXPECTED_MODEL in Node. Context remains 16384.
+
+In the backend terminal:
+
+```powershell
+$env:TALKORA_CLASS1_AI_URL="http://127.0.0.1:8002"
+$env:TALKORA_GUIDED_QWEN_ENABLED="true"
+$env:TALKORA_UNIVERSAL_SEMANTIC_ENABLED="true"
+$env:TALKORA_SEMANTIC_EVALUATION_MODE="shadow"
+$env:TALKORA_SEMANTIC_LIVE_CHECK="YES"
+$env:TALKORA_GUIDED_TURN_TIMING="true"
+# Set TALKORA_SERVICE_KEY to the same existing key (at least 32 characters).
+pnpm run check:semantic:live --all
+```
+
+Diagnostic warnings identify status 401 (credential mismatch), 403 (Python
+opt-in disabled), 404 (wrong server/version), 422 (scope/expression rejected),
+5xx (upstream inference or service failure), and invalid scoped responses.
+Do not log the headers, candidate phrase or upstream bodies. Warmup reports a
+runner-contract mismatch separately from HTTP failures. Guided validation
+decision logs (only with timing enabled) distinguish rule acceptance from
+semantic source and verdict, including shadow observations. The existing
+reviewed fallback and exact school/revision gates are unchanged.
+
+Run the synthetic checks before restarting the backend with pnpm dev. Shadow
+does not advance on semantic evidence. The separate approve mode requires
+existing pilot or exact school/unit/revision authorization; do not enable it
+for students until live acceptance and the existing release requirements pass.

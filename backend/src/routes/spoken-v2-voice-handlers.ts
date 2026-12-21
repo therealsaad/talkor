@@ -428,6 +428,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  if(semantic)logger.info('Class1 semantic evaluation',{mode,verdict:semantic})
+ if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,semanticEligible,ruleAccepted:answerMatches,semanticSource:universal?.source??(semantic?'QWEN_SEMANTIC':'NONE'),semanticVerdict:universal?.verdict??semantic??null})
  const accepted=answerMatches||(mode==='approve'&&(semantic==='match'||universal?.verdict==='match'))
  const evaluationSource=answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
  const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
@@ -475,4 +476,5 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  }
 }))
 export default router
+
 
