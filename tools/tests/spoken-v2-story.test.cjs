@@ -338,7 +338,8 @@ test('both classroom routes answer vocabulary doubts before grading or issuing a
  assert.ok(legacy.indexOf('if(meaning)')<legacy.indexOf('const baseFeedback='))
  assert.match(guided,/const directMeaning=answerMatches\?null:vocabularyQuestion/)
  assert.match(guided,/const meaning=answerMatches\?null:directMeaning/)
- assert.ok(guided.indexOf('if(meaning)')<guided.indexOf('const accepted=answerMatches'))
+ assert.ok(guided.indexOf('const primary=qwenFirstApplies')>=0)
+ assert.ok(guided.indexOf('if(meaning)')<guided.indexOf('const primary=qwenFirstApplies'))
  assert.match(guided,/accepted\?\{ticket:guidedTicket\(access,'accepted'\)\}/)
 })
 
