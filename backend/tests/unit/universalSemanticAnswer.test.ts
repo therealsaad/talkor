@@ -217,3 +217,21 @@ it('binds revision receipts to the consent scope, item, scheduled date and revie
  expect(()=>verifyMemoryTicket(receipt,{...row,reviews:1},scope,'accepted')).toThrow()
  expect(()=>verifyMemoryTicket(receipt,{...row,dueAt:new Date(now.getTime()+1)},scope,'accepted')).toThrow()
 })
+
+
+it('reports HTTP rejection separately from reviewed fallback without logging candidate speech',async()=>{
+ const {logger}=await import('../../src/utils/logger')
+ const warn=jest.spyOn(logger,'warn').mockImplementation(()=>{})
+ const fetcher=jest.spyOn(global,'fetch')
+ const run=()=>evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,colour,'this is red',new AbortController().signal)
+ for(const status of [401,403,404,422]){
+  fetcher.mockResolvedValueOnce(new Response('private response body',{status}))
+  expect(await run()).toBeNull()
+  expect(warn).toHaveBeenLastCalledWith('Universal semantic evaluation unavailable',expect.objectContaining({reason:'http_status',status,fallback:'NONE'}))
+ }
+ fetcher.mockResolvedValueOnce(new Response('',{status:502}))
+ expect(await run()).toEqual({verdict:'match',source:'RULE'})
+ expect(warn).toHaveBeenLastCalledWith('Universal semantic evaluation unavailable',expect.objectContaining({reason:'http_status',status:502,fallback:'RULE'}))
+ expect(JSON.stringify(warn.mock.calls)).not.toContain('this is red')
+ expect(JSON.stringify(warn.mock.calls)).not.toContain('private response body')
+})
