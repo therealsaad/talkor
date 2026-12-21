@@ -306,7 +306,8 @@ test('spoken language is passed to actual audio requests, not just translated la
  assert.match(handlers,/await azure\(supportText,spokenLanguage\(input.locale\),abort.signal\)/)
  assert.match(handlers,/spokenRetry\(input.locale\)/)
  assert.match(handlers,/const \{category,accepted:answerMatches\}=guidedAnswerEvidence\(step,result.transcript\)/)
- assert.match(handlers,/const accepted=answerMatches/)
+ assert.match(handlers,/const hybrid=primary\?resolveQwenFirstDecision\(answerMatches,universal,mode\):null/)
+ assert.match(handlers,/const accepted=hybrid\?hybrid\.accepted:answerMatches/)
  assert.match(handlers,/const locale=accepted\?'en':translation\?\.locale\?\?observed/)
 })
 
@@ -321,7 +322,8 @@ test('guided voice preserves automatic progression and records only opt-in timin
  assert.match(handlers,/TALKORA_GUIDED_TURN_TIMING==='true'/)
  assert.match(handlers,/translation\?\.englishReturn/)
  assert.match(handlers,/const \{category,accepted:answerMatches\}=guidedAnswerEvidence\(step,result.transcript\)/)
- assert.match(handlers,/const accepted=answerMatches/)
+ assert.match(handlers,/const hybrid=primary\?resolveQwenFirstDecision\(answerMatches,universal,mode\):null/)
+ assert.match(handlers,/const accepted=hybrid\?hybrid\.accepted:answerMatches/)
  assert.match(handlers,/const locale=accepted\?'en':translation\?\.locale\?\?observed/)
 })
 
