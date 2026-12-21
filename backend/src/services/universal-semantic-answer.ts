@@ -2,17 +2,18 @@ import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
 import {brainOrigin} from '../config/voice-service-origins'
 import {logger} from '../utils/logger'
 import {env} from '../config/env'
+import type {SemanticCircuitBreaker} from './semantic-circuit-breaker'
 import {semanticMode} from './semantic-answer-evaluator'
 
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
 type Rubric=typeof registry[number]
-type Step={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
-type Decision={verdict:UniversalVerdict;source:'RULE'|'QWEN_SEMANTIC'}
+export type SemanticStep={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
+export type SemanticDecision={verdict:UniversalVerdict;source:'RULE'|'QWEN_SEMANTIC'}
 export function universalSemanticEnabled(){
  return process.env.TALKORA_UNIVERSAL_SEMANTIC_ENABLED==='true'&&semanticMode()!=='off'
 }
-export function registeredRubric(lessonId:string,revision:string,step:Step):Rubric|undefined{
+export function registeredRubric(lessonId:string,revision:string,step:SemanticStep):Rubric|undefined{
  if(!step.listenAfter||step.independent||step.targets.length!==1)return undefined
  return registry.find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&r.question===step.text&&r.target===step.targets[0])
 }
@@ -34,7 +35,7 @@ export function parseUniversalDecision(value:unknown,scope:Record<string,string>
  if(Object.entries(scope).some(([k,v])=>result[k]!==v))return null
  return result.verdict==='match'||result.verdict==='partial'||result.verdict==='retry'||result.verdict==='uncertain'?result.verdict:null
 }
-export async function evaluateUniversalAnswer(lessonId:string,revision:string,step:Step,transcript:string|null,signal:AbortSignal):Promise<Decision|null>{
+export async function evaluateUniversalAnswer(lessonId:string,revision:string,step:SemanticStep,transcript:string|null,signal:AbortSignal,breaker?:SemanticCircuitBreaker):Promise<SemanticDecision|null>{
  if(!universalSemanticEnabled()||signal.aborted)return null
  const rubric=registeredRubric(lessonId,revision,step)
  if(!rubric)return null
@@ -42,7 +43,7 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  if(!candidate)return {verdict:'retry',source:'RULE'}
  if(candidate.local==='partial')return {verdict:'partial',source:'RULE'}
  const scope={version:UNIVERSAL_SEMANTIC_VERSION,lessonId,revision,stepId:step.id}
- const fallback:Decision={verdict:candidate.local,source:'RULE'}
+ const fallback:SemanticDecision={verdict:candidate.local,source:'RULE'}
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  // Do not silently replace an explicit model rejection with a rule match.
  // On genuine service failure only the conservative reviewed patterns qualify.
@@ -52,22 +53,30 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  if(key.length<32){unavailable('missing_service_credential');return null}
  let origin:string
  try{origin=brainOrigin()}catch{unavailable('invalid_origin');return null}
+ const settle=breaker?.acquire()
+ if(breaker&&settle===null){unavailable('circuit_open',{fallback:'RULE'});return fallback}
  try{
   const response=await fetch(origin+'/v2/brain/semantic-answer-v2',{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
    body:JSON.stringify({...scope,phrase:candidate.phrase}),signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])})
-  if(signal.aborted)return null
+  if(signal.aborted){settle?.('neutral');return null}
   if(!response.ok){
-   unavailable('http_status',{status:response.status,fallback:response.status>=500?'RULE':'NONE'})
-   return response.status>=500?fallback:null
+   // In Qwen-first mode only explicit transient status codes can trigger
+   // fallback. A 503 can also mean missing service authentication in Python.
+   const transient=breaker?[429,500,502,504].includes(response.status):response.status>=500
+   settle?.(transient?'transient':'healthy')
+   unavailable('http_status',{status:response.status,fallback:transient?'RULE':'NONE'})
+   return transient?fallback:null
   }
   const payload=await response.json().catch(()=>null)
   const result=parseUniversalDecision(payload,scope)
-  if(signal.aborted)return null
+  if(signal.aborted){settle?.('neutral');return null}
+  settle?.('healthy')
   if(!result){unavailable('invalid_scoped_response');return null}
   return {verdict:result,source:'QWEN_SEMANTIC'}
  }catch{
-  if(signal.aborted)return null
+  if(signal.aborted){settle?.('neutral');return null}
+  settle?.('transient')
   unavailable('transport_or_timeout',{fallback:'RULE'})
   return fallback
  }
