@@ -1,6 +1,8 @@
 import {createTurnTimer,serverTimingHeader} from '../services/kg-turn-timing'
 import {logger} from '../utils/logger'
 import {Router} from 'express'
+import {once} from 'node:events'
+import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import {z} from 'zod'
 import {voiceMediaLimiter,guidedSchoolVoiceLimiter} from '../middleware/rateLimit'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
@@ -25,12 +27,15 @@ import {guidedTicket,verifyGuidedTicket,guidedPilotEligible} from '../services/g
 import {readSpokenNarration} from '../services/spoken-v2-fixed-narration'
 import {azure,checkProvider} from './spoken-v2-voice-handlers'
 const router=Router()
+// Separate, development-only pilot: existing consent, media and cursor gates still run.
+const coloursProgressiveEnabled=(actor:Parameters<typeof guidedPilotEligible>[0])=>
+ process.env.TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED==='true'&&guidedProgressiveEnabled()&&guidedPilotEligible(actor)
 const schema=z.object({sessionId:z.string().max(80),locale:z.enum(['en','hi','mr']),ticket:z.string().max(4096).optional()}).strict()
 function input(body:unknown){const p=schema.safeParse(body);if(!p.success)throw ApiError.badRequest('Invalid teaching request');return p.data}
 router.use((_req,res,next)=>{res.setHeader('Cache-Control','no-store');next()})
 router.get('/availability',catchAsync(async(req,res)=>{
  const access=await coloursStudentAccess(req.auth);checkProvider()
- ok(res,{available:true,classroomMode:'guided',guidedState:access.state,conversationConfigured:process.env.TALKORA_COLOURS_QWEN_ENABLED==='true'&&process.env.TALKORA_TEACHER_CONTRACT_V2==='true',guidedRealtime:false,guidedProgressive:false})
+ ok(res,{available:true,classroomMode:'guided',guidedState:access.state,conversationConfigured:process.env.TALKORA_COLOURS_QWEN_ENABLED==='true'&&process.env.TALKORA_TEACHER_CONTRACT_V2==='true',guidedRealtime:false,guidedProgressive:coloursProgressiveEnabled(req.auth)})
 }))
 router.post('/guided/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const p=input(req.body),access=await coloursStudentAccess(req.auth),step=requireColoursStep(access,p.sessionId)
@@ -56,6 +61,30 @@ router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsyn
  const recall=step.independent?independentRecallRetry(step,p.locale):null
  const message=recall?.message??spokenRetry(p.locale),language=spokenLanguage(p.locale),englishReturn=recall?.englishReturn??'',audio=await azure(message,language,abort.signal,englishReturn||undefined)
  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn,heard:false,retry:true,advance:false})
+}))
+router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,catchAsync(async(req,res)=>{
+ const parsed=schema.extend({streamTicket:z.string().regex(/^[a-f0-9]{48}$/)}).safeParse(req.body)
+ if(!parsed.success||!coloursProgressiveEnabled(req.auth))throw ApiError.forbidden()
+ const p=parsed.data,access=await coloursStudentAccess(req.auth),step=requireColoursStep(access,p.sessionId)
+ if(!step.listenAfter||step.independent)throw ApiError.forbidden()
+ verifyGuidedTicket(access,p.ticket,['prompt']);checkProvider()
+ const scope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:p.ticket||''}
+ const abort=new AbortController()
+ res.once('close',()=>{if(!res.writableEnded)abort.abort()})
+ await withGuidedProgressiveReply(scope,p.streamTicket,abort.signal,async body=>{
+  const reader=body.getReader()
+  try{
+   res.setHeader('Cache-Control','no-store')
+   res.setHeader('Content-Type','application/x-ndjson')
+   res.setHeader('X-Accel-Buffering','no')
+   while(!abort.signal.aborted&&!res.destroyed){
+    const chunk=await reader.read();if(chunk.done){if(!res.destroyed)res.end();return}
+    if(abort.signal.aborted||res.destroyed)return
+    if(!res.write(chunk.value))await once(res,'drain',{signal:abort.signal})
+   }
+  }catch(error){if(res.headersSent)res.destroy();else throw error}
+  finally{await reader.cancel().catch(()=>undefined);reader.releaseLock()}
+ })
 }))
 router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
@@ -115,7 +144,23 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const recall=!accepted&&step.independent?independentRecallRetry(step,locale,coached??spokenRetry(locale)):null
  const message=recall?.message??(personalized?personalized.message:adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&category!=='silence'?' '+step.localized[locale]:''))
  const englishReturn=recall?.englishReturn??personalized?.englishReturn??''
- const language=spokenLanguage(locale),audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
+ const language=spokenLanguage(locale)
+ // Only optional nonfinal feedback may be interrupted. Never stream an
+ // accepted answer, independent recall, silence, or required narration.
+ if(!accepted&&!step.independent&&category!=='silence'&&fields.progressive==='1'&&coloursProgressiveEnabled(req.auth)){
+  const current=await coloursStudentAccess(req.auth)
+  if(current.id!==access.id||current.cursor!==access.cursor)throw ApiError.conflict('Teaching step changed')
+  if(res.destroyed||abort.signal.aborted)return
+  const streamTicket=guidedProgressiveReplies.issue(scope,{text:message,language,englishReturn})
+  if(streamTicket){
+   res.setHeader('Server-Timing',serverTimingHeader(timer.finish().steps))
+   ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource:coached?'QWEN':'AUTHORED',streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:'',evaluationSource,
+    ...(primary?{semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null,semanticPath:semanticDecisionPath(semantic)}:{}),
+    ...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext}:{})})
+   return
+  }
+ }
+ const audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
  if(res.destroyed||abort.signal.aborted)return
  // Recheck grant and exact cursor before issuing evidence; only playback ACK advances.
  const current=await coloursStudentAccess(req.auth)
