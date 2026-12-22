@@ -1,5 +1,6 @@
 /** Read-only operator gate. Technical preflight is never a student release. */
 import {env} from '../config/env'
+import {CANONICAL_QWEN_MODEL} from '../config/qwen-runtime'
 import {brainOrigin} from '../config/voice-service-origins'
 import {sharedRateLimitsEnabled} from '../middleware/mongo-rate-limit-store'
 import {checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../services/semantic-capabilities'
@@ -13,7 +14,7 @@ async function main(){
  add('sarvam_configuration',env.speechProvider==='sarvam'&&env.sarvamSttModel==='saaras:v4'&&!!env.sarvamApiKey.trim(),'Configuration, not a live voice test')
  add('azure_configuration',!!env.azureSpeechKey.trim(),'Configuration, not a live voice test')
  add('distributed_rate_limits',sharedRateLimitsEnabled(),'Configuration only; exercise real multi-replica capacity separately')
- add('production_model_contract',process.env.TALKORA_QWEN_EXPECTED_MODEL==='talkora-qwen:16k','Existing production voice guard requires the approved local alias; do not bypass it')
+ add('production_model_contract',process.env.TALKORA_QWEN_EXPECTED_MODEL?.trim()===CANONICAL_QWEN_MODEL,'Production requires the explicit canonical Qwen model; brain readiness verifies its 16K runner')
  add('production_node_environment',env.isProd,'Run only against the intended production configuration')
  add('review_hash_configuration',/^[a-f0-9]{64}$/.test(process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'')&&/^[a-f0-9]{64}$/.test(process.env.TALKORA_COLOURS_REVIEW_HASH||''),'Presence only; verify reviewed media hashes using existing checks')
  let origin:string|undefined

@@ -39,7 +39,7 @@ $env:TALKORA_GUIDED_QWEN_ENABLED="true"
 $env:TALKORA_SEMANTIC_EVALUATION_ENABLED="true"
 $env:TALKORA_UNIVERSAL_SEMANTIC_ENABLED="true"
 $env:OLLAMA_URL="http://127.0.0.1:11434"
-$env:OLLAMA_MODEL="talkora-qwen:16k"
+$env:OLLAMA_MODEL="qwen3:4b-instruct"
 # Set TALKORA_SERVICE_KEY to the existing shared key in this process.
 python -m uvicorn server.main:app --host 127.0.0.1 --port 8002
 ```

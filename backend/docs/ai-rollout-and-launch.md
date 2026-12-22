@@ -75,7 +75,7 @@ in Learning Intelligence independently of the existing student evidence.
 
 ## 12–13 — production gates
 
-Run pnpm run check:ai:launch against the intended production environment. It checks only configured technical prerequisites, live readiness and registry/model parity, and never grants release. The existing production voice guard requires the approved talkora-qwen:16k alias; do not bypass it.
+Run pnpm run check:ai:launch against the intended production environment. It checks only configured technical prerequisites, live readiness and registry/model parity, and never grants release. The production voice guard requires the canonical qwen3:4b-instruct model with a 16,384-token context. Set TALKORA_QWEN_EXPECTED_MODEL=qwen3:4b-instruct and OLLAMA_MODEL=qwen3:4b-instruct; do not bypass the guard.
 
 The capability preflight is not a readiness grant and is not public inference.
 Keep the brain private, require matching service credentials, keep Ollama's
