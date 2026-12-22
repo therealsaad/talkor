@@ -1,6 +1,6 @@
 import {semanticMode} from '../services/semantic-answer-evaluator'
 import {universalSemanticEnabled} from '../services/universal-semantic-answer'
-import {checkSemanticCapabilities} from '../services/semantic-capabilities'
+import {checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../services/semantic-capabilities'
 import {runExpandedSemanticAcceptance} from '../services/semantic-expanded-acceptance'
 import {runHelloLessonWideAcceptance,runColoursLessonWideAcceptance} from '../services/semantic-hello-acceptance'
 import {semanticCurriculumReadiness} from '../services/semantic-curriculum-readiness'
@@ -12,13 +12,14 @@ async function main(){
  if(process.env.TALKORA_SEMANTIC_LIVE_CHECK!=='YES'||!universalSemanticEnabled()||semanticMode()!=='shadow'||missing.length){
   console.error(JSON.stringify({reason:'requires_shadow_and_synthetic_opt_in',missing}));process.exitCode=1;return
  }
- const preflight=await checkSemanticCapabilities()
+ const preflight=await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)
  if(!preflight.passed){console.error(JSON.stringify({preflight,passed:false,studentReleaseCertified:false}));process.exitCode=1;return}
  const expanded=await runExpandedSemanticAcceptance()
  const hello=await runHelloLessonWideAcceptance()
  const colours=await runColoursLessonWideAcceptance()
- const passed=expanded.passed&&hello.passed&&colours.passed
- console.log(JSON.stringify({preflight,expanded,hello,colours,curriculum:semanticCurriculumReadiness(),passed,studentReleaseCertified:false},null,2))
+ const postflight=await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)
+ const passed=expanded.passed&&hello.passed&&colours.passed&&postflight.passed
+ console.log(JSON.stringify({preflight,postflight,expanded,hello,colours,curriculum:semanticCurriculumReadiness(),passed,studentReleaseCertified:false},null,2))
  if(!passed)process.exitCode=1
 }
 void main().catch(()=>{console.error('Combined semantic acceptance unavailable');process.exitCode=1})

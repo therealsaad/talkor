@@ -30,6 +30,21 @@ local checks. Model negatives must return retry; wrong verdicts, unavailable
 responses and fallback are not passes. No claim of classroom accuracy follows
 from the synthetic checks. Remove negative-probe opt-in after testing.
 
+## 8.15.2 — targeted calibration and release evidence
+
+The two calibrated Class 1 scopes use the concise policy; all other prompts
+retain their 8.15.1 payloads (including the isolated garden correction).
+The combined acceptance and launch preflights require
+semantic-answer-policy-8.15.2. The combined suite checks it again after the
+last inference, reports both checks, and fails if either is unsuccessful.
+Update both repositories and restart the brain before running the full suite.
+The 334-case mocked CI check verifies the runner and fallback contract only.
+On the intended real model, require actual passes for all 334 cases before a
+separate educator-approved, previously authorized student pilot in approve
+mode. Confirm Qwen match/retry provenance, signed ACK progression and normal
+fallback in that pilot; do not expand school rollout permissions or publish
+from this test. Keep shadow mode until the gate is satisfied.
+
 ## 9–11 — real-time and educational evidence
 
 Colours now passes cancellation to STT, reports STT/semantic/feedback/TTS
