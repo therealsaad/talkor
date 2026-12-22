@@ -1,3 +1,4 @@
+import lessonWideRegistry from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
 import {brainOrigin} from '../config/voice-service-origins'
 import {logger} from '../utils/logger'
@@ -9,6 +10,7 @@ import {semanticMode} from './semantic-answer-evaluator'
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
 type Rubric=typeof registry[number]
+export type LessonWideRubric={lessonId:string;revision:string;stepId:string;kind:string;target:string;targets:string[];question:string;grammar:string;independent:boolean;matches:string[];candidates:string[];partials:string[];negativeProbe:string}
 export type SemanticStep={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
 export type SemanticDecision={verdict:UniversalVerdict;source:'RULE'|'QWEN_SEMANTIC'}
 export function universalSemanticEnabled(){
@@ -18,9 +20,22 @@ export function registeredRubric(lessonId:string,revision:string,step:SemanticSt
  if(!step.listenAfter||step.independent||step.targets.length!==1)return undefined
  return registry.find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&r.question===step.text&&r.target===step.targets[0])
 }
+/** New scopes are separately opt-in. Match the full authored target array
+ * and assessment status; legacy coaching and memory still use registeredRubric. */
+export function registeredLessonWideRubric(lessonId:string,revision:string,step:SemanticStep):LessonWideRubric|undefined{
+ if(!step.listenAfter)return undefined
+ return lessonWideRegistry.find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&
+  r.question===step.text&&r.independent===step.independent&&r.targets.length===step.targets.length&&r.targets.every((target,i)=>target===step.targets[i]))
+}
+export function registeredValidationRubric(lessonId:string,revision:string,step:SemanticStep){
+ const old=registeredRubric(lessonId,revision,step)
+ if(old)return old
+ if(process.env.TALKORA_HELLO_LESSON_WIDE_ENABLED!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
+ return registeredLessonWideRubric(lessonId,revision,step)
+}
 // Only exact authored expressions can cross the brain boundary. No identity,
 // IDs of children, raw audio, unrelated words, arbitrary prompts or names.
-export function boundedRubricCandidate(r:Rubric,transcript:string|null,allowTransliteration=false){
+export function boundedRubricCandidate(r:Rubric|LessonWideRubric,transcript:string|null,allowTransliteration=false){
  if(!transcript||transcript.length>120)return null
  const normalized=transcript.normalize('NFKC').toLowerCase().trim()
  const raw=allowTransliteration?canonicalSpokenEnglish(normalized):normalized
@@ -39,7 +54,7 @@ export function parseUniversalDecision(value:unknown,scope:Record<string,string>
 }
 export async function evaluateUniversalAnswer(lessonId:string,revision:string,step:SemanticStep,transcript:string|null,signal:AbortSignal,breaker?:SemanticCircuitBreaker):Promise<SemanticDecision|null>{
  if(!universalSemanticEnabled()||signal.aborted)return null
- const rubric=registeredRubric(lessonId,revision,step)
+ const rubric=registeredValidationRubric(lessonId,revision,step)
  if(!rubric)return null
  const candidate=boundedRubricCandidate(rubric,transcript,process.env.TALKORA_SEMANTIC_MULTILINGUAL_ENABLED==='true')
  if(!candidate)return {verdict:'retry',source:'RULE'}

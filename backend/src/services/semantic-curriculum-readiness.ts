@@ -6,7 +6,7 @@ import {COLOURS_LEVEL,coloursDraft} from '../curriculum/spoken-v2/colours-author
 import {coloursSteps} from './colours-guided-progress'
 import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
 import {class2SemanticStep,CLASS2_SEMANTIC_REVISION} from './class2-semantic-staff'
-import {registeredRubric} from './universal-semantic-answer'
+import {registeredRubric,registeredLessonWideRubric} from './universal-semantic-answer'
 
 /** Static code inventory only. Planned catalog entries are not proof of published
  * lessons. Explicit adapters, not title/name similarity, establish identity. */
@@ -24,7 +24,7 @@ export function semanticCurriculumReadiness(){
   return {address:r.id,grade:r.grade,level:r.level,roadmapTitle:r.title,
    guidedLevelId:unit?.levelId??staff?.levelId??null,revision:unit?.revision??(staffSteps.length?CLASS2_SEMANTIC_REVISION:null),
    status:unit?'GUIDED_ADAPTER':staff?'STAFF_PREVIEW':'NO_GUIDED_ADAPTER',
-   guidedSpeakingSteps:eligible.length,staffSemanticSteps:staffSteps.length,registeredSemanticSteps:covered+staffSteps.length,
+   guidedSpeakingSteps:eligible.length,lessonWideSemanticSteps:unit?.steps.filter(s=>!!registeredLessonWideRubric(unit.levelId,unit.revision,s)).length??0,independentSpeakingSteps:unit?.steps.filter(s=>s.listenAfter&&s.independent).length??0,staffSemanticSteps:staffSteps.length,registeredSemanticSteps:covered+staffSteps.length,
    studentReleaseCertified:false as const,
    remaining:unit?['Verify live Qwen rubric suite','Verify reviewed narration and live voice','Confirm school review and individual consent','Exercise authenticated journey and signed progress']:staffSteps.length?['Verify staff-only Qwen evaluation','Educator and consent review before any student semantic integration']:['Author and review the level','Register a scoped guided adapter and semantic rubrics','Complete live release acceptance']}
  })

@@ -7,7 +7,7 @@ import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,pra
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
-import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric} from '../services/universal-semantic-answer'
+import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric} from '../services/universal-semantic-answer'
 import {class2StaffSemanticDecision} from '../services/class2-semantic-staff'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
@@ -349,7 +349,16 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  }
  const social=classroomGreeting(result.transcript,observed)
  if(social){
-  const socialAccepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
+  const socialRuleAccepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
+  // A greeting is sometimes the curriculum answer, not merely social chat.
+  // Keep the social reply, but require the same scoped verdict before progress.
+  const socialPrimary=social.locale==='en'&&registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?.kind==='polite-expression'&&
+   qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,step,semanticEligible,true)
+  const socialSemantic=socialPrimary?await timer.time('llm',()=>evaluateQwenFirstAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
+  if(res.destroyed||abort.signal.aborted)return
+  const socialHybrid=socialPrimary?resolveQwenFirstDecision(socialRuleAccepted,socialSemantic):null
+  const socialAccepted=socialHybrid?socialHybrid.accepted:socialRuleAccepted
+  if(socialHybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode:semanticMode(),accepted:socialAccepted,source:socialSemantic?.source??'NONE',disagreement:socialHybrid.disagreement,independent:step.independent,social:true})
   const spoken=await timer.time('llm',()=>guidedSocialReply(step,social,abort.signal))
   if(res.destroyed||abort.signal.aborted)return
   // A natural social reply stands alone. Reopen the mic after it, without
@@ -428,23 +437,23 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   return
  }
  // Universal semantic approval is opt-in per pilot or exact authorized school revision.
- // Social/help and independent recall remain protected; Phase 8 also evaluates exact matches.
+ // Social/help stay protected; independent recall requires separately enabled exact scope.
  const mode=semanticMode()
  const primary=qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,step,semanticEligible,category!=='silence')
  const universal=primary
   ?await timer.time('llm',()=>evaluateQwenFirstAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal))
-  :category==='partial'&&!answerMatches&&universalSemanticEnabled()&&semanticEligible&&!step.independent
+  :category==='partial'&&!answerMatches&&universalSemanticEnabled()&&semanticEligible&&!step.independent&&!!registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step)
    ?await timer.time('llm',()=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
  const semantic=!universalSemanticEnabled()&&category==='partial'&&!answerMatches&&mode!=='off'&&guidedPilotEligible(req.auth)
   ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  if(semantic)logger.info('Class1 semantic evaluation',{mode,verdict:semantic})
- if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,semanticEligible,ruleAccepted:answerMatches,semanticSource:universal?.source??(semantic?'QWEN_SEMANTIC':'NONE'),semanticVerdict:universal?.verdict??semantic??null})
+ if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,semanticEligible,ruleAccepted:answerMatches,independent:step.independent,primary,validationScope:primary?'QWEN_ELIGIBLE':registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?'LESSON_WIDE_NOT_ACTIVE':registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?'LEGACY_REGISTERED':'LOCAL_ONLY',semanticSource:universal?.source??(semantic?'QWEN_SEMANTIC':'NONE'),semanticVerdict:universal?.verdict??semantic??null})
  const hybrid=primary?resolveQwenFirstDecision(answerMatches,universal,mode):null
  const accepted=hybrid?hybrid.accepted:answerMatches||(mode==='approve'&&(semantic==='match'||universal?.verdict==='match'))
  const evaluationSource=hybrid?hybrid.evaluationSource:answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
  if(hybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,accepted,source:universal?.source??'NONE',disagreement:hybrid.disagreement})
- const translation=accepted?null:guidedTranslation(step,result.transcript,observed)
+ const translation=accepted||step.independent?null:guidedTranslation(step,result.transcript,observed)
  const locale=accepted?'en':translation?.locale??observed
  const personalized=accepted||translation?null:practiceRetry(practice,universal?.verdict,locale,locale==='en'?step.text:guidedSpokenSupport(step,locale))
  const adaptive=personalized||translation?null:adaptiveSemanticRetry(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),universal?.verdict,locale,accepted,step.independent)
@@ -489,5 +498,6 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  }
 }))
 export default router
+
 
 
