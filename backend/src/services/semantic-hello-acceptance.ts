@@ -45,3 +45,24 @@ export async function runLessonWideAcceptance(lessonId:string,revision:string,st
 
 export function runHelloLessonWideAcceptance(){return runLessonWideAcceptance(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,rows)}
 export function runColoursLessonWideAcceptance(){return runLessonWideAcceptance(COLOURS_LEVEL,coloursDraft.revision,coloursSteps,coloursRows)}
+
+/** Additional synthetic 8.16 cases: the original 334 checks remain intact. */
+export async function runComposedPictureAcceptance(){
+ const cases=[
+  {stepId:'spoken-v2-g01-l01-s13-t05',phrase:'this is my friend'},
+  {stepId:'spoken-v2-g01-l01-s13-t05',phrase:'i think that is our friend'},
+  {stepId:'spoken-v2-g01-l01-s13-t05',phrase:'दिस इज माय फ्रेंड'},
+  {stepId:'spoken-v2-g01-l01-s13-t04',phrase:'this is our teacher'},
+  {stepId:'spoken-v2-g01-l01-s13-t07',phrase:'i can see my book'},
+  {stepId:'spoken-v2-g01-l01-s13-t08',phrase:'here is my backpack'},
+ ]
+ const checks=[]
+ for(const c of cases){
+  const step=guidedSteps.find(s=>s.id===c.stepId)
+  if(!step)throw Error('Missing composed picture scope')
+  const result=await evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,c.phrase,AbortSignal.timeout(6500))
+  checks.push({stepId:c.stepId,source:result?.source??'NONE',verdict:result?.verdict??'unavailable',
+   passed:result?.source==='QWEN_SEMANTIC'&&result.verdict==='match'})
+ }
+ return {checks,passed:checks.every(c=>c.passed),studentReleaseCertified:false}
+}
