@@ -26,7 +26,8 @@ async function main(){
   let ready=false
   try{
    const res=await fetch(origin+'/v1/brain/ready',{headers:{'X-Talkora-Service-Key':key},redirect:'error',signal:AbortSignal.timeout(3500)})
-   ready=res.ok&&(await res.json()).ready===true
+   const body:unknown=await res.json()
+   ready=res.ok&&typeof body==="object"&&body!==null&&"ready" in body&&body.ready===true
   }catch{/* never print service credentials or URL */}
   add('brain_loaded',ready,'Readiness is not semantic acceptance')
   const cap=await checkSemanticCapabilities()
