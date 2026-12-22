@@ -17,7 +17,7 @@ it('accounts for every authored speaking task without sending names, modifying e
  expect(new Set(rows.map(r=>r.stepId)).size).toBe(40)
  const local=speaking.filter(s=>!registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,s)&&!registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,s))
  expect(local).toHaveLength(10)
- for(const s of local){expect(s.targets.some(t=>t.includes('name'))).toBe(true);expect(qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,s,true,true)).toBe(false)}
+ for(const s of local){expect(s.targets.some(t=>['name sentence','my name is sentence','greeting with i am','greeting with my name is'].includes(t))).toBe(true);expect(qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,s,true,true)).toBe(false)}
  for(const r of rows){
   const s=step(r.stepId)
   expect(registeredLessonWideRubric(r.lessonId,r.revision,s)).toBe(r)
