@@ -10,7 +10,7 @@ import {semanticMode} from './semantic-answer-evaluator'
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
 type Rubric=typeof registry[number]
-export type LessonWideRubric=typeof lessonWideRegistry[number]
+export type LessonWideRubric={lessonId:string;revision:string;stepId:string;kind:string;target:string;targets:string[];question:string;grammar:string;independent:boolean;matches:string[];candidates:string[];partials:string[];negativeProbe:string}
 export type SemanticStep={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
 export type SemanticDecision={verdict:UniversalVerdict;source:'RULE'|'QWEN_SEMANTIC'}
 export function universalSemanticEnabled(){

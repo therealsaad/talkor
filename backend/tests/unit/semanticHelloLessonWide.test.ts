@@ -1,8 +1,9 @@
-import rows from '../../src/curriculum/spoken-v2/semantic-hello-lesson-wide.json'
+import rawRows from '../../src/curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../../src/curriculum/spoken-v2/guided-classroom'
-import {registeredRubric,registeredLessonWideRubric,evaluateUniversalAnswer} from '../../src/services/universal-semantic-answer'
+import {registeredRubric,registeredLessonWideRubric,evaluateUniversalAnswer,type LessonWideRubric} from '../../src/services/universal-semantic-answer'
 import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
 import {runHelloLessonWideAcceptance} from '../../src/services/semantic-hello-acceptance'
+const rows:LessonWideRubric[]=rawRows
 const flags={TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'shadow',TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',TALKORA_HELLO_LESSON_WIDE_ENABLED:'true',TALKORA_SEMANTIC_RECALL_ENABLED:'true',TALKORA_SERVICE_KEY:'synthetic-bridge-key-00000000000000',TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true'}
 const previous=Object.fromEntries(Object.keys(flags).map(k=>[k,process.env[k]]))
 const step=(id:string)=>guidedSteps.find(s=>s.id===id)!
