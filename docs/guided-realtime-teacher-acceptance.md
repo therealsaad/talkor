@@ -54,3 +54,19 @@ pnpm exec tsx -r dotenv/config src/scripts/check-guided-brain-capacity.ts
 9. Obtain educator review, documented consent, safeguarding/privacy review, provider capacity evidence and operational rollback signoff. The read-only school readiness check still requires actual evidence. Keep school-wide release disabled until authorized approval-management workflow and real evidence are present.
 
 Do not certify production from CI, synthetic timing or a local smoke test alone. These changes do not enable all schools, publish more levels, migrate progress or modify KG.
+
+## Phase 9.1 — supervised guided latency instrumentation
+
+On the authorized Class 1 Hello and Colours student lesson URLs, append
+`?latency=1` and download the existing latency report after supervised test
+turns. The shared player records the actual recorder stop, request start,
+response, feedback playback and accepted ACK under distinct level labels
+(`class1-l1`, `class1-l2`). It does not claim a completed turn for a rejected
+or interrupted reply. Optional guided progressive feedback on supported
+Hello configurations also records manual interruption or the existing acoustic
+monitor's candidate/confirmation, the actual paused audio state, and the next
+recorder start if one occurs. Missing marks are missing evidence, not zero
+latency. No change to streaming availability, lesson display or progress.
+Keep the instrumentation opt-in and compare p50/p95 with sufficient supervised
+samples. Colours remains on its existing REST/buffered path until a dedicated
+reviewed realtime transport and interruption rollout is tested.
