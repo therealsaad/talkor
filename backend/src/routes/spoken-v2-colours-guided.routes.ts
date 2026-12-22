@@ -104,7 +104,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const fastRecall=process.env.TALKORA_GUIDED_FAST_RECALL_FEEDBACK==='true'&&step.independent&&semantic?.source==='QWEN_SEMANTIC'
  const coached=personalized||adaptive||category==='silence'||fastRecall?null:await timer.time('feedback',()=>coloursBrainEncouragement(step.id,accepted,locale,abort.signal))
  if(res.destroyed||abort.signal.aborted)return
- const message=personalized?personalized.message:adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&!step.independent&&category!=='silence'?' '+step.localized[locale]:'')
+ const message=personalized?personalized.message:adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&(step.independent||category!=='silence')?' '+step.localized[locale]:'')
  const language=spokenLanguage(locale),audio=await timer.time('tts',()=>azure(message,language,abort.signal,personalized?.englishReturn||undefined))
  if(res.destroyed||abort.signal.aborted)return
  // Recheck grant and exact cursor before issuing evidence; only playback ACK advances.

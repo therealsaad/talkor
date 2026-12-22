@@ -2,7 +2,7 @@ import {semanticMode} from '../services/semantic-answer-evaluator'
 import {universalSemanticEnabled} from '../services/universal-semantic-answer'
 import {checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../services/semantic-capabilities'
 import {runExpandedSemanticAcceptance} from '../services/semantic-expanded-acceptance'
-import {runHelloLessonWideAcceptance,runColoursLessonWideAcceptance} from '../services/semantic-hello-acceptance'
+import {runHelloLessonWideAcceptance,runColoursLessonWideAcceptance,runComposedPictureAcceptance} from '../services/semantic-hello-acceptance'
 import {semanticCurriculumReadiness} from '../services/semantic-curriculum-readiness'
 
 async function main(){
@@ -17,9 +17,10 @@ async function main(){
  const expanded=await runExpandedSemanticAcceptance()
  const hello=await runHelloLessonWideAcceptance()
  const colours=await runColoursLessonWideAcceptance()
+ const composed=await runComposedPictureAcceptance()
  const postflight=await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)
- const passed=expanded.passed&&hello.passed&&colours.passed&&postflight.passed
- console.log(JSON.stringify({preflight,postflight,expanded,hello,colours,curriculum:semanticCurriculumReadiness(),passed,studentReleaseCertified:false},null,2))
+ const passed=expanded.passed&&hello.passed&&colours.passed&&composed.passed&&postflight.passed
+ console.log(JSON.stringify({preflight,postflight,expanded,hello,colours,composed,curriculum:semanticCurriculumReadiness(),passed,studentReleaseCertified:false},null,2))
  if(!passed)process.exitCode=1
 }
 void main().catch(()=>{console.error('Combined semantic acceptance unavailable');process.exitCode=1})

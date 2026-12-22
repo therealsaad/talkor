@@ -41,3 +41,10 @@ export function automaticSpokenLocale(transcript:string|null,detected:unknown,pr
  if(detected==='en-IN')return 'en'
  return /[^\u0000-\u007f]/u.test(text)?previous:'en'
 }
+
+
+/** Repeat only the already presented, server-authored recall question.
+ * A native-locale encouragement and English prompt use separate TTS voices. */
+export function independentRecallRetry(step:Pick<GuidedStep,'text'>,locale:PreviewLocale,encouragement=spokenRetry(locale)){
+ return {message:locale==='en'?encouragement+' '+step.text:encouragement,englishReturn:locale==='en'?'':step.text}
+}

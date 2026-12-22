@@ -53,3 +53,9 @@
 @media(max-width:420px){.journey{grid-template-columns:repeat(2,minmax(0,1fr))}.chapter h1{font-size:32px}.scenePicker{width:100%}.voiceAvatar{flex-basis:45px;height:45px}.voiceGlyph{width:26px;height:26px}.speech h2{font-size:18px}.speech p{font-size:12px}}
 @media(max-height:600px) and (orientation:landscape) and (min-width:700px){.world{padding:10px;gap:8px}.chapter h1{font-size:32px}.journey button{min-height:45px;padding:5px 9px}.gate,.classroom,.playground,.showcase{min-height:360px;padding:12px;gap:8px}.julie,.classroom .julie{min-height:220px}.actor{width:min(100%,200px);margin-top:30px}.activity,.classroom .activity{padding:10px}.speech h2{font-size:21px}.objects .propArt,.objects .propPortrait{height:48px}.objects button{min-height:68px}.propPerson,.propFriend,.propPortrait:has(.propFriend) .propPerson{height:48px}}
 @media(prefers-reduced-motion:reduce){.world *, .world *::before,.world *::after{animation:none!important;transition:none!important}}
+
+/* The automatic board renders StoryProp outside .objects. Scale the approved
+   portrait assets to the actual card, not the old fixed 74px practice tile. */
+[data-automatic-pictures] .propPortrait{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden}
+[data-automatic-pictures] .propPortrait .propPerson{width:auto;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+[data-automatic-pictures] .propPortrait:has(.propFriend) .propPerson,[data-automatic-pictures] .propPortrait .propFriend{width:49%;height:100%;max-width:49%;max-height:100%;object-fit:contain;margin:0}
