@@ -123,7 +123,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  // Access and prompt receipt were verified above. School-wide AI still requires an exact revision opt-in.
  const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,COLOURS_LEVEL,coloursDraft.revision)
  const activeRubric=semanticEligible?registeredValidationRubric(COLOURS_LEVEL,coloursDraft.revision,step):undefined
- const singleRubric=activeRubric&&(!('targets' in activeRubric)||activeRubric.targets.length===1)?activeRubric:undefined
+ const singleRubric=activeRubric&&(!('targets' in activeRubric)||(Array.isArray(activeRubric.targets)&&activeRubric.targets.length===1))?activeRubric:undefined
  const practice=personalizedPractice(singleRubric,scope,fields.teacherContext,semanticEligible,step.independent)
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
  const greeting=process.env.TALKORA_COLOURS_SOCIAL_ENABLED==='true'&&guidedPilotEligible(req.auth)?classroomGreeting(result.transcript,observed):null
