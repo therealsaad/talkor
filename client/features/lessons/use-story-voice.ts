@@ -6,7 +6,8 @@ import {startAcousticMonitor} from '@/lib/acoustic-barge-in'
 import {beginGuidedRealtimeStt} from '@/services/realtime-stt'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
-import { lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
+import { isTelemetryRequested,lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
+import { createGuidedInterruptionTiming } from './guided-interruption-timing'
 import {makePending,recoverPending,RECOVERY_TTL_MS,type PendingFeedback} from './pending-feedback'
 import { createSilentUnlockWav } from '@/services/silent-audio-unlock'
 import type { AppLocale } from '@/components/i18n/language-provider'
@@ -111,6 +112,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }
    if(error instanceof ApiError&&[400,401,403,409].includes(error.status))clearPending();audioUnlocked.current=false;cleanup();if(micro){setAvailableFor(null);setAvailabilityFailed(true)}setPhase('error')}}
   let timingId:string|undefined
+  let interruptionTiming:ReturnType<typeof createGuidedInterruptionTiming>|undefined
   let messageIsFeedback=false
   const mark=(stage:Parameters<typeof lessonTurnTelemetry.markFor>[1])=>{if(timingId)lessonTurnTelemetry.markFor(timingId,stage)}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
@@ -171,8 +173,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if(!micro||!guidedProgressive||!promptTicket||reply.advance!==false||!reply.retry||!supportsSupportStream()||! /^[a-f0-9]{48}$/.test(reply.streamTicket))throw Error('invalid progressive feedback')
     const streamAbort=new AbortController(),streamSignal=AbortSignal.any([abort.signal,streamAbort.signal])
     const stopMonitor=()=>{r.stopAcoustic?.();r.stopAcoustic=null;if(current())setAcousticListening(false)}
-    const interrupt=()=>{if(!current()||streamSignal.aborted)return;interrupted=true;stopMonitor();streamAbort.abort()}
+    const interrupt=(candidateAt?:number)=>{
+     if(!current()||streamSignal.aborted)return
+     interrupted=true
+     if(timingId){interruptionTiming=createGuidedInterruptionTiming(timingId,(id,stage,at)=>lessonTurnTelemetry.markFor(id,stage,at));interruptionTiming.begin(candidateAt)}
+     stopMonitor();streamAbort.abort()
+     if(r.audio?.paused)interruptionTiming?.stopped()
+    }
     try{
+     mark('audioRequestStart')
      const response=await fetch(getApiUrl(endpoint+'/progressive-reply'),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sessionId,locale:spokenLocale(),ticket:promptTicket,streamTicket:reply.streamTicket}),cache:'no-store',signal:streamSignal})
      if(!response.ok){handleUnauthorizedResponse(response.status,token);await response.body?.cancel();throw Error('Teacher audio unavailable')}
      if(!current()||!response.body||!response.headers.get('content-type')?.includes('application/x-ndjson')){await response.body?.cancel();throw Error('Invalid teacher audio')}
@@ -185,7 +194,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
         isCurrent:()=>current()&&!streamSignal.aborted&&acousticOwner.current===token,
         isPlaying:()=>!!r.audio&&!r.audio.paused&&!r.audio.ended,
         onReady:()=>{if(current())setAcousticListening(true)},
-        onTrigger:()=>interrupt(),
+        onTrigger:candidateAt=>interrupt(candidateAt),
         onStopped:()=>{if(current())setAcousticListening(false)},
         onUnavailable:()=>{if(current()){acousticOwner.current=null;setAcousticEnabled(false);setAcousticListening(false)}},
        })
@@ -194,6 +203,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      }})
      if(!interrupted&&played!=='spoken')throw Error('Teacher audio interrupted')
      if(!interrupted)mark('audioEnded')
+     else if(r.audio?.paused)interruptionTiming?.stopped()
     }finally{streamAbort.abort();if(current()){stopMonitor();r.interrupt=null;setCanInterrupt(false)}}
    }else if(!recovered?.played)await play(reply)
    messageIsFeedback=false
@@ -267,9 +277,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if((micro||classTwo)&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')
-    if(micro&&!coloursStudent){
-     if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd','class1-l1',lastVoiceAt)
-     lessonTurnTelemetry.mark('recorderStop','class1-l1')
+    if(micro&&(helloGuided||coloursStudent)&&isTelemetryRequested(window.location.search)&&typeof crypto?.randomUUID==='function'){
+     const measuredLevel=coloursStudent?'class1-l2':'class1-l1'
+     if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd',measuredLevel,lastVoiceAt)
+     lessonTurnTelemetry.mark('recorderStop',measuredLevel)
      timingId=crypto.randomUUID();lessonTurnTelemetry.bind(timingId);mark('requestStart')
     }
     setPhase('thinking')
@@ -282,7 +293,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      mark('apiResponse');await handleReply(reply)
     })().catch(fail)
    }
-   recorder.start(150);setPhase('listening')
+   recorder.start(150);interruptionTiming?.micReady();interruptionTiming=undefined;setPhase('listening')
    const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:home&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch

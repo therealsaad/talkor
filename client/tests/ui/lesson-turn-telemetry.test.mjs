@@ -245,3 +245,35 @@ test('acoustic candidate and confirmation stay separate from tap and completion 
   assert.equal(turn.complete, false)
   assert.deepEqual(plain(turn.metrics), { acousticDetect: 180, acousticStop: 185, acousticMicReady: 305 })
 })
+
+const {createGuidedInterruptionTiming}=await load('../../features/lessons/guided-interruption-timing.ts')
+test('guided manual interruption records the previous turn and never fabricates mic readiness',()=>{
+ const r=rig()
+ r.t.mark('recorderStop','class1-l1');r.t.bind('hello-interrupted')
+ r.t.markFor('hello-interrupted','requestStart');r.tick(200);r.t.markFor('hello-interrupted','apiResponse')
+ r.tick(50);r.t.markFor('hello-interrupted','audioPlaying')
+ const interruption=createGuidedInterruptionTiming('hello-interrupted',(id,stage,at)=>r.t.markFor(id,stage,at))
+ interruption.begin();r.tick(20);interruption.micReady()
+ assert.equal(r.t.report().turns[0].metrics.interruptMicReady,undefined)
+ interruption.stopped();r.tick(80);interruption.micReady();r.tick(1000);interruption.micReady()
+ const turn=r.t.report().turns[0]
+ assert.equal(turn.metrics.interruptStop,20)
+ assert.equal(turn.metrics.interruptMicReady,100)
+ assert.equal(turn.complete,false)
+})
+test('guided acoustic interruption measures from first local candidate, while Colours keeps its own level',()=>{
+ const r=rig()
+ r.t.mark('speechEnd','class1-l2');r.tick(300);r.t.mark('recorderStop','class1-l2');r.t.bind('colours')
+ r.t.markFor('colours','requestStart');r.tick(400);r.t.markFor('colours','apiResponse');r.tick(50);r.t.markFor('colours','audioPlaying')
+ const interruption=createGuidedInterruptionTiming('colours',(id,stage,at)=>r.t.markFor(id,stage,at))
+ // The candidate was detected 120 ms before the monitor confirmed speech.
+ interruption.begin(1630);r.tick(10);interruption.stopped();r.tick(90);interruption.micReady()
+ const turn=r.t.report().turns[0]
+ assert.equal(turn.level,'class1-l2')
+ assert.equal(turn.metrics.childWait,750)
+ assert.equal(turn.metrics.acousticDetect,120)
+ assert.equal(turn.metrics.acousticStop,130)
+ assert.equal(turn.metrics.acousticMicReady,220)
+ assert.equal(turn.metrics.interruptStop,undefined)
+ assert.equal(turn.complete,false)
+})
