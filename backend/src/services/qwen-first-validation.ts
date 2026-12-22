@@ -1,14 +1,14 @@
 import {semanticMode} from './semantic-answer-evaluator'
-import {evaluateUniversalAnswer,registeredRubric,universalSemanticEnabled,type SemanticDecision,type SemanticStep} from './universal-semantic-answer'
+import {evaluateUniversalAnswer,registeredValidationRubric,universalSemanticEnabled,type SemanticDecision,type SemanticStep} from './universal-semantic-answer'
 import {SemanticCircuitBreaker} from './semantic-circuit-breaker'
 
 const breaker=new SemanticCircuitBreaker()
 
-/** Only existing authorized, registered, non-independent lesson turns opt in.
+/** Only existing authorized, registered speaking turns (including opt-in recall) opt in.
  * Social/help handlers retain their original routing; this does not grant access. */
 export function qwenFirstApplies(lessonId:string,revision:string,step:SemanticStep,eligible:boolean,heard:boolean):boolean{
  return process.env.TALKORA_QWEN_FIRST_VALIDATION_ENABLED==='true'&&
-  universalSemanticEnabled()&&eligible&&heard&&!!registeredRubric(lessonId,revision,step)
+  universalSemanticEnabled()&&eligible&&heard&&!!registeredValidationRubric(lessonId,revision,step)
 }
 
 export function evaluateQwenFirstAnswer(lessonId:string,revision:string,step:SemanticStep,transcript:string|null,signal:AbortSignal){

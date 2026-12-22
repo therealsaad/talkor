@@ -1,0 +1,60 @@
+import rows from '../../src/curriculum/spoken-v2/semantic-hello-lesson-wide.json'
+import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../../src/curriculum/spoken-v2/guided-classroom'
+import {registeredRubric,registeredLessonWideRubric,evaluateUniversalAnswer} from '../../src/services/universal-semantic-answer'
+import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
+import {runHelloLessonWideAcceptance} from '../../src/services/semantic-hello-acceptance'
+const flags={TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'shadow',TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',TALKORA_HELLO_LESSON_WIDE_ENABLED:'true',TALKORA_SEMANTIC_RECALL_ENABLED:'true',TALKORA_SERVICE_KEY:'synthetic-bridge-key-00000000000000',TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true'}
+const previous=Object.fromEntries(Object.keys(flags).map(k=>[k,process.env[k]]))
+const step=(id:string)=>guidedSteps.find(s=>s.id===id)!
+beforeEach(()=>{Object.assign(process.env,flags)})
+afterEach(()=>{jest.restoreAllMocks();for(const k of Object.keys(flags)){if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k]}})
+it('accounts for every authored speaking task without sending names, modifying existing rubrics or enabling KG',()=>{
+ const speaking=guidedSteps.filter(s=>s.listenAfter)
+ expect(speaking).toHaveLength(58)
+ expect(rows).toHaveLength(40)
+ expect(rows.filter(r=>r.independent)).toHaveLength(18)
+ expect(new Set(rows.map(r=>r.stepId)).size).toBe(40)
+ const local=speaking.filter(s=>!registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,s)&&!registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,s))
+ expect(local).toHaveLength(10)
+ for(const s of local){expect(s.targets.some(t=>t.includes('name'))).toBe(true);expect(qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,s,true,true)).toBe(false)}
+ for(const r of rows){
+  const s=step(r.stepId)
+  expect(registeredLessonWideRubric(r.lessonId,r.revision,s)).toBe(r)
+  expect(registeredLessonWideRubric(r.lessonId,r.revision,{...s,independent:!s.independent})).toBeUndefined()
+  expect(registeredLessonWideRubric(r.lessonId,r.revision,{...s,targets:['wrong']})).toBeUndefined()
+  expect(registeredLessonWideRubric(r.lessonId,'wrong',s)).toBeUndefined()
+  expect(qwenFirstApplies(r.lessonId,r.revision,s,true,true)).toBe(true)
+  expect(qwenFirstApplies(r.lessonId,r.revision,s,false,true)).toBe(false)
+  expect(qwenFirstApplies(r.lessonId,r.revision,s,true,false)).toBe(false)
+  expect(r.matches.includes(r.negativeProbe)||r.candidates.includes(r.negativeProbe)||r.partials.includes(r.negativeProbe)).toBe(false)
+ }
+})
+it('requires independently enabled recall and lesson-wide validation, and blocks student data',async()=>{
+ const s=step('spoken-v2-g01-l01-s13-t03')
+ delete process.env.TALKORA_SEMANTIC_RECALL_ENABLED
+ expect(qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,s,true,true)).toBe(false)
+ process.env.TALKORA_SEMANTIC_RECALL_ENABLED='true'
+ delete process.env.TALKORA_HELLO_LESSON_WIDE_ENABLED
+ expect(qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,s,true,true)).toBe(false)
+ process.env.TALKORA_HELLO_LESSON_WIDE_ENABLED='true'
+ const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,opts)=>{
+  const {phrase,...scope}=JSON.parse(String(opts?.body))
+  expect(phrase).toBe('girl')
+  return new Response(JSON.stringify({...scope,verdict:'retry'}),{status:200})
+ })
+ const decision=await evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,s,'गर्ल',new AbortController().signal)
+ expect(decision).toEqual({source:'QWEN_SEMANTIC',verdict:'retry'})
+ expect(resolveQwenFirstDecision(true,decision,'approve').accepted).toBe(false)
+ expect(resolveQwenFirstDecision(true,decision,'shadow').accepted).toBe(true)
+ for(const phrase of ['not a girl','boy','my name is alice','girl 123'])expect(await evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,s,phrase,new AbortController().signal)).toEqual({source:'RULE',verdict:'retry'})
+ expect(fetcher).toHaveBeenCalledTimes(1)
+})
+it('checks 40 positive and 40 negative live scopes, and detects false approvals',async()=>{
+ jest.spyOn(global,'fetch').mockImplementation(async(url,opts)=>{
+  const {phrase,...scope}=JSON.parse(String(opts?.body))
+  const negative=String(url).endsWith('/semantic-negative-probe')
+  return new Response(JSON.stringify({...scope,verdict:negative&&scope.stepId!=='spoken-v2-g01-l01-s13-t03'?'retry':'match'}),{status:200})
+ })
+ const report=await runHelloLessonWideAcceptance()
+ expect(report).toMatchObject({speakingTasks:58,existingModelScopes:8,lessonWideModelScopes:40,modelChecks:80,modelResponses:80,falseApprovals:1,passed:false,studentReleaseCertified:false})
+})
