@@ -52,7 +52,8 @@ test('automatic retry is bounded and follows teacher audio',()=>{
  assert.match(voice,/reply.retry&&reply.heard&&attempts<2/)
  assert.match(voice,/await play\(reply\)[\s\S]*?await listen\(\)/)
  assert.match(voice,/const helloGuided=audience==='student'&&micro&&/)
- assert.match(voice,/if\(\(!heard&&!detectorUnavailable&&!helloGuided\)\|\|durationMs<250\|\|!chunks.length/)
+ assert.match(voice,/const guidedClass1=micro&&\(helloGuided\|\|coloursStudent\)/)
+ assert.match(voice,/if\(\(!heard&&!detectorUnavailable&&!guidedClass1\)\|\|durationMs<250\|\|!chunks.length/)
  assert.match(voice,/if\(!audio.size\|\|audio.size>4\*1024\*1024\)/)
 })
 
@@ -420,7 +421,7 @@ test('guided realtime speech reuses the authenticated transport without trusting
  assert.match(route,/guidedRecognitionReceipts.consume\(contextScope,fields.recognitionReceipt\)/)
  assert.match(route,/realtime\?\{\.\.\.realtime,available:true\}:provider.transcribe/)
  assert.match(capture,/function beginCapture<T>/)
- assert.match(voice,/beginGuidedRealtimeStt\(stream,sessionId,promptTicket,spokenLocale\(\)\)/)
+ assert.match(voice,/beginGuidedRealtimeStt\(stream,sessionId,promptTicket,spokenLocale\(\),timingId\)/)
  assert.match(voice,/if\(final\)form.append\('recognitionReceipt',final.recognitionReceipt\)/)
  assert.match(voice,/r.cancelRecognition\?\.\(\)/)
 })

@@ -1,6 +1,6 @@
 import {classroomGreeting,matchesGreetingReply} from '../curriculum/spoken-v2/classroom-greetings'
 import {requestTeacherBrain} from './teacher-brain-client'
-import {GUIDED_REVISION,type GuidedStep} from '../curriculum/spoken-v2/guided-classroom'
+import {GUIDED_LEVEL,GUIDED_REVISION,type GuidedStep} from '../curriculum/spoken-v2/guided-classroom'
 import {hasFalsePraise} from '../curriculum/spoken-v2/guided-teaching-bridge'
 import type {PreviewLocale} from '../curriculum/spoken-v2/teaching-feedback'
 
@@ -59,11 +59,11 @@ export async function guidedConversation(step:GuidedStep,transcript:string|null,
 
 /** Social turns are independent of the curriculum question. Send only a
  * canonical greeting, not the child's words or the independent target. */
-export async function guidedSocialReply(step:GuidedStep,greeting:NonNullable<ReturnType<typeof classroomGreeting>>,signal:AbortSignal){
+export async function guidedSocialReply(step:Pick<GuidedStep,'id'|'listenAfter'>,greeting:NonNullable<ReturnType<typeof classroomGreeting>>,signal:AbortSignal,scope={lessonId:GUIDED_LEVEL as string,revision:GUIDED_REVISION as string}){
  const fallback={reply:greeting.fallback,source:'AUTHORED_GREETING' as const}
  if(!conversationEnabled()||!step.listenAfter||signal.aborted)return fallback
  try{
-  const body=await requestTeacherBrain({revision:GUIDED_REVISION,stepId:step.id,prompt:'Respond directly and warmly to the greeting or courtesy. Do not teach or grade this social turn.',utterance:greeting.canonical,locale:greeting.locale,mode:'conversation'},signal,true)
+  const body=await requestTeacherBrain({...scope,stepId:step.id,prompt:'Respond directly and warmly to the greeting or courtesy. Do not teach or grade this social turn.',utterance:greeting.canonical,locale:greeting.locale,mode:'conversation'},signal,true)
   const reply=validateConversationReply(body,greeting.locale)
   return reply&&matchesGreetingReply(greeting,reply)&&!hasFalsePraise(reply)?{reply,source:'QWEN_CONVERSATION' as const}:fallback
  }catch{return fallback}

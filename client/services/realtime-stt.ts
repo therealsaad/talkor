@@ -3,8 +3,15 @@ import type { VoiceTranscription } from './voice-service'
 
 export type RealtimeStt<T=VoiceTranscription> = { finish(): Promise<T | null>; cancel(): void }
 type GuidedRecognition={recognitionReceipt:string}
-export function beginGuidedRealtimeStt(stream:MediaStream,stepId:string,promptTicket:string,locale:'en'|'hi'|'mr'):RealtimeStt<GuidedRecognition>|null{
- return beginCapture(stream, '/spoken-v2-student/guided/realtime-ticket', JSON.stringify({sessionId:stepId,ticket:promptTicket,locale}), event=>typeof event.recognitionReceipt==='string'&&/^[a-f0-9]{48}$/.test(event.recognitionReceipt)?{recognitionReceipt:event.recognitionReceipt}:null)
+export function guidedRealtimeTicketEndpoint(stepId:string){
+ if(/^spoken-v2-g01-l01-s\d{2}-t\d{2}$/.test(stepId))return '/spoken-v2-student/guided/realtime-ticket'
+ if(/^spoken-v2-g01-l02-s\d{2}-t\d{2}$/.test(stepId))return '/spoken-v2-student/colours/guided/realtime-ticket'
+ return null
+}
+export function beginGuidedRealtimeStt(stream:MediaStream,stepId:string,promptTicket:string,locale:'en'|'hi'|'mr',timingId?:string):RealtimeStt<GuidedRecognition>|null{
+ const endpoint=guidedRealtimeTicketEndpoint(stepId)
+ if(!endpoint)return null
+ return beginCapture(stream,endpoint,JSON.stringify({sessionId:stepId,ticket:promptTicket,locale}),event=>typeof event.recognitionReceipt==='string'&&/^[a-f0-9]{48}$/.test(event.recognitionReceipt)?{recognitionReceipt:event.recognitionReceipt}:null,timingId)
 }
 
 // One opt-in, already-authorized classroom turn. Keep the normal recorder for
