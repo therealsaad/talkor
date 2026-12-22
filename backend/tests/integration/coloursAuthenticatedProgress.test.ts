@@ -11,6 +11,8 @@ import * as voiceHandlers from '../../src/routes/spoken-v2-voice-handlers'
 import * as speech from '../../src/providers/speech'
 import { errorHandler } from '../../src/middleware/error'
 import { voiceMediaLimiter } from '../../src/middleware/rateLimit'
+import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
+import {guidedProgressiveReplies} from '../../src/services/guided-progressive-reply'
 import { School } from '../../src/models/School'
 import { Student } from '../../src/models/Student'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
@@ -38,7 +40,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_GUIDED_MEMORY_ENABLED'] as const
+const flags=['TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED','TALKORA_GUIDED_PROGRESSIVE_ENABLED','AZURE_SPEECH_OUTPUT_FORMAT','TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_GUIDED_MEMORY_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -63,6 +65,7 @@ beforeAll(async()=>{
 },90000)
 
 afterAll(async()=>{
+ guidedProgressiveReplies.clear()
  jest.restoreAllMocks()
  for(const key of flags){if(original[key]===undefined)delete process.env[key];else process.env[key]=original[key]}
  if(mongoose.connection.readyState===1){
@@ -220,7 +223,7 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
   return new Response(JSON.stringify({...scope,verdict}),{status:200})
  })
  const sentencePrompt=await prompt(sentenceIndex,fresh).expect(200)
- const sentenceTurn=(context?:string)=>{const call=request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500');if(context)call.field('teacherContext',context);return call.attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})}
+ const sentenceTurn=(context?:string,progressive=false)=>{const call=request(app).post(route+'/guided/turn').set(header(fresh)).field('sessionId',coloursSteps[sentenceIndex].id).field('locale','en').field('ticket',sentencePrompt.body.data.ticket).field('durationMs','500');if(context)call.field('teacherContext',context);if(progressive)call.field('progressive','1');return call.attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})}
  transcript='this is red'
  process.env.TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED='NO'
  expect((await sentenceTurn().expect(200)).body.data.advance).toBe(false)
@@ -245,6 +248,40 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const wrongSentence=(await sentenceTurn().expect(200)).body.data
  expect(wrongSentence).toMatchObject({retry:true,advance:false,retryStrategy:'REFOCUS'})
  expect(wrongSentence.ticket).toBeUndefined()
+ // Separate opt-in for optional, non-credit Colours playback. A supported
+ // browser can request a stream, but rollout must be authorized by the server.
+ process.env.TALKORA_GUIDED_PROGRESSIVE_ENABLED='true'
+ process.env.TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED='false'
+ process.env.AZURE_SPEECH_OUTPUT_FORMAT='audio-24khz-48kbitrate-mono-mp3'
+ expect((await availability(fresh).expect(200)).body.data.guidedProgressive).toBe(false)
+ await voiceMediaLimiter.resetKey(`${school._id}:${a._id}`)
+ expect((await sentenceTurn(undefined,true).expect(200)).body.data.streamTicket).toBeUndefined()
+ process.env.TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED='true'
+ expect((await availability(fresh).expect(200)).body.data.guidedProgressive).toBe(false)
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='YES'
+ expect((await availability(fresh).expect(200)).body.data.guidedProgressive).toBe(true)
+ const offered=(await sentenceTurn(undefined,true).expect(200)).body.data
+ expect(offered).toMatchObject({retry:true,advance:false,provider:'azure',contentType:'application/x-ndjson',audioBase64:''})
+ expect(offered.streamTicket).toMatch(/^[a-f0-9]{48}$/)
+ expect(offered.ticket).toBeUndefined()
+ const chunk=Buffer.from('{"type":"synthetic-test"}\n')
+ const provider=jest.spyOn(AzureVoiceProvider.prototype,'openSupportStream').mockImplementation(()=>({
+  provider:'azure',contentType:'application/x-ndjson',body:new ReadableStream<Uint8Array>({start(controller){controller.enqueue(chunk);controller.close()}})
+ }))
+ const streamBody={sessionId:coloursSteps[sentenceIndex].id,locale:'en',ticket:sentencePrompt.body.data.ticket,streamTicket:offered.streamTicket}
+ await request(app).post(route+'/guided/progressive-reply').set(header(otherToken)).send(streamBody).expect(403)
+ expect(provider).not.toHaveBeenCalled()
+ const streamed=await request(app).post(route+'/guided/progressive-reply').set(header(fresh)).send(streamBody).expect(200)
+ expect(streamed.headers['content-type']).toContain('application/x-ndjson')
+ expect(provider).toHaveBeenCalledTimes(1)
+ await request(app).post(route+'/guided/progressive-reply').set(header(fresh)).send(streamBody).expect(409)
+ expect(provider).toHaveBeenCalledTimes(1)
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
+ provider.mockRestore()
+ process.env.TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED='false'
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='NO'
+ await voiceMediaLimiter.resetKey(`${school._id}:${a._id}`)
+
  transcript='this is red'
  verdict='uncertain'
  const uncertain=(await sentenceTurn().expect(200)).body.data
@@ -269,7 +306,13 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  transcript='this is red'
  verdict='match'
- const semantic=await sentenceTurn(help.teacherContext).expect(200)
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='YES'
+ process.env.TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED='true'
+ const semantic=await sentenceTurn(help.teacherContext,true).expect(200)
+ expect(semantic.body.data.streamTicket).toBeUndefined()
+ expect(semantic.body.data.audioBase64).toBeTruthy()
+ process.env.TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED='false'
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='NO'
  expect(semantic.body.data).toMatchObject({advance:true,retry:false,evaluationSource:'QWEN_SEMANTIC'})
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  expect((await ack(sentenceIndex,semantic.body.data.ticket,fresh).expect(200)).body.data.cursor).toBe(sentenceIndex+1)
