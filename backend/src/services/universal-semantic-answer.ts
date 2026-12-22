@@ -35,8 +35,20 @@ export function registeredValidationRubric(lessonId:string,revision:string,step:
  if(process.env[flag]!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
  return registeredLessonWideRubric(lessonId,revision,step)
 }
-// Only exact authored expressions can cross the brain boundary. No identity,
-// IDs of children, raw audio, unrelated words, arbitrary prompts or names.
+// A closed, compositional grammar for reviewed Hello picture vocabulary only.
+// Every word is fixed or a reviewed target; no wildcard captures learner data.
+// Novel forms are model-only (uncertain on outage), never new rule matches.
+export function composedPictureCandidate(r:Rubric|LessonWideRubric,phrase:string){
+ if(r.lessonId!=='spoken-v2-g01-l01'||r.kind!=='vocabulary'||r.grammar!=='not-required'||!('targets' in r)||r.targets.length!==1)return false
+ const target=r.targets[0]
+ const nouns:Record<string,string>={boy:'boy',girl:'girl',teacher:'teacher',friend:'friend',school:'school',book:'book',bag:'(?:bag|backpack|school bag|schoolbag|book bag|bookbag|rucksack|satchel)'}
+ if(!Object.prototype.hasOwnProperty.call(nouns,target))return false
+ const prefix='(?:(?:i think |i guess )?(?:(?:this|that|it|he|she) (?:is|s) |i (?:can see|see|am looking at) )|here is |there is )?'
+ const determiner='(?:(?:a|the|my|our|your|his|her|their) )?'
+ return new RegExp('^'+prefix+determiner+nouns[target]+'$').test(phrase)
+}
+// Only exact authored expressions or the closed grammar above can cross the
+// brain boundary. No identity, raw audio, unrelated words or arbitrary prompts.
 export function boundedRubricCandidate(r:Rubric|LessonWideRubric,transcript:string|null,allowTransliteration=false){
  if(!transcript||transcript.length>120)return null
  const normalized=transcript.normalize('NFKC').toLowerCase().trim()
@@ -46,6 +58,7 @@ export function boundedRubricCandidate(r:Rubric|LessonWideRubric,transcript:stri
  if(r.matches.includes(phrase))return {phrase,local:'match' as const}
  if(r.candidates.includes(phrase))return {phrase,local:'uncertain' as const}
  if(r.partials.includes(phrase))return {phrase,local:'partial' as const}
+ if(composedPictureCandidate(r,phrase))return {phrase,local:'uncertain' as const}
  return null
 }
 export function parseUniversalDecision(value:unknown,scope:Record<string,string>):UniversalVerdict|null{
@@ -59,9 +72,12 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  const rubric=registeredValidationRubric(lessonId,revision,step)
  if(!rubric)return null
  const candidate=boundedRubricCandidate(rubric,transcript,process.env.TALKORA_SEMANTIC_MULTILINGUAL_ENABLED==='true')
- if(!candidate)return {verdict:'retry',source:'RULE'}
- if(candidate.local==='partial')return {verdict:'partial',source:'RULE'}
  const scope={version:UNIVERSAL_SEMANTIC_VERSION,lessonId,revision,stepId:step.id}
+ const trace=(reason:string,extra:Record<string,unknown>={})=>{
+  if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Semantic validation path',{...scope,reason,...extra})
+ }
+ if(!candidate){trace('privacy_or_curriculum_prefilter',{modelInvoked:false});return {verdict:'retry',source:'RULE'}}
+ if(candidate.local==='partial'){trace('reviewed_partial',{modelInvoked:false});return {verdict:'partial',source:'RULE'}}
  const fallback:SemanticDecision={verdict:candidate.local,source:'RULE'}
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  // Do not silently replace an explicit model rejection with a rule match.
@@ -75,6 +91,7 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  const settle=breaker?.acquire()
  if(breaker&&settle===null){unavailable('circuit_open',{fallback:'RULE'});return fallback}
  try{
+  trace('model_request',{candidateClass:rubric.matches.includes(candidate.phrase)?'reviewed_match':rubric.candidates.includes(candidate.phrase)?'reviewed_candidate':'composed_candidate'})
   const response=await fetch(origin+'/v2/brain/semantic-answer-v2',{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
    body:JSON.stringify({...scope,phrase:candidate.phrase}),signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])})
@@ -92,7 +109,7 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
   if(signal.aborted){settle?.('neutral');return null}
   settle?.('healthy')
   if(!result){unavailable('invalid_scoped_response');return null}
-  return {verdict:result,source:'QWEN_SEMANTIC'}
+  trace('model_verdict',{verdict:result});return {verdict:result,source:'QWEN_SEMANTIC'}
  }catch{
   if(signal.aborted){settle?.('neutral');return null}
   settle?.('transient')
