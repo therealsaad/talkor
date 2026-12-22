@@ -1,3 +1,4 @@
+import coloursLessonWideRegistry from '../curriculum/spoken-v2/semantic-colours-lesson-wide.json'
 import lessonWideRegistry from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
 import {brainOrigin} from '../config/voice-service-origins'
@@ -24,13 +25,14 @@ export function registeredRubric(lessonId:string,revision:string,step:SemanticSt
  * and assessment status; legacy coaching and memory still use registeredRubric. */
 export function registeredLessonWideRubric(lessonId:string,revision:string,step:SemanticStep):LessonWideRubric|undefined{
  if(!step.listenAfter)return undefined
- return lessonWideRegistry.find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&
+ return [...lessonWideRegistry,...coloursLessonWideRegistry].find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&
   r.question===step.text&&r.independent===step.independent&&r.targets.length===step.targets.length&&r.targets.every((target,i)=>target===step.targets[i]))
 }
 export function registeredValidationRubric(lessonId:string,revision:string,step:SemanticStep){
  const old=registeredRubric(lessonId,revision,step)
  if(old)return old
- if(process.env.TALKORA_HELLO_LESSON_WIDE_ENABLED!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
+ const flag=lessonId==='spoken-v2-g01-l02'?'TALKORA_COLOURS_LESSON_WIDE_ENABLED':'TALKORA_HELLO_LESSON_WIDE_ENABLED'
+ if(process.env[flag]!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
  return registeredLessonWideRubric(lessonId,revision,step)
 }
 // Only exact authored expressions can cross the brain boundary. No identity,
@@ -98,4 +100,5 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
   return fallback
  }
 }
+
 

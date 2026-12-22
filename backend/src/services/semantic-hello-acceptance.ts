@@ -1,19 +1,26 @@
+import coloursRows from '../curriculum/spoken-v2/semantic-colours-lesson-wide.json'
+import {COLOURS_LEVEL,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
+import {coloursSteps} from './colours-guided-progress'
+import {performance} from 'node:perf_hooks'
 import rows from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 import {brainOrigin} from '../config/voice-service-origins'
 import {env} from '../config/env'
-import {evaluateUniversalAnswer,registeredLessonWideRubric,registeredRubric,parseUniversalDecision,UNIVERSAL_SEMANTIC_VERSION,type UniversalVerdict} from './universal-semantic-answer'
+import {evaluateUniversalAnswer,registeredLessonWideRubric,registeredRubric,parseUniversalDecision,UNIVERSAL_SEMANTIC_VERSION,type UniversalVerdict,type LessonWideRubric,type SemanticStep} from './universal-semantic-answer'
 
 /** Test the same scoped evaluator used by the lesson; never count fallback as inference. */
-export async function runHelloLessonWideAcceptance(){
+export async function runLessonWideAcceptance(lessonId:string,revision:string,steps:readonly SemanticStep[],rows:readonly LessonWideRubric[]){
  const checks=[]
  for(const r of rows){
-  const step=guidedSteps.find(s=>s.id===r.stepId)
+  const step=steps.find(s=>s.id===r.stepId)
   if(!step||!registeredLessonWideRubric(r.lessonId,r.revision,step))throw Error('Invalid lesson-wide scope')
   const phrase=r.matches.includes(r.targets[0])?r.targets[0]:r.matches[0]
+  const positiveStart=performance.now()
   const positive=await evaluateUniversalAnswer(r.lessonId,r.revision,step,phrase,AbortSignal.timeout(6500))
+  const positiveMs=Math.round(performance.now()-positiveStart)
   const localNegative=await evaluateUniversalAnswer(r.lessonId,r.revision,step,r.negativeProbe,AbortSignal.timeout(6500))
   const scope={version:UNIVERSAL_SEMANTIC_VERSION,lessonId:r.lessonId,revision:r.revision,stepId:r.stepId}
+  const negativeStart=performance.now()
   let negative:UniversalVerdict|null=null
   try{
    const response=await fetch(brainOrigin()+'/v2/brain/semantic-negative-probe',{method:'POST',redirect:'error',
@@ -21,14 +28,20 @@ export async function runHelloLessonWideAcceptance(){
     body:JSON.stringify({...scope,phrase:r.negativeProbe}),signal:AbortSignal.timeout(6500)})
    if(response.ok)negative=parseUniversalDecision(await response.json(),scope)
   }catch{/* unavailable, never substitute local results */}
-  checks.push({stepId:r.stepId,independent:r.independent,positive:positive?.verdict??'unavailable',source:positive?.source??'NONE',
+  const negativeMs=Math.round(performance.now()-negativeStart)
+  checks.push({positiveMs,negativeMs,stepId:r.stepId,independent:r.independent,positive:positive?.verdict??'unavailable',source:positive?.source??'NONE',
    localNegative:localNegative?.verdict??'unavailable',modelNegative:negative??'unavailable',
    passed:positive?.verdict==='match'&&positive.source==='QWEN_SEMANTIC'&&localNegative?.verdict==='retry'&&localNegative.source==='RULE'&&negative==='retry'})
  }
- const speaking=guidedSteps.filter(s=>s.listenAfter)
- const existing=speaking.filter(s=>registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,s)).length
- const localOnly=speaking.filter(s=>!registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,s)&&!registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,s)).map(s=>s.id)
- return {speakingTasks:speaking.length,existingModelScopes:existing,lessonWideModelScopes:rows.length,localOnly,
+ const speaking=steps.filter(s=>s.listenAfter)
+ const existing=speaking.filter(s=>registeredRubric(lessonId,revision,s)).length
+ const localOnly=speaking.filter(s=>!registeredRubric(lessonId,revision,s)&&!registeredLessonWideRubric(lessonId,revision,s)).map(s=>s.id)
+ const latency=checks.flatMap(c=>[...(c.source==='QWEN_SEMANTIC'?[c.positiveMs]:[]),...(c.modelNegative!=='unavailable'?[c.negativeMs]:[])]).sort((a,b)=>a-b)
+ return {modelP95Ms:latency.length?latency[Math.ceil(latency.length*.95)-1]:null,speakingTasks:speaking.length,existingModelScopes:existing,lessonWideModelScopes:rows.length,localOnly,
   modelChecks:checks.length*2,modelResponses:checks.filter(c=>c.source==='QWEN_SEMANTIC').length+checks.filter(c=>c.modelNegative!=='unavailable').length,
   falseApprovals:checks.filter(c=>c.modelNegative==='match').length,checks,passed:checks.every(c=>c.passed),studentReleaseCertified:false}
 }
+
+
+export function runHelloLessonWideAcceptance(){return runLessonWideAcceptance(GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,rows)}
+export function runColoursLessonWideAcceptance(){return runLessonWideAcceptance(COLOURS_LEVEL,coloursDraft.revision,coloursSteps,coloursRows)}

@@ -20,11 +20,13 @@ export function semanticCurriculumReadiness(){
   const staff=r.grade===2?spokenTeachingRegistry.getUnit('spoken-v2-'+r.id):undefined
   const staffSteps=staff?registry.filter(x=>x.lessonId===staff.levelId&&!!class2SemanticStep(x.lessonId,x.stepId)):[]
   const eligible=unit?.steps.filter(s=>s.listenAfter&&!s.independent)??[]
+  const allSpeaking=unit?.steps.filter(s=>s.listenAfter)??[]
+  const modelScopes=unit?allSpeaking.filter(s=>registeredRubric(unit.levelId,unit.revision,s)||registeredLessonWideRubric(unit.levelId,unit.revision,s)).length:0
   const covered=unit?eligible.filter(s=>registeredRubric(unit.levelId,unit.revision,s)).length:0
   return {address:r.id,grade:r.grade,level:r.level,roadmapTitle:r.title,
    guidedLevelId:unit?.levelId??staff?.levelId??null,revision:unit?.revision??(staffSteps.length?CLASS2_SEMANTIC_REVISION:null),
    status:unit?'GUIDED_ADAPTER':staff?'STAFF_PREVIEW':'NO_GUIDED_ADAPTER',
-   guidedSpeakingSteps:eligible.length,lessonWideSemanticSteps:unit?.steps.filter(s=>!!registeredLessonWideRubric(unit.levelId,unit.revision,s)).length??0,independentSpeakingSteps:unit?.steps.filter(s=>s.listenAfter&&s.independent).length??0,staffSemanticSteps:staffSteps.length,registeredSemanticSteps:covered+staffSteps.length,
+   guidedSpeakingSteps:eligible.length,totalSpeakingSteps:allSpeaking.length,modelSupportedSpeakingSteps:modelScopes,localOnlySpeakingSteps:allSpeaking.length-modelScopes,lessonWideSemanticSteps:unit?.steps.filter(s=>!!registeredLessonWideRubric(unit.levelId,unit.revision,s)).length??0,independentSpeakingSteps:unit?.steps.filter(s=>s.listenAfter&&s.independent).length??0,staffSemanticSteps:staffSteps.length,registeredSemanticSteps:covered+staffSteps.length,
    studentReleaseCertified:false as const,
    remaining:unit?['Verify live Qwen rubric suite','Verify reviewed narration and live voice','Confirm school review and individual consent','Exercise authenticated journey and signed progress']:staffSteps.length?['Verify staff-only Qwen evaluation','Educator and consent review before any student semantic integration']:['Author and review the level','Register a scoped guided adapter and semantic rubrics','Complete live release acceptance']}
  })
@@ -34,4 +36,5 @@ export function semanticCurriculumReadiness(){
   staffSemanticAdapters:levels.filter(r=>r.status==='STAFF_PREVIEW'&&r.registeredSemanticSteps>0).length,
   studentReleaseCertified:false as const,levels}
 }
+
 
