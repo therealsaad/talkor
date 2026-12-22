@@ -35,7 +35,7 @@ from the synthetic checks. Remove negative-probe opt-in after testing.
 The two calibrated Class 1 scopes use the concise policy; all other prompts
 retain their 8.15.1 payloads (including the isolated garden correction).
 The combined acceptance and launch preflights require
-semantic-answer-policy-8.16 (the current policy). The combined suite checks it again after the
+semantic-answer-policy-8.16.2 (the current policy). The combined suite checks it again after the
 last inference, reports both checks, and fails if either is unsuccessful.
 Update both repositories and restart the brain before running the full suite.
 The 334-case mocked CI check verifies the runner and fallback contract only.

@@ -75,3 +75,9 @@ Run the synthetic checks before restarting the backend with pnpm dev. Shadow
 does not advance on semantic evidence. The separate approve mode requires
 existing pilot or exact school/unit/revision authorization; do not enable it
 for students until live acceptance and the existing release requirements pass.
+
+## Phase 8.16.2–8.19 household learner-free verification
+
+Deploy both matching repository revisions (policy semantic-answer-policy-8.16.2). The full command verifies the existing authenticated canonical warmup and all registries before the synthetic suite. It stops early on a model/configuration mismatch. The original 340 checks stay intact; the additional 13 cases exercise bounded context, colour and tentative STT expressions. A local fallback never counts as Qwen inference. The report ends with failedChecks containing suite, step, expected/actual outcome and source, not raw learner transcripts. Do not infer release from offline CI or technical warmup.
+
+For an authorized approve-mode classroom only, enable TALKORA_ADAPTIVE_RETRY_ENABLED=true to repeat the actual current question; independent recall repeats exactly the authored prompt without answer hints. TALKORA_GUIDED_FAST_RECALL_FEEDBACK=true avoids a redundant optional model encouragement call after an independent Qwen verdict. Measure the resulting latency using existing voice telemetry; no latency claim is made by tests.

@@ -8,7 +8,7 @@ import {env} from '../config/env'
 import {CANONICAL_QWEN_MODEL,canonicalQwenConfigured} from '../config/qwen-runtime'
 import {UNIVERSAL_SEMANTIC_VERSION} from './universal-semantic-answer'
 
-export const REQUIRED_SEMANTIC_EVALUATION_POLICY='semantic-answer-policy-8.16'
+export const REQUIRED_SEMANTIC_EVALUATION_POLICY='semantic-answer-policy-8.16.2'
 
 function canonical(value:unknown):string{
  if(Array.isArray(value))return '['+value.map(canonical).join(',')+']'

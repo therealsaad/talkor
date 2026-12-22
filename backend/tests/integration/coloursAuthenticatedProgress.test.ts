@@ -229,6 +229,12 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect(shadow.ticket).toBeUndefined()
  expect(shadow.retryStrategy).toBeUndefined()
  process.env.TALKORA_SEMANTIC_EVALUATION_MODE='approve'
+ transcript='please repeat the question'
+ const repeated=(await sentenceTurn().expect(200)).body.data
+ expect(repeated).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_QUESTION'})
+ expect(repeated.message).toContain(coloursSteps[sentenceIndex].text)
+ expect(repeated.ticket).toBeUndefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  transcript='red'
  const partial=(await sentenceTurn().expect(200)).body.data
  expect(partial).toMatchObject({retry:true,advance:false,retryStrategy:'COMPLETE_SENTENCE'})
