@@ -43,7 +43,16 @@ function queryString(params: Record<string, string | number | undefined>) {
   return text ? `?${text}` : ''
 }
 
+export type AICurriculumReadiness = {
+  guidedAdapters: number
+  staffSemanticAdapters: number
+  nonKgAddresses: number
+  studentReleaseCertified: false
+  levels: { address: string; title: string; totalSpeakingSteps: number; modelSupportedSpeakingSteps: number; localOnlySpeakingSteps: number }[]
+}
+
 export const learningIntelligenceService = {
+  aiCurriculumReadiness: () => apiClient<AICurriculumReadiness>('/school/learning-intelligence/ai-curriculum-readiness'),
   overview: (params: Record<string, string | number | undefined> = {}) =>
     apiClient<LearningOverview>(`/school/learning-intelligence/overview${queryString(params)}`),
   skills: (params: Record<string, string | number | undefined> = {}) =>
@@ -55,3 +64,4 @@ export const learningIntelligenceService = {
   interventions: (params: Record<string, string | number | undefined> = {}) =>
     apiClient<{ rows: Record<string, unknown>[]; pagination: { page: number; limit: number; total: number; pages: number } }>(`/school/learning-intelligence/interventions${queryString(params)}`),
 }
+
