@@ -3,11 +3,13 @@ import {COLOURS_LEVEL,coloursDraft} from '../../src/curriculum/spoken-v2/colours
 import {coloursSteps} from '../../src/services/colours-guided-progress'
 import {registeredRubric,registeredLessonWideRubric,evaluateUniversalAnswer,type LessonWideRubric} from '../../src/services/universal-semantic-answer'
 import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
-import {runColoursLessonWideAcceptance} from '../../src/services/semantic-hello-acceptance'
-import {semanticRegistryFingerprints,verifySemanticCapabilities,checkSemanticCapabilities} from '../../src/services/semantic-capabilities'
+import {runColoursLessonWideAcceptance,runHelloLessonWideAcceptance} from '../../src/services/semantic-hello-acceptance'
+import {runExpandedSemanticAcceptance} from '../../src/services/semantic-expanded-acceptance'
+import {semanticRegistryFingerprints,verifySemanticCapabilities,checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../../src/services/semantic-capabilities'
 import {guidedSkillCoverage} from '../../src/services/guided-learning-insights'
+import {guidedPilotEligible} from '../../src/services/guided-classroom-access'
 const rows:LessonWideRubric[]=rawRows
-const flags={TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'shadow',TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',TALKORA_COLOURS_LESSON_WIDE_ENABLED:'true',TALKORA_SEMANTIC_RECALL_ENABLED:'true',TALKORA_SERVICE_KEY:'synthetic-bridge-key-00000000000000',TALKORA_QWEN_EXPECTED_MODEL:'qwen3:4b-instruct'}
+const flags={TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'shadow',TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',TALKORA_COLOURS_LESSON_WIDE_ENABLED:'true',TALKORA_HELLO_LESSON_WIDE_ENABLED:'true',TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED:'true',TALKORA_SEMANTIC_NEGATIVE_PROBE_ENABLED:'true',TALKORA_SEMANTIC_RECALL_ENABLED:'true',TALKORA_SERVICE_KEY:'synthetic-bridge-key-00000000000000',TALKORA_QWEN_EXPECTED_MODEL:'qwen3:4b-instruct',TALKORA_GUIDED_PILOT_ENABLED:'NO',TALKORA_GUIDED_PILOT_STUDENT_IDS:'',TALKORA_GUIDED_PILOT_REVIEW_HASH:''}
 const old=Object.fromEntries(Object.keys(flags).map(k=>[k,process.env[k]]))
 const step=(id:string)=>coloursSteps.find(s=>s.id===id)!
 beforeEach(()=>{Object.assign(process.env,flags)})
@@ -71,4 +73,56 @@ it('preflight fails closed on stale registries, wrong model, auth or invalid JSO
  expect(await checkSemanticCapabilities()).toMatchObject({passed:false,status:401})
  expect(await checkSemanticCapabilities()).toMatchObject({passed:true})
  expect(fetcher).toHaveBeenCalledTimes(2)
+})
+it('requires the current evaluation policy before reporting combined acceptance',async()=>{
+ const registries=semanticRegistryFingerprints()
+ const payload={version:'semantic-answer-v2',model:'qwen3:4b-instruct',registries,inferenceVerified:false,studentReleaseCertified:false}
+ const policy=REQUIRED_SEMANTIC_EVALUATION_POLICY
+ for(const candidate of [payload,{...payload,evaluationPolicy:'semantic-answer-policy-8.15.1'}])
+  expect(verifySemanticCapabilities(candidate,payload.model,policy)).toMatchObject({passed:false,reason:'evaluation_policy_mismatch',expectedPolicy:policy})
+ const current={...payload,evaluationPolicy:policy}
+ expect(verifySemanticCapabilities(current,payload.model,policy)).toMatchObject({passed:true,evaluationPolicy:policy})
+ const fetcher=jest.spyOn(global,'fetch').mockResolvedValueOnce(new Response(JSON.stringify(payload),{status:200})).mockResolvedValueOnce(new Response(JSON.stringify(current),{status:200}))
+ expect(await checkSemanticCapabilities(policy)).toMatchObject({passed:false,reason:'evaluation_policy_mismatch'})
+ expect(await checkSemanticCapabilities(policy)).toMatchObject({passed:true,evaluationPolicy:policy})
+ expect(fetcher).toHaveBeenCalledTimes(2)
+})
+it('exercises all 334 synthetic checks with mocked model output, never as real acceptance',async()=>{
+ const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(url,opts)=>{
+  const {phrase,...scope}=JSON.parse(String(opts?.body))
+  expect(typeof phrase).toBe('string')
+  expect(Object.keys(scope).sort()).toEqual(['lessonId','revision','stepId','version'])
+  return new Response(JSON.stringify({...scope,verdict:String(url).endsWith('/semantic-negative-probe')?'retry':'match'}),{status:200})
+ })
+ const expanded=await runExpandedSemanticAcceptance()
+ const hello=await runHelloLessonWideAcceptance()
+ const colours=await runColoursLessonWideAcceptance()
+ expect(expanded.passed&&hello.passed&&colours.passed).toBe(true)
+ expect(expanded.baseline.liveModelChecks).toBe(83)
+ expect(expanded.multilingualChecks).toHaveLength(12)
+ expect(expanded.negativeChecks).toHaveLength(6)
+ expect(hello.modelChecks+colours.modelChecks).toBe(152)
+ expect(expanded.baseline.checks.length+expanded.multilingualChecks.length+expanded.negativeChecks.length+3*(hello.checks.length+colours.checks.length)).toBe(334)
+ expect(fetcher).toHaveBeenCalledTimes(247)
+ expect([expanded.studentReleaseCertified,hello.studentReleaseCertified,colours.studentReleaseCertified]).toEqual([false,false,false])
+})
+it('only selects Qwen authority for an authorized pilot actor and does not override its rejection',()=>{
+ const actor={id:'synthetic-pilot',role:'STUDENT',schoolId:'synthetic-school'}
+ const s=step('spoken-v2-g01-l02-s04-t03')
+ const eligible=(who:typeof actor)=>qwenFirstApplies(COLOURS_LEVEL,coloursDraft.revision,s,guidedPilotEligible(who),true)
+ expect(eligible(actor)).toBe(false)
+ process.env.TALKORA_GUIDED_PILOT_ENABLED='YES'
+ process.env.TALKORA_GUIDED_PILOT_STUDENT_IDS=actor.id
+ expect(eligible(actor)).toBe(false)
+ process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH='a'.repeat(64)
+ expect(eligible(actor)).toBe(true)
+ expect(eligible({...actor,id:'other'})).toBe(false)
+ expect(eligible({...actor,role:'TEACHER'})).toBe(false)
+ expect(eligible({...actor,schoolId:''})).toBe(false)
+ expect(resolveQwenFirstDecision(false,{source:'QWEN_SEMANTIC',verdict:'match'},'approve').accepted).toBe(true)
+ for(const verdict of ['retry','partial','uncertain'] as const)
+  expect(resolveQwenFirstDecision(true,{source:'QWEN_SEMANTIC',verdict},'approve').accepted).toBe(false)
+ expect(resolveQwenFirstDecision(false,{source:'QWEN_SEMANTIC',verdict:'match'},'shadow').accepted).toBe(false)
+ expect(resolveQwenFirstDecision(true,{source:'RULE',verdict:'match'},'approve').accepted).toBe(true)
+ expect(resolveQwenFirstDecision(true,{source:'RULE',verdict:'uncertain'},'approve').accepted).toBe(false)
 })

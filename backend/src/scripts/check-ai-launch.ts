@@ -2,7 +2,7 @@
 import {env} from '../config/env'
 import {brainOrigin} from '../config/voice-service-origins'
 import {sharedRateLimitsEnabled} from '../middleware/mongo-rate-limit-store'
-import {checkSemanticCapabilities} from '../services/semantic-capabilities'
+import {checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../services/semantic-capabilities'
 import {semanticCurriculumReadiness} from '../services/semantic-curriculum-readiness'
 
 async function main(){
@@ -30,7 +30,7 @@ async function main(){
    ready=res.ok&&typeof body==="object"&&body!==null&&"ready" in body&&body.ready===true
   }catch{/* never print service credentials or URL */}
   add('brain_loaded',ready,'Readiness is not semantic acceptance')
-  const cap=await checkSemanticCapabilities()
+  const cap=await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)
   add('semantic_registry_and_model',cap.passed,cap.reason)
  }else{
   add('brain_loaded',false,'Missing valid origin or service credential')
