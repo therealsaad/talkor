@@ -349,7 +349,16 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  }
  const social=classroomGreeting(result.transcript,observed)
  if(social){
-  const socialAccepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
+  const socialRuleAccepted=social.locale==='en'&&classifyGuidedAnswer(step,result.transcript)==='accepted'
+  // A greeting is sometimes the curriculum answer, not merely social chat.
+  // Keep the social reply, but require the same scoped verdict before progress.
+  const socialPrimary=social.locale==='en'&&registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?.kind==='polite-expression'&&
+   qwenFirstApplies(GUIDED_LEVEL,GUIDED_REVISION,step,semanticEligible,true)
+  const socialSemantic=socialPrimary?await timer.time('llm',()=>evaluateQwenFirstAnswer(GUIDED_LEVEL,GUIDED_REVISION,step,result.transcript,abort.signal)):null
+  if(res.destroyed||abort.signal.aborted)return
+  const socialHybrid=socialPrimary?resolveQwenFirstDecision(socialRuleAccepted,socialSemantic):null
+  const socialAccepted=socialHybrid?socialHybrid.accepted:socialRuleAccepted
+  if(socialHybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode:semanticMode(),accepted:socialAccepted,source:socialSemantic?.source??'NONE',disagreement:socialHybrid.disagreement,independent:step.independent,social:true})
   const spoken=await timer.time('llm',()=>guidedSocialReply(step,social,abort.signal))
   if(res.destroyed||abort.signal.aborted)return
   // A natural social reply stands alone. Reopen the mic after it, without
