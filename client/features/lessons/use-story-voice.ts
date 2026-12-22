@@ -4,6 +4,7 @@ import { ApiError,apiClient,getStoredToken,getApiUrl,handleUnauthorizedResponse 
 import {playSupportStream,supportsSupportStream} from '@/services/progressive-support-audio'
 import {startAcousticMonitor} from '@/lib/acoustic-barge-in'
 import {beginGuidedRealtimeStt} from '@/services/realtime-stt'
+import {finishGuidedRecognition} from './guided-recognition-deadline'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { isTelemetryRequested,lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
@@ -114,7 +115,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let timingId:string|undefined
   let interruptionTiming:ReturnType<typeof createGuidedInterruptionTiming>|undefined
   let messageIsFeedback=false
-  const mark=(stage:Parameters<typeof lessonTurnTelemetry.markFor>[1])=>{if(timingId)lessonTurnTelemetry.markFor(timingId,stage)}
+  const mark=(stage:Parameters<typeof lessonTurnTelemetry.markFor>[1],at?:number)=>{if(timingId)lessonTurnTelemetry.markFor(timingId,stage,at)}
   const play=async(reply:AudioReply,kind:'fixed'|'live'='live')=>{
    if(!current())throw Error('cancelled')
    if(!(kind==='fixed'?reply.provider==='priya-v7':['azure-neerja','azure'].includes(reply.provider))||!['audio/mpeg','audio/wav'].includes(reply.contentType)||!reply.audioBase64||reply.audioBase64.length>3*1024*1024)throw Error('invalid audio')
@@ -185,9 +186,12 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      const response=await fetch(getApiUrl(endpoint+'/progressive-reply'),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sessionId,locale:spokenLocale(),ticket:promptTicket,streamTicket:reply.streamTicket}),cache:'no-store',signal:streamSignal})
      if(!response.ok){handleUnauthorizedResponse(response.status,token);await response.body?.cancel();throw Error('Teacher audio unavailable')}
      if(!current()||!response.body||!response.headers.get('content-type')?.includes('application/x-ndjson')){await response.body?.cancel();throw Error('Invalid teacher audio')}
-     const played=await playSupportStream({body:response.body,audio:r.audio!,signal:streamSignal,isCurrent:()=>current()&&!streamSignal.aborted,onSpeaking:()=>{
+     const played=await playSupportStream({body:response.body,audio:r.audio!,signal:streamSignal,isCurrent:current,onSpeaking:()=>{
       if(!current()||streamSignal.aborted)return
       mark('audioPlaying')
+      // Interruption is offered only if a bounded next listening turn remains.
+      // Mandatory/accepted feedback never gets here.
+      if(!guided||!(helloGuided?attempts<4&&silentTurns<2:micro?(silentTurns<3&&attempts<12):attempts<3))return
       r.interrupt=interrupt;setCanInterrupt(true)
       if(process.env.NEXT_PUBLIC_TALKORA_ACOUSTIC_BARGE_IN_ENABLED==='true'&&acousticOwner.current===token&&!r.stopAcoustic){
        const monitor=startAcousticMonitor({
@@ -241,7 +245,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }
   const listen=async():Promise<void>=>{
    if(!current())return
-   timingId=undefined
+   const guidedClass1=micro&&(helloGuided||coloursStudent)
+   timingId=guidedClass1&&isTelemetryRequested(window.location.search)&&typeof crypto?.randomUUID==='function'?crypto.randomUUID():undefined
    if(classTwo)setPhase('loading')
    const stream=await requestKGMicrophone(abort.signal)
    if(!current()){stopTracks(stream);return}
@@ -252,14 +257,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    r.recorder=recorder
    const chunks:Blob[]=[]
    const started=performance.now()
-   const recognition=micro&&guidedRealtime&&promptTicket?beginGuidedRealtimeStt(stream,sessionId,promptTicket,spokenLocale()):null
+   const recognition=guidedClass1&&guidedRealtime&&promptTicket?beginGuidedRealtimeStt(stream,sessionId,promptTicket,spokenLocale(),timingId):null
    r.cancelRecognition=recognition?recognition.cancel:null
    let finalRecognition:ReturnType<NonNullable<typeof recognition>['finish']>|undefined
+   let realtimeWaitStarted:number|undefined
    let heard=false,stopping=false,detectorUnavailable=false,lastVoiceAt:number|undefined
    const stop=()=>{
-    if(stopping)return
+    if(stopping||!current()||r.recorder!==recorder)return
     stopping=true;r.watch?.();r.watch=null
-    if(recognition){if(heard||detectorUnavailable)finalRecognition=recognition.finish();else recognition.cancel()}
+    if(recognition){if(heard||detectorUnavailable){realtimeWaitStarted=performance.now();finalRecognition=finishGuidedRecognition(recognition)}else recognition.cancel()}
     if(r.timer!==null)window.clearTimeout(r.timer);r.timer=null
     if(recorder.state!=='inactive')recorder.stop()
     stopTracks(stream);r.stream=null
@@ -268,28 +274,31 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    recorder.onerror=()=>fail()
    recorder.onstop=()=>{
     const durationMs=Math.round(performance.now()-started)
+    if(!current()||r.recorder!==recorder)return
     r.recorder=null
-    if(!current())return
-    // A quiet/short word may be missed by local VAD. Only the consented Hello
-    // microturn may send this already captured recording to Sarvam for a real
-    // decision; do not credit the VAD signal, and retain all size/time guards.
-    if((!heard&&!detectorUnavailable&&!helloGuided)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
+    // A quiet/short word may be missed by local VAD. The two authorized Class 1
+    // guided lessons may send this already captured recording to Sarvam for a
+    // real decision; never credit the VAD signal, keep all size/time guards.
+    if((!heard&&!detectorUnavailable&&!guidedClass1)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if((micro||classTwo)&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')
-    if(micro&&(helloGuided||coloursStudent)&&isTelemetryRequested(window.location.search)&&typeof crypto?.randomUUID==='function'){
+    if(timingId){
      const measuredLevel=coloursStudent?'class1-l2':'class1-l1'
      if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd',measuredLevel,lastVoiceAt)
      lessonTurnTelemetry.mark('recorderStop',measuredLevel)
-     timingId=crypto.randomUUID();lessonTurnTelemetry.bind(timingId);mark('requestStart')
+     lessonTurnTelemetry.bind(timingId)
+     if(realtimeWaitStarted!==undefined)mark('realtimeWaitStart',realtimeWaitStarted)
     }
     setPhase('thinking')
     void (async()=>{
      const final=await finalRecognition
      if(!current())return
      r.cancelRecognition=null
+     if(realtimeWaitStarted!==undefined)mark('realtimeWaitEnd')
      if(final)form.append('recognitionReceipt',final.recognitionReceipt)
-     const reply=await apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal})
+     mark('requestStart')
+     const reply=await apiClient<Feedback>(endpoint+'/turn',{method:'POST',body:form,signal:abort.signal,...(timingId?{headers:{'X-Talkora-Latency-Id':timingId}}:{})})
      mark('apiResponse');await handleReply(reply)
     })().catch(fail)
    }

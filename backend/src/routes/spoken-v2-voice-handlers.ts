@@ -7,6 +7,7 @@ import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,pra
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry,explicitSemanticRepeat,semanticQuestionRepeat} from '../services/semantic-adaptive-retry'
+import {fastSemanticFeedback} from '../services/guided-fast-semantic-feedback'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric,registeredValidationRubric,semanticDecisionPath} from '../services/universal-semantic-answer'
 import {class2StaffSemanticDecision} from '../services/class2-semantic-staff'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
@@ -29,6 +30,7 @@ import { chooseGuidedCoachAction } from '../services/guided-classroom-coach'
 import {teacherIdentityQuestion,teacherIdentityReply,matchesTeacherIdentity,directTeachingDoubt} from '../curriculum/spoken-v2/teacher-doubt-intent'
 import { classroomGreeting } from '../curriculum/spoken-v2/classroom-greetings'
 import {guidedRealtimeEnabled,issueGuidedRealtimeTicket} from '../services/realtime-stt.service'
+import {acceptedVoiceTimingId} from '../services/voice-latency-context'
 import {guidedRecognitionReceipts} from '../services/guided-recognition-receipts'
 import {issueTeacherContext,readTeacherContext} from '../services/teacher-turn-context'
 import { vocabularyQuestion,deferVocabularyQuestion,vocabularyFollowUp,classroomVocabularyTopics } from '../curriculum/spoken-v2/vocabulary-questions'
@@ -289,7 +291,7 @@ router.post('/guided/realtime-ticket',voiceMediaLimiter,guidedSchoolVoiceLimiter
  const input=guidedInput(req.body)
  const authorization=req.headers.authorization||''
  if(!req.auth||req.auth.role!=='STUDENT'||!authorization.startsWith('Bearer ')||!input.ticket)throw ApiError.forbidden()
- const ticket=await issueGuidedRealtimeTicket(req.auth.id,input.sessionId,authorization.slice(7),input.ticket)
+ const ticket=await issueGuidedRealtimeTicket(req.auth.id,input.sessionId,authorization.slice(7),input.ticket,'hello',req.headers['x-talkora-latency-id'])
  res.setHeader('Cache-Control','no-store');ok(res,ticket)
 }))
 router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,catchAsync(async(req,res)=>{
@@ -333,13 +335,17 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
  const result=await timer.time('stt',async():Promise<Awaited<ReturnType<typeof provider.transcribe>>>=>realtime?{...realtime,available:true}:provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true,signal:abort.signal}))
+ const timingId=acceptedVoiceTimingId(req.headers['x-talkora-latency-id'])
+ if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided recognition transport',{unit:'hello',transport:realtime?'REALTIME':'REST',...(timingId?{timingId}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,input.locale)
  const {category,accepted:answerMatches}=guidedAnswerEvidence(step,result.transcript)
  // Access and prompt receipt were verified above. School-wide AI still requires an exact revision opt-in.
  const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,GUIDED_LEVEL,GUIDED_REVISION)
- const practice=personalizedPractice(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),contextScope,fields.teacherContext,semanticEligible,step.independent)
+ const activeRubric=semanticEligible?registeredValidationRubric(GUIDED_LEVEL,GUIDED_REVISION,step):undefined
+ const singleRubric=activeRubric&&(!('targets' in activeRubric)||activeRubric.targets.length===1)?activeRubric:undefined
+ const practice=personalizedPractice(singleRubric,contextScope,fields.teacherContext,semanticEligible,step.independent)
  const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
   const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
@@ -397,7 +403,6 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
   return
  }
- const activeRubric=semanticEligible?registeredValidationRubric(GUIDED_LEVEL,GUIDED_REVISION,step):undefined
  if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&explicitSemanticRepeat(result.transcript)){
   const reply=semanticQuestionRepeat(observed,step.text,observed==='en'?step.text:guidedSpokenSupport(step,observed),step.independent)
   const language=spokenLanguage(observed),audio=await timer.time('tts',()=>azure(reply.message,language,abort.signal,reply.englishReturn||undefined))
@@ -473,12 +478,13 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  // All recognized turns receive Qwen feedback when enabled. Independent and
  // sensitive turns use a categorical observation and exact encouragement choices.
  const fastRecall=process.env.TALKORA_GUIDED_FAST_RECALL_FEEDBACK==='true'&&step.independent&&universal?.source==='QWEN_SEMANTIC'
- const conversational=!personalized&&!adaptive&&!fastRecall&&category!=='silence'&&conversationEnabled()
+ const fastSemantic=fastSemanticFeedback(primary,universal)
+ const conversational=!personalized&&!adaptive&&!fastRecall&&!fastSemantic&&category!=='silence'&&conversationEnabled()
  const generated=conversational?await timer.time('llm',()=>guidedConversation(step,result.transcript,locale,abort.signal,accepted)):null
  if(res.destroyed||abort.signal.aborted)return
  const naturalReply=generated
  // Do not incur a second Qwen inference after a conversation timeout.
- const action=!personalized&&!adaptive&&!conversational&&!fastRecall&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
+ const action=!personalized&&!adaptive&&!conversational&&!fastRecall&&!fastSemantic&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  const pictureHint=accepted?'':guidedPictureRetryHint(step)
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''

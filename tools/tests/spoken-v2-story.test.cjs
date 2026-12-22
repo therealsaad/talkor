@@ -52,7 +52,8 @@ test('automatic retry is bounded and follows teacher audio',()=>{
  assert.match(voice,/reply.retry&&reply.heard&&attempts<2/)
  assert.match(voice,/await play\(reply\)[\s\S]*?await listen\(\)/)
  assert.match(voice,/const helloGuided=audience==='student'&&micro&&/)
- assert.match(voice,/if\(\(!heard&&!detectorUnavailable&&!helloGuided\)\|\|durationMs<250\|\|!chunks.length/)
+ assert.match(voice,/const guidedClass1=micro&&\(helloGuided\|\|coloursStudent\)/)
+ assert.match(voice,/if\(\(!heard&&!detectorUnavailable&&!guidedClass1\)\|\|durationMs<250\|\|!chunks.length/)
  assert.match(voice,/if\(!audio.size\|\|audio.size>4\*1024\*1024\)/)
 })
 

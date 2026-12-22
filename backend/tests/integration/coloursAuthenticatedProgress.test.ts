@@ -3,6 +3,10 @@ import express from 'express'
 import request from 'supertest'
 import mongoose from 'mongoose'
 import { createHash,randomUUID } from 'node:crypto'
+import {createServer} from 'node:http'
+import {EventEmitter,once} from 'node:events'
+import {attachRealtimeStt} from '../../src/services/realtime-stt.service'
+import {env} from '../../src/config/env'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import analyticsRoutes from '../../src/routes/analytics.routes'
 import {Teacher} from '../../src/models/Teacher'
@@ -83,7 +87,8 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  jest.spyOn(voiceHandlers,'checkProvider').mockImplementation(()=>{})
  jest.spyOn(voiceHandlers,'azure').mockResolvedValue({audioBase64:audio.toString('base64'),provider:'azure',contentType:'audio/wav'})
  let transcript='blue'
- jest.spyOn(speech,'getSpeechProvider').mockReturnValue({name:'sarvam',transcribe:async()=>({available:true,transcript,languageCode:'en-IN'})})
+ const restRecognition=jest.fn(async()=>({available:true,transcript,languageCode:'en-IN' as const}))
+ jest.spyOn(speech,'getSpeechProvider').mockReturnValue({name:'sarvam',transcribe:restRecognition})
  const school=await School.create({name:'Synthetic A',code:'COLA',passwordHash:'fixture',status:'active'})
  const otherSchool=await School.create({name:'Synthetic B',code:'COLB',passwordHash:'fixture',status:'active'})
  const cls=await CurriculumClass.create({grade:1,name:'Class 1',order:1,status:'active'})
@@ -138,6 +143,119 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(2)
  const practice=await prompt(2).expect(200)
  await ack(2,practice.body.data.ticket).expect(409)
+ // Real local WebSocket handshake and two concurrently authorized schools;
+ // Sarvam itself is a strictly synthetic upstream. No paid call, audio files
+ // or external service. The fake closes immediately after its final frame.
+ const realtimeFlags=['TALKORA_REALTIME_STT_ENABLED','TALKORA_GUIDED_REALTIME_STT_ENABLED','TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH']
+ const oldRealtime=Object.fromEntries(realtimeFlags.map(k=>[k,process.env[k]]))
+ const oldProvider={speechProvider:env.speechProvider,sarvamApiKey:env.sarvamApiKey,sarvamSttModel:env.sarvamSttModel}
+ const server=createServer(app)
+ let detach=()=>{}
+ class FakeSarvam extends EventEmitter {
+  readyState=1
+  bufferedAmount=0
+  private sample=0
+  constructor(){super();setImmediate(()=>this.emit('message',Buffer.from(JSON.stringify({event:'session.begin'})),false))}
+  send(raw:string){
+   const message=JSON.parse(raw)
+   if(message.event==='audio_input')this.sample=Buffer.from(message.audio,'base64')[0]
+   if(message.event==='speech_end'){
+    this.emit('message',Buffer.from(JSON.stringify({event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'})),false)
+    this.close()
+   }
+  }
+  close(){if(this.readyState===3)return;this.readyState=3;this.emit('close')}
+  terminate(){this.close()}
+ }
+ const clientSockets:any[]=[]
+ const WS=require('ws')
+ const receive=(ws:any)=>new Promise<any>((resolve,reject)=>{
+  const timeout=setTimeout(()=>{ws.off('message',onMessage);reject(Error('Synthetic realtime message timed out'))},5000)
+  const onMessage=(raw:Buffer)=>{clearTimeout(timeout);try{resolve(JSON.parse(raw.toString()))}catch(error){reject(error)}}
+  ws.once('message',onMessage)
+ })
+ const ticketRequest=(t:string,promptTicket:string)=>request(app).post(route+'/guided/realtime-ticket').set(header(t)).send({sessionId:coloursSteps[2].id,locale:'en',ticket:promptTicket})
+ const uploadReceipt=(t:string,promptTicket:string,receipt:string)=>request(app).post(route+'/guided/turn').set(header(t)).field('sessionId',coloursSteps[2].id).field('locale','en').field('ticket',promptTicket).field('durationMs','500').field('recognitionReceipt',receipt).attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+ try{
+  Object.assign(env,{speechProvider:'sarvam',sarvamApiKey:'synthetic-no-provider-call',sarvamSttModel:'saaras:v4'})
+  process.env.TALKORA_REALTIME_STT_ENABLED='true'
+  process.env.TALKORA_GUIDED_REALTIME_STT_ENABLED='true'
+  process.env.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED='false'
+  process.env.TALKORA_GUIDED_PILOT_ENABLED='YES'
+  process.env.TALKORA_GUIDED_PILOT_STUDENT_IDS=[a._id,b._id].join(',')
+  process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH='a'.repeat(64)
+  expect((await availability().expect(200)).body.data.guidedRealtime).toBe(false)
+  await ticketRequest(token,practice.body.data.ticket).expect(503)
+  process.env.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED='true'
+  expect((await availability().expect(200)).body.data.guidedRealtime).toBe(true)
+  await GuidedClassroomProgress.create({_id:otherId,cursor:2})
+  const bPrompt=(await prompt(2,otherToken).expect(200)).body.data.ticket
+  await ticketRequest(otherToken,practice.body.data.ticket).expect(409)
+  const upstreams=jest.fn((url:string,options:{headers:Record<string,string>})=>{
+   expect(new URL(url).searchParams.get('model')).toBe('saaras:v4')
+   expect(new URL(url).searchParams.get('mode')).toBe('codemix')
+   expect(options.headers['Api-Subscription-Key']).toBe('synthetic-no-provider-call')
+   return new FakeSarvam()
+  })
+  detach=attachRealtimeStt(server,upstreams)
+  server.listen(0,'127.0.0.1');await once(server,'listening')
+  const port=(server.address() as {port:number}).port
+  const connect=async(ticket:string)=>{
+   const ws=new WS('ws://127.0.0.1:'+port+'/api/v1/voice/realtime',{origin:'http://localhost:3000'})
+   clientSockets.push(ws)
+   const closed=once(ws,'close')
+   await once(ws,'open')
+   const ready=receive(ws);ws.send(JSON.stringify({ticket}))
+   expect(await ready).toEqual({type:'ready'})
+   return {ws,closed}
+  }
+  const [aKey,bKey]=await Promise.all([ticketRequest(token,practice.body.data.ticket).expect(200),ticketRequest(otherToken,bPrompt).expect(200)])
+  const [socketA,socketB]=await Promise.all([connect(aKey.body.data.ticket),connect(bKey.body.data.ticket)])
+  expect(upstreams).toHaveBeenCalledTimes(2)
+  await ticketRequest(token,practice.body.data.ticket).expect(429) // one live socket per child
+  const finish=(ws:any,value:number)=>{
+   const response=receive(ws)
+   for(let i=0;i<3;i++)ws.send(Buffer.alloc(3200,value))
+   ws.send('finish')
+   return response
+  }
+  const [aFinal,bFinal]=await Promise.all([finish(socketA.ws,1),finish(socketB.ws,2)])
+  await Promise.all([socketA.closed,socketB.closed])
+  for(const result of [aFinal,bFinal]){
+   expect(Object.keys(result).sort()).toEqual(['recognitionReceipt','type'])
+   expect(result.type).toBe('final');expect(result.recognitionReceipt).toMatch(/^[a-f0-9]{48}$/)
+  }
+  expect(aFinal.recognitionReceipt).not.toBe(bFinal.recognitionReceipt)
+  const calls=restRecognition.mock.calls.length
+  // A foreign receipt never grants credit; it uses ordinary REST. The exact
+  // receipt skips duplicate STT but still needs the existing accepted ACK.
+  expect((await uploadReceipt(token,practice.body.data.ticket,bFinal.recognitionReceipt).expect(200)).body.data.advance).toBe(false)
+  expect(restRecognition.mock.calls.length).toBe(calls+1)
+  expect((await uploadReceipt(token,practice.body.data.ticket,aFinal.recognitionReceipt).expect(200)).body.data).toMatchObject({advance:true,retry:false})
+  expect(restRecognition.mock.calls.length).toBe(calls+1)
+  expect((await uploadReceipt(token,practice.body.data.ticket,aFinal.recognitionReceipt).expect(200)).body.data.advance).toBe(false)
+  expect(restRecognition.mock.calls.length).toBe(calls+2)
+  expect((await uploadReceipt(otherToken,bPrompt,bFinal.recognitionReceipt).expect(200)).body.data.advance).toBe(false)
+  expect(restRecognition.mock.calls.length).toBe(calls+2)
+  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(2)
+  expect((await GuidedClassroomProgress.findById(otherId).lean())?.cursor).toBe(2)
+  const secondB=(await ticketRequest(otherToken,bPrompt).expect(200)).body.data.ticket
+  const revoked=await connect(secondB)
+  await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{status:'REVOKED'}})
+  expect(await finish(revoked.ws,1)).toEqual({type:'unavailable'})
+  await revoked.closed
+  await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{status:'APPROVED'}})
+ }finally{
+  for(const ws of clientSockets)try{ws.terminate()}catch{/* closed */}
+  detach()
+  if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()))
+  Object.assign(env,oldProvider)
+  for(const k of realtimeFlags){if(oldRealtime[k]===undefined)delete process.env[k];else process.env[k]=oldRealtime[k]}
+  await GuidedClassroomProgress.deleteOne({_id:otherId})
+  await voiceMediaLimiter.resetKey(`${school._id}:${a._id}`)
+  await voiceMediaLimiter.resetKey(`${otherSchool._id}:${b._id}`)
+ }
+
  const turn=()=>request(app).post(route+'/guided/turn').set(header(token)).field('sessionId',coloursSteps[2].id).field('locale','en').field('ticket',practice.body.data.ticket).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
  const wrong=await turn().expect(200)
  expect(wrong.body.data).toMatchObject({advance:false,retry:true})
