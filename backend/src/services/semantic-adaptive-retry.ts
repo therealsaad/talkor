@@ -16,3 +16,23 @@ export function adaptiveSemanticRetry(rubric:{kind:string;grammar:string}|undefi
  const strategy:Strategy=verdict==='partial'?(rubric.grammar==='complete-colour-sentence'?'COMPLETE_SENTENCE':'COMPLETE_ANSWER'):verdict==='retry'?'REFOCUS':'REPEAT_CLEARLY'
  return {strategy,message:messages[strategy][locale]}
 }
+
+const repeatRequests=new Set([
+ 'repeat','repeat please','please repeat','say it again','say that again','say it slowly',
+ 'repeat the question','please repeat the question','what was the question',
+ 'phir se batao','phir se bolo','dobara bolo','फिर से बताओ','फिर से बोलो','सवाल फिर से बोलो',
+ 'पुन्हा सांगा','पुन्हा बोला','प्रश्न पुन्हा सांगा',
+])
+const repeatIntroductions:Record<Locale,string>={en:'Of course. Listen to the question again.',hi:'ज़रूर। सवाल फिर से सुनो।',mr:'नक्की. प्रश्न पुन्हा ऐक.'}
+export function explicitSemanticRepeat(transcript:string|null){
+ if(!transcript||transcript.length>100)return false
+ return repeatRequests.has(transcript.normalize('NFKC').toLowerCase().trim().replace(/[.!?।]+$/u,'').trim())
+}
+/** For independent recall never translate, paraphrase or disclose the answer.
+ * Reuse the exact presented English prompt, with a separate native voice if needed. */
+export function semanticQuestionRepeat(locale:Locale,englishQuestion:string,localizedQuestion:string,independent:boolean){
+ const prompt=independent?englishQuestion:localizedQuestion
+ return independent&&locale!=='en'
+  ?{message:repeatIntroductions[locale],englishReturn:prompt}
+  :{message:repeatIntroductions[locale]+' '+prompt,englishReturn:''}
+}

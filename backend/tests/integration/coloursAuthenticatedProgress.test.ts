@@ -10,6 +10,7 @@ import studentRoutes from '../../src/routes/spoken-v2-student.routes'
 import * as voiceHandlers from '../../src/routes/spoken-v2-voice-handlers'
 import * as speech from '../../src/providers/speech'
 import { errorHandler } from '../../src/middleware/error'
+import { voiceMediaLimiter } from '../../src/middleware/rateLimit'
 import { School } from '../../src/models/School'
 import { Student } from '../../src/models/Student'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
@@ -229,6 +230,12 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect(shadow.ticket).toBeUndefined()
  expect(shadow.retryStrategy).toBeUndefined()
  process.env.TALKORA_SEMANTIC_EVALUATION_MODE='approve'
+ transcript='please repeat the question'
+ const repeated=(await sentenceTurn().expect(200)).body.data
+ expect(repeated).toMatchObject({retry:true,advance:false,retryStrategy:'REPEAT_QUESTION'})
+ expect(repeated.message).toContain(coloursSteps[sentenceIndex].text)
+ expect(repeated.ticket).toBeUndefined()
+ expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex)
  transcript='red'
  const partial=(await sentenceTurn().expect(200)).body.data
  expect(partial).toMatchObject({retry:true,advance:false,retryStrategy:'COMPLETE_SENTENCE'})
@@ -298,6 +305,10 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  await request(app).get(insight).set(header(teacherToken)).expect(403)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
  await availability(fresh).expect(403)
+ // The extra synthetic repeat request exhausts this fixture's 18-request
+ // bucket. Simulate a fresh test window to exercise revoked consent itself,
+ // not the earlier rate-limit middleware. Production limits are unchanged.
+ await voiceMediaLimiter.resetKey(`${school._id}:${a._id}`)
  await sentenceTurn().expect(403)
  const revoked=(await request(app).get(insight).set(header(admin)).expect(200)).body.data
  expect(revoked.units.map((u:{levelId:string})=>u.levelId)).not.toContain(COLOURS_LEVEL)

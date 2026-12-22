@@ -13,12 +13,12 @@ import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
-import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
-import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric} from '../services/universal-semantic-answer'
+import {adaptiveSemanticRetry,explicitSemanticRepeat,semanticQuestionRepeat} from '../services/semantic-adaptive-retry'
+import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric,registeredValidationRubric,semanticDecisionPath} from '../services/universal-semantic-answer'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {semanticMode} from '../services/semantic-answer-evaluator'
 import {classifyColoursAttempt,coloursDraft,COLOURS_LEVEL} from '../curriculum/spoken-v2/colours-authoring'
-import {automaticSpokenLocale,spokenLanguage,spokenPraise,spokenRetry} from '../curriculum/spoken-v2/spoken-language-support'
+import {automaticSpokenLocale,spokenLanguage,spokenPraise,spokenRetry,independentRecallRetry} from '../curriculum/spoken-v2/spoken-language-support'
 import {coloursBrainEncouragement} from '../services/colours-brain-encouragement'
 import {coloursStudentAccess,requireColoursStep,verifyColoursAudio,acknowledgeColours} from '../services/colours-guided-progress'
 import {guidedTicket,verifyGuidedTicket,guidedPilotEligible} from '../services/guided-classroom-access'
@@ -53,8 +53,9 @@ router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsyn
  if(!step.listenAfter)throw ApiError.badRequest('No speaking task')
  verifyGuidedTicket(access,p.ticket,['prompt']);checkProvider()
  const abort=new AbortController();res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- const message=spokenRetry(p.locale),language=spokenLanguage(p.locale),audio=await azure(message,language,abort.signal)
- if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,heard:false,retry:true,advance:false})
+ const recall=step.independent?independentRecallRetry(step,p.locale):null
+ const message=recall?.message??spokenRetry(p.locale),language=spokenLanguage(p.locale),englishReturn=recall?.englishReturn??'',audio=await azure(message,language,abort.signal,englishReturn||undefined)
+ if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn,heard:false,retry:true,advance:false})
 }))
 router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
@@ -77,6 +78,13 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,COLOURS_LEVEL,coloursDraft.revision)
  const practice=personalizedPractice(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),scope,fields.teacherContext,semanticEligible,step.independent)
  const observed=automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
+ const activeRubric=semanticEligible?registeredValidationRubric(COLOURS_LEVEL,coloursDraft.revision,step):undefined
+ if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&explicitSemanticRepeat(result.transcript)){
+  const reply=semanticQuestionRepeat(observed,step.text,step.localized[observed],step.independent)
+  const language=spokenLanguage(observed),audio=await timer.time('tts',()=>azure(reply.message,language,abort.signal,reply.englishReturn||undefined))
+  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:'REPEAT_QUESTION'})
+  return
+ }
  const help=category==='accepted'?null:explicitPracticeHelp(practice,result.transcript,observed)
  if(practice&&help){
   const reply=practiceHelp(practice,help.intent,help.locale,step.localized[help.locale])
@@ -96,16 +104,18 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const hybrid=primary?resolveQwenFirstDecision(category==='accepted',semantic):null
  const accepted=hybrid?hybrid.accepted:category==='accepted'||(semanticMode()==='approve'&&semantic?.verdict==='match')
  const evaluationSource=hybrid?hybrid.evaluationSource:category==='accepted'?'RULE':accepted?semantic?.source:'RETRY'
- if(hybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:COLOURS_LEVEL,stepId:step.id,mode:semanticMode(),accepted,source:semantic?.source??'NONE',disagreement:hybrid.disagreement})
- if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:COLOURS_LEVEL,stepId:step.id,mode:semanticMode(),semanticEligible,primary,independent:step.independent,validationScope:primary?'QWEN_ELIGIBLE':registeredLessonWideRubric(COLOURS_LEVEL,coloursDraft.revision,step)?'LESSON_WIDE_NOT_ACTIVE':'LEGACY_OR_LOCAL',ruleAccepted:category==='accepted',semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null})
+ if(hybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:COLOURS_LEVEL,stepId:step.id,mode:semanticMode(),accepted,source:semantic?.source??'NONE',semanticPath:semanticDecisionPath(semantic),disagreement:hybrid.disagreement})
+ if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:COLOURS_LEVEL,stepId:step.id,mode:semanticMode(),semanticEligible,primary,independent:step.independent,validationScope:primary?'QWEN_ELIGIBLE':registeredLessonWideRubric(COLOURS_LEVEL,coloursDraft.revision,step)?'LESSON_WIDE_NOT_ACTIVE':'LEGACY_OR_LOCAL',ruleAccepted:category==='accepted',semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null,semanticPath:semanticDecisionPath(semantic)})
  const locale=accepted?'en':observed
  const personalized=accepted?null:practiceRetry(practice,semantic?.verdict,locale,step.localized[locale])
- const adaptive=personalized?null:adaptiveSemanticRetry(registeredRubric(COLOURS_LEVEL,coloursDraft.revision,step),semantic?.verdict,locale,accepted,step.independent)
+ const adaptive=personalized?null:adaptiveSemanticRetry(activeRubric,semantic?.verdict,locale,accepted,step.independent)
  const fastRecall=process.env.TALKORA_GUIDED_FAST_RECALL_FEEDBACK==='true'&&step.independent&&semantic?.source==='QWEN_SEMANTIC'
  const coached=personalized||adaptive||category==='silence'||fastRecall?null:await timer.time('feedback',()=>coloursBrainEncouragement(step.id,accepted,locale,abort.signal))
  if(res.destroyed||abort.signal.aborted)return
- const message=personalized?personalized.message:adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&(step.independent||category!=='silence')?' '+step.localized[locale]:'')
- const language=spokenLanguage(locale),audio=await timer.time('tts',()=>azure(message,language,abort.signal,personalized?.englishReturn||undefined))
+ const recall=!accepted&&step.independent?independentRecallRetry(step,locale,coached??spokenRetry(locale)):null
+ const message=recall?.message??(personalized?personalized.message:adaptive?adaptive.message+' '+step.localized[locale]:(coached??(accepted?spokenPraise(locale):spokenRetry(locale)))+(!accepted&&category!=='silence'?' '+step.localized[locale]:''))
+ const englishReturn=recall?.englishReturn??personalized?.englishReturn??''
+ const language=spokenLanguage(locale),audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
  if(res.destroyed||abort.signal.aborted)return
  // Recheck grant and exact cursor before issuing evidence; only playback ACK advances.
  const current=await coloursStudentAccess(req.auth)
@@ -114,7 +124,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(!res.destroyed&&!abort.signal.aborted){
  res.setHeader('Server-Timing',serverTimingHeader(timing))
  if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Colours guided turn timing',{...timing,accepted,fastRecall,semanticSource:semantic?.source??'NONE'})
- ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext,englishReturn:personalized.englishReturn}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+ ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,englishReturn,...(primary?{semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null,semanticPath:semanticDecisionPath(semantic)}:{}),...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext,englishReturn:personalized.englishReturn}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router

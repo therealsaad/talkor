@@ -6,8 +6,8 @@ import {once} from 'node:events'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
-import {adaptiveSemanticRetry} from '../services/semantic-adaptive-retry'
-import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric} from '../services/universal-semantic-answer'
+import {adaptiveSemanticRetry,explicitSemanticRepeat,semanticQuestionRepeat} from '../services/semantic-adaptive-retry'
+import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric,registeredValidationRubric,semanticDecisionPath} from '../services/universal-semantic-answer'
 import {class2StaffSemanticDecision} from '../services/class2-semantic-staff'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
@@ -280,7 +280,8 @@ router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsyn
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  const hint=guidedPictureRetryHint(step)
- const message=spokenRetry(input.locale)+(hint&&input.locale==='en'?' '+hint:''),language=spokenLanguage(input.locale),englishReturn=input.locale==='en'?'':hint
+ const recall=step.independent?independentRecallRetry(step,input.locale):null
+ const message=recall?.message??(spokenRetry(input.locale)+(hint&&input.locale==='en'?' '+hint:'')),language=spokenLanguage(input.locale),englishReturn=recall?.englishReturn??(input.locale==='en'?'':hint)
  const audio=await azure(message,language,abort.signal,englishReturn||undefined)
  if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,heard:false,retry:true,language,englishReturn,...audio})}
 }))
@@ -358,7 +359,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(res.destroyed||abort.signal.aborted)return
   const socialHybrid=socialPrimary?resolveQwenFirstDecision(socialRuleAccepted,socialSemantic):null
   const socialAccepted=socialHybrid?socialHybrid.accepted:socialRuleAccepted
-  if(socialHybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode:semanticMode(),accepted:socialAccepted,source:socialSemantic?.source??'NONE',disagreement:socialHybrid.disagreement,independent:step.independent,social:true})
+  if(socialHybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode:semanticMode(),accepted:socialAccepted,source:socialSemantic?.source??'NONE',semanticPath:semanticDecisionPath(socialSemantic),disagreement:socialHybrid.disagreement,independent:step.independent,social:true})
   const spoken=await timer.time('llm',()=>guidedSocialReply(step,social,abort.signal))
   if(res.destroyed||abort.signal.aborted)return
   // A natural social reply stands alone. Reopen the mic after it, without
@@ -380,7 +381,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
    res.setHeader('Server-Timing',serverTimingHeader(timing))
    if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted:socialAccepted})
    res.setHeader('Cache-Control','no-store')
-   ok(res,{message,language,englishReturn:socialRecall?.englishReturn??'',heard:true,retry:!socialAccepted,advance:socialAccepted,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{}),...(socialAccepted?{ticket:guidedTicket(access,'accepted')}:{})})
+   ok(res,{message,language,englishReturn:socialRecall?.englishReturn??'',heard:true,retry:!socialAccepted,advance:socialAccepted,teachingSource,...(socialPrimary?{evaluationSource:socialHybrid?.evaluationSource,semanticSource:socialSemantic?.source??'NONE',semanticVerdict:socialSemantic?.verdict??null,semanticPath:semanticDecisionPath(socialSemantic)}:{}),...audio,...(retainedContext?{teacherContext:retainedContext}:{}),...(socialAccepted?{ticket:guidedTicket(access,'accepted')}:{})})
   }
   return
  }
@@ -394,6 +395,13 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(offerProgressive(message,language,'',teachingSource,retainedContext))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal))
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
+  return
+ }
+ const activeRubric=semanticEligible?registeredValidationRubric(GUIDED_LEVEL,GUIDED_REVISION,step):undefined
+ if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&explicitSemanticRepeat(result.transcript)){
+  const reply=semanticQuestionRepeat(observed,step.text,observed==='en'?step.text:guidedSpokenSupport(step,observed),step.independent)
+  const language=spokenLanguage(observed),audio=await timer.time('tts',()=>azure(reply.message,language,abort.signal,reply.englishReturn||undefined))
+  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:'REPEAT_QUESTION'})
   return
  }
  const help=answerMatches?null:explicitPracticeHelp(practice,result.transcript,observed)
@@ -450,26 +458,27 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   ?await timer.time('llm',()=>requestSemanticVerdict(step,result.transcript,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  if(semantic)logger.info('Class1 semantic evaluation',{mode,verdict:semantic})
- if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,semanticEligible,ruleAccepted:answerMatches,independent:step.independent,primary,validationScope:primary?'QWEN_ELIGIBLE':registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?'LESSON_WIDE_NOT_ACTIVE':registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?'LEGACY_REGISTERED':'LOCAL_ONLY',semanticSource:universal?.source??(semantic?'QWEN_SEMANTIC':'NONE'),semanticVerdict:universal?.verdict??semantic??null})
+ if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Guided validation decision',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,semanticEligible,ruleAccepted:answerMatches,independent:step.independent,primary,validationScope:primary?'QWEN_ELIGIBLE':registeredLessonWideRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?'LESSON_WIDE_NOT_ACTIVE':registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step)?'LEGACY_REGISTERED':'LOCAL_ONLY',semanticSource:universal?.source??(semantic?'QWEN_SEMANTIC':'NONE'),semanticVerdict:universal?.verdict??semantic??null,semanticPath:semantic?'QWEN_VERDICT':semanticDecisionPath(universal)})
  const hybrid=primary?resolveQwenFirstDecision(answerMatches,universal,mode):null
  const accepted=hybrid?hybrid.accepted:answerMatches||(mode==='approve'&&(semantic==='match'||universal?.verdict==='match'))
  const evaluationSource=hybrid?hybrid.evaluationSource:answerMatches?'RULE':accepted?(universal?.source??'QWEN_SEMANTIC'):'RETRY'
- if(hybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,accepted,source:universal?.source??'NONE',disagreement:hybrid.disagreement})
+ if(hybrid&&process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Qwen-first authority',{lessonId:GUIDED_LEVEL,stepId:step.id,mode,accepted,source:universal?.source??'NONE',semanticPath:semanticDecisionPath(universal),disagreement:hybrid.disagreement})
  const translation=accepted||step.independent?null:guidedTranslation(step,result.transcript,observed)
  const locale=accepted?'en':translation?.locale??observed
  const personalized=accepted||translation?null:practiceRetry(practice,universal?.verdict,locale,locale==='en'?step.text:guidedSpokenSupport(step,locale))
- const adaptive=personalized||translation?null:adaptiveSemanticRetry(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,step),universal?.verdict,locale,accepted,step.independent)
+ const adaptive=personalized||translation?null:adaptiveSemanticRetry(activeRubric,universal?.verdict,locale,accepted,step.independent)
  const previous=guidedSteps.slice(0,access.cursor).reverse().find(s=>s.sessionId===step.sessionId&&s.kind==='model'&&s.cue===step.cue)
  // Use only authored content. Independent recall never reveals the answer.
  const model=step.independent?'':previous?.text||''
  // All recognized turns receive Qwen feedback when enabled. Independent and
  // sensitive turns use a categorical observation and exact encouragement choices.
- const conversational=!personalized&&!adaptive&&category!=='silence'&&conversationEnabled()
+ const fastRecall=process.env.TALKORA_GUIDED_FAST_RECALL_FEEDBACK==='true'&&step.independent&&universal?.source==='QWEN_SEMANTIC'
+ const conversational=!personalized&&!adaptive&&!fastRecall&&category!=='silence'&&conversationEnabled()
  const generated=conversational?await timer.time('llm',()=>guidedConversation(step,result.transcript,locale,abort.signal,accepted)):null
  if(res.destroyed||abort.signal.aborted)return
  const naturalReply=generated
  // Do not incur a second Qwen inference after a conversation timeout.
- const action=!personalized&&!adaptive&&!conversational&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
+ const action=!personalized&&!adaptive&&!conversational&&!fastRecall&&!accepted&&(category==='partial'||category==='help')?await timer.time('llm',()=>chooseGuidedCoachAction(step,locale,category,!!model,abort.signal)):null
  if(res.destroyed||abort.signal.aborted)return
  const pictureHint=accepted?'':guidedPictureRetryHint(step)
  const hint=step.independent?'':model&&(!action||action==='MODEL')?model+' ':''
@@ -497,7 +506,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   res.setHeader('Server-Timing',serverTimingHeader(timing))
   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted,translation:!!translation})
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext}:{}),...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,...(primary?{semanticSource:universal?.source??'NONE',semanticVerdict:universal?.verdict??null,semanticPath:semanticDecisionPath(universal)}:{}),...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext}:{}),...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router

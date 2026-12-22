@@ -66,3 +66,33 @@ export async function runComposedPictureAcceptance(){
  }
  return {checks,passed:checks.every(c=>c.passed),studentReleaseCertified:false}
 }
+
+/** New scoped candidate cases are separate from the original 340 checks.
+ * Positive cases require real Qwen; negatives must never cross the normal bridge. */
+export async function runComposedClassroomAcceptance(){
+ const cases=[
+  {name:'baseline-picture',stepId:'spoken-v2-g01-l01-s07-t02',phrase:'here is my textbook',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'baseline-context',stepId:'spoken-v2-g01-l01-s07-t05',phrase:'we put our books in our school bag',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'teacher-context',stepId:'spoken-v2-g01-l01-s03-t07',phrase:'our teacher teaches us english',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'colour-sentence',stepId:'spoken-v2-g01-l02-s04-t03',phrase:'this card is red',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'colour-recall-sentence',stepId:'spoken-v2-g01-l02-s12-t03',phrase:'i guess that looks pink',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'colour-card',stepId:'spoken-v2-g01-l02-s13-t03',phrase:'that card is blue',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'tentative-stt',stepId:'spoken-v2-g01-l01-s07-t05',phrase:'a backpack?',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'tentative-multilingual-stt',stepId:'spoken-v2-g01-l02-s13-t03',phrase:'ब्लू?',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'wrong-picture',stepId:'spoken-v2-g01-l01-s07-t02',phrase:'here is my bag',expected:'retry',source:'RULE'},
+  {name:'private-expression',stepId:'spoken-v2-g01-l01-s07-t05',phrase:'we put our books in our school bag alice',expected:'retry',source:'RULE'},
+  {name:'negated-colour',stepId:'spoken-v2-g01-l02-s04-t03',phrase:'this card is not red',expected:'retry',source:'RULE'},
+  {name:'contradictory-colour',stepId:'spoken-v2-g01-l02-s13-t03',phrase:'that card is blue and red',expected:'retry',source:'RULE'},
+  {name:'repeat-scope',stepId:'spoken-v2-g01-l02-s01-t03',phrase:'this card is red',expected:'retry',source:'RULE'},
+ ] as const
+ const checks=[]
+ for(const c of cases){
+  const hello=c.stepId.startsWith(GUIDED_LEVEL+'-'),step=hello?guidedSteps.find(s=>s.id===c.stepId):coloursSteps.find(s=>s.id===c.stepId)
+  if(!step)throw Error('Missing composed classroom scope')
+  const start=performance.now()
+  const result=await evaluateUniversalAnswer(hello?GUIDED_LEVEL:COLOURS_LEVEL,hello?GUIDED_REVISION:coloursDraft.revision,step,c.phrase,AbortSignal.timeout(6500))
+  checks.push({name:c.name,stepId:c.stepId,expected:c.expected,expectedSource:c.source,actual:result?.verdict??'unavailable',
+   source:result?.source??'NONE',elapsedMs:Math.round(performance.now()-start),passed:result?.verdict===c.expected&&result.source===c.source})
+ }
+ return {checks,passed:checks.every(c=>c.passed),studentReleaseCertified:false}
+}

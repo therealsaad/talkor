@@ -35,30 +35,53 @@ export function registeredValidationRubric(lessonId:string,revision:string,step:
  if(process.env[flag]!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
  return registeredLessonWideRubric(lessonId,revision,step)
 }
-// A closed, compositional grammar for reviewed Hello picture vocabulary only.
+// Closed, compositional grammars for reviewed Class 1 picture, context and colour tasks.
 // Every word is fixed or a reviewed target; no wildcard captures learner data.
 // Novel forms are model-only (uncertain on outage), never new rule matches.
 export function composedPictureCandidate(r:Rubric|LessonWideRubric,phrase:string){
- if(r.lessonId!=='spoken-v2-g01-l01'||r.kind!=='vocabulary'||r.grammar!=='not-required'||!('targets' in r)||r.targets.length!==1)return false
- const target=r.targets[0]
+ if(r.lessonId!=='spoken-v2-g01-l01'||r.kind!=='vocabulary'||r.grammar!=='not-required'||('targets' in r&&r.targets.length!==1))return false
+ const target='targets' in r?r.targets[0]:r.target
  const nouns:Record<string,string>={boy:'boy',girl:'girl',teacher:'teacher',friend:'friend',school:'school',book:'book',bag:'(?:bag|backpack|school bag|schoolbag|book bag|bookbag|rucksack|satchel)'}
+ if(!('targets' in r)){nouns.school='(?:school|schoolhouse)';nouns.book='(?:book|notebook|storybook|textbook)'}
  if(!Object.prototype.hasOwnProperty.call(nouns,target))return false
  const prefix='(?:(?:i think |i guess )?(?:(?:this|that|it|he|she) (?:is|s) |i (?:can see|see|am looking at) )|here is |there is )?'
  const determiner='(?:(?:a|the|my|our|your|his|her|their) )?'
  return new RegExp('^'+prefix+determiner+nouns[target]+'$').test(phrase)
 }
-// Only exact authored expressions or the closed grammar above can cross the
-// brain boundary. No identity, raw audio, unrelated words or arbitrary prompts.
+const colours=new Set(['red','blue','green','yellow','black','white','pink','orange','brown','purple'])
+export function composedColourCandidate(r:Rubric|LessonWideRubric,phrase:string){
+ if(r.lessonId!=='spoken-v2-g01-l02'||('targets' in r&&r.targets.length!==1))return false
+ const target='targets' in r?r.targets[0]:r.target
+ if(!colours.has(target))return false
+ // Word-repetition practice stays exact; card identification and full sentences may vary.
+ if(!(r.kind==='sentence'&&r.grammar==='complete-colour-sentence')&&
+    !(r.kind==='vocabulary'&&r.grammar==='not-required'&&'targets' in r&&r.question==='Look at this card. What colour is it?'))return false
+ const prefix='(?:i (?:think|guess) )?(?:(?:this|that|it) (?:is|s|looks) |(?:this card|that card|the card|the colour|the color) is |i (?:can see|see) )'
+ return new RegExp('^'+prefix+target+'(?: in (?:colour|color))?$').test(phrase)
+}
+export function composedContextCandidate(r:Rubric|LessonWideRubric,phrase:string){
+ if(r.lessonId!=='spoken-v2-g01-l01'||r.kind!=='contextual'||r.grammar!=='not-required'||'targets' in r)return false
+ if(r.target==='bag'&&['spoken-v2-g01-l01-s04-t06','spoken-v2-g01-l01-s07-t05'].includes(r.stepId))
+  return /^(?:i|we) (?:carry|keep|put) (?:(?:my|our|the) )?books in (?:(?:a|the|my|our) )?(?:bag|backpack|school bag|schoolbag|book bag|bookbag|rucksack|satchel)$/.test(phrase)
+ if(r.target==='teacher'&&r.stepId==='spoken-v2-g01-l01-s03-t07')
+  return /^(?:(?:a|an|the|my|our) )?(?:teacher|educator|instructor) (?:helps (?:me|us) learn|teaches (?:me|us)(?: english)?)$/.test(phrase)
+ return false
+}
 export function boundedRubricCandidate(r:Rubric|LessonWideRubric,transcript:string|null,allowTransliteration=false){
  if(!transcript||transcript.length>120)return null
  const normalized=transcript.normalize('NFKC').toLowerCase().trim()
- const raw=allowTransliteration?canonicalSpokenEnglish(normalized):normalized
+ // A single terminal question mark from STT can indicate a tentative answer.
+ // It never becomes a deterministic match; explicit questions still fail the grammar.
+ const tentative=normalized.endsWith('?')
+ const input=(tentative?normalized.slice(0,-1):normalized).trim().replace(/।$/u,'')
+ const raw=allowTransliteration?canonicalSpokenEnglish(input):input
  if(!raw||! /^[a-z '’.,!]+$/.test(raw))return null
  const phrase=raw.replace(/[.,!]+$/,'').replace(/['’]/g,' ').replace(/ +/g,' ').trim()
- if(r.matches.includes(phrase))return {phrase,local:'match' as const}
+ if(!phrase||phrase.length>120||phrase.split(' ').length>12)return null
+ if(r.matches.includes(phrase))return {phrase,local:tentative?'uncertain' as const:'match' as const}
  if(r.candidates.includes(phrase))return {phrase,local:'uncertain' as const}
  if(r.partials.includes(phrase))return {phrase,local:'partial' as const}
- if(composedPictureCandidate(r,phrase))return {phrase,local:'uncertain' as const}
+ if(composedPictureCandidate(r,phrase)||composedColourCandidate(r,phrase)||composedContextCandidate(r,phrase))return {phrase,local:'uncertain' as const}
  return null
 }
 export function parseUniversalDecision(value:unknown,scope:Record<string,string>):UniversalVerdict|null{
@@ -118,4 +141,13 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  }
 }
 
-
+/** Distinguish a privacy pre-filter from an actual model decision and a reviewed
+ * fallback, without recording the learner utterance. No authority is added. */
+export function semanticDecisionPath(decision:SemanticDecision|null|undefined){
+ if(!decision)return 'NO_DECISION'
+ if(decision.source==='QWEN_SEMANTIC')return 'QWEN_VERDICT'
+ if(decision.verdict==='retry')return 'PREFILTER_RETRY'
+ if(decision.verdict==='partial')return 'REVIEWED_PARTIAL'
+ if(decision.verdict==='match')return 'REVIEWED_FALLBACK'
+ return 'NO_CREDIT_FALLBACK'
+}
