@@ -128,7 +128,7 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
   const lesson = guided && 'teach' in turn ? turn : null
   const id = step.id + (part ? '-t'+part : '')
   const voice = useStoryVoice(id, locale, student?'student':'staff', undefined, !intro)
-  const {phase, available, availabilityFailed, problem, providerMissing} = voice
+  const {phase, available, availabilityFailed, problem, providerMissing, start} = voice
   const text = cues[locale]
   const busy = ['loading','speaking','listening','thinking'].includes(phase)
   const correct = phase==='feedback'
@@ -150,8 +150,8 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
   useEffect(() => {
     if (!student || intro || !available || phase !== 'idle' || startedTurn.current === id || document.hidden) return
     startedTurn.current = id
-    void voice.start('practice', false)
-  }, [student, intro, available, phase, id, voice.start])
+    void start('practice', false)
+  }, [student, intro, available, phase, id, start])
 
   // Student feedback is acknowledged by the server before the cursor moves.
   useEffect(() => {
