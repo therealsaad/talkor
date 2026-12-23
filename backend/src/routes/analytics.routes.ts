@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { guidedStudentInsights,guidedCohortInsights } from '../services/guided-learning-insights'
+import { guidedStudentInsights,guidedCohortInsights,guidedConsentStatus,revokeGuidedConsent } from '../services/guided-learning-insights'
 import { catchAsync } from '../utils/catchAsync'
 import { ApiError } from '../utils/ApiError'
 import { ok } from '../utils/ApiResponse'
@@ -24,6 +24,18 @@ router.get('/guided-learning/overview',catchAsync(async(req,res)=>{
  if(!actor.schoolId)throw ApiError.forbidden()
  if(division!==undefined&&division!=='A'&&division!=='B'&&division!=='C'&&division!=='D')throw ApiError.badRequest('Invalid division')
  ok(res,await guidedCohortInsights({schoolId:actor.schoolId,teacherId:actor.role==='TEACHER'?actor.id:undefined},division))
+}))
+router.get('/guided-learning/consents/:studentId',requireRole('SCHOOL_ADMIN'),catchAsync(async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store')
+ const actor=req.auth!
+ if(!actor.schoolId)throw ApiError.forbidden()
+ ok(res,await guidedConsentStatus({schoolId:actor.schoolId},req.params.studentId))
+}))
+router.post('/guided-learning/consents/:studentId/revoke',requireRole('SCHOOL_ADMIN'),catchAsync(async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store')
+ const actor=req.auth!
+ if(!actor.schoolId)throw ApiError.forbidden()
+ ok(res,await revokeGuidedConsent({schoolId:actor.schoolId},req.params.studentId,req.body))
 }))
 router.get('/reports/export.csv', validate(reportExportQuerySchema), AnalyticsController.exportReports)
 router.get('/students/:studentId/report', AnalyticsController.studentReport)

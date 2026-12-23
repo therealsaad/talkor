@@ -21,6 +21,9 @@ type MemoryRow={_id:string;stepId:string;reviews:number;dueAt:Date;expiresAt:Dat
 const day=86400000
 const intervals=[1,3,7,14,30,30] as const
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
+export function memoryScopeKey(accessId:string,levelId:string,reviewHash:string,consent:{_id:unknown;updatedAt:Date},grant:{_id:unknown;updatedAt:Date}){
+ return hash([accessId,levelId,reviewHash,String(consent._id),consent.updatedAt.getTime(),String(grant._id),grant.updatedAt.getTime()])
+}
 export const memoryEnabled=()=>process.env.TALKORA_GUIDED_MEMORY_ENABLED==='YES'
 export function memoryOwner(actor:Actor|undefined){
  if(!actor||actor.role!=='STUDENT'||!actor.schoolId||! /^[a-f0-9]{24}$/i.test(actor.schoolId)||! /^[a-f0-9]{24}$/i.test(actor.id))throw ApiError.forbidden()
@@ -53,7 +56,7 @@ export async function authorizeMemory(access:MemoryAccess,levelId:string,revisio
  // In production autoIndex is disabled. Refuse persistence unless expiry is enforced.
  const indexes=await GuidedLearningMemory.collection.indexes().catch(()=>[])
  if(!indexes.some(i=>i.name==='guided_memory_expiry'&&i.expireAfterSeconds===0&&i.key.expiresAt===1))throw ApiError.serviceUnavailable('Learning memory expiry index is missing')
- return {owner,key:hash([access.id,levelId,reviewHash,String(consent._id),consent.updatedAt.getTime(),String(grant!._id),grant!.updatedAt.getTime()]),expiresAt:new Date(Math.min(consent.expiresAt.getTime(),grant!.expiresAt.getTime(),now.getTime()+90*day))}
+ return {owner,key:memoryScopeKey(access.id,levelId,reviewHash,consent,grant!),expiresAt:new Date(Math.min(consent.expiresAt.getTime(),grant!.expiresAt.getTime(),now.getTime()+90*day))}
 }
 export async function rememberAcknowledgedStep(access:MemoryAccess,newCursor:number,stepId:string,levelId:string,revision:string,reviewHash:string,unit:'hello'|'colours'){
  if(!memoryEnabled()||newCursor!==access.cursor+1||access.step?.id!==stepId||!adaptiveMemoryRubric(levelId,revision,access.step))return

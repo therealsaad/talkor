@@ -44,7 +44,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_ADAPTIVE_LEARNING_ENABLED','TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED','TALKORA_GUIDED_PROGRESSIVE_ENABLED','AZURE_SPEECH_OUTPUT_FORMAT','TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_GUIDED_MEMORY_ENABLED'] as const
+const flags=['TALKORA_GUIDED_DASHBOARD_ENABLED','TALKORA_ADAPTIVE_LEARNING_ENABLED','TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED','TALKORA_GUIDED_PROGRESSIVE_ENABLED','AZURE_SPEECH_OUTPUT_FORMAT','TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_GUIDED_MEMORY_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -60,6 +60,7 @@ beforeAll(async()=>{
  if(!external)memory=await MongoMemoryServer.create({binary:{version:process.env.MONGOMS_VERSION||'7.0.14'}})
  await mongoose.connect(external||memory!.getUri(),{dbName,serverSelectionTimeoutMS:15000})
  await Promise.all([GuidedClassroomProgress.init(),GuidedStudentConsent.init(),GuidedUnitSchoolRelease.init(),GuidedLearningMemory.init()])
+ process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='NO'
  process.env.TALKORA_SHARED_RATE_LIMITS='true'
  process.env.TALKORA_COLOURS_REVIEW_HASH=reviewHash
  process.env.TALKORA_COLOURS_STUDENT_ENABLED='YES'
@@ -311,6 +312,27 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect(adaptivePlan.units[0].due[0]).toMatchObject({stepId:coloursSteps[2].id,stage:'first-review'})
  expect(adaptivePlan.units[0].due[0].topic).toBeUndefined()
  await request(app).get(planRoute).set(header(fresh)).expect(403)
+ // Phase 11 independently consents reporting, not merely voice or memory.
+ process.env.TALKORA_GUIDED_INSIGHTS_ENABLED='YES'
+ process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='YES'
+ const bAdmin=signToken({sub:String(otherSchool._id),schoolId:String(otherSchool._id),role:'SCHOOL_ADMIN'})
+ const bInsight='/analytics/guided-learning/students/'+b._id
+ const bConsent='/analytics/guided-learning/consents/'+b._id
+ expect((await request(app).get(bInsight).set(header(bAdmin)).expect(200)).body.data.units).toHaveLength(0)
+ expect((await request(app).get(bConsent).set(header(bAdmin)).expect(200)).body.data.units[1]).toMatchObject({voice:true,reporting:false,memory:true})
+ await request(app).get(bConsent).set(header(otherToken)).expect(403)
+ await request(app).get('/analytics/guided-learning/consents/'+a._id).set(header(bAdmin)).expect(404)
+ await request(app).post(bConsent+'/revoke').set(header(bAdmin)).send({unit:'colours',kind:'approve'}).expect(400)
+ // Reporting-purpose approval does not rotate an independent memory scope.
+ await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{learningInsightsApproved:true,learningInsightsReview:'fixture-reporting'}},{timestamps:false})
+ const dashboard=(await request(app).get(bInsight).set(header(bAdmin)).expect(200)).body.data
+ expect(dashboard.units[0]).toMatchObject({levelId:COLOURS_LEVEL,cursor:3,mastery:'not-assessed',revisionSummary:{recordedItems:1,dueCount:1,reviewedItems:0}})
+ expect(JSON.stringify(dashboard)).not.toContain(saved.owner)
+ expect(JSON.stringify(dashboard)).not.toContain(saved.scope)
+ await Student.updateOne({_id:b._id},{$set:{division:'A'}})
+ const bOverview=(await request(app).get('/analytics/guided-learning/overview?division=A').set(header(bAdmin)).expect(200)).body.data
+ expect(bOverview.units[0]).toMatchObject({participants:1,sessionsAcknowledged:0,revisionSummary:{participants:1,recordedItems:1,dueCount:1}})
+ expect((await request(app).get('/analytics/guided-learning/overview?division=B').set(header(bAdmin)).expect(200)).body.data.units).toHaveLength(0)
  const revisionPrompt=(await request(app).post(memoryRoute+'/prompt').set(header(otherToken)).send({stepId:due[0].stepId}).expect(200)).body.data
  const reviewTurn=()=>request(app).post(memoryRoute+'/turn').set(header(otherToken)).field('stepId',due[0].stepId).field('ticket',revisionPrompt.ticket).field('locale','en').field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
  transcript='blue'
@@ -330,7 +352,19 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect(afterReview.due).toHaveLength(0)
  await reviewAck(passedReview.ticket).expect(404)
  expect((await GuidedClassroomProgress.findById(otherId).lean())?.cursor).toBe(3)
- await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{learningMemoryApproved:false}})
+ const withdrawn=(await request(app).post(bConsent+'/revoke').set(header(bAdmin)).send({unit:'colours',kind:'reporting'}).expect(200)).body.data
+ expect(withdrawn.units[1]).toMatchObject({voice:true,reporting:false,memory:true,reportingRevoked:true})
+ expect((await request(app).get(bInsight).set(header(bAdmin)).expect(200)).body.data.units).toHaveLength(0)
+ expect((await request(app).get(planRoute).set(header(otherToken)).expect(200)).body.data.units[0].recordedItems).toBe(1)
+ process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='NO'
+ expect((await request(app).get(bInsight).set(header(bAdmin)).expect(200)).body.data.units).toHaveLength(0)
+ process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='YES'
+ await request(app).post(bConsent+'/revoke').set(header(bAdmin)).send({unit:'colours',kind:'memory'}).expect(200)
+ await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{learningInsightsApproved:true,learningInsightsReview:'fixture-renewed-reporting'},$unset:{learningInsightsRevokedAt:1}},{timestamps:false})
+ const withoutMemory=(await request(app).get(bInsight).set(header(bAdmin)).expect(200)).body.data.units[0]
+ expect(withoutMemory.cursor).toBe(3)
+ expect(withoutMemory.revisionSummary).toBeUndefined()
+ process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='NO'
  await request(app).get(memoryRoute).set(header(otherToken)).expect(403)
  await request(app).get(planRoute).set(header(otherToken)).expect(403)
  await request(app).delete('/student/learning-memory').set(header(otherToken)).expect(200)
@@ -479,6 +513,18 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  await Student.updateOne({_id:a._id},{$set:{teacherId:teacher._id}})
  await request(app).get(insight).set(header(teacherToken)).expect(200)
  expect((await request(app).get('/analytics/guided-learning/overview').set(header(teacherToken)).expect(200)).body.data.rosterSample).toBe(1)
+ process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='YES'
+ await request(app).get('/analytics/guided-learning/consents/'+a._id).set(header(teacherToken)).expect(403)
+ await request(app).post('/analytics/guided-learning/consents/'+a._id+'/revoke').set(header(teacherToken)).send({unit:'hello',kind:'reporting'}).expect(403)
+ expect((await request(app).get(insight).set(header(teacherToken)).expect(200)).body.data.units).toHaveLength(0)
+ await GuidedStudentConsent.updateOne({studentId:a._id,revision:GUIDED_REVISION},{$set:{learningInsightsApproved:true,learningInsightsReview:'fixture-reporting'}},{timestamps:false})
+ expect((await request(app).get(insight).set(header(teacherToken)).expect(200)).body.data.units).toHaveLength(1)
+ await Teacher.updateOne({_id:teacher._id},{$set:{assignedGrade:2}})
+ await request(app).get(insight).set(header(teacherToken)).expect(403)
+ await Teacher.updateOne({_id:teacher._id},{$set:{assignedGrade:1}})
+ await GuidedStudentConsent.updateOne({studentId:a._id,revision:GUIDED_REVISION},{$set:{learningInsightsReview:'invalid'}})
+ expect((await request(app).get(insight).set(header(teacherToken)).expect(200)).body.data.units).toHaveLength(0)
+ process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='NO'
  await Teacher.updateOne({_id:teacher._id},{$set:{status:'suspended'}})
  await request(app).get(insight).set(header(teacherToken)).expect(403)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
@@ -491,5 +537,5 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const revoked=(await request(app).get(insight).set(header(admin)).expect(200)).body.data
  expect(revoked.units.map((u:{levelId:string})=>u.levelId)).not.toContain(COLOURS_LEVEL)
  expect((await GuidedClassroomProgress.findById(id).lean())?.cursor).toBe(sentenceIndex+1)
-},60000)
+},90000)
 
