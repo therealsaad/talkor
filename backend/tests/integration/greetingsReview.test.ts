@@ -1,3 +1,4 @@
+import { Level } from '../../src/models/Level'
 import { greetingsReviewFlag } from '../../src/services/auth.service'
 import { connectTestDatabase, disconnectTestDatabase } from './dbTestUtils'
 import { env } from '../../src/config/env'
@@ -54,6 +55,45 @@ it('keeps the unpublished review isolated, video-first, sequential and unscored'
     expect(await Progress.findOne({studentId:actor.id}).lean()).toMatchObject({xp:0,stars:0,levels:[]})
   }finally{
     process.env=previous
+    Object.assign(env,{mongodbUri:uri})
+  }
+})
+
+it('requires the exact local acceptance fixture and an active published first level', async () => {
+  const school = await School.create({code:'QA3',name:'Acceptance',passwordHash:'fixture'})
+  const student = await Student.create({schoolId:school.id,fullName:'Fresh learner',grade:2,rollNumber:'2',passwordHash:'fixture'})
+  const grade = await CurriculumClass.findOneAndUpdate({grade:2}, {$setOnInsert:{name:'Class 2',order:2}}, {upsert:true,new:true})
+  const actor = {role:'STUDENT',id:student.id,schoolId:school.id}
+  const previous = process.env
+  const uri = env.mongodbUri
+  try {
+    process.env = {...previous,NODE_ENV:'development',C2_REVIEW_STUDENT_ID:student.id,C2_REVIEW_SCHOOL_ID:school.id}
+    Object.assign(env,{mongodbUri:'mongodb://127.0.0.1:27018/talkora_c2_home_acceptance'})
+    await expect(reviewState(actor,'start')).rejects.toMatchObject({statusCode:403})
+    const level = await Level.create({classId:grade.id,number:1,title:'Greetings and Manners',place:'Class',order:1,status:'active',availability:'PUBLISHED'})
+    const second = await Level.create({classId:grade.id,number:2,title:'My Home',place:'Home',order:2,status:'active',availability:'PUBLISHED',requiredLevelId:level.id})
+    expect(greetingsReviewFlag(student.id,school.id,2)).toEqual({greetingsReview:true})
+    await expect(reviewState(actor,'start')).resolves.toMatchObject({watched:false,cursor:0})
+    await expect(reviewState({...actor,id:school.id})).rejects.toMatchObject({statusCode:403})
+    await Level.updateOne({_id:level.id},{$set:{availability:'UPCOMING'}})
+    await expect(reviewState(actor)).rejects.toMatchObject({statusCode:403})
+    await Level.updateOne({_id:level.id},{$set:{availability:'PUBLISHED'}})
+    await expect(reviewState(actor,'start')).resolves.toMatchObject({watched:false,cursor:0})
+    await Progress.updateOne({studentId:actor.id},{$set:{'greetingsReview.started':new Date(Date.now()-91000)}})
+    await reviewState(actor,'finish')
+    for(const [cursor,{id}] of turns.entries()){
+      await checkReviewTurn(actor,id)
+      const ticket=reviewReceipt(id,'login')
+      await acknowledgeReview(actor,'login',id,ticket)
+      if(cursor<turns.length-1)await expect(reviewState(actor)).resolves.toMatchObject({cursor:cursor+1})
+    }
+    const completed=await Progress.findOne({studentId:actor.id}).lean()
+    expect(completed?.levels.find(item=>item.levelId.equals(level.id))).toMatchObject({status:'completed'})
+    expect(completed?.levels.find(item=>item.levelId.equals(second.id))).toMatchObject({status:'unlocked'})
+    process.env.NODE_ENV='production'
+    expect(greetingsReviewFlag(student.id,school.id,2)).toEqual({})
+  } finally {
+    process.env = previous
     Object.assign(env,{mongodbUri:uri})
   }
 })

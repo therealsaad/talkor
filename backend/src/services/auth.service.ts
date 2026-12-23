@@ -1,3 +1,4 @@
+import { isGreetingsFixture } from './greetings-review'
 import { env } from '../config/env'
 import { School } from '../models/School'
 import { Teacher } from '../models/Teacher'
@@ -9,10 +10,7 @@ import { generateCode } from '../utils/idGenerator'
 import { pinLookup } from '../utils/student-pin'
 
 export function greetingsReviewFlag(studentId: string, schoolId: string, grade: number) {
-  return process.env.NODE_ENV === 'development' && grade === 2 &&
-    env.mongodbUri === 'mongodb://127.0.0.1:27018/talkora_c2_visual_review' &&
-    studentId === process.env.C2_REVIEW_STUDENT_ID && schoolId === process.env.C2_REVIEW_SCHOOL_ID
-    ? { greetingsReview: true } : {}
+  return isGreetingsFixture(studentId, schoolId, grade) ? { greetingsReview: true } : {}
 }
 
 export const AuthService = {

@@ -5,7 +5,7 @@ import { env } from '../config/env'
 export async function spokenPreviewCoach(id:string,locale:PreviewLocale,retry:boolean,signal:AbortSignal,audience:'staff'|'published'='staff',cue?:{question:string;choices:string[]}):Promise<string|null>{
  const session=spokenTeachingRegistry.getSession(id)
  const payload=session?buildTeachingCoachRequest(session,locale,retry,audience):null
- if(payload&&(session?.unit.levelId==='spoken-v2-g02-l01'||session?.unit.levelId==='spoken-v2-g02-l02')&&cue&&process.env.C2_REVIEW_QWEN==='true'&&env.nodeEnv==='development'){
+ if(payload&&(session?.unit.levelId==='spoken-v2-g02-l01'||session?.unit.levelId==='spoken-v2-g02-l02'||session?.unit.levelId==='spoken-v2-g02-l03')&&cue&&process.env.C2_REVIEW_QWEN==='true'&&env.nodeEnv==='development'){
   try{
    return await QwenProvider.greetingsCue(cue.question,cue.choices,signal)
   }catch{return null}

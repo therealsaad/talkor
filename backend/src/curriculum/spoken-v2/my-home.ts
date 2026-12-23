@@ -14,7 +14,7 @@ export const homePrompts: TeachingPrompt[] = cards.map((card, index) => ({
 export function homeNarration(prompt: TeachingPrompt, locale: PreviewLocale) {
   const line = locale === 'en' ? prompt.question : prompt.locale[locale]
   if (!prompt.model) return { text: line, englishReturn: '' }
-  const word = cards[homePrompts.findIndex(p => p.id === prompt.id)].word
+  const word = cards[homePrompts.findIndex(p => p.id === prompt.id)]?.word ?? prompt.words[0][0].toUpperCase() + prompt.words[0].slice(1)
   const model = word + '. ' + prompt.model
   return locale === 'en' ? { text: line + ' ' + model, englishReturn: '' } : { text: line, englishReturn: model }
 }
@@ -37,14 +37,19 @@ export function describesRoom(text: string) {
 }
 
 export function homeFeedback(prompt: TeachingPrompt, transcript: string, locale: PreviewLocale, semanticAccepted?:boolean) {
+  return sentenceFeedback(prompt,transcript,locale,describesRoom,{en:'Try describing four different things in your room.',hi:'कमरे की चार अलग चीज़ों का वर्णन फिर से करो।',mr:'खोलीतील चार वेगवेगळ्या वस्तूंचे वर्णन पुन्हा कर.'},semanticAccepted)
+}
+
+export function sentenceFeedback(prompt: TeachingPrompt, transcript: string, locale: PreviewLocale,
+  assess: (text: string) => boolean, independentRetry: Record<PreviewLocale,string>, semanticAccepted?:boolean) {
   const text = normalize(transcript)
   const heard = text.length > 0
   const spoken = text.replace(/\b2\b/g, 'two')
   const target = prompt.model && normalize(prompt.model)
   const word = prompt.words[0] + (spoken.startsWith('windows ') ? 's' : '')
-  const advance = heard && (semanticAccepted ?? (target ? spoken === target || spoken === word + ' ' + target : describesRoom(text)))
+  const advance = heard && (semanticAccepted ?? (target ? spoken === target || spoken === word + ' ' + target : assess(text)))
   const retry = prompt.independent
-    ? {en:'Try describing four different things in your room.',hi:'कमरे की चार अलग चीज़ों का वर्णन फिर से करो।',mr:'खोलीतील चार वेगवेगळ्या वस्तूंचे वर्णन पुन्हा कर.'}
+    ? independentRetry
     : {en:'Almost. Say the whole sentence with me.',hi:'फिर कोशिश करो। मेरे साथ पूरा वाक्य बोलो।',mr:'पुन्हा प्रयत्न कर. माझ्यासोबत पूर्ण वाक्य म्हण.'}
   return {
     heard, advance, retry: !advance,
