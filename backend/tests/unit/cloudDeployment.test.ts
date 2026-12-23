@@ -1,0 +1,25 @@
+import {cloudDeploymentChecks,validateCloudDeployment} from '../../src/config/cloud-deployment'
+
+const valid={
+ NODE_ENV:'production',JWT_SECRET:'j'.repeat(40),TALKORA_SERVICE_KEY:'b'.repeat(40),
+ MONGODB_URI:'mongodb+srv://synthetic.example.invalid/db',
+ AWS_ACCESS_KEY_ID:'fixture',AWS_SECRET_ACCESS_KEY:'fixture',AWS_REGION:'central',AWS_S3_BUCKET:'existing-fixture',
+ SARVAM_API_KEY:'fixture',SPEECH_PROVIDER:'sarvam',SARVAM_STT_MODEL:'saaras:v4',
+ AZURE_SPEECH_KEY:'fixture',AZURE_SPEECH_REGION:'centralindia',CONVERSATION_VOICE_PROVIDER:'azure',
+ TALKORA_QWEN_EXPECTED_MODEL:'qwen3:4b-instruct',TALKORA_PRODUCTION_VOICE_GUARD:'true',TALKORA_VOICE_CAPACITY_ENABLED:'true',
+ TALKORA_EXPECTED_BACKEND_REPLICAS:'1',TALKORA_CLOUD_DEPLOYMENT_GUARD:'YES',
+ CLIENT_URL:'https://school.example.invalid',TALKORA_CLASS1_AI_URL:'https://brain.example.invalid',TALKORA_BRAIN_REMOTE_APPROVED:'YES'
+}
+test('config preflight reuses S3 and accepts reviewed remote brain without provider calls',()=>{
+ expect(cloudDeploymentChecks(valid).every(c=>c.passed)).toBe(true)
+ expect(()=>validateCloudDeployment(valid)).not.toThrow()
+ expect(()=>validateCloudDeployment({})).not.toThrow()
+})
+test('missing media credentials, insecure origins and additional replicas fail closed',()=>{
+ for(const patch of [{AWS_S3_BUCKET:''},{TALKORA_CLASS1_AI_URL:'http://brain.example.invalid'},{TALKORA_BRAIN_REMOTE_APPROVED:'NO'},{CLIENT_URL:'http://localhost:3000'},{TALKORA_EXPECTED_BACKEND_REPLICAS:'2'},{TALKORA_CLASS1_DEMO_ALL_STUDENTS:'true'}]){
+  expect(()=>validateCloudDeployment({...valid,...patch})).toThrow('Cloud deployment configuration invalid:')
+ }
+ expect(()=>validateCloudDeployment({...valid,TALKORA_CLASS1_AI_URL:'http://127.0.0.1:8002'})).toThrow(/approved_brain_origin/)
+ expect(()=>validateCloudDeployment({...valid,TALKORA_CLASS1_AI_URL:'http://127.0.0.1:8002',TALKORA_BRAIN_COLOCATED:'YES'})).not.toThrow()
+ expect(JSON.stringify(cloudDeploymentChecks(valid))).not.toContain(valid.JWT_SECRET)
+})

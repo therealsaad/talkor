@@ -1,3 +1,4 @@
+import { validateCloudDeployment } from './config/cloud-deployment'
 import { createApp } from './app'
 import { attachRealtimeStt } from './services/realtime-stt.service'
 import { azureSpeechPool, prewarmAzureSpeech } from './providers/voice/azure-speech-pool'
@@ -13,6 +14,7 @@ import { prepareSharedRateLimitStore } from './middleware/mongo-rate-limit-store
 import { KGFeedbackAudioService } from './services/kg-feedback-audio.service'
 
 async function main() {
+  validateCloudDeployment()
   validateVoiceRelease()
   await connectDatabase()
   // Production must not serve requests with local/uninitialized limiter data.

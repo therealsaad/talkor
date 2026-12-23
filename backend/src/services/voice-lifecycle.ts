@@ -1,4 +1,5 @@
 import type { Server } from 'node:http'
+import { brainOrigin } from '../config/voice-service-origins'
 import { env } from '../config/env'
 import { logger } from '../utils/logger'
 import { capacityInt } from '../providers/voice/azure-capacity'
@@ -24,8 +25,12 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
   if (config.CLASS2_SHARED_BRAIN_ENABLED !== 'true') issues.push('CLASS2_SHARED_BRAIN_ENABLED')
   if (config.TALKORA_CLASS1_QWEN_PILOT !== 'true') issues.push('TALKORA_CLASS1_QWEN_PILOT')
   if (config.CLASS2_LOCAL_QWEN_ENABLED === 'true') issues.push('CLASS2_LOCAL_QWEN_ENABLED must be off (bypasses Python admission)')
-  if (config.TALKORA_CLASS1_AI_URL && !['http://127.0.0.1:8002','http://localhost:8002'].includes(config.TALKORA_CLASS1_AI_URL))
-    issues.push('TALKORA_CLASS1_AI_URL')
+  try {
+    const origin=new URL(brainOrigin(config))
+    const local=['127.0.0.1','localhost','[::1]'].includes(origin.hostname)
+    if (!local && config.TALKORA_BRAIN_REMOTE_APPROVED !== 'YES') issues.push('TALKORA_BRAIN_REMOTE_APPROVED')
+    if (local && config.TALKORA_CLASS1_AI_URL && origin.port!=='8002') issues.push('TALKORA_CLASS1_AI_URL')
+  } catch { issues.push('TALKORA_CLASS1_AI_URL') }
   if (config.NODE_ENV === 'production' && config.CLASS2_LOCAL_REAL_VOICE === 'true') issues.push('CLASS2_LOCAL_REAL_VOICE')
   if (config.CONVERSATION_VOICE_PROVIDER && config.CONVERSATION_VOICE_PROVIDER !== 'azure') issues.push('CONVERSATION_VOICE_PROVIDER')
   if (config.TALKORA_UNIVERSAL_VOICE_ENABLED === 'true') {
@@ -79,14 +84,17 @@ export class VoiceLifecycle {
     clearInterval(this.timer); this.timer=undefined
   }
 }
-export async function probeLocalBrain(fetcher: typeof fetch = fetch): Promise<boolean> {
-  const key=env.talkoraServiceKey.trim()
-  if (key.length<32) return false
-  const result=await fetcher('http://127.0.0.1:8002/v1/brain/ready',{
-    headers:{'X-Talkora-Service-Key':key}, redirect:'error', signal:AbortSignal.timeout(3000),
-  })
-  if(!result.ok){ await result.body?.cancel().catch(()=>undefined); return false }
-  return (await result.json() as {ready?:unknown}).ready===true
+/** Probe the same server-owned origin used by teaching/semantic calls. */
+export async function probeLocalBrain(fetcher: typeof fetch = fetch, config:NodeJS.ProcessEnv=process.env): Promise<boolean> {
+  const key=(config.TALKORA_SERVICE_KEY||'').trim()
+  if(key.length<32)return false
+  try{
+    const result=await fetcher(brainOrigin(config)+'/v1/brain/ready',{
+      headers:{'X-Talkora-Service-Key':key}, redirect:'error', signal:AbortSignal.timeout(3000),
+    })
+    if(!result.ok){ await result.body?.cancel().catch(()=>undefined); return false }
+    return (await result.json() as {ready?:unknown}).ready===true
+  }catch{return false}
 }
 
 /** Stop accepting new HTTP connections, then force-close remaining HTTP

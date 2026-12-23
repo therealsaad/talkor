@@ -230,7 +230,11 @@ test('Class 1 voice uses Qwen 8002 without fallback to Groq and exact approved S
   const backend = await load('../../../backend/src/services/voice.service.ts')
   assert.match(qwen, /return await this\.pythonFallback\.generate\(context\)/)
   assert.match(qwen, /CLASS1_AI_SERVICE_UNAVAILABLE/)
-  assert.match(python, /http:\/\/127\.0\.0\.1:8002/)
+  const origins = await load('../../../backend/src/config/voice-service-origins.ts')
+  assert.match(python, /\?\s*brainOrigin\(\)/)
+  assert.match(python, /redirect: 'error'/)
+  assert.match(origins, /serviceOrigin\(config\.TALKORA_CLASS1_AI_URL,'http:\/\/127\.0\.0\.1:8002'/)
+  assert.match(origins, /Service origin requires HTTPS or an explicitly approved private network/)
   assert.match(backend, /CLASS1_FIRST_DAY_APPROVED_AUDIO_MISSING_OR_MISMATCHED/)
 })
 

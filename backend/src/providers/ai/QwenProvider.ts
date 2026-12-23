@@ -1,3 +1,4 @@
+import { brainOrigin } from '../../config/voice-service-origins'
 import { voiceTimingId } from '../../services/voice-latency-context'
 import { CANONICAL_QWEN_MODEL, CANONICAL_QWEN_CONTEXT, class2LocalQwenConfigured } from '../../config/qwen-runtime'
 import { AIProvider, MissJulieContext } from './AIProvider'
@@ -117,7 +118,7 @@ export class QwenProvider implements AIProvider {
       const key = process.env.TALKORA_SERVICE_KEY || env.talkoraServiceKey
       if (!packet || key.length < 32) throw ApiError.provider('CLASS2_SHARED_BRAIN_CONTEXT_OR_AUTH_REQUIRED')
       const timingId = voiceTimingId()
-      const result = await fetch('http://127.0.0.1:8002/v1/brain/respond', {
+      const result = await fetch(brainOrigin()+'/v1/brain/respond', {
         redirect: 'error',
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key, ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
         signal: AbortSignal.timeout(5000),

@@ -86,3 +86,55 @@ rehearsal, signed playback ACK and existing publishing gates. Cloud hosting
 and public release require actual compatible model capacity, separate
 environment verification, educator approval and successful authenticated
 journey tests; do not set approve mode on the basis of CI or a static report.
+
+
+## Phase 12 — cloud deployment preparation
+
+Reuse the existing MongoDB Atlas database and S3 bucket. Never re-seed production,
+replace the bucket, upload credentials to Git, or grant public access to student
+evidence. Keep all provider credentials in backend service variables only.
+
+- Vercel: use Next.js framework, repo root directory `client`, include source
+  files outside root (reviewed shared curriculum imports), Node 22,
+  and `NEXT_PUBLIC_API_URL=https://<verified-backend>/api`. No secret is public.
+- Railway or another long-running Node host: set root directory `backend`,
+  build the supplied Dockerfile, listen on the platform PORT, and use
+  `/health/ready` for core service readiness. Keep existing Mongo, S3, Azure,
+  Sarvam, JWT and bridge credentials. `/health/voice-ready` is a separate
+  voice dependency check; do not use liveness as a model certification.
+- Qwen: run the separate private brain repository's `python -m server.launch`
+  on the existing Windows installation or its protected GPU host. Use one
+  ASGI worker per model runner with the canonical qwen3:4b-instruct and 16384
+  context. Never publish Ollama 11434. Use approved private networking or
+  secure TLS ingress restricted to the backend. Set the exact server-owned
+  `TALKORA_CLASS1_AI_URL` and the same bridge key. Nonlocal guarded deployment
+  requires `TALKORA_BRAIN_REMOTE_APPROVED=YES`; private Railway/Kubernetes HTTP
+  also requires `TALKORA_PRIVATE_SERVICE_HTTP=YES`. A colocated loopback
+  requires `TALKORA_BRAIN_COLOCATED=YES`. Do not point a hosted backend at the
+  Windows machine's localhost address.
+- Run `pnpm run check:cloud:config` with the real deployment variables.
+  It reports checks only, not credential values, and does not call providers.
+  Then opt in to `TALKORA_CLOUD_DEPLOYMENT_GUARD=YES` along with the existing
+  production voice guard; `pnpm run check:ai:launch` verifies the authenticated
+  readiness and semantic capability registry. Run existing reviewed S3 checks
+  separately with the configured bucket; preflight presence is not an object
+  integrity or permissions test. Do not execute seed/index migrations
+  automatically; back up and review existing data/indexes first.
+
+Current production deployment contract is one backend replica and one admitted
+Qwen request per runner by default. Mongo-backed rate limits and durable
+progress work across processes, but process-local WebSocket/stream handoffs and
+GPU admission require measured session affinity or an explicit distributed
+implementation before raising replica counts. Keep
+`TALKORA_EXPECTED_BACKEND_REPLICAS=1`; it is an operator declaration, not
+autoscaling or independent replica attestation. Use authorized synthetic staging
+accounts and existing tools/load/README.md before expanding concurrency.
+Inspect ingress and verify rate-limit/IP behavior on the specific reverse proxy.
+No load test may use actual students or bypass publication gates.
+
+Rollback: retain the prior tested image/commit and the same original
+database/bucket/secret values. Revert the application deployment (not DB
+progress, media or secrets), check /health/ready and /health/voice-ready,
+verify authenticated lesson access and signed ACK against approved synthetic
+accounts, and disable newly enabled pilot flags if needed. Do not destroy
+existing services or widen consent to make a health check pass.

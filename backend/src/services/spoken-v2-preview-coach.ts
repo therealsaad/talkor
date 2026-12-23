@@ -1,3 +1,4 @@
+import { brainOrigin } from '../config/voice-service-origins'
 import { QwenProvider } from '../providers/ai/QwenProvider'
 import type { PreviewLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,buildTeachingCoachRequest } from '../curriculum/spoken-v2/teaching-registry'
@@ -13,7 +14,7 @@ export async function spokenPreviewCoach(id:string,locale:PreviewLocale,retry:bo
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  if(!payload||process.env[audience==='published'?'TALKORA_SPOKEN_V2_QWEN_ENABLED':'TALKORA_SPOKEN_V2_STAFF_QWEN_ENABLED']!=='true'||key.length<32||signal.aborted)return null
  try{
-  const response=await fetch('http://127.0.0.1:8002/v1/brain/respond',{method:'POST',redirect:'error',
+  const response=await fetch(brainOrigin()+'/v1/brain/respond',{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
    signal:AbortSignal.any([signal,AbortSignal.timeout(5000)]),
    body:JSON.stringify(payload)})

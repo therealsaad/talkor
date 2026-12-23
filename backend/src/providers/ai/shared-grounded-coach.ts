@@ -1,3 +1,4 @@
+import { brainOrigin } from '../../config/voice-service-origins'
 import type { AIStructuredResponse } from '../../types'
 import type { MissJulieContext } from './AIProvider'
 import { ApiError } from '../../utils/ApiError'
@@ -13,7 +14,7 @@ export async function generateSharedSupport(context: MissJulieContext): Promise<
     throw ApiError.provider('SHARED_BRAIN_CONTEXT_OR_AUTH_REQUIRED')
   }
   const timingId = voiceTimingId()
-  const response = await fetch('http://127.0.0.1:8002/v1/brain/respond', {
+  const response = await fetch(brainOrigin()+'/v1/brain/respond', {
     method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', 'X-Talkora-Service-Key': key, ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
     signal: AbortSignal.timeout(5000),
     body: JSON.stringify({ grade: packet.grade, levelId: packet.lessonKey,

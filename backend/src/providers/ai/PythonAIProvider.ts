@@ -1,3 +1,4 @@
+import { brainOrigin } from '../../config/voice-service-origins'
 import { env } from '../../config/env'
 import { aiStructuredResponseSchema } from '../../schemas/ai.schema'
 import { AIStructuredResponse } from '../../types'
@@ -34,7 +35,7 @@ export class PythonAIProvider implements AIProvider {
       throw ApiError.provider('CLASS1_AI_SERVICE_AUTH_NOT_CONFIGURED')
     }
     const baseUrl = pilotEnabled && isClass1Pilot
-      ? process.env.TALKORA_CLASS1_AI_URL || 'http://127.0.0.1:8002'
+      ? brainOrigin()
       : env.aiServiceUrl
     if (context.teachingContext) {
       const checked = lessonTeachingContextSchema.safeParse(context.teachingContext)
