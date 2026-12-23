@@ -15,6 +15,11 @@ const consentSchema=new Schema({
  schoolId:{type:Schema.Types.ObjectId,ref:'School',required:true},
  studentId:{type:Schema.Types.ObjectId,ref:'Student',required:true},
  revision:{type:String,required:true},
+ // Independent educator reporting permission. Missing means legacy consent only;
+ // Phase 11 requires a separately verified approval reference.
+ learningInsightsApproved:{type:Boolean},
+ learningInsightsReview:{type:String},
+ learningInsightsRevokedAt:{type:Date},
  learningMemoryApproved:{type:Boolean,default:false},
  status:{type:String,enum:['PENDING','APPROVED','REVOKED'],default:'PENDING',required:true},
  expiresAt:{type:Date,required:true},
