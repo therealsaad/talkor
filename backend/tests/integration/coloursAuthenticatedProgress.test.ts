@@ -44,7 +44,7 @@ app.use(errorHandler)
 const route='/student/colours'
 const dbName='talkora_colours_test_'+randomUUID().replace(/-/g,'')
 let memory:MongoMemoryServer|null=null
-const flags=['TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED','TALKORA_GUIDED_PROGRESSIVE_ENABLED','AZURE_SPEECH_OUTPUT_FORMAT','TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_GUIDED_MEMORY_ENABLED'] as const
+const flags=['TALKORA_ADAPTIVE_LEARNING_ENABLED','TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED','TALKORA_GUIDED_PROGRESSIVE_ENABLED','AZURE_SPEECH_OUTPUT_FORMAT','TALKORA_COLOURS_STUDENT_ENABLED','TALKORA_COLOURS_REVIEW_HASH','TALKORA_SHARED_RATE_LIMITS','TALKORA_COLOURS_QWEN_ENABLED','TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_PILOT_ENABLED','TALKORA_GUIDED_PILOT_STUDENT_IDS','TALKORA_GUIDED_PILOT_REVIEW_HASH','TALKORA_SERVICE_KEY','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_ADAPTIVE_RETRY_ENABLED','TALKORA_PERSONALIZED_TEACHER_ENABLED','TALKORA_TEACHER_CONTRACT_V2','TALKORA_GUIDED_INSIGHTS_ENABLED','TALKORA_SEMANTIC_SCHOOL_ROLLOUT_ENABLED','TALKORA_SEMANTIC_SCHOOL_UNITS','TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED','TALKORA_GUIDED_MEMORY_ENABLED'] as const
 const original=Object.fromEntries(flags.map(key=>[key,process.env[key]]))
 const audio=Buffer.alloc(16044)
 audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(audio.length-44,40)
@@ -275,6 +275,11 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  // Isolated second student: explicit memory consent, a real signed lesson ACK,
  // due review, separate signed review ACK, replay rejection and privacy deletion.
  const memoryRoute='/student/learning-memory/colours'
+ const planRoute='/student/learning-memory/plan'
+ process.env.TALKORA_ADAPTIVE_LEARNING_ENABLED='NO'
+ await request(app).get(planRoute).set(header(otherToken)).expect(404)
+ process.env.TALKORA_ADAPTIVE_LEARNING_ENABLED='YES'
+ await request(app).get(planRoute).set(header(otherToken)).expect(403)
  await request(app).get(memoryRoute).set(header(otherToken)).expect(403)
  expect(await GuidedLearningMemory.countDocuments()).toBe(0)
  await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{learningMemoryApproved:true,expiresAt:new Date(Date.now()+30*86400000)}})
@@ -299,11 +304,18 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const due=(await request(app).get(memoryRoute).set(header(otherToken)).expect(200)).body.data.due
  expect(due).toHaveLength(1)
  expect(due[0].stepId).toBe(coloursSteps[2].id)
+ const adaptivePlan=(await request(app).get(planRoute).set(header(otherToken)).expect(200)).body.data
+ expect(adaptivePlan.mastery).toBe('not-assessed')
+ expect(adaptivePlan.units).toHaveLength(1)
+ expect(adaptivePlan.units[0]).toMatchObject({unit:'colours',recordedItems:1,adaptive:{dueCount:1,counts:{firstReview:1,repeatPractice:0,spacedPractice:0}}})
+ expect(adaptivePlan.units[0].due[0]).toMatchObject({stepId:coloursSteps[2].id,stage:'first-review'})
+ expect(adaptivePlan.units[0].due[0].topic).toBeUndefined()
+ await request(app).get(planRoute).set(header(fresh)).expect(403)
  const revisionPrompt=(await request(app).post(memoryRoute+'/prompt').set(header(otherToken)).send({stepId:due[0].stepId}).expect(200)).body.data
  const reviewTurn=()=>request(app).post(memoryRoute+'/turn').set(header(otherToken)).field('stepId',due[0].stepId).field('ticket',revisionPrompt.ticket).field('locale','en').field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
  transcript='blue'
  const failedReview=(await reviewTurn().expect(200)).body.data
- expect(failedReview).toMatchObject({accepted:false,retry:true})
+ expect(failedReview).toMatchObject({accepted:false,retry:true,evaluationSource:'RULE',retryStrategy:'retry'})
  expect(failedReview.ticket).toBeUndefined()
  transcript='red'
  const passedReview=(await reviewTurn().expect(200)).body.data
@@ -313,12 +325,17 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  await reviewAck(revisionPrompt.ticket).expect(409)
  const reviewState=(await reviewAck(passedReview.ticket).expect(200)).body.data
  expect(reviewState).toMatchObject({reviews:1,mastery:'not-assessed'})
+ const afterReview=(await request(app).get(planRoute).set(header(otherToken)).expect(200)).body.data.units[0]
+ expect(afterReview.adaptive).toMatchObject({dueCount:0,counts:{firstReview:0,repeatPractice:1,spacedPractice:0},recommendation:'return-later'})
+ expect(afterReview.due).toHaveLength(0)
  await reviewAck(passedReview.ticket).expect(404)
  expect((await GuidedClassroomProgress.findById(otherId).lean())?.cursor).toBe(3)
  await GuidedStudentConsent.updateOne({studentId:b._id,revision},{$set:{learningMemoryApproved:false}})
  await request(app).get(memoryRoute).set(header(otherToken)).expect(403)
+ await request(app).get(planRoute).set(header(otherToken)).expect(403)
  await request(app).delete('/student/learning-memory').set(header(otherToken)).expect(200)
  expect(await GuidedLearningMemory.countDocuments({owner})).toBe(0)
+ process.env.TALKORA_ADAPTIVE_LEARNING_ENABLED='NO'
 
  // Synthetic checkpoint for a sentence turn; verify shadow, partial, Qwen and signed ACK.
  const sentenceIndex=coloursSteps.findIndex(t=>t.id==='spoken-v2-g01-l02-s04-t03')

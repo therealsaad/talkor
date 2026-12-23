@@ -12,3 +12,13 @@ Authenticated student routes beneath the existing spoken-v2 student router:
 - DELETE /learning-memory: clears this authenticated student's revision records, even when the feature is disabled.
 
 Spacing starts at one day, then successful acknowledged reviews schedule 3, 7, 14 and 30 days (capped at 30). Retry leaves the item due without penalizing the student. The prompt stays curriculum-approved; no new generated difficulty content is claimed. Receipt scope is separate from the lesson ACK. No KG interaction or production activation. This PR provides backend revision APIs; a dedicated learner-facing revision page and live provider acceptance are follow-up work.
+
+## Phase 10 — adaptive review pilot
+
+With the existing memory and release/consent gates enabled, separately opt in using `TALKORA_ADAPTIVE_LEARNING_ENABLED=YES`. Only current reviewed Class 1 Hello and Colours scopes are supported. This adds newly acknowledged non-independent, single-target reviewed vocabulary/sentence/contextual prompts. Previous acknowledgements are never backfilled. The same TTL index, per-student memory consent, exact release digest and signed prompt/accepted ACK are mandatory. The original phases remain default-off.
+
+GET /learning-memory/plan returns only authorized units, no IDs for owners/scopes, no private speech, and no inferred score. The queue diversifies due concepts within five prompts and reports completed review counts/spaced practice rather than mastery. The student practice hub conditionally offers a revision room. It plays existing fixed narration, listens for a bounded turn, provides Azure feedback, and ACKs only after successful playback. At most two recordings per prompt, up to five prompts per session; Stop, tab hiding and sign-out cancel capture. Existing lesson cursor, XP and unlocks are unchanged. Clear history deletes revision records, not curriculum progress.
+
+The optional shared Qwen-first evaluator is called only for an authorized pilot or exact school/unit/registry rollout, with normal Qwen flags and closed curriculum candidate validation. Shadow remains nonauthoritative; a model rejection does not gain rule credit. No memory, learner history, voice or identity is sent to the brain. All other reviews use deterministic reviewed patterns. No new generated curriculum or provider credentials.
+
+CI tests use synthetic media, model decisions and disposable Mongo. Before release, confirm Qwen semantic/live Phase 9 probes, verify educator/guardian consent, real browser autoplay/microphone/Sarvam/Azure, repeat/retry in English/Hindi/Marathi, stop/sign-out/consent revocation, and review counts after signed playback. Actual student release and mastery are not certified by CI.

@@ -7,7 +7,8 @@ import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/
 import {COLOURS_LEVEL,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
 import {GuidedLearningMemory} from '../models/GuidedLearningMemory'
 import {authorizeMemory,memoryEnabled,memoryOwner,memoryPatternAccepted,memoryTicket,verifyMemoryTicket,advanceMemoryReview} from '../services/guided-learning-memory'
-import {registeredRubric} from '../services/universal-semantic-answer'
+import {adaptiveLearningEnabled,adaptiveMemoryRubric,selectAdaptiveRevision,reviewStage,evaluateAdaptiveRevision,adaptiveRevisionFeedback} from '../services/adaptive-learning'
+import {explicitSemanticRepeat} from '../services/semantic-adaptive-retry'
 import {voiceMediaLimiter,guidedSchoolVoiceLimiter} from '../middleware/rateLimit'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
 import {parseVoiceUpload,type VoiceUploadRequest} from '../middleware/voice-upload'
@@ -25,16 +26,15 @@ const router=Router()
 router.use((_req,res,next)=>{res.setHeader('Cache-Control','private, no-store');next()})
 const body=z.object({stepId:z.string().max(80),ticket:z.string().max(4096).optional(),locale:z.enum(['en','hi','mr']).default('en')}).strict()
 function input(value:unknown){const p=body.safeParse(value);if(!p.success)throw ApiError.badRequest('Invalid revision request');return p.data}
-async function context(req:Request){
+async function context(req:Request,unit=req.params.unit){
  if(!memoryEnabled())throw ApiError.notFound('Learning memory disabled')
- const unit=req.params.unit
  if(unit!=='hello'&&unit!=='colours')throw ApiError.notFound()
  const access=unit==='hello'?await guidedAccess(req.auth):await coloursStudentAccess(req.auth)
  const levelId=unit==='hello'?GUIDED_LEVEL:COLOURS_LEVEL,revision=unit==='hello'?GUIDED_REVISION:coloursDraft.revision
  const reviewHash=(unit==='hello'?process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH:process.env.TALKORA_COLOURS_REVIEW_HASH)||''
  const scope=await authorizeMemory(access,levelId,revision,reviewHash,unit)
  const steps=unit==='hello'?guidedSteps:coloursSteps
- const eligible=steps.slice(0,access.cursor).filter(s=>registeredRubric(levelId,revision,s))
+ const eligible=steps.slice(0,access.cursor).filter(s=>adaptiveMemoryRubric(levelId,revision,s))
  return {access,scope,levelId,revision,eligible}
 }
 async function item(req:Request,stepId:string){
@@ -45,15 +45,40 @@ async function item(req:Request,stepId:string){
  if(!row)throw ApiError.notFound('Revision item is not due')
  return {...ctx,row,step}
 }
-router.get('/:unit',catchAsync(async(req,res)=>{
- const ctx=await context(req),now=new Date()
- const rows=await GuidedLearningMemory.find({scope:ctx.scope.key,stepId:{$in:ctx.eligible.map(s=>s.id)},expiresAt:{$gt:now}}).sort({dueAt:1,_id:1}).limit(60).lean()
- const due=rows.filter(r=>r.dueAt<=now).slice(0,5).map(r=>{
+async function readPlan(ctx:Awaited<ReturnType<typeof context>>){
+ const now=new Date(),adaptive=adaptiveLearningEnabled()
+ const rows=await GuidedLearningMemory.find({scope:ctx.scope.key,stepId:{$in:ctx.eligible.map(s=>s.id)},expiresAt:{$gt:now}}).sort({dueAt:1,_id:1}).limit(adaptive?160:60).lean()
+ const describe=(r:typeof rows[number])=>{
   const step=ctx.eligible.find(s=>s.id===r.stepId)!
   return {stepId:r.stepId,question:step.text,cue:step.cue,reviews:r.reviews,dueAt:r.dueAt}
- })
- ok(res,{due,nextDueAt:rows.find(r=>r.dueAt>now&&r.dueAt<r.expiresAt)?.dueAt??null,recordedItems:rows.length,mastery:'not-assessed'})
+ }
+ if(!adaptive)return {due:rows.filter(r=>r.dueAt<=now).slice(0,5).map(describe),nextDueAt:rows.find(r=>r.dueAt>now&&r.dueAt<r.expiresAt)?.dueAt??null,recordedItems:rows.length,mastery:'not-assessed' as const}
+ const plan=selectAdaptiveRevision(rows.flatMap(row=>{
+  const step=ctx.eligible.find(s=>s.id===row.stepId)
+  const rubric=step&&adaptiveMemoryRubric(ctx.levelId,ctx.revision,step)
+  return rubric?[{...row,topic:rubric.target,skill:rubric.kind}]:[]
+ }),now)
+ return {due:plan.selected.map(row=>({...describe(row),skill:row.skill,stage:reviewStage(row.reviews)})),
+  nextDueAt:plan.nextDueAt,recordedItems:plan.recordedItems,mastery:plan.mastery,
+  adaptive:{version:'adaptive-practice-v1',dueCount:plan.dueCount,counts:plan.counts,recommendation:plan.recommendation}}
+}
+// The single learner-facing plan exposes only currently authorized units.
+// A disabled or unconsented unit has no metadata; unrelated failures still fail closed.
+router.get('/plan',catchAsync(async(req,res)=>{
+ if(!adaptiveLearningEnabled())throw ApiError.notFound('Adaptive learning disabled')
+ const units=[]
+ for(const unit of ['hello','colours'] as const){
+  try{
+   const ctx=await context(req,unit)
+   units.push({unit,title:unit==='hello'?'Hello and Me':'Colours',...await readPlan(ctx)})
+  }catch(error){
+   if(!(error instanceof ApiError)||!['FORBIDDEN','NOT_FOUND'].includes(error.code))throw error
+  }
+ }
+ if(!units.length)throw ApiError.forbidden('Revision is not approved')
+ ok(res,{units,mastery:'not-assessed'})
 }))
+router.get('/:unit',catchAsync(async(req,res)=>{ok(res,await readPlan(await context(req)))}))
 router.post('/:unit/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const p=input(req.body),ctx=await item(req,p.stepId)
  const audio=await readSpokenNarration(ctx.step.line)
@@ -75,14 +100,17 @@ router.post('/:unit/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnA
  const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true,signal:abort.signal})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
- const accepted=memoryPatternAccepted(ctx.levelId,ctx.revision,ctx.step,result.transcript)
+ const adaptive=adaptiveLearningEnabled()?await evaluateAdaptiveRevision(ctx.levelId,ctx.revision,ctx.step,result.transcript,ctx.access.actor,abort.signal):null
+ if(res.destroyed||abort.signal.aborted)return
+ const accepted=adaptive?adaptive.accepted:memoryPatternAccepted(ctx.levelId,ctx.revision,ctx.step,result.transcript)
  const locale=accepted?'en':automaticSpokenLocale(result.transcript,result.languageCode,p.locale)
- const message=accepted?spokenPraise(locale):spokenRetry(locale),language=spokenLanguage(locale)
+ const support=adaptive?adaptiveRevisionFeedback(adaptive,locale,explicitSemanticRepeat(result.transcript)):null
+ const message=support?.message??(accepted?spokenPraise(locale):spokenRetry(locale)),language=spokenLanguage(locale)
  const audio=await azure(message,language,abort.signal)
  if(res.destroyed||abort.signal.aborted)return
  const fresh=await item(req,p.stepId)
  verifyMemoryTicket(p.ticket,fresh.row,fresh.scope,'prompt')
- ok(res,{...audio,message,language,accepted,retry:!accepted,...(accepted?{ticket:memoryTicket(fresh.row,fresh.scope,'accepted')}:{})})
+ ok(res,{...audio,message,language,accepted,retry:!accepted,...(adaptive?{evaluationSource:adaptive.source,verdict:adaptive.verdict,...(support?{retryStrategy:support.strategy}:{})}:{}),...(accepted?{ticket:memoryTicket(fresh.row,fresh.scope,'accepted')}:{})})
 }))
 router.post('/:unit/ack',catchAsync(async(req,res)=>{
  const p=input(req.body),ctx=await item(req,p.stepId)
