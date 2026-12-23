@@ -132,7 +132,7 @@ jobs:
         run: node --test tests/ui/class1-voice-runtime-contract.test.mjs
         working-directory: client
       - name: Verify Class 1 signed feedback waits for complete playback and isolates logins
-        run: node --test tests/ui/class1-feedback-receipt.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/guided-realtime-deadline.test.mjs
+        run: node --test tests/ui/class1-feedback-receipt.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/guided-realtime-deadline.test.mjs tests/ui/adaptive-revision-session.test.mjs
         working-directory: client
       - name: Verify bundled First Day intro staging and mandatory playback gate
         run: node --test tests/ui/class1-bundled-firstday-intro.test.mjs
@@ -185,7 +185,7 @@ jobs:
       - run: pnpm build
         working-directory: backend
       - name: Validate Spoken V2 curriculum contract and multilingual overlay
-        run: pnpm exec jest --runInBand tests/unit/spokenV2Curriculum.test.ts tests/unit/phase9Classroom.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/realtimeSttProtocol.test.ts tests/unit/spokenV2Localization.test.ts tests/unit/spokenV2HelloVoice.test.ts tests/unit/spokenV2Media.test.ts tests/unit/spokenV2TeachingRegistry.test.ts tests/unit/coloursAuthoring.test.ts tests/unit/teacherCurriculumAdapters.test.ts tests/unit/coloursGuidedProgress.test.ts tests/unit/coloursNarrationReview.test.ts tests/unit/coloursBrainEncouragement.test.ts tests/unit/voiceServiceOrigins.test.ts tests/unit/guidedClassroomReceipts.test.ts tests/unit/guidedClassroom.test.ts tests/unit/semanticAnswerEvaluator.test.ts tests/unit/universalSemanticAnswer.test.ts tests/unit/qwenWarmup.test.ts tests/unit/class2Qwen.test.ts tests/unit/qwenFirstValidation.test.ts tests/unit/semanticExpandedAcceptance.test.ts tests/unit/semanticHelloLessonWide.test.ts tests/unit/semanticColoursLessonWide.test.ts
+        run: pnpm exec jest --runInBand tests/unit/spokenV2Curriculum.test.ts tests/unit/phase9Classroom.test.ts tests/unit/adaptiveLearning.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/realtimeSttProtocol.test.ts tests/unit/spokenV2Localization.test.ts tests/unit/spokenV2HelloVoice.test.ts tests/unit/spokenV2Media.test.ts tests/unit/spokenV2TeachingRegistry.test.ts tests/unit/coloursAuthoring.test.ts tests/unit/teacherCurriculumAdapters.test.ts tests/unit/coloursGuidedProgress.test.ts tests/unit/coloursNarrationReview.test.ts tests/unit/coloursBrainEncouragement.test.ts tests/unit/voiceServiceOrigins.test.ts tests/unit/guidedClassroomReceipts.test.ts tests/unit/guidedClassroom.test.ts tests/unit/semanticAnswerEvaluator.test.ts tests/unit/universalSemanticAnswer.test.ts tests/unit/qwenWarmup.test.ts tests/unit/class2Qwen.test.ts tests/unit/qwenFirstValidation.test.ts tests/unit/semanticExpandedAcceptance.test.ts tests/unit/semanticHelloLessonWide.test.ts tests/unit/semanticColoursLessonWide.test.ts
         working-directory: backend
       - name: Verify authenticated Colours progress with isolated real Mongo
         run: pnpm exec jest --runInBand tests/integration/coloursAuthenticatedProgress.test.ts tests/integration/helloGuidedBagResume.test.ts

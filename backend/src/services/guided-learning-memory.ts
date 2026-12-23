@@ -8,6 +8,7 @@ import {School} from '../models/School'
 import {Student} from '../models/Student'
 import {schoolReleaseApproved,studentConsentApproved} from './guided-school-release-policy'
 import {registeredRubric,boundedRubricCandidate} from './universal-semantic-answer'
+import {adaptiveMemoryRubric} from './adaptive-learning'
 import {ApiError} from '../utils/ApiError'
 import {sharedRateLimitsEnabled} from '../middleware/mongo-rate-limit-store'
 import {logger} from '../utils/logger'
@@ -55,7 +56,7 @@ export async function authorizeMemory(access:MemoryAccess,levelId:string,revisio
  return {owner,key:hash([access.id,levelId,reviewHash,String(consent._id),consent.updatedAt.getTime(),String(grant!._id),grant!.updatedAt.getTime()]),expiresAt:new Date(Math.min(consent.expiresAt.getTime(),grant!.expiresAt.getTime(),now.getTime()+90*day))}
 }
 export async function rememberAcknowledgedStep(access:MemoryAccess,newCursor:number,stepId:string,levelId:string,revision:string,reviewHash:string,unit:'hello'|'colours'){
- if(!memoryEnabled()||newCursor!==access.cursor+1||access.step?.id!==stepId||!registeredRubric(levelId,revision,access.step))return
+ if(!memoryEnabled()||newCursor!==access.cursor+1||access.step?.id!==stepId||!adaptiveMemoryRubric(levelId,revision,access.step))return
  try{
   const scope=await authorizeMemory(access,levelId,revision,reviewHash,unit),now=new Date()
   await GuidedLearningMemory.updateOne({_id:hash([scope.key,stepId])},{$setOnInsert:{owner:scope.owner,scope:scope.key,stepId,reviews:0,lastPractisedAt:now,dueAt:memoryDueAt(now,0),expiresAt:scope.expiresAt}},{upsert:true})
