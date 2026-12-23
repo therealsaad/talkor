@@ -3,7 +3,7 @@ import {env} from '../config/env'
 import {CANONICAL_QWEN_MODEL} from '../config/qwen-runtime'
 import {brainOrigin} from '../config/voice-service-origins'
 import {sharedRateLimitsEnabled} from '../middleware/mongo-rate-limit-store'
-import {checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../services/semantic-capabilities'
+import {checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY,localQwenFirstConfiguration} from '../services/semantic-capabilities'
 import {semanticCurriculumReadiness} from '../services/semantic-curriculum-readiness'
 
 async function main(){
@@ -16,6 +16,8 @@ async function main(){
  add('distributed_rate_limits',sharedRateLimitsEnabled(),'Configuration only; exercise real multi-replica capacity separately')
  add('production_model_contract',process.env.TALKORA_QWEN_EXPECTED_MODEL?.trim()===CANONICAL_QWEN_MODEL,'Production requires the explicit canonical Qwen model; brain readiness verifies its 16K runner')
  add('production_node_environment',env.isProd,'Run only against the intended production configuration')
+ const semanticConfig=localQwenFirstConfiguration()
+ add('local_semantic_configuration',semanticConfig.passed,semanticConfig.passed?'Configured mode: '+semanticConfig.mode:'Missing flags: '+semanticConfig.missing.join(', '))
  add('review_hash_configuration',/^[a-f0-9]{64}$/.test(process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'')&&/^[a-f0-9]{64}$/.test(process.env.TALKORA_COLOURS_REVIEW_HASH||''),'Presence only; verify reviewed media hashes using existing checks')
  let origin:string|undefined
  try{
@@ -32,7 +34,7 @@ async function main(){
   }catch{/* never print service credentials or URL */}
   add('brain_loaded',ready,'Readiness is not semantic acceptance')
   const cap=await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)
-  add('semantic_registry_and_model',cap.passed,cap.reason)
+  add('semantic_registry_model_and_runtime_flags',cap.passed,cap.reason+('missingFlags' in cap&&cap.missingFlags?' ('+cap.missingFlags.join(', ')+')':''))
  }else{
   add('brain_loaded',false,'Missing valid origin or service credential')
   add('semantic_registry_and_model',false,'Missing valid origin or service credential')

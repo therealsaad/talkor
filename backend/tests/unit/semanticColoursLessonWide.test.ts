@@ -5,7 +5,7 @@ import {registeredRubric,registeredLessonWideRubric,registeredValidationRubric,b
 import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
 import {runColoursLessonWideAcceptance,runHelloLessonWideAcceptance,runComposedClassroomAcceptance} from '../../src/services/semantic-hello-acceptance'
 import {runExpandedSemanticAcceptance} from '../../src/services/semantic-expanded-acceptance'
-import {semanticRegistryFingerprints,verifySemanticCapabilities,checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../../src/services/semantic-capabilities'
+import {semanticRegistryFingerprints,verifySemanticCapabilities,checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,localQwenFirstConfiguration} from '../../src/services/semantic-capabilities'
 import {guidedSkillCoverage} from '../../src/services/guided-learning-insights'
 import {guidedPilotEligible} from '../../src/services/guided-classroom-access'
 const rows:LessonWideRubric[]=rawRows
@@ -65,7 +65,7 @@ it('requires real model output for 72 positive and negative checks, without coun
 })
 it('preflight fails closed on stale registries, wrong model, auth or invalid JSON',async()=>{
  const registries=semanticRegistryFingerprints()
- const payload={version:'semantic-answer-v2',model:'qwen3:4b-instruct',registries,inferenceVerified:false,studentReleaseCertified:false}
+ const payload={version:'semantic-answer-v2',model:'qwen3:4b-instruct',registries,enabledFlags:Object.fromEntries(requiredBrainSemanticFlags().map(flag=>[flag,true])),inferenceVerified:false,studentReleaseCertified:false}
  expect(verifySemanticCapabilities(payload,payload.model).passed).toBe(true)
  expect(verifySemanticCapabilities({...payload,registries:{...registries,colours:{count:35,sha256:'invalid'}}},payload.model)).toMatchObject({passed:false,reason:'registry_mismatch',registry:'colours'})
  expect(verifySemanticCapabilities(payload,'wrong').passed).toBe(false)
@@ -76,7 +76,7 @@ it('preflight fails closed on stale registries, wrong model, auth or invalid JSO
 })
 it('requires the current evaluation policy before reporting combined acceptance',async()=>{
  const registries=semanticRegistryFingerprints()
- const payload={version:'semantic-answer-v2',model:'qwen3:4b-instruct',registries,inferenceVerified:false,studentReleaseCertified:false}
+ const payload={version:'semantic-answer-v2',model:'qwen3:4b-instruct',registries,enabledFlags:Object.fromEntries(requiredBrainSemanticFlags().map(flag=>[flag,true])),inferenceVerified:false,studentReleaseCertified:false}
  const policy=REQUIRED_SEMANTIC_EVALUATION_POLICY
  for(const candidate of [payload,{...payload,evaluationPolicy:'semantic-answer-policy-8.15.1'}])
   expect(verifySemanticCapabilities(candidate,payload.model,policy)).toMatchObject({passed:false,reason:'evaluation_policy_mismatch',expectedPolicy:policy})
@@ -171,4 +171,17 @@ it('new live acceptance cases require Qwen positives and local-only negatives',a
  expect(mock).toHaveBeenCalledTimes(8)
  mock.mockRejectedValue(Error('offline'))
  expect((await runComposedClassroomAcceptance()).passed).toBe(false)
+})
+
+it('detects disabled or missing remote scope switches even with matching registry/model',async()=>{
+ const flag='TALKORA_SEMANTIC_RECALL_ENABLED'
+ const payload={version:'semantic-answer-v2',model:'qwen3:4b-instruct',registries:semanticRegistryFingerprints(),evaluationPolicy:REQUIRED_SEMANTIC_EVALUATION_POLICY,inferenceVerified:false,studentReleaseCertified:false}
+ const enabledFlags=Object.fromEntries(requiredBrainSemanticFlags().map(name=>[name,true]))
+ jest.spyOn(global,'fetch').mockResolvedValueOnce(new Response(JSON.stringify(payload))).mockResolvedValueOnce(new Response(JSON.stringify({...payload,enabledFlags:{...enabledFlags,[flag]:false}}))).mockResolvedValueOnce(new Response(JSON.stringify({...payload,enabledFlags})))
+ expect(await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)).toMatchObject({passed:false,reason:'missing_runtime_flags'})
+ expect(await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)).toMatchObject({passed:false,reason:'brain_semantic_flags_disabled',missingFlags:[flag]})
+ expect(await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)).toMatchObject({passed:true})
+ expect(localQwenFirstConfiguration({})).toMatchObject({passed:false,mode:'off',authoritativeConfigured:false})
+ expect(localQwenFirstConfiguration({...flags,TALKORA_GUIDED_CONVERSATION_ENABLED:'true'})).toMatchObject({passed:true,mode:'shadow',authoritativeConfigured:false})
+ expect(localQwenFirstConfiguration({...flags,TALKORA_GUIDED_CONVERSATION_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'approve'})).toMatchObject({passed:true,mode:'approve',authoritativeConfigured:true})
 })

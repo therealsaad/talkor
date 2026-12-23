@@ -43,6 +43,7 @@
     "check:cloud:config": "tsx src/scripts/check-cloud-config.ts",
     "check:ai:launch": "tsx src/scripts/check-ai-launch.ts",
     "check:phase9:live": "tsx -r dotenv/config src/scripts/check-phase9-live.ts",
+    "check:semantic:runtime": "tsx src/scripts/check-semantic-runtime.ts",
     "check:semantic:all": "tsx src/scripts/check-semantic-all.ts",
     "check:semantic:hello": "tsx src/scripts/check-semantic-hello.ts",
     "check:semantic:expanded": "tsx src/scripts/check-semantic-expanded.ts",
