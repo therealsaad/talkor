@@ -13,6 +13,7 @@ test('local Class 2 Qwen supplies bounded teaching text without granting learnin
       studentMessage: 'खुश', recentMistakes: [], memoryFacts: [], promptContext: 'speaking',
       julieProfile: { meaning: 'Glad means happy.' } } as MissJulieContext)
     expect(mock.mock.calls[0][0]).toBe('http://127.0.0.1:11434/api/chat')
+    expect(JSON.parse(mock.mock.calls[0][1].body)).toMatchObject({model:'qwen3:4b-instruct', options:{num_ctx:16384}})
     expect(response.message).toBe('Glad means happy. Can you say glad?')
     expect(response.xpAwarded).toBe(0)
     expect(response.activityComplete).toBe(false)

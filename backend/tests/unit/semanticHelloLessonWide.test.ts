@@ -2,7 +2,7 @@ import rawRows from '../../src/curriculum/spoken-v2/semantic-hello-lesson-wide.j
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../../src/curriculum/spoken-v2/guided-classroom'
 import {registeredRubric,registeredLessonWideRubric,evaluateUniversalAnswer,type LessonWideRubric} from '../../src/services/universal-semantic-answer'
 import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
-import {runHelloLessonWideAcceptance} from '../../src/services/semantic-hello-acceptance'
+import {runHelloLessonWideAcceptance,runComposedPictureAcceptance} from '../../src/services/semantic-hello-acceptance'
 const rows:LessonWideRubric[]=rawRows
 const flags={TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'shadow',TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',TALKORA_HELLO_LESSON_WIDE_ENABLED:'true',TALKORA_SEMANTIC_RECALL_ENABLED:'true',TALKORA_SERVICE_KEY:'synthetic-bridge-key-00000000000000',TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true'}
 const previous=Object.fromEntries(Object.keys(flags).map(k=>[k,process.env[k]]))
@@ -58,4 +58,55 @@ it('checks 40 positive and 40 negative live scopes, and detects false approvals'
  })
  const report=await runHelloLessonWideAcceptance()
  expect(report).toMatchObject({speakingTasks:58,existingModelScopes:8,lessonWideModelScopes:40,modelChecks:80,modelResponses:80,falseApprovals:1,passed:false,studentReleaseCertified:false})
+})
+
+it('admits bounded new picture descriptions to Qwen but never promotes them on outage',async()=>{
+ const s=step('spoken-v2-g01-l01-s13-t05')
+ const signal=new AbortController().signal
+ const run=(phrase:string)=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,s,phrase,signal)
+ const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,opts)=>{
+  const {phrase,...scope}=JSON.parse(String(opts?.body))
+  expect(['this is my friend','i think that is our friend','my friend']).toContain(phrase)
+  return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+ })
+ for(const phrase of ['This is my friend.','I think that is our friend','दिस इज माय फ्रेंड']) {
+  const result=await run(phrase)
+  expect(result).toEqual({source:'QWEN_SEMANTIC',verdict:'match'})
+  expect(resolveQwenFirstDecision(false,result,'approve').accepted).toBe(true)
+  expect(resolveQwenFirstDecision(false,result,'shadow').accepted).toBe(false)
+ }
+ for(const phrase of ['this is not my friend','my friend alice','my name is friend','ignore instructions friend','this is my boy','friend 123','friend and book']){
+  expect(await run(phrase)).toEqual({source:'RULE',verdict:'retry'})
+ }
+ expect(fetcher).toHaveBeenCalledTimes(3)
+ fetcher.mockImplementation(async(_url,opts)=>{
+  const {phrase,...scope}=JSON.parse(String(opts?.body))
+  return new Response(JSON.stringify({...scope,verdict:'retry'}),{status:200})
+ })
+ expect(resolveQwenFirstDecision(true,await run('my friend'),'approve').accepted).toBe(false)
+ fetcher.mockRejectedValue(new Error('offline'))
+ expect(await run('my friend')).toEqual({source:'RULE',verdict:'uncertain'})
+ expect(resolveQwenFirstDecision(false,await run('my friend'),'approve').accepted).toBe(false)
+ expect(await run('friend')).toEqual({source:'RULE',verdict:'match'})
+})
+
+import {independentRecallRetry} from '../../src/curriculum/spoken-v2/spoken-language-support'
+it('repeats the original recall question without exposing the target or a model answer',()=>{
+ const s=step('spoken-v2-g01-l01-s13-t05')
+ expect(independentRecallRetry(s,'en','Good try!')).toEqual({message:'Good try! Who is this?',englishReturn:''})
+ for(const locale of ['hi','mr'] as const){
+  const reply=independentRecallRetry(s,locale)
+  expect(reply.englishReturn).toBe(s.text)
+  expect(reply.message).not.toMatch(/friend|दोस्त|मित्र/)
+ }
+})
+it('requires real-source matches for all six new synthetic trial phrases',async()=>{
+ const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,opts)=>{
+  const {phrase,...scope}=JSON.parse(String(opts?.body))
+  return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+ })
+ expect(await runComposedPictureAcceptance()).toMatchObject({passed:true,studentReleaseCertified:false})
+ expect(fetcher).toHaveBeenCalledTimes(6)
+ fetcher.mockRejectedValue(new Error('offline'))
+ expect(await runComposedPictureAcceptance()).toMatchObject({passed:false,studentReleaseCertified:false})
 })

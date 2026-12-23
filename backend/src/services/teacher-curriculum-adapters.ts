@@ -33,6 +33,9 @@ export function buildTeacherTurnV2(input:{lessonId:string;revision:string;stepId
  const adapter=teacherCurricula.get(input.lessonId),step=adapter?.steps.find(s=>s.id===input.stepId)
  if(!adapter||adapter.revision!==input.revision||!step||!input.utterance.trim()||input.utterance.length>240||!['en','hi','mr'].includes(input.locale))return null
  if(!['conversation','accepted','encouragement','social'].includes(input.intent))return null
+ // Colours is categorical by default; the optional social scope accepts only
+ // canonical greetings, never free learner conversation or accepted answers.
+ if(input.lessonId===COLOURS_LEVEL&&input.intent!=='encouragement'&&!(input.intent==='social'&&process.env.TALKORA_COLOURS_SOCIAL_ENABLED==='true'))return null
  if(step.independent&&input.intent!=='social'&&input.intent!=='encouragement')return null
  if(input.intent==='social'&&!socialWords.has(input.utterance))return null
  if(input.intent==='encouragement'&&!observations.has(input.utterance))return null

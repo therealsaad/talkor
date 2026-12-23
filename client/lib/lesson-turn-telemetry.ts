@@ -28,6 +28,7 @@ export const STAGES = [
   'audioEnded',       // playback finished
   'ackDone',          // progress was acknowledged by the server
   'interruptTap', 'audioStopped', 'micReady', 'acousticCandidate', 'acousticConfirmed',
+  'realtimeWaitStart', 'realtimeWaitEnd',
 ] as const
 export type Stage = (typeof STAGES)[number]
 
@@ -47,6 +48,7 @@ export const METRICS = [
   { name: 'acousticDetect', from: 'acousticCandidate', to: 'acousticConfirmed', meaning: 'First detected candidate to confirmation (local estimate)' },
   { name: 'acousticStop', from: 'acousticCandidate', to: 'audioStopped', meaning: 'First detected candidate to local playback stop' },
   { name: 'acousticMicReady', from: 'acousticCandidate', to: 'micReady', meaning: 'First detected candidate to new recorder start' },
+  { name: 'realtimeFinalWait', from: 'realtimeWaitStart', to: 'realtimeWaitEnd', meaning: 'Recorder stop request to final receipt or REST fallback decision' },
 ] as const
 export type MetricName = (typeof METRICS)[number]['name']
 

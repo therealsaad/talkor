@@ -1,9 +1,9 @@
 import rawRows from '../../src/curriculum/spoken-v2/semantic-colours-lesson-wide.json'
 import {COLOURS_LEVEL,coloursDraft} from '../../src/curriculum/spoken-v2/colours-authoring'
 import {coloursSteps} from '../../src/services/colours-guided-progress'
-import {registeredRubric,registeredLessonWideRubric,evaluateUniversalAnswer,type LessonWideRubric} from '../../src/services/universal-semantic-answer'
+import {registeredRubric,registeredLessonWideRubric,registeredValidationRubric,boundedRubricCandidate,evaluateUniversalAnswer,semanticDecisionPath,type LessonWideRubric} from '../../src/services/universal-semantic-answer'
 import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
-import {runColoursLessonWideAcceptance,runHelloLessonWideAcceptance} from '../../src/services/semantic-hello-acceptance'
+import {runColoursLessonWideAcceptance,runHelloLessonWideAcceptance,runComposedClassroomAcceptance} from '../../src/services/semantic-hello-acceptance'
 import {runExpandedSemanticAcceptance} from '../../src/services/semantic-expanded-acceptance'
 import {semanticRegistryFingerprints,verifySemanticCapabilities,checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY} from '../../src/services/semantic-capabilities'
 import {guidedSkillCoverage} from '../../src/services/guided-learning-insights'
@@ -125,4 +125,50 @@ it('only selects Qwen authority for an authorized pilot actor and does not overr
  expect(resolveQwenFirstDecision(false,{source:'QWEN_SEMANTIC',verdict:'match'},'shadow').accepted).toBe(false)
  expect(resolveQwenFirstDecision(true,{source:'RULE',verdict:'match'},'approve').accepted).toBe(true)
  expect(resolveQwenFirstDecision(true,{source:'RULE',verdict:'uncertain'},'approve').accepted).toBe(false)
+})
+
+import {explicitSemanticRepeat,semanticQuestionRepeat,adaptiveSemanticRetry} from '../../src/services/semantic-adaptive-retry'
+it('composes only bounded reviewed colour sentences, rejects private, contradictory and repeat-task phrases',async()=>{
+ const baseline=step('spoken-v2-g01-l02-s04-t03')
+ const recall=step('spoken-v2-g01-l02-s13-t03')
+ const r=registeredValidationRubric(COLOURS_LEVEL,coloursDraft.revision,recall)!
+ expect(boundedRubricCandidate(r,'that card is blue')).toEqual({phrase:'that card is blue',local:'uncertain'})
+ expect(boundedRubricCandidate(r,'ब्लू?',true)).toEqual({phrase:'blue',local:'uncertain'})
+ for(const input of ['that card is not blue','my name is blue','that card is blue and red','is this blue?','blue 123'])
+  expect(boundedRubricCandidate(r,input,true)).toBeNull()
+ const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,init)=>{
+  const {phrase,...scope}=JSON.parse(String(init?.body))
+  expect(phrase).toBe('this card is red')
+  return new Response(JSON.stringify({...scope,verdict:'retry'}),{status:200})
+ })
+ const result=await evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,baseline,'this card is red',new AbortController().signal)
+ expect(result).toEqual({source:'QWEN_SEMANTIC',verdict:'retry'})
+ expect(semanticDecisionPath(result)).toBe('QWEN_VERDICT')
+ fetcher.mockRejectedValueOnce(Error('offline'))
+ const fallback=await evaluateUniversalAnswer(COLOURS_LEVEL,coloursDraft.revision,baseline,'this card is red',new AbortController().signal)
+ expect(fallback).toEqual({source:'RULE',verdict:'uncertain'})
+ expect(semanticDecisionPath(fallback)).toBe('NO_CREDIT_FALLBACK')
+ expect(resolveQwenFirstDecision(true,fallback,'approve').accepted).toBe(false)
+})
+it('recall repetition uses the exact English question, never the answer, and no adaptive hints',()=>{
+ const s=step('spoken-v2-g01-l02-s13-t03'),r=registeredValidationRubric(COLOURS_LEVEL,coloursDraft.revision,s)!
+ expect(explicitSemanticRepeat('Please repeat the question?')).toBe(true)
+ expect(explicitSemanticRepeat('प्रश्न पुन्हा सांगा')).toBe(true)
+ expect(explicitSemanticRepeat('repeat blue')).toBe(false)
+ expect(semanticQuestionRepeat('hi',s.text,'untrusted translation',true)).toEqual({message:'ज़रूर। सवाल फिर से सुनो।',englishReturn:s.text})
+ expect(semanticQuestionRepeat('en',s.text,s.text,true).message).toContain(s.text)
+ expect(adaptiveSemanticRetry(r,'retry','en',false,true)).toBeNull()
+})
+it('new live acceptance cases require Qwen positives and local-only negatives',async()=>{
+ const mock=jest.spyOn(global,'fetch').mockImplementation(async(_url,init)=>{
+  const {phrase,...scope}=JSON.parse(String(init?.body))
+  expect(phrase).not.toContain('alice')
+  return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+ })
+ const report=await runComposedClassroomAcceptance()
+ expect(report).toMatchObject({passed:true,studentReleaseCertified:false})
+ expect(report.checks).toHaveLength(13)
+ expect(mock).toHaveBeenCalledTimes(8)
+ mock.mockRejectedValue(Error('offline'))
+ expect((await runComposedClassroomAcceptance()).passed).toBe(false)
 })

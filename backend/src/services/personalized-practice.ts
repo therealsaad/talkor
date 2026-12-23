@@ -1,5 +1,6 @@
 import {issueTeacherContext,readTeacherContext,type TeacherContextScope} from './teacher-turn-context'
 import {semanticMode} from './semantic-answer-evaluator'
+import {explicitSemanticRepeat} from './semantic-adaptive-retry'
 import {universalSemanticEnabled,type UniversalVerdict} from './universal-semantic-answer'
 import {requestTeacherBrain} from './teacher-brain-client'
 import {validateConversationReply} from './guided-classroom-conversation'
@@ -45,11 +46,12 @@ export function explicitPracticeHelp(practice:Practice|null,transcript:string|nu
  if(['in hindi','hindi please','हिंदी में','हिन्दी में','hindi mein','hindi me'].includes(text))return {intent:'language',locale:'hi'}
  if(['in marathi','marathi please','मराठीत','marathi madhe','marathit'].includes(text))return {intent:'language',locale:'mr'}
  if(['in english','english please','अंग्रेज़ी में','इंग्रजीत','english mein'].includes(text))return {intent:'language',locale:'en'}
+ if(explicitSemanticRepeat(text))return {intent:'repeat',locale:observed}
  if(['repeat','repeat please','please repeat','say it again','say it slowly','i do not understand',"i don't understand",'phir se batao','फिर से बताओ','मुझे समझ नहीं आया','पुन्हा सांगा','मला समजलं नाही'].includes(text))return {intent:'repeat',locale:observed}
  if(['give me an example','show me an example','example please','उदाहरण दो','उदाहरण सांगा'].includes(text))return {intent:'example',locale:observed}
  if([target+' ka matlab',target+' का मतलब'].includes(text))return {intent:'meaning',locale:'hi'}
  if(text===target+' म्हणजे काय')return {intent:'meaning',locale:'mr'}
- if(['what does '+target+' mean','what is the meaning of '+target,target+' meaning','what does that mean','what does it mean'].includes(text))return {intent:'meaning',locale:observed}
+ if(['what does '+target+' mean','what is the meaning of '+target,'what is '+target,target+' meaning','what does that mean','what does it mean'].includes(text))return {intent:'meaning',locale:observed}
  return null
 }
 function support(p:Practice,locale:PreviewLocale,stage:Stage,text:string,english:string,attempts:number,prompt:string):Support{

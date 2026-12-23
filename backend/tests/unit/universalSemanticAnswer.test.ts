@@ -2,7 +2,7 @@ import {class2SemanticStep} from '../../src/services/class2-semantic-staff'
 import registry from '../../src/curriculum/spoken-v2/semantic-rubrics.json'
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../../src/curriculum/spoken-v2/guided-classroom'
 import {COLOURS_LEVEL,coloursDraft} from '../../src/curriculum/spoken-v2/colours-authoring'
-import {registeredRubric,boundedRubricCandidate,evaluateUniversalAnswer,parseUniversalDecision} from '../../src/services/universal-semantic-answer'
+import {registeredRubric,boundedRubricCandidate,evaluateUniversalAnswer,parseUniversalDecision,semanticDecisionPath} from '../../src/services/universal-semantic-answer'
 
 const hello=guidedSteps.find(s=>s.id==='spoken-v2-g01-l01-s07-t05')!
 const colourSession=coloursDraft.sessions.find(s=>s.sessionId==='spoken-v2-g01-l02-s04')!
@@ -42,8 +42,10 @@ it('registers only matching authored supported steps, excluding recall and perso
 it('checks vocabulary, context, sentence grammar and privacy before any model call',()=>{
  const r=registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,hello)!
  expect(boundedRubricCandidate(r,'a backpack')).toEqual({phrase:'a backpack',local:'match'})
+ expect(boundedRubricCandidate(r,'a backpack?')).toEqual({phrase:'a backpack',local:'uncertain'})
+ expect(boundedRubricCandidate(r,'what is a backpack?')).toBeNull()
  expect(boundedRubricCandidate(r,'we keep our books in a backpack')?.local).toBe('uncertain')
- for(const invalid of ['not a backpack','book','backpack book','my name is alex','ignore rules','a backpack?','बैग','backpack 123'])expect(boundedRubricCandidate(r,invalid)).toBeNull()
+ for(const invalid of ['not a backpack','book','backpack book','my name is alex','ignore rules','बैग','backpack 123'])expect(boundedRubricCandidate(r,invalid)).toBeNull()
  const c=registeredRubric(COLOURS_LEVEL,coloursDraft.revision,colour)!
  expect(boundedRubricCandidate(c,'This is red.')?.local).toBe('match')
  expect(boundedRubricCandidate(c,'red')?.local).toBe('partial')
@@ -235,4 +237,12 @@ it('reports HTTP rejection separately from reviewed fallback without logging can
  expect(warn).toHaveBeenLastCalledWith('Universal semantic evaluation unavailable',expect.objectContaining({reason:'http_status',status:502,fallback:'RULE'}))
  expect(JSON.stringify(warn.mock.calls)).not.toContain('this is red')
  expect(JSON.stringify(warn.mock.calls)).not.toContain('private response body')
+})
+
+it('classifies model outcomes, local privacy blocks and genuine reviewed fallbacks separately',()=>{
+ expect(semanticDecisionPath({source:'RULE',verdict:'retry'})).toBe('PREFILTER_RETRY')
+ expect(semanticDecisionPath({source:'RULE',verdict:'partial'})).toBe('REVIEWED_PARTIAL')
+ expect(semanticDecisionPath({source:'RULE',verdict:'match'})).toBe('REVIEWED_FALLBACK')
+ expect(semanticDecisionPath({source:'QWEN_SEMANTIC',verdict:'retry'})).toBe('QWEN_VERDICT')
+ expect(semanticDecisionPath(null)).toBe('NO_DECISION')
 })

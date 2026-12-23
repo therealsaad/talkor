@@ -1,20 +1,19 @@
 import { env } from '../config/env'
 import { brainOrigin } from '../config/voice-service-origins'
 import { logger } from '../utils/logger'
+import { CANONICAL_QWEN_MODEL, CANONICAL_QWEN_CONTEXT, canonicalQwenConfigured } from '../config/qwen-runtime'
 
 // Private brain only; never send a student's PIN, name, microphone or history.
 let pending: Promise<boolean> | undefined
 
 export async function warmQwen(fetcher: typeof fetch = fetch): Promise<boolean> {
   const key = process.env.TALKORA_SERVICE_KEY || env.talkoraServiceKey
-  // Keep the production model contract fixed. Development can explicitly
-  // declare its installed runner; readiness alone does not attest the model.
-  const expectedModel = env.isProd ? 'talkora-qwen:16k' :
-    (process.env.TALKORA_QWEN_EXPECTED_MODEL?.trim() || 'talkora-qwen:16k')
   const fail = (reason: string, meta: Record<string, unknown> = {}) => {
     logger.warn('Qwen warmup rejected', { reason, ...meta })
     return false
   }
+  if (!canonicalQwenConfigured()) return fail('configured_model_mismatch')
+  const expectedModel = CANONICAL_QWEN_MODEL
   let origin: string
   try { origin = brainOrigin() } catch { return fail('invalid_origin') }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
@@ -29,9 +28,9 @@ export async function warmQwen(fetcher: typeof fetch = fetch): Promise<boolean> 
     if (!response.ok) return fail('http_status', { status: response.status })
     const result = await response.json() as { ready?: boolean; model?: string; context?: number }
     if (result?.ready !== true) return fail('runner_not_ready')
-    if (result.model !== expectedModel || result.context !== 16384)
+    if (result.model !== expectedModel || result.context !== CANONICAL_QWEN_CONTEXT)
       return fail('runner_contract_mismatch', {
-        modelMatches: result.model === expectedModel, contextMatches: result.context === 16384,
+        modelMatches: result.model === expectedModel, contextMatches: result.context === CANONICAL_QWEN_CONTEXT,
       })
     return true
   } catch {
