@@ -1,4 +1,5 @@
 import {Types} from 'mongoose'
+import {Teacher} from '../models/Teacher'
 import {School} from '../models/School'
 import {Student} from '../models/Student'
 import {CurriculumClass} from '../models/CurriculumClass'
@@ -74,7 +75,17 @@ export function guidedSkillCoverage(lessonId:string,revision:string,steps:readon
 async function rosterFilter(scope:Scope){
  if(process.env.TALKORA_GUIDED_INSIGHTS_ENABLED!=='YES')throw ApiError.notFound('Guided insights not enabled')
  if(!Types.ObjectId.isValid(scope.schoolId)||!await School.exists({_id:scope.schoolId,status:'active'}))throw ApiError.forbidden()
- return scope.teacherId?await teacherStudentFilter(scope.schoolId,scope.teacherId):{schoolId:scope.schoolId}
+ if(!scope.teacherId)return {schoolId:scope.schoolId}
+ const filter=await teacherStudentFilter(scope.schoolId,scope.teacherId)
+ if(!dashboardEnabled())return filter
+ // Phase 11 requires current grade/section/division assignment as well as
+ // direct roster ownership, even for older teacher records.
+ const teacher=await Teacher.findOne({_id:scope.teacherId,schoolId:scope.schoolId,status:'active',teacherScope:'SCHOOL'}).select('assignedClasses assignedClassId assignedGrade').lean()
+ if(!teacher)throw ApiError.forbidden('Teacher account is not available for guided reporting')
+ const assignments=teacher.assignedClasses?.length?teacher.assignedClasses:teacher.assignedClassId&&teacher.assignedGrade===1?[{grade:1,sectionName:undefined,division:undefined}]:[]
+ const classScopes=assignments.filter(a=>a.grade===1).map(a=>({grade:1,...(a.sectionName?{className:a.sectionName}:{}),...(a.division?{division:a.division}:{})}))
+ if(!classScopes.length)throw ApiError.forbidden('Class 1 is not assigned to this teacher')
+ return {$and:[filter,{$or:classScopes}]}
 }
 /** Reporting never grants student access. Require current published revision,
  * explicit school review and per-student consent, even for single-user pilots.
@@ -130,8 +141,8 @@ async function readEvidence(scope:Scope,ids:string[]){
    seen.add(row.stepId);return true
   })
   const dueCount=valid.filter(row=>row.dueAt<=now).length
-  const next=valid.filter(row=>row.dueAt>now).map(row=>row.dueAt.getTime()).sort((a,b)=>a-b)[0]
-  revisionByKey.set(m.r.key,{validUntil:Math.min(...valid.map(row=>row.expiresAt.getTime())),recordedItems:valid.length,dueCount,reviewedItems:valid.filter(row=>row.reviews>0).length,nextDueAt:next===undefined?null:new Date(next).toISOString(),recommendation:dueCount?'Guide a short review of previously practised English prompts.':valid.length?'Return when the next spaced review is due.':'No recorded revision prompts yet.'})
+  const next=valid.filter(row=>row.dueAt>now&&row.dueAt<row.expiresAt).map(row=>row.dueAt.getTime()).sort((a,b)=>a-b)[0]
+  revisionByKey.set(m.r.key,{validUntil:Math.min(...valid.map(row=>row.expiresAt.getTime())),recordedItems:valid.length,dueCount,reviewedItems:valid.filter(row=>row.reviews>0).length,nextDueAt:next===undefined?null:new Date(next).toISOString(),recommendation:dueCount?'Guide a short review of previously practised English prompts.':next!==undefined?'Return when the next spaced review is due.':valid.length?'No review is scheduled before memory expiry.':'No recorded revision prompts yet.'})
  }
  // Recheck current release and both consent purposes after evidence reads.
  // Never disclose a snapshot authorized only by an expired/revoked grant.

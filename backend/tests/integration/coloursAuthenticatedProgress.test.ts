@@ -519,6 +519,9 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect((await request(app).get(insight).set(header(teacherToken)).expect(200)).body.data.units).toHaveLength(0)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision:GUIDED_REVISION},{$set:{learningInsightsApproved:true,learningInsightsReview:'fixture-reporting'}},{timestamps:false})
  expect((await request(app).get(insight).set(header(teacherToken)).expect(200)).body.data.units).toHaveLength(1)
+ await Teacher.updateOne({_id:teacher._id},{$set:{assignedGrade:2}})
+ await request(app).get(insight).set(header(teacherToken)).expect(403)
+ await Teacher.updateOne({_id:teacher._id},{$set:{assignedGrade:1}})
  await GuidedStudentConsent.updateOne({studentId:a._id,revision:GUIDED_REVISION},{$set:{learningInsightsReview:'invalid'}})
  expect((await request(app).get(insight).set(header(teacherToken)).expect(200)).body.data.units).toHaveLength(0)
  process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='NO'
