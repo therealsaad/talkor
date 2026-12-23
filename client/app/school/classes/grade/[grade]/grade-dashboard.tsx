@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
+import { Class2LearningMap } from '@/features/lessons/grades/class-02/Class2LearningMap'
 import {
   schoolService,
   type ClassActivityItem,
@@ -27,7 +28,7 @@ import {
 import './grade-dashboard.css'
 
 type Division = 'A' | 'B' | 'C' | 'D'
-type DashboardTab = 'overview' | 'students' | 'academics' | 'attendance'
+type DashboardTab = 'overview' | 'students' | 'academics' | 'attendance' | 'learning-map'
 
 type DashboardData = {
   progress: LearningProgressOverview
@@ -188,6 +189,9 @@ export function GradeDashboard({ grade, initialDivision }: { grade: number; init
     .reduce((total, section) => total + section.activeStudentCount, 0), [data, grade])
   const studentPageCount = Math.ceil((roster?.total || 0) / STUDENTS_PER_PAGE)
   const dashboardTitle = `${labelForGrade(grade)}${division ? ` · Division ${division}` : ''}`
+  const dashboardTabs = grade === 2
+    ? [...TABS, { id: 'learning-map' as const, label: 'Class 2 learning map' }]
+    : TABS
 
   return (
     <SchoolShell
@@ -219,7 +223,7 @@ export function GradeDashboard({ grade, initialDivision }: { grade: number; init
         {loading && !data ? <section className="grade-dashboard__message" role="status">Loading class records…</section> : null}
 
         <nav className="grade-dashboard__tabs" aria-label="Class dashboard sections">
-          {TABS.map((tab) => (
+          {dashboardTabs.map((tab) => (
             <button
               type="button"
               key={tab.id}
@@ -326,6 +330,12 @@ export function GradeDashboard({ grade, initialDivision }: { grade: number; init
                 ) : data ? <p className="grade-dashboard__empty">No learning activity has been recorded for this selection.</p> : null}
               </section>
             </div>
+          </section>
+        ) : null}
+
+        {activeTab === 'learning-map' && grade === 2 ? (
+          <section className="grade-dashboard__tab-panel">
+            <Class2LearningMap mode="staff" />
           </section>
         ) : null}
 

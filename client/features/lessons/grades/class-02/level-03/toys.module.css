@@ -1,0 +1,118 @@
+.playroom {
+  background:
+    radial-gradient(circle at 8% 16%,#ffed8a 0 5%,transparent 5.5%),
+    radial-gradient(circle at 92% 10%,#9de8df 0 8%,transparent 8.5%),
+    linear-gradient(145deg,#fff5bd 0 20%,#c9f3e7 20% 45%,#74c8c3 45% 58%,#f8d78f 58%);
+}
+
+.playroom > header {
+  background:#fffdf2;
+  border-bottom:2px solid #f2ce85;
+}
+
+.playroom [data-stage] > aside {
+  background:
+    linear-gradient(90deg,transparent 48%,#fff8d8 48% 52%,transparent 52%),
+    linear-gradient(transparent 48%,#fff8d8 48% 52%,transparent 52%),
+    radial-gradient(circle at 80% 23%,#ffe263 0 8%,transparent 8.5%),
+    linear-gradient(#73d9df,#e4f6be);
+  border:10px solid #fff4c7;
+  border-radius:120px 120px 26px 26px;
+  box-shadow:0 9px #d88d53,0 18px 24px #78463126;
+  margin:clamp(20px,4vh,45px) 0;
+}
+
+.playroom [data-stage] > aside > div:first-child {
+  display:none;
+}
+
+.playroom [data-stage] > section {
+  border-color:#1b7582;
+  box-shadow:0 0 0 3px #58b7a7,0 10px 0 3px #0d6875,0 26px 36px #2c6b7540,inset 0 0 0 4px #e5fff5;
+  background:radial-gradient(#1595a211 1.5px,transparent 1.6px) 0 0/24px 24px,#fffdf4;
+}
+
+.playroom [data-dock] {
+  border-color:#b9e6d6;
+}
+
+.picture {
+  display:block;
+  width:100%;
+  max-height:49vh;
+  height:auto;
+  border:5px solid #fff9d9;
+  border-radius:25px;
+  box-shadow:0 8px 0 #41928b26;
+}
+
+.nod {
+  transform-box:view-box;
+  transform-origin:0 -80px;
+  animation:nod 3.2s ease-in-out infinite;
+}
+
+.lift,.rock,.fly,.roll,.wobble,.twirl,.swing,.slide,.toss,.float {
+  transform-box:fill-box;
+  transform-origin:center;
+}
+
+.lift {animation:lift 2.8s ease-in-out infinite}
+.rock {animation:rock 2.8s ease-in-out infinite}
+.fly {animation:fly 3.8s ease-in-out infinite}
+.roll {animation:roll 4.2s ease-in-out infinite alternate}
+.wobble {animation:wobble 2.4s ease-in-out infinite}
+.twirl {animation:twirl 1.8s ease-in-out infinite alternate}
+.swing {animation:swing 3.2s ease-in-out infinite}
+.slide {animation:slide 2.8s ease-in-out infinite}
+.toss {animation:toss 2.2s ease-in-out infinite}
+.float {animation:float 3.2s ease-in-out infinite}
+
+@keyframes nod {50%{rotate:-3deg}}
+@keyframes lift {50%{translate:0 -8px}}
+@keyframes rock {50%{rotate:5deg}}
+@keyframes fly {50%{translate:7px -12px}}
+@keyframes roll {to{translate:18px 0}}
+@keyframes wobble {50%{rotate:-7deg}}
+@keyframes twirl {to{scale:.55 1}}
+@keyframes swing {50%{rotate:7deg}}
+@keyframes slide {50%{translate:8px 7px}}
+@keyframes toss {50%{translate:0 -14px}}
+@keyframes float {50%{translate:0 -10px}}
+
+@media(max-width:800px){
+  .playroom [data-stage] > aside {
+    border-width:7px;
+    margin:0;
+  }
+}
+
+@media(max-width:600px){
+  .playroom [data-stage] {
+    padding-bottom:0;
+  }
+  .playroom [data-stage] > aside {
+    height:160px;
+  }
+  .playroom [data-stage] > section {
+    padding:12px;
+    gap:10px;
+  }
+  .playroom [data-lesson] {
+    gap:10px;
+  }
+  .playroom [data-dock] {
+    padding-top:8px;
+  }
+  .picture {
+    width:min(100%,27vh);
+    max-height:none;
+    margin-inline:auto;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .nod,.lift,.rock,.fly,.roll,.wobble,.twirl,.swing,.slide,.toss,.float {
+    animation:none;
+  }
+}

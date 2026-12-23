@@ -23,7 +23,8 @@ const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.sto
 export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'){
  const greetings=sessionId.startsWith('spoken-v2-g02-l01-')
  const home=sessionId.startsWith('spoken-v2-g02-l02-')
- const classTwo=greetings||home
+ const toys=sessionId.startsWith('spoken-v2-g02-l03-')
+ const classTwo=greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
  const coloursReview=audience==='staff'&&staffRehearsal==='colours'
@@ -82,7 +83,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setProviderMissing(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean}>(baseEndpoint+'/availability'+(greetings?'?lesson=greetings':home?'?lesson=home':''),{signal:abort.signal}).then(r=>{if(alive){setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
+  void apiClient<{available:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean}>(baseEndpoint+'/availability'+(greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':''),{signal:abort.signal}).then(r=>{if(alive){setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
     if(!alive)return
     setProviderMissing(classTwo && error?.status===503)
     setAvailabilityFailed(true)
@@ -212,7 +213,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }
    if(classTwo){
     if(audience==='student'&&reply.advance&&reply.heard&&!reply.retry){
-     await apiClient(endpoint+(home?'/home/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
+     await apiClient(endpoint+(home?'/home/ack':toys?'/toys/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
      if(!current())return
     }
     if(!reply.heard)setProblem('silence')
@@ -283,10 +284,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     })().catch(fail)
    }
    recorder.start(150);setPhase('listening')
-   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:home&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
+   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:(home||toys)&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch
-   r.timer=window.setTimeout(stop,micro?12000:10000)
+   r.timer=window.setTimeout(stop,micro||toys&&sessionId.endsWith('-s16')?12000:10000)
   }
   try{
    if(!micro&&mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw new DOMException('mic unavailable','NotSupportedError')

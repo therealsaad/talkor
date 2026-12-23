@@ -13,7 +13,7 @@ import {HELLO_RELEASE_FILTER} from './spoken-v2-release'
 import {guidedSteps,GUIDED_LEVEL,GUIDED_REVISION} from '../curriculum/spoken-v2/guided-classroom'
 import {coloursSteps,coloursProgressKey} from './colours-guided-progress'
 import {COLOURS_LEVEL,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
-import {registeredRubric} from './universal-semantic-answer'
+import {registeredRubric,registeredLessonWideRubric} from './universal-semantic-answer'
 import {ApiError} from '../utils/ApiError'
 
 type Step={id:string;sessionId:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
@@ -31,10 +31,13 @@ export const guidedInsightsDisclaimer='Acknowledged speaking practice, not a pro
 export function guidedSkillCoverage(lessonId:string,revision:string,steps:readonly Step[],cursor:number){
  if(!Number.isSafeInteger(cursor)||cursor<0||cursor>steps.length)throw Error('Invalid stored guided cursor')
  const map=new Map<Skill,Count>()
+ let semanticScopePlanned=0,semanticScopeAcknowledged=0
  const concepts=new Map<string,{concept:string;acknowledged:number;planned:number}>()
  for(const [i,step] of steps.entries()){
   if(!step.listenAfter)continue
   const rubric=registeredRubric(lessonId,revision,step)
+  const validationRubric=rubric??registeredLessonWideRubric(lessonId,revision,step)
+  if(validationRubric){semanticScopePlanned++;if(i<cursor)semanticScopeAcknowledged++}
   const kind=rubric?.kind
   const skill:Skill=step.independent?'independent-speaking':kind==='vocabulary'||kind==='sentence'||kind==='contextual'?kind:'guided-speaking'
   const row=map.get(skill)||{skill,acknowledged:0,planned:0}
@@ -50,7 +53,7 @@ export function guidedSkillCoverage(lessonId:string,revision:string,steps:readon
  const sessions=new Map<string,number>()
  for(const [i,step] of steps.entries())sessions.set(step.sessionId,i)
  return {cursor,totalSteps:steps.length,sessionsAcknowledged:[...sessions.values()].filter(i=>i<cursor).length,totalSessions:sessions.size,
-  speakingAcknowledged:skills.reduce((n,r)=>n+r.acknowledged,0),speakingPlanned:skills.reduce((n,r)=>n+r.planned,0),complete:cursor===steps.length,skills,concepts:[...concepts.values()],
+  speakingAcknowledged:skills.reduce((n,r)=>n+r.acknowledged,0),speakingPlanned:skills.reduce((n,r)=>n+r.planned,0),complete:cursor===steps.length,semanticScopePlanned,semanticScopeAcknowledged,skills,concepts:[...concepts.values()],
   suggestedPractice:(pending?advice[pending.skill]:'Review independent performance with the educator.')+revisionAdvice,mastery:'not-assessed' as const}
 }
 async function rosterFilter(scope:Scope){
@@ -119,7 +122,8 @@ export async function guidedCohortInsights(scope:Scope,division?:'A'|'B'|'C'|'D'
    row.acknowledged+=s.acknowledged;row.planned+=s.planned;skills.set(s.skill,row)
   }
   return {levelId:first.levelId,title:first.title,revision:first.revision,participants:group.length,started:group.filter(r=>r.cursor>0).length,completed:group.filter(r=>r.complete).length,
-   speakingAcknowledged:group.reduce((n,r)=>n+r.speakingAcknowledged,0),speakingPlanned:group.reduce((n,r)=>n+r.speakingPlanned,0),skills:[...skills.values()].map(s=>({...s,label:labels[s.skill]}))}
+   speakingAcknowledged:group.reduce((n,r)=>n+r.speakingAcknowledged,0),speakingPlanned:group.reduce((n,r)=>n+r.speakingPlanned,0),semanticScopePlanned:group.reduce((n,r)=>n+r.semanticScopePlanned,0),semanticScopeAcknowledged:group.reduce((n,r)=>n+r.semanticScopeAcknowledged,0),skills:[...skills.values()].map(s=>({...s,label:labels[s.skill]}))}
  })
  return {scope:'cohort' as const,rosterSample:ids.length,truncated:roster.length>MAX_ROSTER,units,disclaimer:guidedInsightsDisclaimer}
 }
+

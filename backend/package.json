@@ -40,6 +40,9 @@
     "test:kg-azure-audio": "node --test tests/kg-azure-narration.node.test.cjs",
     "test:synthetic-teaching-harness": "jest --runInBand tests/unit/syntheticTeachingHarness.test.ts",
     "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts",
+    "check:ai:launch": "tsx src/scripts/check-ai-launch.ts",
+    "check:semantic:all": "tsx src/scripts/check-semantic-all.ts",
+    "check:semantic:hello": "tsx src/scripts/check-semantic-hello.ts",
     "check:semantic:expanded": "tsx src/scripts/check-semantic-expanded.ts",
     "check:semantic:live": "tsx src/scripts/check-semantic-live.ts",
     "check:semantic:curriculum": "tsx src/scripts/check-semantic-curriculum.ts"
@@ -83,4 +86,5 @@
     "typescript": "^5.5.4"
   }
 }
+
 

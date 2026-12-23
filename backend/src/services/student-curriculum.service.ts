@@ -24,6 +24,9 @@ import {
 import { spokenClass1Journey } from './spoken-class1-journey'
 import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
 import { publishedHelloForStudent,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
+import greetingsTurns from '../curriculum/spoken-v2/greetings-turns.json'
+import { homePrompts } from '../curriculum/spoken-v2/my-home'
+import { toyPrompts } from '../curriculum/spoken-v2/toys-and-play'
 import { isMissingKGPilotPicture, presentKGPilotActivity } from './kg-pilot-presentation'
 import {
   CLASS1_DEMO_ACTIVITY_FILTER,
@@ -33,6 +36,8 @@ import {
   CLASS1_FIRST_DAY_POEM_REVISION,
   preferClass1FirstDayLesson,
 } from './class1-demo-access'
+
+const greetingsTurnCount = greetingsTurns.reduce((count, session) => count + session.turns.length, 0)
 
 /* =========================================================
    STUDENT CURRICULUM SERVICE
@@ -385,7 +390,15 @@ export const StudentCurriculumService = {
                 ),
             ).length
 
+          const classTwoPracticePercent = unit.number === 1
+            ? Math.round((progress.greetingsReview?.cursor ?? 0) * 100 / greetingsTurnCount)
+            : unit.number === 2
+              ? Math.round((progress.homePractice?.cursor ?? 0) * 100 / homePrompts.length)
+              : unit.number === 3
+                ? Math.round((progress.toysPractice?.cursor ?? 0) * 100 / toyPrompts.length)
+                : null
           const completionPercent = coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+            student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
               ? Math.round(

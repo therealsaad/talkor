@@ -7073,6 +7073,10 @@ import {
   type VoicePlaybackState,
 } from '@/services/voice-service'
 
+import {
+  Class2LearningMap,
+} from '@/features/lessons/grades/class-02/Class2LearningMap'
+
 type MapStatus =
   | 'CURRENT'
   | 'COMPLETED'
@@ -7874,6 +7878,10 @@ export default function AdventureMapPage() {
         <AdventureStyles />
       </div>
     )
+  }
+
+  if (student?.grade === 2 && curriculum) {
+    return <Class2LearningMap mode="student" units={curriculum.units} />
   }
 
   return (

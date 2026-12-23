@@ -17,7 +17,12 @@ export default function LoginLayout({ children }: { children: ReactNode }) {
       const controller = new AbortController()
       const fallback = student.greetingsReview ? '/student/greetings' : homeForRole(role)
       void apiClient<{eligible:boolean; complete?:boolean}>('/spoken-v2-student/home',{signal:controller.signal})
-        .then(result=>{if(!controller.signal.aborted)router.replace(result.eligible && !result.complete ? '/student/my-home' : fallback)})
+        .then(async result=>{
+          if(controller.signal.aborted)return
+          if(result.eligible && !result.complete){router.replace('/student/my-home');return}
+          const toys=await apiClient<{eligible:boolean; complete?:boolean}>('/spoken-v2-student/toys',{signal:controller.signal})
+          if(!controller.signal.aborted)router.replace(toys.eligible && !toys.complete ? '/student/toys-and-play' : fallback)
+        })
         .catch(()=>{if(!controller.signal.aborted)router.replace(fallback)})
       return ()=>controller.abort()
     }

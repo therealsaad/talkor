@@ -152,3 +152,53 @@ it.each([2, 6])(
     expect((await StudentLessonFastService.next(studentId)).lessonId).toBe(fourth.lesson._id.toString())
   },
 )
+
+
+it('opens the correct Class 2 practice only after the required published assessment passes', async () => {
+  const {student, klass, first, second, third, authorization} = await fixture(2)
+  const titles = ['Greetings and Manners', 'My Home', 'Toys and Play']
+  const units = [first, second, third]
+  // Isolated curriculum with real required assessments. No fabricated progress or unlocks.
+  for (const [index, unit] of units.entries()) {
+    await Level.updateOne({_id:unit.level.id}, {$set:{
+      title:titles[index], status:'active', availability:'PUBLISHED',
+      requiredLevelId:units[index-1]?.level._id ?? null,
+    }})
+    await Lesson.updateOne({_id:unit.lesson.id}, {$set:{status:'active'}})
+    await Activity.updateOne({_id:unit.activity.id}, {$set:{status:'active'}})
+  }
+  const studentId = student.id
+  const next = () => request(app).get('/api/students/me/next-lesson').set('Authorization',authorization).expect(200)
+  const start = (name:string) => request(app).post('/api/spoken-v2-student/'+name+'/start')
+    .set('Authorization',authorization).send({})
+  const assess = (index:number, answer:string) => ProgressService.submitAttempt({
+    studentId, activityId:units[index].activity.id, answer, startedAt:new Date(Date.now()-1500),
+    hintsUsed:0, idempotencyKey:'grade-two-'+index+'-'+answer,
+  })
+  await ProgressService.getForStudent(studentId,klass.id)
+  await start('home').expect(403)
+  await start('toys').expect(403)
+  await assess(0,'NO')
+  await start('home').expect(403)
+  for (const [index, unit] of units.entries()) {
+    expect((await next()).body.data.lessonId).toBe(unit.lesson.id)
+    if (index === 1) {
+      expect((await start('home').expect(200)).body.data).toMatchObject({watched:false,cursor:0})
+      await start('toys').expect(403)
+    }
+    if (index === 2) {
+      await start('home').expect(403)
+      const state = (await start('toys').expect(200)).body.data
+      expect(state).toMatchObject({watched:false,cursor:0,sessionId:'spoken-v2-g02-l03-s01'})
+      await request(app).post('/api/spoken-v2-student/toys/finish').set('Authorization',authorization)
+        .send({attempt:state.attempt}).expect(409)
+      await Level.updateOne({_id:unit.level.id},{$set:{availability:'UPCOMING'}})
+      await start('toys').expect(403)
+      await Level.updateOne({_id:unit.level.id},{$set:{availability:'PUBLISHED'}})
+    }
+    await assess(index,'YES')
+    const saved = await ProgressService.getForStudent(studentId,klass.id)
+    expect(saved.levels.find(row=>row.levelId.equals(unit.level._id))?.status).toBe('completed')
+  }
+  await start('toys').expect(403)
+})

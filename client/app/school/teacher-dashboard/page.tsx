@@ -6,6 +6,7 @@ import { Activity, Bell, BookOpen, CheckCircle2, Clock3, KeyRound, Users } from 
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
 import { ApiError } from '@/lib/api-client'
+import { Class2LearningMap } from '@/features/lessons/grades/class-02/Class2LearningMap'
 import { schoolService, type KGTeacherDashboard } from '@/services/school-service'
 import { teacherPortalService, type TeacherCalendar, type TeacherResource, type TeacherTeachingSession } from '@/services/teacher-portal-service'
 import styles from '../teacher-portal.module.css'
@@ -130,6 +131,8 @@ export default function TeacherDashboardPage() {
     }
     return [...groups.values()].sort((a, b) => a.grade - b.grade || a.className.localeCompare(b.className))
   }, [students])
+  const class2Authorized = classes.some((group) => group.grade === 2) ||
+    teachingCalendar?.classrooms.some((classroom) => classroom.grade === 2) === true
 
   async function resetPin(student: TeacherStudent) {
     setError('')
@@ -244,6 +247,10 @@ export default function TeacherDashboardPage() {
               Level {level} preview
             </Link>)}
           </div>
+        </section>}
+
+        {class2Authorized && <section id="class2-learning-map" style={panelStyle}>
+          <Class2LearningMap mode="staff" />
         </section>}
 
         <section id="notifications" style={panelStyle}>

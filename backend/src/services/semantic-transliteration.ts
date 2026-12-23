@@ -3,6 +3,7 @@
  * credit. Every normalized phrase is still checked against the exact rubric. */
 const englishSounds:Readonly<Record<string,string>>=Object.freeze({
  'बैग':'bag','बॅग':'bag','बैकपैक':'backpack','बॅकपॅक':'backpack',
+ 'बॉय':'boy','गर्ल':'girl','फ्रेंड':'friend','हेलो':'hello','हॅलो':'hello','हाय':'hi','टैग':'tag','लुक':'look','एंड':'and','नेम':'name',
  'बुक':'book','स्कूल':'school','टीचर':'teacher','रेड':'red','ब्लू':'blue','ग्रीन':'green',
  'येलो':'yellow','येल्लो':'yellow','ब्लैक':'black','ब्लॅक':'black','व्हाइट':'white','वाइट':'white',
  'पिंक':'pink','ब्राउन':'brown','ऑरेंज':'orange','पर्पल':'purple',

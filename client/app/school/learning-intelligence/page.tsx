@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react'
 import { BrainCircuit, RefreshCw, GraduationCap, Activity, Clock3, Target } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { PageHeader, MetricCard, SectionCard, FilterBar, DataTable, ApplicationState, BarChart, TrendChart } from '@/components/educator-ui'
-import { learningIntelligenceService, type LearningOverview, type SkillEvidence, type LearningDifficulty } from '@/services/learning-intelligence-service'
+import { learningIntelligenceService, type LearningOverview, type SkillEvidence, type LearningDifficulty, type AICurriculumReadiness } from '@/services/learning-intelligence-service'
 import './learning-intelligence.css'
 
 export default function LearningIntelligencePage() {
+  const [aiReadiness, setAiReadiness] = useState<AICurriculumReadiness | null>(null)
+  const [aiReadinessLoading, setAiReadinessLoading] = useState(true)
   const [overview, setOverview] = useState<LearningOverview | null>(null)
   const [skills, setSkills] = useState<SkillEvidence[]>([])
   const [difficulties, setDifficulties] = useState<LearningDifficulty[]>([])
@@ -41,6 +43,17 @@ export default function LearningIntelligencePage() {
     }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [grade, className, from, to, reload])
+
+  useEffect(() => {
+    let active = true
+    setAiReadinessLoading(true)
+    setAiReadiness(null)
+    learningIntelligenceService.aiCurriculumReadiness().then(result => {
+      if (active) setAiReadiness(result)
+    }).catch(() => { /* independent of the existing school evidence panels */ })
+      .finally(() => { if (active) setAiReadinessLoading(false) })
+    return () => { active = false }
+  }, [reload])
 
   const clearFilters = () => { setGrade(''); setClassName(''); setFrom(''); setTo('') }
 
@@ -84,6 +97,16 @@ export default function LearningIntelligencePage() {
           <MetricCard label="Active interventions / plans" value={overview ? `${overview.activeInterventions} / ${overview.activeLearningPlans}` : null} loading={loading} unavailable={!loading && overview == null} supportingText={`Overdue reviews: ${overview?.overdueInterventionReviews ?? '—'}`} />
         </section>
 
+        {grade !== '0' ? <SectionCard title="AI curriculum coverage" description="Non-KG authored validation scopes; this is code coverage, not measured AI accuracy, school release or a student score.">
+          {aiReadiness ? <>
+            <p>{aiReadiness.guidedAdapters} guided adapters and {aiReadiness.staffSemanticAdapters} staff-only semantic adapters across {aiReadiness.nonKgAddresses} planned non-KG level addresses.</p>
+            <ul>
+              {aiReadiness.levels.map(level => <li key={level.address}>{level.title}: {level.modelSupportedSpeakingSteps} of {level.totalSpeakingSteps} speaking tasks have model scopes; {level.localOnlySpeakingSteps} local-only.</li>)}
+            </ul>
+            <p>Live acceptance and educator release approval are separate requirements.</p>
+          </> : <p role="status">{aiReadinessLoading ? 'Checking curriculum coverage…' : 'Curriculum coverage unavailable.'}</p>}
+        </SectionCard> : null}
+
         <section className="intelligence-grid">
           <SectionCard title="English skill evidence" description="Classification depends on existing activity type mappings">
             {skills.length ? <BarChart title="Average accuracy by skill" data={skills.map((skill) => ({ label: skill.skill, value: skill.averageAccuracy ?? 0 }))} summary="Scores are averages of recorded attempts for mapped activity types." /> : <ApplicationState kind="insufficient" title="Skill evidence unavailable" description="No mapped activity attempts exist for the selected evidence scope." />}
@@ -125,3 +148,4 @@ export default function LearningIntelligencePage() {
     </SchoolShell>
   )
 }
+

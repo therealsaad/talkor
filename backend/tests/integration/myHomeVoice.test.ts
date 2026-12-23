@@ -1,9 +1,10 @@
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Level } from '../../src/models/Level'
+import { Types } from 'mongoose'
 /** Real routes, JWTs and disposable database. No speech provider calls. */
 import express from 'express'
 import request from 'supertest'
-import { connectTestDatabase, disconnectTestDatabase } from './dbTestUtils'
+import { clearTestDatabase, connectTestDatabase, disconnectTestDatabase } from './dbTestUtils'
 import { env } from '../../src/config/env'
 import { errorHandler } from '../../src/middleware/error'
 import { School } from '../../src/models/School'
@@ -14,6 +15,9 @@ import * as speech from '../../src/providers/speech'
 import staff from '../../src/routes/spoken-v2-staff-voice.routes'
 import students from '../../src/routes/spoken-v2-student.routes'
 import { signToken } from '../../src/utils/jwt'
+import { classTwoPractice } from '../../src/services/class-two-practice'
+import { toyPrompts } from '../../src/curriculum/spoken-v2/toys-and-play'
+import { homePrompts } from '../../src/curriculum/spoken-v2/my-home'
 
 const app = express()
 app.use(express.json())
@@ -21,6 +25,7 @@ app.use('/staff', staff)
 app.use('/students', students)
 app.use(errorHandler)
 beforeAll(connectTestDatabase, 90000)
+afterEach(clearTestDatabase)
 afterAll(disconnectTestDatabase)
 
 test('signed staff audio, language binding and gated student playback, resume and acknowledgements', async () => {
@@ -58,6 +63,14 @@ test('signed staff audio, language binding and gated student playback, resume an
     await request(app).post('/staff/prompt').set('Authorization',auth('SCHOOL_ADMIN')).send({...body,locale:'mr'}).expect(200)
     const prompt=await request(app).post('/staff/prompt').set('Authorization',teacher).send(body).expect(200)
     expect(azure.mock.calls[1][1]).toMatchObject({language:'hi-IN',englishReturn:'House. This is my house.'})
+    const toyId='spoken-v2-g02-l03-s01'
+    const toyBody={sessionId:toyId,locale:'mr'}
+    await request(app).post('/students/prompt').set('Authorization',auth('STUDENT')).send(toyBody).expect(403)
+    await request(app).post('/students/toys/start').set('Authorization',auth('STUDENT')).expect(403)
+    await request(app).post('/students/toys/start').set('Authorization',teacher).expect(403)
+    await request(app).post('/staff/prompt').set('Authorization',auth('SCHOOL_ADMIN')).send(toyBody).expect(200)
+    const toyPrompt=(await request(app).post('/staff/prompt').set('Authorization',teacher).send(toyBody).expect(200)).body.data
+    expect(azure.mock.calls.at(-1)?.[1]).toMatchObject({language:'mr-IN',englishReturn:'Ball. I have a ball.'})
     const turn=(locale:string)=>request(app).post('/staff/turn').set('Authorization',teacher)
       .field('sessionId',sessionId).field('locale',locale).field('ticket',prompt.body.data.ticket)
       .field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
@@ -68,6 +81,15 @@ test('signed staff audio, language binding and gated student playback, resume an
     const success=(await turn('hi').expect(200)).body.data
     expect(success).toMatchObject({advance:true,retry:false,message:'Perfect! Well done!'})
     expect(success.ticket).toBeUndefined()
+    const toyTurn=(ticket:string)=>request(app).post('/staff/turn').set('Authorization',teacher)
+      .field('sessionId',toyId).field('locale','mr').field('ticket',ticket)
+      .field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+    await toyTurn(prompt.body.data.ticket).expect(403)
+    expect((await toyTurn(toyPrompt.ticket).expect(200)).body.data).toMatchObject({advance:false,retry:true})
+    transcript='I have a ball.'
+    const toySuccess=(await toyTurn(toyPrompt.ticket).expect(200)).body.data
+    expect(toySuccess).toMatchObject({advance:true,retry:false,message:'Perfect! Well done!'})
+    expect(toySuccess.ticket).toBeUndefined()
     expect(await Progress.countDocuments()).toBe(0)
 
     const studentAuth = auth('STUDENT')
@@ -129,4 +151,75 @@ test('signed staff audio, language binding and gated student playback, resume an
     Object.assign(env,provider)
     jest.restoreAllMocks()
   }
+}, 60000)
+
+test('Level 3 practice enforces Level 2 completion and server-owned resume', async () => {
+  const school=await School.create({name:'Toys prerequisite',code:'QA2TOYS',passwordHash:'fixture'})
+  const student=await Student.create({schoolId:school.id,grade:2,fullName:'Toy Learner',rollNumber:'2',passwordHash:'fixture'})
+  const grade=await CurriculumClass.create({grade:2,name:'Class Two Toys',order:3,status:'active'})
+  const level=(number:number,title:string,requiredLevelId?:string)=>Level.create({
+    classId:grade.id,number,title,place:title,order:number,status:'active',availability:'PUBLISHED',
+    ...(requiredLevelId?{requiredLevelId}:{}),
+  })
+  const first=await level(1,'Greetings and Manners')
+  const second=await level(2,'My Home',first.id)
+  const third=await level(3,'Toys and Play',second.id)
+  const progress=await Progress.create({studentId:student.id,classId:grade.id,levels:[
+    {levelId:second.id,status:'unlocked'}, {levelId:third.id,status:'unlocked'},
+  ]})
+  const practice=classTwoPractice({
+    number:3,title:'toys and play',field:'toysPractice',prefix:'toys',
+    prompts:toyPrompts,accepted:true,duration:1,
+  })
+  const actor={role:'STUDENT',id:student.id,schoolId:school.id}
+  await expect(practice.readState(actor)).rejects.toMatchObject({statusCode:403})
+  await expect(practice.readState({...actor,schoolId:new Types.ObjectId().toString()})).rejects.toMatchObject({statusCode:403})
+  progress.levels[0].status='completed'
+  progress.levels[0].completedAt=new Date()
+  await progress.save()
+  // A stale completion for Level 2 alone must never grant Level 3 access.
+  await expect(practice.readState(actor)).rejects.toMatchObject({statusCode:403})
+  progress.levels.push({levelId:first._id,status:'completed',completedAt:new Date(),lessons:[],accuracy:100,totalTimeMs:1000})
+  await progress.save()
+  const started=await practice.readState(actor,'start')
+  expect(started).toMatchObject({cursor:0,watched:false,sessionId:toyPrompts[0].id})
+  await Progress.updateOne({_id:progress.id},{$set:{'toysPractice.started':new Date(Date.now()-1100)}})
+  const finished=await practice.readState(actor,'finish',started.attempt)
+  expect(finished).toMatchObject({cursor:0,watched:true,sessionId:toyPrompts[0].id})
+  const ticket=await practice.receiptFor(actor,toyPrompts[0].id,'Bearer fixture')
+  await expect(practice.acknowledge(actor,'Bearer fixture',toyPrompts[0].id,ticket)).resolves.toMatchObject({
+    cursor:1,watched:true,sessionId:toyPrompts[1].id,
+  })
+  await expect(practice.acknowledge(actor,'Bearer fixture',toyPrompts[0].id,ticket)).rejects.toMatchObject({statusCode:403})
+}, 60000)
+
+test('final Level 2 acknowledgement completes the level and unlocks Level 3', async () => {
+  const school=await School.create({name:'Sequential completion',code:'QA2SEQ',passwordHash:'fixture'})
+  const student=await Student.create({schoolId:school.id,grade:2,fullName:'Sequential Learner',rollNumber:'3',passwordHash:'fixture'})
+  const grade=await CurriculumClass.create({grade:2,name:'Class Two Sequential',order:4,status:'active'})
+  const level=(number:number,title:string,requiredLevelId?:string)=>Level.create({
+    classId:grade.id,number,title,place:title,order:number,status:'active',availability:'PUBLISHED',
+    ...(requiredLevelId?{requiredLevelId}:{}),
+  })
+  const first=await level(1,'Greetings and Manners')
+  const second=await level(2,'My Home',first.id)
+  const third=await level(3,'Toys and Play',second.id)
+  const progress=await Progress.create({studentId:student.id,classId:grade.id,levels:[
+    {levelId:first.id,status:'completed',completedAt:new Date()},
+    {levelId:second.id,status:'unlocked'},
+    {levelId:third.id,status:'locked'},
+  ]})
+  const practice=classTwoPractice({
+    number:2,title:'my home',field:'homePractice',prefix:'home',
+    prompts:homePrompts.slice(0,1),accepted:true,duration:1,
+  })
+  const actor={role:'STUDENT',id:student.id,schoolId:school.id}
+  const started=await practice.readState(actor,'start')
+  await Progress.updateOne({_id:progress.id},{$set:{'homePractice.started':new Date(Date.now()-1100)}})
+  await practice.readState(actor,'finish',started.attempt)
+  const ticket=await practice.receiptFor(actor,homePrompts[0].id,'Bearer fixture')
+  await practice.acknowledge(actor,'Bearer fixture',homePrompts[0].id,ticket)
+  const saved=await Progress.findById(progress.id).lean()
+  expect(saved?.levels.find(item=>item.levelId.equals(second.id))).toMatchObject({status:'completed'})
+  expect(saved?.levels.find(item=>item.levelId.equals(third.id))).toMatchObject({status:'unlocked'})
 }, 60000)

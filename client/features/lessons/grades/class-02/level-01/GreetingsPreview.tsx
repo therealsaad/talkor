@@ -53,7 +53,7 @@ export function GreetingsPreview() {
 }
 
 const cues = {
-  en: ['Practise speaking','Preparing…','Miss Julie is speaking','Listening','Processing','Correct!','Try Again','Stop','No speech heard.','Allow microphone access and check your device.','Audio or recognition unavailable.','Staff voice unavailable.','Practice reviewed · no score saved','Check voice access'],
+  en: ['Practise speaking','Preparing…','Miss Julie is speaking','Your turn! Speak in English.','Processing','Correct!','Try Again','Stop','No speech heard.','Allow microphone access and check your device.','Audio or recognition unavailable.','Staff voice unavailable.','Practice reviewed · no score saved','Check voice access'],
   hi: ['बोलने का अभ्यास','तैयारी हो रही है…','मिस जूली बोल रही हैं','सुन रही हूँ','जाँच जारी है','सही है!','फिर कोशिश करो','रोकें','आवाज़ नहीं आई।','माइक्रोफ़ोन की अनुमति और उपकरण जाँचें।','आवाज़ या पहचान उपलब्ध नहीं है।','आवाज़ का अभ्यास उपलब्ध नहीं है।','अभ्यास समाप्त · अंक सहेजे नहीं गए','फिर जाँचें'],
   mr: ['बोलण्याचा सराव','तयारी सुरू आहे…','मिस जुली बोलत आहेत','ऐकत आहे','तपासत आहे','बरोबर!','पुन्हा प्रयत्न कर','थांबा','आवाज आला नाही.','मायक्रोफोनची परवानगी आणि उपकरण तपासा.','आवाज किंवा ओळख उपलब्ध नाही.','आवाजाचा सराव उपलब्ध नाही.','सराव संपला · गुण जतन केले नाहीत','पुन्हा तपासा'],
 }
@@ -145,6 +145,13 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
       setState(storyTransition(state, {type:'JUMP', index}, draft.sessions))
     }
   }
+
+  const startedTurn = useRef<string | null>(null)
+  useEffect(() => {
+    if (!student || intro || !available || phase !== 'idle' || startedTurn.current === id || document.hidden) return
+    startedTurn.current = id
+    void voice.start('practice', false)
+  }, [student, intro, available, phase, id, voice.start])
 
   // Student feedback is acknowledged by the server before the cursor moves.
   useEffect(() => {
