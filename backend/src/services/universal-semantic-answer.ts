@@ -2,6 +2,7 @@ import coloursLessonWideRegistry from '../curriculum/spoken-v2/semantic-colours-
 import lessonWideRegistry from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
 import reviewed from '../curriculum/spoken-v2/semantic-curriculum-reviewed.json'
+import {draftPracticeRubric,type DraftPracticeRow} from '../curriculum/spoken-v2/universal-draft-practice'
 import {brainOrigin} from '../config/voice-service-origins'
 import {logger} from '../utils/logger'
 import {env} from '../config/env'
@@ -45,7 +46,7 @@ export function registeredValidationRubric(lessonId:string,revision:string,step:
 // Closed, compositional grammars for reviewed Class 1 picture, context and colour tasks.
 // Every word is fixed or a reviewed target; no wildcard captures learner data.
 // Novel forms are model-only (uncertain on outage), never new rule matches.
-export function composedPictureCandidate(r:Rubric|LessonWideRubric,phrase:string){
+export function composedPictureCandidate(r:Rubric|LessonWideRubric|DraftPracticeRow,phrase:string){
  if('pictureContext' in r&&r.pictureContext&&pictureIdentificationCandidate(r.pictureContext,phrase))return true
  if(r.lessonId!=='spoken-v2-g01-l01'||r.kind!=='vocabulary'||r.grammar!=='not-required'||('targets' in r&&r.targets.length!==1))return false
  const target='targets' in r?r.targets[0]:r.target
@@ -57,7 +58,7 @@ export function composedPictureCandidate(r:Rubric|LessonWideRubric,phrase:string
  return new RegExp('^'+prefix+determiner+nouns[target]+'$').test(phrase)
 }
 const colours=new Set(['red','blue','green','yellow','black','white','pink','orange','brown','purple'])
-export function composedColourCandidate(r:Rubric|LessonWideRubric,phrase:string){
+export function composedColourCandidate(r:Rubric|LessonWideRubric|DraftPracticeRow,phrase:string){
  if(r.lessonId!=='spoken-v2-g01-l02'||('targets' in r&&r.targets.length!==1))return false
  const target='targets' in r?r.targets[0]:r.target
  if(!colours.has(target))return false
@@ -67,7 +68,7 @@ export function composedColourCandidate(r:Rubric|LessonWideRubric,phrase:string)
  const prefix='(?:i (?:think|guess) )?(?:(?:this|that|it) (?:is|s|looks) |(?:this card|that card|the card|the colour|the color) is |i (?:can see|see) )'
  return new RegExp('^'+prefix+target+'(?: in (?:colour|color))?$').test(phrase)
 }
-export function composedContextCandidate(r:Rubric|LessonWideRubric,phrase:string){
+export function composedContextCandidate(r:Rubric|LessonWideRubric|DraftPracticeRow,phrase:string){
  if(r.lessonId!=='spoken-v2-g01-l01'||r.kind!=='contextual'||r.grammar!=='not-required'||'targets' in r)return false
  if(r.target==='bag'&&['spoken-v2-g01-l01-s04-t06','spoken-v2-g01-l01-s07-t05'].includes(r.stepId))
   return /^(?:i|we) (?:carry|keep|put) (?:(?:my|our|the) )?books in (?:(?:a|the|my|our) )?(?:bag|backpack|school bag|schoolbag|book bag|bookbag|rucksack|satchel)$/.test(phrase)
@@ -75,7 +76,7 @@ export function composedContextCandidate(r:Rubric|LessonWideRubric,phrase:string
   return /^(?:(?:a|an|the|my|our) )?(?:teacher|educator|instructor) (?:helps (?:me|us) learn|teaches (?:me|us)(?: english)?)$/.test(phrase)
  return false
 }
-export function boundedRubricCandidate(r:Rubric|LessonWideRubric,transcript:string|null,allowTransliteration=false){
+export function boundedRubricCandidate(r:Rubric|LessonWideRubric|DraftPracticeRow,transcript:string|null,allowTransliteration=false){
  if(!transcript||transcript.length>120)return null
  const normalized=transcript.normalize('NFKC').toLowerCase().trim()
  // A single terminal question mark from STT can indicate a tentative answer.
@@ -98,9 +99,9 @@ export function parseUniversalDecision(value:unknown,scope:Record<string,string>
  if(Object.entries(scope).some(([k,v])=>result[k]!==v))return null
  return result.verdict==='match'||result.verdict==='partial'||result.verdict==='retry'||result.verdict==='uncertain'?result.verdict:null
 }
-export async function evaluateUniversalAnswer(lessonId:string,revision:string,step:SemanticStep,transcript:string|null,signal:AbortSignal,breaker?:SemanticCircuitBreaker):Promise<SemanticDecision|null>{
+export async function evaluateUniversalAnswer(lessonId:string,revision:string,step:SemanticStep,transcript:string|null,signal:AbortSignal,breaker?:SemanticCircuitBreaker,allowStaffDraft=false):Promise<SemanticDecision|null>{
  if(!universalSemanticEnabled()||signal.aborted)return null
- const rubric=registeredValidationRubric(lessonId,revision,step)
+ const rubric=allowStaffDraft?draftPracticeRubric(lessonId,revision,step):registeredValidationRubric(lessonId,revision,step)
  if(!rubric)return null
  const candidate=boundedRubricCandidate(rubric,transcript,process.env.TALKORA_SEMANTIC_MULTILINGUAL_ENABLED==='true')
  const scope={version:UNIVERSAL_SEMANTIC_VERSION,lessonId,revision,stepId:step.id}

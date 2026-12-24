@@ -447,3 +447,18 @@ test('guided voice work admits only bounded concurrent requests',()=>{
  assert.match(route,/router.post\('\/guided\/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload/)
  assert.match(route,/router.post\('\/guided\/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission/)
 })
+
+
+test('universal staff rehearsal has isolated authenticated routing and requires completed model feedback',()=>{
+ const staff=read('backend/src/routes/spoken-v2-staff-voice.routes.ts')
+ const rehearsal=read('backend/src/routes/spoken-v2-universal-rehearsal.routes.ts')
+ const feedback=read('backend/src/services/universal-draft-rehearsal.ts')
+ const hook=read('client/features/lessons/use-story-voice.ts')
+ assert.match(staff,/requireRole\('TEACHER','SCHOOL_ADMIN'\)/)
+ assert.match(staff,/router.use\('\/universal',universalRehearsal\)/)
+ assert.match(rehearsal,/readTeacherContext\(scope,fields.ticket/)
+ assert.match(rehearsal,/evaluateUniversalAnswer\(row.lessonId,row.revision,draftSemanticStep\(row\),result.transcript,abort.signal,undefined,true\)/)
+ assert.match(feedback,/decision\?\.source==='QWEN_SEMANTIC'&&decision.verdict==='match'/)
+ assert.match(hook,/if\(universalReview\)\{[\s\S]*?reply.heard&&reply.advance===true&&!reply.retry\)\{setCompletedSession/)
+ assert.doesNotMatch(rehearsal,/recordTeachingPractice|acknowledgeGuided|Student\.update|studentReleaseCertified:true/)
+})

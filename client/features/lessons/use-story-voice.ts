@@ -22,17 +22,18 @@ export type StoryVoiceAudience='staff'|'student'
 type Feedback=AudioReply&{streamTicket?:string;teacherContext?:string;teachingSource?:string;message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string}
 type RecoveryPayload={kind:'feedback';feedback:Feedback}|{kind:'taught';ticket:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
-export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'){
+export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'|'universal'){
  const greetings=sessionId.startsWith('spoken-v2-g02-l01-')
  const home=sessionId.startsWith('spoken-v2-g02-l02-')
  const toys=sessionId.startsWith('spoken-v2-g02-l03-')
  const classTwo=greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
+ const universalReview=audience==='staff'&&staffRehearsal==='universal'
  const coloursReview=audience==='staff'&&staffRehearsal==='colours'
  const helloGuided=audience==='student'&&micro&&/^spoken-v2-g01-l01-s\d{2}-t\d{2}$/.test(sessionId)
  const coloursStudent=audience==='student'&&/^spoken-v2-g01-l02-s\d{2}(?:-t\d{2})?$/.test(sessionId)
- const baseEndpoint=audience==='student'?(coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'):coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
+ const baseEndpoint=audience==='student'?(coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'):universalReview?'/spoken-v2-staff-voice/universal':coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
  const endpoint=baseEndpoint+(micro?'/guided':'')
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
@@ -214,9 +215,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    messageIsFeedback=false
    if(!current())return
    teacherContext=!interrupted&&micro&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048?reply.teacherContext:undefined
+   if(universalReview&&!interrupted&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048)teacherContext=reply.teacherContext
    if(pending.current?.reply.kind==='feedback'&&pending.current.reply.feedback===reply)pending.current.played=true
    if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);if(current())clearPending();return}
    clearPending()
+   if(universalReview){
+    if(reply.heard&&reply.advance===true&&!reply.retry){setCompletedSession(sessionId);setPhase('feedback');return}
+    if(reply.retry&&teacherContext&&attempts<3){await listen();return}
+    setPhase('retry');return
+   }
    if(guided){
     if(reply.advance===true&&!reply.retry&&reply.practice?.practisedSessionIds.includes(sessionId)){
      onPractice?.(reply.practice);setCompletedSession(sessionId);setPhase('feedback');return
@@ -283,7 +290,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if((!heard&&!detectorUnavailable&&!guidedClass1)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
-    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if((micro||classTwo)&&promptTicket)form.append('ticket',promptTicket);if(micro&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')
+    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(guided)form.append('guided','1');if((micro||classTwo||universalReview)&&promptTicket)form.append('ticket',promptTicket);if((micro||universalReview)&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')
     if(timingId){
      const measuredLevel=coloursStudent?'class1-l2':'class1-l1'
      if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd',measuredLevel,lastVoiceAt)
@@ -304,10 +311,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     })().catch(fail)
    }
    recorder.start(150);interruptionTiming?.micReady();interruptionTiming=undefined;setPhase('listening')
-   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:(home||toys)&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro?9000:6500,sampleIntervalMs:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
+   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:universalReview?1500:(home||toys)&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:micro||universalReview?9000:6500,sampleIntervalMs:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch
-   r.timer=window.setTimeout(stop,micro||toys&&sessionId.endsWith('-s16')?12000:10000)
+   r.timer=window.setTimeout(stop,micro||universalReview||toys&&sessionId.endsWith('-s16')?12000:10000)
   }
   try{
    if(!micro&&mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw new DOMException('mic unavailable','NotSupportedError')
@@ -335,7 +342,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     await play(prompt.support)
     if(!current())return
    }
-   setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');if(classTwo){
+   setMessage(prompt.text);setMessageLocale('en');setMessageKind('prompt');setPhase('speaking');if(classTwo||universalReview){
     if(!promptTicket)throw Error('missing staff prompt ticket')
     setMessageLocale(locale)
     await play(prompt)

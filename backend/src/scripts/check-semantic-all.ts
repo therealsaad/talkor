@@ -5,6 +5,7 @@ import {runExpandedSemanticAcceptance} from '../services/semantic-expanded-accep
 import {runHelloLessonWideAcceptance,runColoursLessonWideAcceptance,runComposedPictureAcceptance,runComposedClassroomAcceptance} from '../services/semantic-hello-acceptance'
 import {semanticCurriculumReadiness} from '../services/semantic-curriculum-readiness'
 import {runReviewedSemanticAcceptance} from '../services/semantic-reviewed-acceptance'
+import {runDraftSemanticAcceptance} from '../services/semantic-draft-acceptance'
 import {warmQwen} from '../services/qwen-warmup.service'
 
 async function main(){
@@ -24,13 +25,14 @@ async function main(){
  const composed=await runComposedPictureAcceptance()
  const classroom=await runComposedClassroomAcceptance()
  const reviewed=await runReviewedSemanticAcceptance()
+ const drafts=process.env.TALKORA_CURRICULUM_SEMANTIC_STAFF_ENABLED==='true'?await runDraftSemanticAcceptance():null
  const postflight=await checkSemanticCapabilities(REQUIRED_SEMANTIC_EVALUATION_POLICY)
- const passed=expanded.passed&&hello.passed&&colours.passed&&composed.passed&&classroom.passed&&reviewed.passed&&postflight.passed
+ const passed=expanded.passed&&hello.passed&&colours.passed&&composed.passed&&classroom.passed&&reviewed.passed&&(drafts?.passed??true)&&postflight.passed
  // A failed run must be diagnosable without scrolling hundreds of cases or printing learner speech.
  const groups={baseline:expanded.baseline.checks,multilingual:expanded.multilingualChecks,negative:expanded.negativeChecks,
-  hello:hello.checks,colours:colours.checks,composed:composed.checks,classroom:classroom.checks,reviewed:reviewed.checks}
+  hello:hello.checks,colours:colours.checks,composed:composed.checks,classroom:classroom.checks,reviewed:reviewed.checks,drafts:drafts?.checks??[]}
  const failedChecks=Object.entries(groups).flatMap(([suite,checks])=>checks.filter(c=>!c.passed).map(c=>({suite,...c})))
- console.log(JSON.stringify({preflight,warmupPassed,postflight,expanded,hello,colours,composed,classroom,reviewed,curriculum:semanticCurriculumReadiness(),
+ console.log(JSON.stringify({preflight,warmupPassed,postflight,expanded,hello,colours,composed,classroom,reviewed,drafts,universalDraftInferenceVerified:drafts?.passed===true,curriculum:semanticCurriculumReadiness(),
   failedChecks,passed,studentReleaseCertified:false},null,2))
  if(!passed)process.exitCode=1
 }
