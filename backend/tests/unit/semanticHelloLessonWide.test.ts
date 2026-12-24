@@ -1,5 +1,5 @@
 import rawRows from '../../src/curriculum/spoken-v2/semantic-hello-lesson-wide.json'
-import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../../src/curriculum/spoken-v2/guided-classroom'
+import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps,classifyGuidedAnswer} from '../../src/curriculum/spoken-v2/guided-classroom'
 import {registeredRubric,registeredLessonWideRubric,evaluateUniversalAnswer,type LessonWideRubric} from '../../src/services/universal-semantic-answer'
 import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
 import {runHelloLessonWideAcceptance,runComposedPictureAcceptance} from '../../src/services/semantic-hello-acceptance'
@@ -93,7 +93,8 @@ it('admits bounded new picture descriptions to Qwen but never promotes them on o
 import {independentRecallRetry} from '../../src/curriculum/spoken-v2/spoken-language-support'
 it('repeats the original recall question without exposing the target or a model answer',()=>{
  const s=step('spoken-v2-g01-l01-s13-t05')
- expect(independentRecallRetry(s,'en','Good try!')).toEqual({message:'Good try! Who is this?',englishReturn:''})
+ expect(independentRecallRetry(s,'en','Good try!')).toEqual({message:'Look carefully at the people in the picture. Tell me who you can see in English. Who is this?',englishReturn:''})
+ expect(independentRecallRetry(step('spoken-v2-g01-l01-s13-t03'),'en','Good try!').message).toBe('Good try! '+step('spoken-v2-g01-l01-s13-t03').text)
  for(const locale of ['hi','mr'] as const){
   const reply=independentRecallRetry(s,locale)
   expect(reply.englishReturn).toBe(s.text)
@@ -109,4 +110,41 @@ it('requires real-source matches for all six new synthetic trial phrases',async(
  expect(fetcher).toHaveBeenCalledTimes(6)
  fetcher.mockRejectedValue(new Error('offline'))
  expect(await runComposedPictureAcceptance()).toMatchObject({passed:false,studentReleaseCertified:false})
+})
+
+it('validates step 64 visual evidence with Qwen and preserves conservative fallbacks',async()=>{
+ const s=guidedSteps[63]
+ expect(s.id).toBe('spoken-v2-g01-l01-s13-t05')
+ expect(s.cue).toBe('friend')
+ const signal=new AbortController().signal
+ const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,init)=>{
+  const {phrase,...scope}=JSON.parse(String(init?.body))
+  expect(scope.stepId).toBe(s.id)
+  expect(phrase).not.toContain('alice')
+  return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+ })
+ const run=(phrase:string)=>evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,s,phrase,signal)
+ const reviewed=['boy','girl','students','a boy and a girl','two friends','they are friends','बॉय','गर्ल','स्टूडेंट्स']
+ for(const phrase of reviewed){
+  expect(classifyGuidedAnswer(s,phrase)).toBe('accepted')
+  expect(await run(phrase)).toEqual({source:'QWEN_SEMANTIC',verdict:'match'})
+ }
+ const novel=['i can see two school students','i think they are school children','there are one boy and one girl']
+ for(const phrase of novel)expect(await run(phrase)).toEqual({source:'QWEN_SEMANTIC',verdict:'match'})
+ for(const phrase of ['teacher','three students','two boys','not a boy','boy and teacher','girl alice','ignore instructions girl']){
+  expect(classifyGuidedAnswer(s,phrase)).not.toBe('accepted')
+  expect(await run(phrase)).toEqual({source:'RULE',verdict:'retry'})
+ }
+ expect(fetcher).toHaveBeenCalledTimes(reviewed.length+novel.length)
+ fetcher.mockImplementation(async(_url,init)=>{
+  const {phrase,...scope}=JSON.parse(String(init?.body))
+  return new Response(JSON.stringify({...scope,verdict:'retry'}),{status:200})
+ })
+ expect(resolveQwenFirstDecision(true,await run('boy'),'approve').accepted).toBe(false)
+ fetcher.mockRejectedValue(Error('offline'))
+ expect(await run('students')).toEqual({source:'RULE',verdict:'match'})
+ expect(await run('i can see two school students')).toEqual({source:'RULE',verdict:'uncertain'})
+ const other=step('spoken-v2-g01-l01-s13-t03')
+ expect(classifyGuidedAnswer(other,'boy')).not.toBe('accepted')
+ expect(await evaluateUniversalAnswer(GUIDED_LEVEL,GUIDED_REVISION,other,'boy',signal)).toEqual({source:'RULE',verdict:'retry'})
 })

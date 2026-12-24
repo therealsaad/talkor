@@ -83,6 +83,17 @@ export async function runComposedClassroomAcceptance(){
   {name:'private-expression',stepId:'spoken-v2-g01-l01-s07-t05',phrase:'we put our books in our school bag alice',expected:'retry',source:'RULE'},
   {name:'negated-colour',stepId:'spoken-v2-g01-l02-s04-t03',phrase:'this card is not red',expected:'retry',source:'RULE'},
   {name:'contradictory-colour',stepId:'spoken-v2-g01-l02-s13-t03',phrase:'that card is blue and red',expected:'retry',source:'RULE'},
+  {name:'picture-boy',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'boy',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'picture-girl',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'girl',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'picture-students',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'students',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'picture-pair',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'a boy and a girl',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'picture-friends',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'they are friends',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'picture-composed-group',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'i can see two school students',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'picture-code-mix',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'स्टूडेंट्स',expected:'match',source:'QWEN_SEMANTIC'},
+  {name:'picture-unrelated',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'teacher',expected:'retry',source:'RULE'},
+  {name:'picture-negation',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'not a boy',expected:'retry',source:'RULE'},
+  {name:'picture-wrong-group',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'two boys',expected:'retry',source:'RULE'},
+  {name:'picture-private',stepId:'spoken-v2-g01-l01-s13-t05',phrase:'girl alice',expected:'retry',source:'RULE'},
   {name:'repeat-scope',stepId:'spoken-v2-g01-l02-s01-t03',phrase:'this card is red',expected:'retry',source:'RULE'},
  ] as const
  const checks=[]

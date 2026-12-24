@@ -7,11 +7,12 @@ import {env} from '../config/env'
 import type {SemanticCircuitBreaker} from './semantic-circuit-breaker'
 import {canonicalSpokenEnglish} from './semantic-transliteration'
 import {semanticMode} from './semantic-answer-evaluator'
+import {pictureIdentificationCandidate,type PictureContext} from '../curriculum/spoken-v2/reviewed-picture-context'
 
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
 type Rubric=typeof registry[number]
-export type LessonWideRubric={lessonId:string;revision:string;stepId:string;kind:string;target:string;targets:string[];question:string;grammar:string;independent:boolean;matches:string[];candidates:string[];partials:string[];negativeProbe:string}
+export type LessonWideRubric={lessonId:string;revision:string;stepId:string;kind:string;target:string;targets:string[];question:string;grammar:string;independent:boolean;matches:string[];candidates:string[];partials:string[];negativeProbe:string;pictureContext?:PictureContext}
 export type SemanticStep={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
 export type SemanticDecision={verdict:UniversalVerdict;source:'RULE'|'QWEN_SEMANTIC'}
 export function universalSemanticEnabled(){
@@ -39,6 +40,7 @@ export function registeredValidationRubric(lessonId:string,revision:string,step:
 // Every word is fixed or a reviewed target; no wildcard captures learner data.
 // Novel forms are model-only (uncertain on outage), never new rule matches.
 export function composedPictureCandidate(r:Rubric|LessonWideRubric,phrase:string){
+ if('pictureContext' in r&&r.pictureContext&&pictureIdentificationCandidate(r.pictureContext,phrase))return true
  if(r.lessonId!=='spoken-v2-g01-l01'||r.kind!=='vocabulary'||r.grammar!=='not-required'||('targets' in r&&r.targets.length!==1))return false
  const target='targets' in r?r.targets[0]:r.target
  const nouns:Record<string,string>={boy:'boy',girl:'girl',teacher:'teacher',friend:'friend',school:'school',book:'book',bag:'(?:bag|backpack|school bag|schoolbag|book bag|bookbag|rucksack|satchel)'}
