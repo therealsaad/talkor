@@ -16,6 +16,7 @@ import staff from '../../src/routes/spoken-v2-staff-voice.routes'
 import students from '../../src/routes/spoken-v2-student.routes'
 import { signToken } from '../../src/utils/jwt'
 import { classTwoPractice } from '../../src/services/class-two-practice'
+import { ProgressService } from '../../src/services/progress.service'
 import { toyPrompts } from '../../src/curriculum/spoken-v2/toys-and-play'
 import { homePrompts } from '../../src/curriculum/spoken-v2/my-home'
 
@@ -129,6 +130,11 @@ test('signed staff audio, language binding and gated student playback, resume an
     const speak = ()=>request(app).post('/students/turn').set('Authorization',studentAuth)
       .field('sessionId',sessionId).field('locale','hi').field('ticket',issued.ticket)
       .field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'})
+    transcript='please repeat'
+    const help=(await speak().expect(200)).body.data
+    expect(help).toMatchObject({advance:false,retry:true,teachingSource:'AUTHORED_CLASSROOM_HELP'})
+    expect(help.ticket).toBeUndefined()
+    expect((await Progress.findById(progress.id).lean())?.homePractice?.cursor).toBe(0)
     transcript='This is my bed.'
     expect((await speak().expect(200)).body.data.ticket).toBeUndefined()
     transcript='This is my house.'
@@ -218,7 +224,11 @@ test('final Level 2 acknowledgement completes the level and unlocks Level 3', as
   await Progress.updateOne({_id:progress.id},{$set:{'homePractice.started':new Date(Date.now()-1100)}})
   await practice.readState(actor,'finish',started.attempt)
   const ticket=await practice.receiptFor(actor,homePrompts[0].id,'Bearer fixture')
-  await practice.acknowledge(actor,'Bearer fixture',homePrompts[0].id,ticket)
+  const failure=jest.spyOn(ProgressService,'_unlockNextLevel').mockRejectedValueOnce(new Error('Interrupted after cursor write'))
+  try{await expect(practice.acknowledge(actor,'Bearer fixture',homePrompts[0].id,ticket)).rejects.toThrow('Interrupted after cursor write')}
+  finally{failure.mockRestore()}
+  await expect(practice.readState(actor)).resolves.toMatchObject({cursor:1,sessionId:null,watched:true})
+  await expect(practice.acknowledge(actor,'Bearer fixture',homePrompts[0].id,ticket)).resolves.toMatchObject({cursor:1})
   const saved=await Progress.findById(progress.id).lean()
   expect(saved?.levels.find(item=>item.levelId.equals(second.id))).toMatchObject({status:'completed'})
   expect(saved?.levels.find(item=>item.levelId.equals(third.id))).toMatchObject({status:'unlocked'})

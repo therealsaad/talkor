@@ -7,6 +7,11 @@ const valid={
  SARVAM_API_KEY:'fixture',SPEECH_PROVIDER:'sarvam',SARVAM_STT_MODEL:'saaras:v4',
  AZURE_SPEECH_KEY:'fixture',AZURE_SPEECH_REGION:'centralindia',CONVERSATION_VOICE_PROVIDER:'azure',
  TALKORA_QWEN_EXPECTED_MODEL:'qwen3:4b-instruct',TALKORA_PRODUCTION_VOICE_GUARD:'true',TALKORA_VOICE_CAPACITY_ENABLED:'true',
+ TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_GUIDED_CONVERSATION_ENABLED:'true',
+ TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',
+ TALKORA_HELLO_LESSON_WIDE_ENABLED:'true',TALKORA_COLOURS_LESSON_WIDE_ENABLED:'true',
+ TALKORA_SEMANTIC_RECALL_ENABLED:'true',TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',
+ TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'approve',
  TALKORA_EXPECTED_BACKEND_REPLICAS:'1',TALKORA_CLOUD_DEPLOYMENT_GUARD:'YES',
  CLIENT_URL:'https://school.example.invalid',TALKORA_CLASS1_AI_URL:'https://brain.example.invalid',TALKORA_BRAIN_REMOTE_APPROVED:'YES'
 }
@@ -22,4 +27,9 @@ test('missing media credentials, insecure origins and additional replicas fail c
  expect(()=>validateCloudDeployment({...valid,TALKORA_CLASS1_AI_URL:'http://127.0.0.1:8002'})).toThrow(/approved_brain_origin/)
  expect(()=>validateCloudDeployment({...valid,TALKORA_CLASS1_AI_URL:'http://127.0.0.1:8002',TALKORA_BRAIN_COLOCATED:'YES'})).not.toThrow()
  expect(JSON.stringify(cloudDeploymentChecks(valid))).not.toContain(valid.JWT_SECRET)
+})
+
+test('cloud production cannot accidentally launch in shadow or with Class 2 evaluation disabled',()=>{
+ expect(()=>validateCloudDeployment({...valid,TALKORA_SEMANTIC_EVALUATION_MODE:'shadow'})).toThrow(/semantic_authority/)
+ expect(()=>validateCloudDeployment({...valid,TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED:'false'})).toThrow(/semantic_authority/)
 })

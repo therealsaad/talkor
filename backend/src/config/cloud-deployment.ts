@@ -1,5 +1,6 @@
 import {brainOrigin} from './voice-service-origins'
 import {buildCorsOptions} from './cors-options'
+import {productionClassroomSemanticConfiguration} from './semantic-runtime'
 
 type Check={name:string;passed:boolean}
 /** Config-only preflight. No credentials, URLs, DB connection, provider calls,
@@ -17,6 +18,7 @@ export function cloudDeploymentChecks(config:NodeJS.ProcessEnv):Check[]{
  add('sarvam_saaras',config.SPEECH_PROVIDER==='sarvam'&&config.SARVAM_STT_MODEL==='saaras:v4'&&present('SARVAM_API_KEY'))
  add('azure_voice',present('AZURE_SPEECH_KEY')&&present('AZURE_SPEECH_REGION')&&config.CONVERSATION_VOICE_PROVIDER==='azure')
  add('canonical_model',config.TALKORA_QWEN_EXPECTED_MODEL==='qwen3:4b-instruct')
+ add('semantic_authority',productionClassroomSemanticConfiguration(config).passed)
  add('voice_guard',config.TALKORA_PRODUCTION_VOICE_GUARD==='true')
  add('voice_capacity',config.TALKORA_VOICE_CAPACITY_ENABLED==='true')
  add('no_demo_or_local_bypass',config.TALKORA_CLASS1_DEMO_ALL_STUDENTS!=='true'&&config.TALKORA_CLASS1_STUDENT_DEMO!=='true'&&config.CLASS2_LOCAL_QWEN_ENABLED!=='true')

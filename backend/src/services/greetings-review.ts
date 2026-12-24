@@ -48,7 +48,7 @@ export async function reviewScope(actor?:Actor) {
 
 // Server-owned Class 2 Level 1 resume. STT never adds XP or publishes a release.
 export async function reviewState(actor?:Actor,action:'read'|'start'|'finish'='read'){
-  const {levelId: _levelId,...scope}=await reviewScope(actor)
+  const {levelId,...scope}=await reviewScope(actor)
   if(action==='start'){
     await Progress.updateOne(scope,{$setOnInsert:scope},{upsert:true})
     await Progress.updateOne({...scope,'greetingsReview.watched':{$ne:true}},
@@ -59,6 +59,18 @@ export async function reviewState(actor?:Actor,action:'read'|'start'|'finish'='r
   const p=(await Progress.findOne(scope).select('greetingsReview').lean())?.greetingsReview
   if(action==='finish'&&!p?.watched)throw ApiError.conflict('Introduction incomplete')
   const cursor=p?.cursor??0
+  // Restore a completed journey if the final signed cursor was stored but
+  // the subsequent level completion write was interrupted.
+  if(p?.watched&&cursor===turns.length&&levelId){
+    const progress=await ProgressService.getForStudent(scope.studentId,scope.classId.toString())
+    const levelProgress=progress.levels.find(item=>item.levelId.equals(levelId))
+    if(levelProgress&&['unlocked','in-progress'].includes(levelProgress.status)){
+      levelProgress.status='completed'
+      levelProgress.completedAt ||= new Date()
+      await ProgressService._unlockNextLevel(progress,scope.classId.toString(),levelId.toString())
+      await progress.save()
+    }
+  }
   return {watched:p?.watched===true,cursor,turn:turns[cursor]??null}
 }
 export async function checkReviewTurn(actor:Actor|undefined,id:string){
@@ -74,7 +86,7 @@ export function reviewReceipt(id:string,authorization:string){
   return guidedTicket(receiptScope(id,authorization),'accepted')
 }
 export async function acknowledgeReview(actor:Actor|undefined,authorization:string,id:string,ticket:unknown){
-  const {studentId,classId,levelId}=await reviewScope(actor)
+  const {studentId,classId}=await reviewScope(actor)
   const scope={studentId,classId}
   const receipt=receiptScope(id,authorization)
   verifyGuidedTicket(receipt,ticket,['accepted'])
@@ -83,15 +95,5 @@ export async function acknowledgeReview(actor:Actor|undefined,authorization:stri
     {$inc:{'greetingsReview.cursor':1}})
   const state=await reviewState(actor)
   if(state.cursor!==cursor+1)throw ApiError.conflict('Reload practice')
-  if(state.cursor===turns.length && levelId){
-    const progress=await ProgressService.getForStudent(studentId,classId.toString())
-    const levelProgress=progress.levels.find(item=>item.levelId.equals(levelId))
-    if(levelProgress&&levelProgress.status!== 'completed'){
-      levelProgress.status='completed'
-      levelProgress.completedAt ||= new Date()
-      await ProgressService._unlockNextLevel(progress,classId.toString(),levelId.toString())
-      await progress.save()
-    }
-  }
   return state
 }
