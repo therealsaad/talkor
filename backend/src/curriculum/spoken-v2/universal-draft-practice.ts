@@ -2,7 +2,7 @@ import rows from './universal-draft-practice.json'
 import {GRADE_ROADMAP} from '../roadmap'
 import type {SemanticStep} from '../../services/universal-semantic-answer'
 
-export type DraftPracticeRow=typeof rows[number]
+export type DraftPracticeRow=Omit<typeof rows[number],'matches'|'candidates'|'partials'>&{matches:string[];candidates:string[];partials:string[]}
 export const EXISTING_QWEN_ADDRESSES=['g01-l01','g01-l02','g02-l01','g02-l02','g02-l03'] as const
 export const DRAFT_REVISION='universal-draft-v1'
 export const draftPracticeEnabled=()=>process.env.TALKORA_CURRICULUM_SEMANTIC_STAFF_ENABLED==='true'

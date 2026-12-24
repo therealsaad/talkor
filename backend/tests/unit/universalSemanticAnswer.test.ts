@@ -32,7 +32,7 @@ it('registers only matching authored supported steps, excluding recall and perso
    coloursDraft.sessions.flatMap(s=>s.turns.map(t=>({...t,independent:s.independent||s.recall}))).find(s=>s.id===r.stepId)
   expect(step).toBeDefined()
   expect(registeredRubric(r.lessonId,r.revision,step!)).toBe(r)
-  expect(r.matches.every(p=>!r.candidates.includes(p)&&!r.partials.includes(p))).toBe(true)
+  expect(r.matches.every(p=>!((r.candidates as readonly string[]).includes(p))&&!((r.partials as readonly string[]).includes(p)))).toBe(true)
  }
  expect(registeredRubric(GUIDED_LEVEL,GUIDED_REVISION,{...hello,independent:true})).toBeUndefined()
  expect(registeredRubric(GUIDED_LEVEL,'wrong',hello)).toBeUndefined()

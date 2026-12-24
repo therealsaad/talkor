@@ -13,7 +13,10 @@ import {pictureIdentificationCandidate,type PictureContext} from '../curriculum/
 
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
-type Rubric=typeof registry[number] | typeof reviewed[number]
+type StringForms<T> = T extends unknown ? Omit<T,'matches'|'candidates'|'partials'>&{
+ matches:string[];candidates:string[];partials:string[]
+}:never
+type Rubric=StringForms<typeof registry[number] | typeof reviewed[number]>
 export const registeredSemanticRows:readonly Rubric[]=Object.freeze([...registry,...reviewed])
 export type LessonWideRubric={lessonId:string;revision:string;stepId:string;kind:string;target:string;targets:string[];question:string;grammar:string;independent:boolean;matches:string[];candidates:string[];partials:string[];negativeProbe:string;pictureContext?:PictureContext}
 export type SemanticStep={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
@@ -96,8 +99,8 @@ export function boundedRubricCandidate(r:Rubric|LessonWideRubric|DraftPracticeRo
  const phrase=raw.replace(/[.,!]+$/,'').replace(/['’]/g,' ').replace(/ +/g,' ').trim()
  if(!phrase||phrase.length>120||phrase.split(' ').length>12)return null
  if(r.matches.includes(phrase))return {phrase,local:tentative?'uncertain' as const:'match' as const}
- if(r.candidates.includes(phrase))return {phrase,local:'uncertain' as const}
- if(r.partials.includes(phrase))return {phrase,local:'partial' as const}
+ if((r.candidates as readonly string[]).includes(phrase))return {phrase,local:'uncertain' as const}
+ if((r.partials as readonly string[]).includes(phrase))return {phrase,local:'partial' as const}
  if(composedPictureCandidate(r,phrase)||composedColourCandidate(r,phrase)||composedContextCandidate(r,phrase)||composedClassroomCandidate(r,phrase))return {phrase,local:'uncertain' as const}
  return null
 }
@@ -131,7 +134,7 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  const settle=breaker?.acquire()
  if(breaker&&settle===null){unavailable('circuit_open',{fallback:'RULE'});return fallback}
  try{
-  trace('model_request',{candidateClass:rubric.matches.includes(candidate.phrase)?'reviewed_match':rubric.candidates.includes(candidate.phrase)?'reviewed_candidate':'composed_candidate'})
+  trace('model_request',{candidateClass:rubric.matches.includes(candidate.phrase)?'reviewed_match':(rubric.candidates as readonly string[]).includes(candidate.phrase)?'reviewed_candidate':'composed_candidate'})
   const response=await fetch(origin+'/v2/brain/semantic-answer-v2',{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
    body:JSON.stringify({...scope,phrase:candidate.phrase}),signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])})
