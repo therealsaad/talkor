@@ -214,7 +214,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }else if(!recovered?.played)await play(reply)
    messageIsFeedback=false
    if(!current())return
-   teacherContext=!interrupted&&(micro||universalReview)&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048?reply.teacherContext:undefined
+   teacherContext=!interrupted&&micro&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048?reply.teacherContext:undefined
+   if(universalReview&&!interrupted&&typeof reply.teacherContext==='string'&&reply.teacherContext.length<=2048)teacherContext=reply.teacherContext
    if(pending.current?.reply.kind==='feedback'&&pending.current.reply.feedback===reply)pending.current.played=true
    if(micro&&reply.advance===true&&!reply.retry){await ack(reply.ticket);if(current())clearPending();return}
    clearPending()
