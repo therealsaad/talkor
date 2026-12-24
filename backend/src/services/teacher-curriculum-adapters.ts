@@ -1,13 +1,15 @@
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 
 import {coloursDraft,COLOURS_LEVEL} from '../curriculum/spoken-v2/colours-authoring'
+import {spokenTeachingRegistry} from '../curriculum/spoken-v2/teaching-registry'
+import {reviewedStaffSemanticScopes,reviewedStaffSemanticFlag} from './class2-semantic-staff'
 
 export const TEACHER_CONTRACT_VERSION='teacher-turn-v2' as const
 export type TeacherIntent='conversation'|'accepted'|'encouragement'|'social'
 export type TeacherLocale='en'|'hi'|'mr'
 export type TeacherTurnV2={version:typeof TEACHER_CONTRACT_VERSION;lessonId:string;revision:string;stepId:string;utterance:string;locale:TeacherLocale;intent:TeacherIntent}
 type StepSpec=Readonly<{id:string;independent:boolean}>
-export type TeacherCurriculumSpec=Readonly<{lessonId:string;revision:string;steps:readonly StepSpec[]}>
+export type TeacherCurriculumSpec=Readonly<{lessonId:string;revision:string;steps:readonly StepSpec[];restrictedStaff?:boolean}>
 export function createTeacherCurriculumRegistry(specs:readonly TeacherCurriculumSpec[]){
  const registered=new Map<string,TeacherCurriculumSpec>()
  for(const spec of specs){
@@ -18,21 +20,26 @@ export function createTeacherCurriculumRegistry(specs:readonly TeacherCurriculum
    ids.add(step.id)
    return Object.freeze({id:step.id,independent:step.independent})
   })
-  registered.set(spec.lessonId,Object.freeze({lessonId:spec.lessonId,revision:spec.revision,steps:Object.freeze(steps)}))
+  registered.set(spec.lessonId,Object.freeze({lessonId:spec.lessonId,revision:spec.revision,steps:Object.freeze(steps),...(spec.restrictedStaff?{restrictedStaff:true}:{})}))
  }
  return Object.freeze({get:(lessonId:string)=>registered.get(lessonId)})
 }
 // Future lessons must have their own reviewed manifest and explicit registration
 // in both repositories. A catalog entry is not a student release.
+const reviewedStaffSpecs=spokenTeachingRegistry.units.filter(unit=>unit.levelId!==GUIDED_LEVEL&&unit.levelId!==COLOURS_LEVEL).map(unit=>({
+ lessonId:unit.levelId,revision:unit.publishedRevision,restrictedStaff:true,
+ steps:reviewedStaffSemanticScopes(unit.levelId).map(r=>({id:r.stepId,independent:false}))
+})).filter(spec=>spec.steps.length>0)
 export const teacherCurricula=createTeacherCurriculumRegistry([{
  lessonId:GUIDED_LEVEL,revision:GUIDED_REVISION,steps:guidedSteps.filter(s=>s.listenAfter).map(s=>({id:s.id,independent:s.independent}))
-},{lessonId:COLOURS_LEVEL,revision:coloursDraft.revision,steps:coloursDraft.sessions.flatMap(s=>s.turns.filter(t=>t.listenAfter).map(t=>({id:t.id,independent:s.independent||s.recall}))) }])
+},{lessonId:COLOURS_LEVEL,revision:coloursDraft.revision,steps:coloursDraft.sessions.flatMap(s=>s.turns.filter(t=>t.listenAfter).map(t=>({id:t.id,independent:s.independent||s.recall}))) },...reviewedStaffSpecs])
 const socialWords=new Set(['Assalamualaikum','Hello','Good morning','Good afternoon','Good evening','Namaste','Namaskar','How are you','Thank you','Goodbye'])
 const observations=new Set(['The learner completed the speaking task.','The learner made a speaking attempt.'])
 export function buildTeacherTurnV2(input:{lessonId:string;revision:string;stepId:string;utterance:string;locale:TeacherLocale;intent:TeacherIntent}):TeacherTurnV2|null{
  const adapter=teacherCurricula.get(input.lessonId),step=adapter?.steps.find(s=>s.id===input.stepId)
  if(!adapter||adapter.revision!==input.revision||!step||!input.utterance.trim()||input.utterance.length>240||!['en','hi','mr'].includes(input.locale))return null
  if(!['conversation','accepted','encouragement','social'].includes(input.intent))return null
+ if(adapter.restrictedStaff&&(input.intent!=='encouragement'||process.env[reviewedStaffSemanticFlag(input.lessonId)]!=='true'))return null
  // Colours is categorical by default; the optional social scope accepts only
  // canonical greetings, never free learner conversation or accepted answers.
  if(input.lessonId===COLOURS_LEVEL&&input.intent!=='encouragement'&&!(input.intent==='social'&&process.env.TALKORA_COLOURS_SOCIAL_ENABLED==='true'))return null

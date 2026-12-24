@@ -38,10 +38,10 @@ export function describesFavouriteToy(text: string) {
   return named && details.size >= 3
 }
 
-export function toyFeedback(prompt: TeachingPrompt, transcript: string, locale: PreviewLocale) {
+export function toyFeedback(prompt: TeachingPrompt, transcript: string, locale: PreviewLocale, semanticAccepted?:boolean) {
   return sentenceFeedback(prompt, transcript, locale, describesFavouriteToy, {
     en: 'Try three different sentences about your favourite toy.',
     hi: 'अपने पसंदीदा खिलौने पर तीन अलग वाक्य बोलने की कोशिश करो।',
     mr: 'तुझ्या आवडत्या खेळण्याबद्दल तीन वेगवेगळी वाक्ये बोलून बघ.',
-  })
+  },semanticAccepted)
 }
