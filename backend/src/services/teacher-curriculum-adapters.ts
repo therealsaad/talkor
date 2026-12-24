@@ -1,3 +1,4 @@
+import {draftPracticeRows,draftPracticeEnabled,DRAFT_REVISION} from '../curriculum/spoken-v2/universal-draft-practice'
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 
 import {coloursDraft,COLOURS_LEVEL} from '../curriculum/spoken-v2/colours-authoring'
@@ -30,16 +31,17 @@ const reviewedStaffSpecs=spokenTeachingRegistry.units.filter(unit=>unit.levelId!
  lessonId:unit.levelId,revision:unit.publishedRevision,restrictedStaff:true,
  steps:reviewedStaffSemanticScopes(unit.levelId).map(r=>({id:r.stepId,independent:false}))
 })).filter(spec=>spec.steps.length>0)
+const draftStaffSpecs=[...new Set(draftPracticeRows.map(r=>r.lessonId))].map(lessonId=>({lessonId,revision:DRAFT_REVISION,restrictedStaff:true,steps:draftPracticeRows.filter(r=>r.lessonId===lessonId).map(r=>({id:r.stepId,independent:false}))}))
 export const teacherCurricula=createTeacherCurriculumRegistry([{
  lessonId:GUIDED_LEVEL,revision:GUIDED_REVISION,steps:guidedSteps.filter(s=>s.listenAfter).map(s=>({id:s.id,independent:s.independent}))
-},{lessonId:COLOURS_LEVEL,revision:coloursDraft.revision,steps:coloursDraft.sessions.flatMap(s=>s.turns.filter(t=>t.listenAfter).map(t=>({id:t.id,independent:s.independent||s.recall}))) },...reviewedStaffSpecs])
+},{lessonId:COLOURS_LEVEL,revision:coloursDraft.revision,steps:coloursDraft.sessions.flatMap(s=>s.turns.filter(t=>t.listenAfter).map(t=>({id:t.id,independent:s.independent||s.recall}))) },...reviewedStaffSpecs,...draftStaffSpecs])
 const socialWords=new Set(['Assalamualaikum','Hello','Good morning','Good afternoon','Good evening','Namaste','Namaskar','How are you','Thank you','Goodbye'])
 const observations=new Set(['The learner completed the speaking task.','The learner made a speaking attempt.'])
 export function buildTeacherTurnV2(input:{lessonId:string;revision:string;stepId:string;utterance:string;locale:TeacherLocale;intent:TeacherIntent}):TeacherTurnV2|null{
  const adapter=teacherCurricula.get(input.lessonId),step=adapter?.steps.find(s=>s.id===input.stepId)
  if(!adapter||adapter.revision!==input.revision||!step||!input.utterance.trim()||input.utterance.length>240||!['en','hi','mr'].includes(input.locale))return null
  if(!['conversation','accepted','encouragement','social'].includes(input.intent))return null
- if(adapter.restrictedStaff&&(input.intent!=='encouragement'||process.env[reviewedStaffSemanticFlag(input.lessonId)]!=='true'))return null
+ if(adapter.restrictedStaff&&(input.intent!=='encouragement'||(adapter.revision===DRAFT_REVISION?!draftPracticeEnabled():process.env[reviewedStaffSemanticFlag(input.lessonId)]!=='true')))return null
  // Colours is categorical by default; the optional social scope accepts only
  // canonical greetings, never free learner conversation or accepted answers.
  if(input.lessonId===COLOURS_LEVEL&&input.intent!=='encouragement'&&!(input.intent==='social'&&process.env.TALKORA_COLOURS_SOCIAL_ENABLED==='true'))return null
