@@ -1,4 +1,5 @@
 import { Level } from '../../src/models/Level'
+import { ProgressService } from '../../src/services/progress.service'
 import { greetingsReviewFlag } from '../../src/services/auth.service'
 import { connectTestDatabase, disconnectTestDatabase } from './dbTestUtils'
 import { env } from '../../src/config/env'
@@ -84,8 +85,16 @@ it('requires the exact local acceptance fixture and an active published first le
     for(const [cursor,{id}] of turns.entries()){
       await checkReviewTurn(actor,id)
       const ticket=reviewReceipt(id,'login')
-      await acknowledgeReview(actor,'login',id,ticket)
-      if(cursor<turns.length-1)await expect(reviewState(actor)).resolves.toMatchObject({cursor:cursor+1})
+      if(cursor===turns.length-1){
+        const failure=jest.spyOn(ProgressService,'_unlockNextLevel').mockRejectedValueOnce(new Error('Interrupted after cursor write'))
+        try{await expect(acknowledgeReview(actor,'login',id,ticket)).rejects.toThrow('Interrupted after cursor write')}
+        finally{failure.mockRestore()}
+        await expect(reviewState(actor)).resolves.toMatchObject({cursor:turns.length,turn:null})
+        await expect(acknowledgeReview(actor,'login',id,ticket)).resolves.toMatchObject({cursor:turns.length})
+      }else{
+        await acknowledgeReview(actor,'login',id,ticket)
+        await expect(reviewState(actor)).resolves.toMatchObject({cursor:cursor+1})
+      }
     }
     const completed=await Progress.findOne({studentId:actor.id}).lean()
     expect(completed?.levels.find(item=>item.levelId.equals(level.id))).toMatchObject({status:'completed'})

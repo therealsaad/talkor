@@ -35,6 +35,7 @@ import {guidedRealtimeEnabled,issueGuidedRealtimeTicket} from '../services/realt
 import {acceptedVoiceTimingId} from '../services/voice-latency-context'
 import {guidedRecognitionReceipts} from '../services/guided-recognition-receipts'
 import {issueTeacherContext,readTeacherContext} from '../services/teacher-turn-context'
+import {classTwoTeachingHelp} from '../curriculum/spoken-v2/class-two-teaching-help'
 import { vocabularyQuestion,deferVocabularyQuestion,vocabularyFollowUp,classroomVocabularyTopics } from '../curriculum/spoken-v2/vocabulary-questions'
 import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridge'
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
@@ -171,6 +172,20 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const classroomLocale=review?automaticSpokenLocale(result.transcript,result.languageCode,locale):locale
  const decideClassroom=(input:{levelId:string;stepId:string;heard:boolean;ruleAccepted:boolean;transcript:string|null;signal:AbortSignal})=>
   review?reviewedStudentSemanticDecision({...input,published:true}):reviewedStaffSemanticDecision({...input,staff:access?.audience==='staff'})
+ if(greeting||classTwoPractice){
+  const question=greeting?.question??session.prompt.question
+  const localizedQuestion=classroomLocale==='en'?question:greeting?.[classroomLocale]??session.prompt.locale[classroomLocale]
+  const help=classTwoTeachingHelp(result.transcript,classroomLocale,{question,localizedQuestion,
+   model:greeting?greeting.model:session.prompt.model,independent:greeting?greeting.independent:session.prompt.independent})
+  if(help){
+   const language=spokenLanguage(classroomLocale)
+   const audio=await azure(help.message,language,abort.signal,help.englishReturn||undefined)
+   if(!res.destroyed&&!abort.signal.aborted){
+    res.setHeader('Cache-Control','no-store');ok(res,{...help,language,...audio})
+   }
+   return
+  }
+ }
  if(classTwoPractice){
   const assess=session.unit.levelId===toysId?toyFeedback:homeFeedback
   const initial=assess(session.prompt,result.transcript??'',classroomLocale)

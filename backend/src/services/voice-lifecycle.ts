@@ -3,6 +3,9 @@ import { brainOrigin } from '../config/voice-service-origins'
 import { env } from '../config/env'
 import { logger } from '../utils/logger'
 import { capacityInt } from '../providers/voice/azure-capacity'
+import { CANONICAL_QWEN_MODEL } from '../config/qwen-runtime'
+import { productionClassroomSemanticConfiguration } from '../config/semantic-runtime'
+import { REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,verifySemanticCapabilities } from './semantic-capabilities'
 
 export const productionVoiceGuard = () => process.env.TALKORA_PRODUCTION_VOICE_GUARD === 'true'
 
@@ -93,7 +96,16 @@ export async function probeLocalBrain(fetcher: typeof fetch = fetch, config:Node
       headers:{'X-Talkora-Service-Key':key}, redirect:'error', signal:AbortSignal.timeout(3000),
     })
     if(!result.ok){ await result.body?.cancel().catch(()=>undefined); return false }
-    return (await result.json() as {ready?:unknown}).ready===true
+    if((await result.json() as {ready?:unknown}).ready!==true)return false
+    if(config.TALKORA_CLOUD_DEPLOYMENT_GUARD!=='YES')return true
+    // A warm model is not enough: the deployed evaluator must have the same
+    // registry, policy and enabled scopes as the student-facing backend.
+    if(config.TALKORA_QWEN_EXPECTED_MODEL!==CANONICAL_QWEN_MODEL||!productionClassroomSemanticConfiguration(config).passed)return false
+    const capabilities=await fetcher(brainOrigin(config)+'/v2/brain/semantic-capabilities',{
+      headers:{'X-Talkora-Service-Key':key},redirect:'error',signal:AbortSignal.timeout(3000),
+    })
+    if(!capabilities.ok){await capabilities.body?.cancel().catch(()=>undefined);return false}
+    return verifySemanticCapabilities(await capabilities.json(),CANONICAL_QWEN_MODEL,REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags(config)).passed
   }catch{return false}
 }
 

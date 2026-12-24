@@ -16,14 +16,7 @@ const scopedBrainFlags=['TALKORA_HELLO_LESSON_WIDE_ENABLED','TALKORA_COLOURS_LES
 export function requiredBrainSemanticFlags(config:NodeJS.ProcessEnv=process.env):string[]{
  return [...baseBrainFlags,...scopedBrainFlags.filter(flag=>config[flag]==='true')]
 }
-/** Full Class 1 Qwen-first pilot configuration; not an authorization or live inference. */
-export function localQwenFirstConfiguration(config:NodeJS.ProcessEnv=process.env){
- const flags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_GUIDED_CONVERSATION_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_QWEN_FIRST_VALIDATION_ENABLED','TALKORA_HELLO_LESSON_WIDE_ENABLED','TALKORA_COLOURS_LESSON_WIDE_ENABLED','TALKORA_SEMANTIC_RECALL_ENABLED','TALKORA_SEMANTIC_MULTILINGUAL_ENABLED']
- const missing=flags.filter(flag=>config[flag]!=='true')
- const mode=config.TALKORA_SEMANTIC_EVALUATION_MODE==='approve'?'approve':config.TALKORA_SEMANTIC_EVALUATION_MODE==='shadow'?'shadow':'off'
- if(mode==='off')missing.push('TALKORA_SEMANTIC_EVALUATION_MODE')
- return {passed:missing.length===0,missing,mode,authoritativeConfigured:missing.length===0&&mode==='approve'}
-}
+export {localQwenFirstConfiguration,productionClassroomSemanticConfiguration} from '../config/semantic-runtime'
 
 
 function canonical(value:unknown):string{
