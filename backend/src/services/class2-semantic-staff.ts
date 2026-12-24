@@ -1,4 +1,6 @@
 import {greetingTurn,greetingsId} from '../curriculum/spoken-v2/greetings'
+import {homeId} from '../curriculum/spoken-v2/my-home'
+import {toysId} from '../curriculum/spoken-v2/toys-and-play'
 import {spokenTeachingRegistry} from '../curriculum/spoken-v2/teaching-registry'
 import {registeredRubric,registeredSemanticRows,type SemanticStep} from './universal-semantic-answer'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from './qwen-first-validation'
@@ -33,14 +35,24 @@ export function reviewedStaffSemanticScopes(levelId:string){
 export function reviewedStaffSemanticFlag(levelId:string){
  return levelId.startsWith('spoken-v2-g02-')?'TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED':'TALKORA_CURRICULUM_SEMANTIC_STAFF_ENABLED'
 }
-/** Authorization remains in the existing teaching access adapter. This
- * helper is staff-only and never produces a student receipt. */
-export async function reviewedStaffSemanticDecision(input:{levelId:string;stepId:string;staff:boolean;heard:boolean;ruleAccepted:boolean;transcript:string|null;signal:AbortSignal}){
- if(!input.staff||process.env[reviewedStaffSemanticFlag(input.levelId)]!=='true')return null
+type ReviewedSemanticInput={levelId:string;stepId:string;heard:boolean;ruleAccepted:boolean;transcript:string|null;signal:AbortSignal}
+async function reviewedSemanticDecision(input:ReviewedSemanticInput){
+ if(process.env[reviewedStaffSemanticFlag(input.levelId)]!=='true')return null
  const scope=reviewedStaffSemanticStep(input.levelId,input.stepId)
  if(!scope||!qwenFirstApplies(input.levelId,scope.revision,scope.step,true,input.heard))return null
  const semantic=await evaluateQwenFirstAnswer(input.levelId,scope.revision,scope.step,input.transcript,input.signal)
  return {...resolveQwenFirstDecision(input.ruleAccepted,semantic),semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null}
+}
+/** Staff rehearsal never grants student authorization or produces receipts. */
+export async function reviewedStaffSemanticDecision(input:ReviewedSemanticInput&{staff:boolean}){
+ return input.staff?reviewedSemanticDecision(input):null
+}
+/** The existing published student route must first verify school, enrolment,
+ * PUBLISHED level, current cursor and signed prompt. Do not infer release from
+ * the rubric, and do not apply this model to independent/assessment turns. */
+export async function reviewedStudentSemanticDecision(input:ReviewedSemanticInput&{published:boolean}){
+ if(!input.published||![greetingsId,homeId,toysId].includes(input.levelId))return null
+ return reviewedSemanticDecision(input)
 }
 export function class2SemanticStep(levelId:string,stepId:string):SemanticStep|undefined{
  return levelId.startsWith('spoken-v2-g02-')?reviewedStaffSemanticStep(levelId,stepId)?.step:undefined

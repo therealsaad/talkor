@@ -1,7 +1,7 @@
 import reviewed from '../../src/curriculum/spoken-v2/semantic-curriculum-reviewed.json'
 import {toysId,toyPrompts,toyFeedback} from '../../src/curriculum/spoken-v2/toys-and-play'
-import {reviewedStaffSemanticStep,reviewedStaffSemanticDecision} from '../../src/services/class2-semantic-staff'
-import {registeredRubric,boundedRubricCandidate,evaluateUniversalAnswer} from '../../src/services/universal-semantic-answer'
+import {reviewedStaffSemanticStep,reviewedStaffSemanticDecision,reviewedStudentSemanticDecision} from '../../src/services/class2-semantic-staff'
+import {registeredRubric,boundedRubricCandidate,evaluateUniversalAnswer,registeredSemanticRows} from '../../src/services/universal-semantic-answer'
 import {runReviewedSemanticAcceptance} from '../../src/services/semantic-reviewed-acceptance'
 import {buildTeacherTurnV2} from '../../src/services/teacher-curriculum-adapters'
 import {reviewedStaffEncouragement} from '../../src/services/reviewed-staff-encouragement'
@@ -110,4 +110,39 @@ it('requires live positive and negative model responses separately',async()=>{
  expect((await runReviewedSemanticAcceptance(offline,request)).passed).toBe(false)
  const noNegative:typeof fetch=async()=>new Response('',{status:503})
  expect((await runReviewedSemanticAcceptance(evaluate,noNegative)).passed).toBe(false)
+})
+
+it('admits the 40 scoped natural forms only as model candidates, not rule credit',()=>{
+ const rows=registeredSemanticRows.filter(r=>r.lessonId.startsWith('spoken-v2-g02-')&&'composedExample' in r)
+ expect(rows).toHaveLength(40)
+ for(const r of rows){
+  if(!('composedExample' in r)||typeof r.composedExample!=='string')throw Error('Missing composed example')
+  expect(boundedRubricCandidate(r,r.composedExample)).toEqual({phrase:r.composedExample,local:'uncertain'})
+  expect(boundedRubricCandidate(r,'not '+r.composedExample)).toBeNull()
+  expect(boundedRubricCandidate(r,r.composedExample+' alex')).toBeNull()
+  expect(boundedRubricCandidate(r,'my name is alex')).toBeNull()
+  if('negativeProbe' in r&&typeof r.negativeProbe==='string')expect(boundedRubricCandidate(r,r.negativeProbe)).toBeNull()
+ }
+ const windows=registeredSemanticRows.find(r=>r.stepId==='spoken-v2-g02-l02-s11')!
+ expect(boundedRubricCandidate(windows,'There are 2 windows.')?.phrase).toBe('there are two windows')
+ expect(boundedRubricCandidate(windows,'there are 3 windows')).toBeNull()
+ expect(boundedRubricCandidate(windows,'there is one window')).toBeNull()
+})
+it('uses Qwen for authorized published Class 2 turns, preserves explicit rejection and denies other scopes',async()=>{
+ let verdict='match'
+ const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
+  const {phrase,...scope}=JSON.parse(String(options?.body))
+  expect(phrase).toBe('i have one ball')
+  return new Response(JSON.stringify({...scope,verdict}),{status:200})
+ })
+ const input={levelId:toysId,stepId:row.stepId,published:true,heard:true,ruleAccepted:false,transcript:'I have one ball',signal}
+ expect(await reviewedStudentSemanticDecision({...input,published:false})).toBeNull()
+ expect(await reviewedStudentSemanticDecision({...input,levelId:'spoken-v2-g03-l01'})).toBeNull()
+ expect(await reviewedStudentSemanticDecision({...input,stepId:toyPrompts[10].id})).toBeNull()
+ expect(await reviewedStudentSemanticDecision({...input,heard:false})).toBeNull()
+ expect(fetcher).not.toHaveBeenCalled()
+ expect(await reviewedStudentSemanticDecision(input)).toMatchObject({accepted:true,evaluationSource:'QWEN_SEMANTIC'})
+ verdict='retry'
+ expect(await reviewedStudentSemanticDecision({...input,ruleAccepted:true})).toMatchObject({accepted:false,semanticSource:'QWEN_SEMANTIC',semanticVerdict:'retry'})
+ expect(fetcher).toHaveBeenCalledTimes(2)
 })
