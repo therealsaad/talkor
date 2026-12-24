@@ -13,7 +13,10 @@ import {pictureIdentificationCandidate,type PictureContext} from '../curriculum/
 
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
-type Rubric=typeof registry[number] | typeof reviewed[number]
+type StringForms<T> = T extends unknown ? Omit<T,'matches'|'candidates'|'partials'>&{
+ matches:string[];candidates:string[];partials:string[]
+}:never
+type Rubric=StringForms<typeof registry[number] | typeof reviewed[number]>
 export const registeredSemanticRows:readonly Rubric[]=Object.freeze([...registry,...reviewed])
 export type LessonWideRubric={lessonId:string;revision:string;stepId:string;kind:string;target:string;targets:string[];question:string;grammar:string;independent:boolean;matches:string[];candidates:string[];partials:string[];negativeProbe:string;pictureContext?:PictureContext}
 export type SemanticStep={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
@@ -76,21 +79,29 @@ export function composedContextCandidate(r:Rubric|LessonWideRubric|DraftPractice
   return /^(?:(?:a|an|the|my|our) )?(?:teacher|educator|instructor) (?:helps (?:me|us) learn|teaches (?:me|us)(?: english)?)$/.test(phrase)
  return false
 }
+/** Only server-authored finite classroom grammars may expand the exact lists.
+ * This admits a candidate to Qwen, not to deterministic progress. */
+export function composedClassroomCandidate(r:Rubric|LessonWideRubric|DraftPracticeRow,phrase:string){
+ if(!r.lessonId.startsWith('spoken-v2-g02-')||r.revision!=='v1'||!('composedPattern' in r)||typeof r.composedPattern!=='string')return false
+ return new RegExp('^(?:'+r.composedPattern+')$').test(phrase)
+}
 export function boundedRubricCandidate(r:Rubric|LessonWideRubric|DraftPracticeRow,transcript:string|null,allowTransliteration=false){
  if(!transcript||transcript.length>120)return null
  const normalized=transcript.normalize('NFKC').toLowerCase().trim()
  // A single terminal question mark from STT can indicate a tentative answer.
  // It never becomes a deterministic match; explicit questions still fail the grammar.
  const tentative=normalized.endsWith('?')
- const input=(tentative?normalized.slice(0,-1):normalized).trim().replace(/।$/u,'')
+ let input=(tentative?normalized.slice(0,-1):normalized).trim().replace(/।$/u,'')
+ // Sarvam may format this exact reviewed counting sentence as a numeral.
+ if(r.stepId==='spoken-v2-g02-l02-s11'&&/^(?:windows )?there are 2 windows(?: here)?[.!]?$/.test(input))input=input.replace('2','two')
  const raw=allowTransliteration?canonicalSpokenEnglish(input):input
  if(!raw||! /^[a-z '’.,!]+$/.test(raw))return null
  const phrase=raw.replace(/[.,!]+$/,'').replace(/['’]/g,' ').replace(/ +/g,' ').trim()
  if(!phrase||phrase.length>120||phrase.split(' ').length>12)return null
  if(r.matches.includes(phrase))return {phrase,local:tentative?'uncertain' as const:'match' as const}
- if(r.candidates.includes(phrase))return {phrase,local:'uncertain' as const}
- if(r.partials.includes(phrase))return {phrase,local:'partial' as const}
- if(composedPictureCandidate(r,phrase)||composedColourCandidate(r,phrase)||composedContextCandidate(r,phrase))return {phrase,local:'uncertain' as const}
+ if((r.candidates as readonly string[]).includes(phrase))return {phrase,local:'uncertain' as const}
+ if((r.partials as readonly string[]).includes(phrase))return {phrase,local:'partial' as const}
+ if(composedPictureCandidate(r,phrase)||composedColourCandidate(r,phrase)||composedContextCandidate(r,phrase)||composedClassroomCandidate(r,phrase))return {phrase,local:'uncertain' as const}
  return null
 }
 export function parseUniversalDecision(value:unknown,scope:Record<string,string>):UniversalVerdict|null{
@@ -123,7 +134,7 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
  const settle=breaker?.acquire()
  if(breaker&&settle===null){unavailable('circuit_open',{fallback:'RULE'});return fallback}
  try{
-  trace('model_request',{candidateClass:rubric.matches.includes(candidate.phrase)?'reviewed_match':rubric.candidates.includes(candidate.phrase)?'reviewed_candidate':'composed_candidate'})
+  trace('model_request',{candidateClass:rubric.matches.includes(candidate.phrase)?'reviewed_match':(rubric.candidates as readonly string[]).includes(candidate.phrase)?'reviewed_candidate':'composed_candidate'})
   const response=await fetch(origin+'/v2/brain/semantic-answer-v2',{method:'POST',redirect:'error',
    headers:{'Content-Type':'application/json','X-Talkora-Service-Key':key},
    body:JSON.stringify({...scope,phrase:candidate.phrase}),signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])})

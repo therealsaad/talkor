@@ -10,7 +10,7 @@ import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry,explicitSemanticRepeat,semanticQuestionRepeat} from '../services/semantic-adaptive-retry'
 import {fastSemanticFeedback} from '../services/guided-fast-semantic-feedback'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric,registeredValidationRubric,semanticDecisionPath} from '../services/universal-semantic-answer'
-import {reviewedStaffSemanticDecision,reviewedStaffSemanticStep} from '../services/class2-semantic-staff'
+import {reviewedStaffSemanticDecision,reviewedStudentSemanticDecision,reviewedStaffSemanticStep} from '../services/class2-semantic-staff'
 import {reviewedStaffEncouragement} from '../services/reviewed-staff-encouragement'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
@@ -162,39 +162,46 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
  const published=access?.audience==='published'
- const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published?{detectLanguage:true}:{})})
+ const result=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published||review?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
+ // The review path above has already validated the published student's
+ // current turn and the signed teacher context. Staff preview cannot mint
+ // this authorization. Both use the same registered Qwen evaluator.
+ const classroomLocale=review?automaticSpokenLocale(result.transcript,result.languageCode,locale):locale
+ const decideClassroom=(input:{levelId:string;stepId:string;heard:boolean;ruleAccepted:boolean;transcript:string|null;signal:AbortSignal})=>
+  review?reviewedStudentSemanticDecision({...input,published:true}):reviewedStaffSemanticDecision({...input,staff:access?.audience==='staff'})
  if(classTwoPractice){
   const assess=session.unit.levelId===toysId?toyFeedback:homeFeedback
-  const initial=assess(session.prompt,result.transcript??'',locale)
-  const decision=await reviewedStaffSemanticDecision({levelId:session.unit.levelId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
+  const initial=assess(session.prompt,result.transcript??'',classroomLocale)
+  const decision=await decideClassroom({levelId:session.unit.levelId,stepId:sessionId,heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
   if(res.destroyed||abort.signal.aborted)return
-  const feedback=decision?assess(session.prompt,result.transcript??'',locale,decision.accepted):initial
+  const feedback=decision?assess(session.prompt,result.transcript??'',classroomLocale,decision.accepted):initial
   const sharedCoach=decision&&process.env.TALKORA_GUIDED_FAST_SEMANTIC_FEEDBACK!=='true'
-   ?await reviewedStaffEncouragement({levelId:session.unit.levelId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:feedback.heard,accepted:feedback.advance,locale,signal:abort.signal}):null
+   ?await reviewedStaffEncouragement({levelId:session.unit.levelId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:feedback.heard,accepted:feedback.advance,locale:classroomLocale,signal:abort.signal}):null
   if(sharedCoach)feedback.message=sharedCoach+' '+feedback.message
   else if(!decision&&feedback.retry&&feedback.heard&&!session.prompt.independent){
-   const choices=[feedback.message,spokenRetry(locale)]
-   const cue=await spokenPreviewCoach(sessionId,locale,true,abort.signal,review?'published':'staff',{question:session.prompt.question,choices})
+   const choices=[feedback.message,spokenRetry(classroomLocale)]
+   const cue=await spokenPreviewCoach(sessionId,classroomLocale,true,abort.signal,review?'published':'staff',{question:session.prompt.question,choices})
    if(cue&&choices.includes(cue))feedback.message=cue
   }
   if(abort.signal.aborted)return
-  const language=spokenLanguage(feedback.advance?'en':locale)
-  const line=locale==='en'&&feedback.englishReturn ? feedback.message+' '+feedback.englishReturn : feedback.message
+  const language=spokenLanguage(feedback.advance?'en':classroomLocale)
+  const line=classroomLocale==='en'&&feedback.englishReturn ? feedback.message+' '+feedback.englishReturn : feedback.message
   const audio=await azure(line,language,abort.signal,feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
    const ticket=review&&feedback.advance?await classTwoPractice.receiptFor(req.auth,sessionId,req.headers.authorization||''):undefined
+   if(res.destroyed||abort.signal.aborted)return
    ok(res,{...feedback,language,...audio,ticket,teachingSource:sharedCoach?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
   }
   return
  }
  if(greeting){
-  const initial=greetingFeedback(greeting,result.transcript??'',locale)
-  const decision=await reviewedStaffSemanticDecision({levelId:greetingsId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
+  const initial=greetingFeedback(greeting,result.transcript??'',classroomLocale)
+  const decision=await decideClassroom({levelId:greetingsId,stepId:sessionId,heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
   if(res.destroyed||abort.signal.aborted)return
-  const feedback=decision?greetingFeedback(greeting,result.transcript??'',locale,decision.accepted):initial
+  const feedback=decision?greetingFeedback(greeting,result.transcript??'',classroomLocale,decision.accepted):initial
   // Only a bounded coaching phrase may vary. Never send the recording or
   // transcript to the coach, or let it choose correctness or reveal recall.
   const allowed={
@@ -203,16 +210,18 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
    mr:feedback.retry?['लक्ष देऊन ऐक.','घाई नाही.']:['शाबास!','खूप छान!'],
   }
   const sharedCoach=decision&&process.env.TALKORA_GUIDED_FAST_SEMANTIC_FEEDBACK!=='true'
-   ?await reviewedStaffEncouragement({levelId:greetingsId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:feedback.heard,accepted:feedback.advance,locale,signal:abort.signal}):null
+   ?await reviewedStaffEncouragement({levelId:greetingsId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:feedback.heard,accepted:feedback.advance,locale:classroomLocale,signal:abort.signal}):null
   const coach=!decision&&feedback.heard&&!greeting.independent&&!greeting.opening
-   ? await spokenPreviewCoach(session.prompt.id,locale,feedback.retry,abort.signal,review?'published':'staff',{question:greeting.question,choices:allowed[locale]}) : null
+   ? await spokenPreviewCoach(session.prompt.id,classroomLocale,feedback.retry,abort.signal,review?'published':'staff',{question:greeting.question,choices:allowed[classroomLocale]}) : null
   if(res.destroyed||abort.signal.aborted)return
-  const usable=coach&&allowed[locale].includes(coach)
+  const usable=coach&&allowed[classroomLocale].includes(coach)
   const message=sharedCoach?sharedCoach+' '+feedback.message:usable?coach+' '+feedback.message:feedback.message
-  const language=spokenLanguage(locale)
+  const language=spokenLanguage(classroomLocale)
   const audio=await azure(message,language,abort.signal,feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
+   if(review&&feedback.advance)await checkReviewTurn(req.auth,sessionId)
+   if(res.destroyed||abort.signal.aborted)return
    ok(res,{...feedback,message,language,...audio,ticket:review&&feedback.advance?reviewReceipt(sessionId,req.headers.authorization||''):undefined,teachingSource:sharedCoach||usable?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
   }
   return
