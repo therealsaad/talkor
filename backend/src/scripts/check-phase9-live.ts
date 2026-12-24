@@ -43,6 +43,11 @@ async function main(){
  for(const [lesson,suffix,phrase,expected,source] of [
   ['hello','s13-t05','this is my friend','match','QWEN_SEMANTIC'],
   ['hello','s13-t05','दिस इज माय फ्रेंड','match','QWEN_SEMANTIC'],
+  ['hello','s13-t05','boy','match','QWEN_SEMANTIC'],
+  ['hello','s13-t05','girl','match','QWEN_SEMANTIC'],
+  ['hello','s13-t05','students','match','QWEN_SEMANTIC'],
+  ['hello','s13-t05','a boy and a girl','match','QWEN_SEMANTIC'],
+  ['hello','s13-t05','teacher','retry','RULE'],
   ['hello','s07-t05','a backpack?','match','QWEN_SEMANTIC'],
   ['colours','s04-t03','this card is red','match','QWEN_SEMANTIC'],
   ['colours','s13-t03','ब्लू?','match','QWEN_SEMANTIC'],

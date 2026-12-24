@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto'
+import {reviewedGuidedPicture} from './reviewed-picture-context'
 import draft from './hello-guided-microturns-draft.json'
 import {spokenCatalog} from './contract'
 import {SPOKEN_PRIYA_VOICE,type FixedNarrationLine} from './fixed-narration-manifest'
@@ -25,7 +26,7 @@ export function guidedPublicState(cursor:number){
 // Sarvam code-mix may spell an English classroom word in Devanagari. These
 // are curated spellings of the same spoken English word, not translations.
 const englishTranscriptions:Readonly<Record<string,string>>=Object.freeze({
- 'बैग':'bag','बॅग':'bag','बुक':'book','स्कूल':'school','टीचर':'teacher','फ्रेंड':'friend','बॉय':'boy','गर्ल':'girl',
+ 'बैग':'bag','बॅग':'bag','बुक':'book','स्कूल':'school','टीचर':'teacher','फ्रेंड':'friend','बॉय':'boy','गर्ल':'girl','स्टूडेंट':'student','स्टूडेंट्स':'students','फ्रेंड्स':'friends','चिल्ड्रन':'children','एंड':'and','अ':'a','टू':'two',
 })
 const pictureTargets=new Set(['bag','book','school','teacher','friend','boy','girl'])
 function spokenTokens(transcript:string){
@@ -68,6 +69,8 @@ export function classifyGuidedAnswer(step:GuidedStep,transcript:string|null):'ac
   }
   return new RegExp('^(?:(?:this is|that is|it is|it s|i see|i can see|i have|she is|he is|she s|he s) )?(?:(?:a|an|the|my) )?'+target+'$').test(text)
  }
+ // Correct picture identification is valid even when the optional Qwen bridge is unavailable.
+ if(reviewedGuidedPicture(step)?.matches.includes(text))return 'accepted'
  if(step.listenAfter&&step.targets.some(match))return 'accepted'
  return 'partial'
 }
