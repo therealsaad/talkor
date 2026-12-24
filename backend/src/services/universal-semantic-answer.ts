@@ -1,6 +1,7 @@
 import coloursLessonWideRegistry from '../curriculum/spoken-v2/semantic-colours-lesson-wide.json'
 import lessonWideRegistry from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
+import reviewed from '../curriculum/spoken-v2/semantic-curriculum-reviewed.json'
 import {brainOrigin} from '../config/voice-service-origins'
 import {logger} from '../utils/logger'
 import {env} from '../config/env'
@@ -11,7 +12,8 @@ import {pictureIdentificationCandidate,type PictureContext} from '../curriculum/
 
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
-type Rubric=typeof registry[number]
+type Rubric=typeof registry[number] | typeof reviewed[number]
+export const registeredSemanticRows:readonly Rubric[]=Object.freeze([...registry,...reviewed])
 export type LessonWideRubric={lessonId:string;revision:string;stepId:string;kind:string;target:string;targets:string[];question:string;grammar:string;independent:boolean;matches:string[];candidates:string[];partials:string[];negativeProbe:string;pictureContext?:PictureContext}
 export type SemanticStep={id:string;text:string;targets:readonly string[];listenAfter:boolean;independent:boolean}
 export type SemanticDecision={verdict:UniversalVerdict;source:'RULE'|'QWEN_SEMANTIC'}
@@ -20,7 +22,7 @@ export function universalSemanticEnabled(){
 }
 export function registeredRubric(lessonId:string,revision:string,step:SemanticStep):Rubric|undefined{
  if(!step.listenAfter||step.independent||step.targets.length!==1)return undefined
- return registry.find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&r.question===step.text&&r.target===step.targets[0])
+ return registeredSemanticRows.find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&r.question===step.text&&r.target===step.targets[0])
 }
 /** New scopes are separately opt-in. Match the full authored target array
  * and assessment status; legacy coaching and memory still use registeredRubric. */
@@ -32,9 +34,13 @@ export function registeredLessonWideRubric(lessonId:string,revision:string,step:
 export function registeredValidationRubric(lessonId:string,revision:string,step:SemanticStep){
  const old=registeredRubric(lessonId,revision,step)
  if(old)return old
- const flag=lessonId==='spoken-v2-g01-l02'?'TALKORA_COLOURS_LESSON_WIDE_ENABLED':'TALKORA_HELLO_LESSON_WIDE_ENABLED'
- if(process.env[flag]!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
- return registeredLessonWideRubric(lessonId,revision,step)
+ const row=registeredLessonWideRubric(lessonId,revision,step)
+ if(!row)return undefined
+ // Flags are associated with explicit registries, never guessed from an unknown lesson.
+ const flag=coloursLessonWideRegistry.some(r=>r===row)?'TALKORA_COLOURS_LESSON_WIDE_ENABLED':
+  lessonWideRegistry.some(r=>r===row)?'TALKORA_HELLO_LESSON_WIDE_ENABLED':undefined
+ if(!flag||process.env[flag]!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
+ return row
 }
 // Closed, compositional grammars for reviewed Class 1 picture, context and colour tasks.
 // Every word is fixed or a reviewed target; no wildcard captures learner data.

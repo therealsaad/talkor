@@ -4,8 +4,7 @@ import {spokenTeachingRegistry} from '../curriculum/spoken-v2/teaching-registry'
 import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/guided-classroom'
 import {COLOURS_LEVEL,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
 import {coloursSteps} from './colours-guided-progress'
-import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
-import {class2SemanticStep,CLASS2_SEMANTIC_REVISION} from './class2-semantic-staff'
+import {reviewedStaffSemanticScopes} from './class2-semantic-staff'
 import {registeredRubric,registeredLessonWideRubric} from './universal-semantic-answer'
 
 /** Static code inventory only. Planned catalog entries are not proof of published
@@ -17,14 +16,14 @@ export function semanticCurriculumReadiness(){
  ]
  const levels=GRADE_ROADMAP.filter(r=>r.grade!==0).map(r=>{
   const unit=guided.find(u=>u.address===r.id)
-  const staff=r.grade===2?spokenTeachingRegistry.getUnit('spoken-v2-'+r.id):undefined
-  const staffSteps=staff?registry.filter(x=>x.lessonId===staff.levelId&&!!class2SemanticStep(x.lessonId,x.stepId)):[]
+  const staff=!unit?spokenTeachingRegistry.getUnit('spoken-v2-'+r.id):undefined
+  const staffSteps=staff?reviewedStaffSemanticScopes(staff.levelId):[]
   const eligible=unit?.steps.filter(s=>s.listenAfter&&!s.independent)??[]
   const allSpeaking=unit?.steps.filter(s=>s.listenAfter)??[]
   const modelScopes=unit?allSpeaking.filter(s=>registeredRubric(unit.levelId,unit.revision,s)||registeredLessonWideRubric(unit.levelId,unit.revision,s)).length:0
   const covered=unit?eligible.filter(s=>registeredRubric(unit.levelId,unit.revision,s)).length:0
   return {address:r.id,grade:r.grade,level:r.level,roadmapTitle:r.title,
-   guidedLevelId:unit?.levelId??staff?.levelId??null,revision:unit?.revision??(staffSteps.length?CLASS2_SEMANTIC_REVISION:null),
+   guidedLevelId:unit?.levelId??staff?.levelId??null,revision:unit?.revision??(staffSteps.length?staff?.publishedRevision??null:null),
    status:unit?'GUIDED_ADAPTER':staff?'STAFF_PREVIEW':'NO_GUIDED_ADAPTER',
    guidedSpeakingSteps:eligible.length,totalSpeakingSteps:allSpeaking.length,modelSupportedSpeakingSteps:modelScopes,localOnlySpeakingSteps:allSpeaking.length-modelScopes,lessonWideSemanticSteps:unit?.steps.filter(s=>!!registeredLessonWideRubric(unit.levelId,unit.revision,s)).length??0,independentSpeakingSteps:unit?.steps.filter(s=>s.listenAfter&&s.independent).length??0,staffSemanticSteps:staffSteps.length,registeredSemanticSteps:covered+staffSteps.length,
    studentReleaseCertified:false as const,

@@ -16,6 +16,7 @@ const englishSounds:Readonly<Record<string,string>>=Object.freeze({
  'देअर':'there','हाउस':'house','रूम':'room','किचन':'kitchen',
  'बेड':'bed','टेबल':'table','डोर':'door','विंडो':'window','विंडोज':'windows','फैन':'fan','फॅन':'fan',
  'लाइट':'light','गार्डन':'garden','टू':'two',
+ 'बॉल':'ball','बॉलून':'balloon','डॉल':'doll','काइट':'kite','कार':'car','टॉय':'toy','टॉप':'top','बॅट':'bat','बैट':'bat','गेम':'game','स्विंग':'swing','स्लाइड':'slide','प्ले':'play','विद':'with','ऑन':'on','गॉट':'got',
 })
 export function canonicalSpokenEnglish(raw:string):string|null{
  if(!/[\u0900-\u097f]/u.test(raw))return raw

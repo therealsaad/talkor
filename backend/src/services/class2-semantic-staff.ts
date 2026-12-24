@@ -1,34 +1,48 @@
 import {greetingTurn,greetingsId} from '../curriculum/spoken-v2/greetings'
-import {homeId,homePrompts} from '../curriculum/spoken-v2/my-home'
-import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
-import {registeredRubric,type SemanticStep} from './universal-semantic-answer'
+import {spokenTeachingRegistry} from '../curriculum/spoken-v2/teaching-registry'
+import {registeredRubric,registeredSemanticRows,type SemanticStep} from './universal-semantic-answer'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from './qwen-first-validation'
 
 export const CLASS2_SEMANTIC_REVISION='v1'
-const units=[greetingsId,homeId]
 function normalizedModel(value:string){
  return value.toLowerCase().replace(/[^a-z ]/g,' ').replace(/ +/g,' ').trim().replace('you re','you are')
 }
-/** Reconstruct scope from the live authored lesson, never client-provided text.
- * Only a static registered model sentence is eligible; independent turns and
- * acoustic pronunciation/chant work are intentionally excluded. */
-export function class2SemanticStep(levelId:string,stepId:string):SemanticStep|undefined{
- if(!units.includes(levelId))return undefined
- const r=registry.find(r=>r.lessonId===levelId&&r.revision===CLASS2_SEMANTIC_REVISION&&r.stepId===stepId)
- if(!r)return undefined
+/** Reconstruct reviewed practice scopes from an explicit server teaching unit.
+ * Catalog/route membership is not enough. No client question, model, revision,
+ * independent response or acoustic exercise can register itself. */
+export function reviewedStaffSemanticStep(levelId:string,stepId:string):{revision:string;step:SemanticStep}|undefined{
+ const unit=spokenTeachingRegistry.getUnit(levelId)
+ if(!unit||unit.grade<1)return undefined
+ const r=registeredSemanticRows.find(row=>row.lessonId===levelId&&row.revision===unit.publishedRevision&&row.stepId===stepId)
+ if(!r||(!levelId.startsWith('spoken-v2-g02-')&&(!('audience' in r)||r.audience!=='staff')))return undefined
  const [id,part]=stepId.split('-t')
- const prompt=levelId===greetingsId?greetingTurn(id,Number(part??0)):homePrompts.find(p=>p.id===stepId)
+ const session=spokenTeachingRegistry.getSession(stepId)
+ const greeting=levelId===greetingsId?greetingTurn(id,Number(part??0)):null
+ const prompt=levelId===greetingsId?greeting:session?.unit.levelId===levelId?session.prompt:null
  if(!prompt||prompt.independent||!prompt.model)return undefined
  const model=normalizedModel(prompt.model)
- if(!r.matches.includes(model))return undefined
- const target=levelId===greetingsId?model:(prompt as typeof homePrompts[number]).words[0]
+ if(!r.matches.includes(model)||('reviewedModel' in r&&r.reviewedModel!==model))return undefined
+ const target=levelId===greetingsId?model:session?.prompt.words[0]
+ if(!target)return undefined
  const step={id:stepId,text:prompt.question,targets:[target],listenAfter:true,independent:false}
- return registeredRubric(levelId,CLASS2_SEMANTIC_REVISION,step)?step:undefined
+ return registeredRubric(levelId,unit.publishedRevision,step)?{revision:unit.publishedRevision,step}:undefined
 }
-export async function class2StaffSemanticDecision(input:{levelId:string;stepId:string;staff:boolean;heard:boolean;ruleAccepted:boolean;transcript:string|null;signal:AbortSignal}){
- if(!input.staff||process.env.TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED!=='true')return null
- const step=class2SemanticStep(input.levelId,input.stepId)
- if(!step||!qwenFirstApplies(input.levelId,CLASS2_SEMANTIC_REVISION,step,true,input.heard))return null
- const semantic=await evaluateQwenFirstAnswer(input.levelId,CLASS2_SEMANTIC_REVISION,step,input.transcript,input.signal)
+export function reviewedStaffSemanticScopes(levelId:string){
+ return registeredSemanticRows.filter(r=>r.lessonId===levelId&&!!reviewedStaffSemanticStep(levelId,r.stepId))
+}
+export function reviewedStaffSemanticFlag(levelId:string){
+ return levelId.startsWith('spoken-v2-g02-')?'TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED':'TALKORA_CURRICULUM_SEMANTIC_STAFF_ENABLED'
+}
+/** Authorization remains in the existing teaching access adapter. This
+ * helper is staff-only and never produces a student receipt. */
+export async function reviewedStaffSemanticDecision(input:{levelId:string;stepId:string;staff:boolean;heard:boolean;ruleAccepted:boolean;transcript:string|null;signal:AbortSignal}){
+ if(!input.staff||process.env[reviewedStaffSemanticFlag(input.levelId)]!=='true')return null
+ const scope=reviewedStaffSemanticStep(input.levelId,input.stepId)
+ if(!scope||!qwenFirstApplies(input.levelId,scope.revision,scope.step,true,input.heard))return null
+ const semantic=await evaluateQwenFirstAnswer(input.levelId,scope.revision,scope.step,input.transcript,input.signal)
  return {...resolveQwenFirstDecision(input.ruleAccepted,semantic),semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null}
 }
+export function class2SemanticStep(levelId:string,stepId:string):SemanticStep|undefined{
+ return levelId.startsWith('spoken-v2-g02-')?reviewedStaffSemanticStep(levelId,stepId)?.step:undefined
+}
+export const class2StaffSemanticDecision=reviewedStaffSemanticDecision

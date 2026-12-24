@@ -1,6 +1,6 @@
 import { toysId, toyFeedback } from '../curriculum/spoken-v2/toys-and-play'
 import {homePractice,toysPractice} from '../services/my-home-practice'
-import { homeFeedback, homeId, homeNarration } from '../curriculum/spoken-v2/my-home'
+import { homeFeedback, homeId, homeNarration, sentenceFeedback } from '../curriculum/spoken-v2/my-home'
 import {checkReviewTurn,reviewReceipt} from '../services/greetings-review'
 import { Router } from 'express'
 import {once} from 'node:events'
@@ -10,7 +10,8 @@ import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
 import {adaptiveSemanticRetry,explicitSemanticRepeat,semanticQuestionRepeat} from '../services/semantic-adaptive-retry'
 import {fastSemanticFeedback} from '../services/guided-fast-semantic-feedback'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric,registeredValidationRubric,semanticDecisionPath} from '../services/universal-semantic-answer'
-import {class2StaffSemanticDecision} from '../services/class2-semantic-staff'
+import {reviewedStaffSemanticDecision,reviewedStaffSemanticStep} from '../services/class2-semantic-staff'
+import {reviewedStaffEncouragement} from '../services/reviewed-staff-encouragement'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
@@ -165,11 +166,15 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  if(classTwoPractice){
-  const initial=(session.unit.levelId===toysId?toyFeedback:homeFeedback)(session.prompt,result.transcript??'',locale)
-  const decision=session.unit.levelId===homeId && await class2StaffSemanticDecision({levelId:homeId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
+  const assess=session.unit.levelId===toysId?toyFeedback:homeFeedback
+  const initial=assess(session.prompt,result.transcript??'',locale)
+  const decision=await reviewedStaffSemanticDecision({levelId:session.unit.levelId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
   if(res.destroyed||abort.signal.aborted)return
-  const feedback=decision?homeFeedback(session.prompt,result.transcript??'',locale,decision.accepted):initial
-  if(feedback.retry&&feedback.heard&&!session.prompt.independent){
+  const feedback=decision?assess(session.prompt,result.transcript??'',locale,decision.accepted):initial
+  const sharedCoach=decision&&process.env.TALKORA_GUIDED_FAST_SEMANTIC_FEEDBACK!=='true'
+   ?await reviewedStaffEncouragement({levelId:session.unit.levelId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:feedback.heard,accepted:feedback.advance,locale,signal:abort.signal}):null
+  if(sharedCoach)feedback.message=sharedCoach+' '+feedback.message
+  else if(!decision&&feedback.retry&&feedback.heard&&!session.prompt.independent){
    const choices=[feedback.message,spokenRetry(locale)]
    const cue=await spokenPreviewCoach(sessionId,locale,true,abort.signal,review?'published':'staff',{question:session.prompt.question,choices})
    if(cue&&choices.includes(cue))feedback.message=cue
@@ -181,13 +186,13 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
    const ticket=review&&feedback.advance?await classTwoPractice.receiptFor(req.auth,sessionId,req.headers.authorization||''):undefined
-   ok(res,{...feedback,language,...audio,ticket,...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
+   ok(res,{...feedback,language,...audio,ticket,teachingSource:sharedCoach?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
   }
   return
  }
  if(greeting){
   const initial=greetingFeedback(greeting,result.transcript??'',locale)
-  const decision=await class2StaffSemanticDecision({levelId:greetingsId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
+  const decision=await reviewedStaffSemanticDecision({levelId:greetingsId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
   if(res.destroyed||abort.signal.aborted)return
   const feedback=decision?greetingFeedback(greeting,result.transcript??'',locale,decision.accepted):initial
   // Only a bounded coaching phrase may vary. Never send the recording or
@@ -197,20 +202,41 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
    hi:feedback.retry?['ध्यान से सुनो।','कोई जल्दी नहीं है।']:['बहुत अच्छे!','शाबाश!'],
    mr:feedback.retry?['लक्ष देऊन ऐक.','घाई नाही.']:['शाबास!','खूप छान!'],
   }
-  const coach=feedback.heard&&!greeting.independent&&!greeting.opening
+  const sharedCoach=decision&&process.env.TALKORA_GUIDED_FAST_SEMANTIC_FEEDBACK!=='true'
+   ?await reviewedStaffEncouragement({levelId:greetingsId,stepId:sessionId,staff:!review&&access?.audience==='staff',heard:feedback.heard,accepted:feedback.advance,locale,signal:abort.signal}):null
+  const coach=!decision&&feedback.heard&&!greeting.independent&&!greeting.opening
    ? await spokenPreviewCoach(session.prompt.id,locale,feedback.retry,abort.signal,review?'published':'staff',{question:greeting.question,choices:allowed[locale]}) : null
   if(res.destroyed||abort.signal.aborted)return
   const usable=coach&&allowed[locale].includes(coach)
-  const message=usable?coach+' '+feedback.message:feedback.message
+  const message=sharedCoach?sharedCoach+' '+feedback.message:usable?coach+' '+feedback.message:feedback.message
   const language=spokenLanguage(locale)
   const audio=await azure(message,language,abort.signal,feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
-   ok(res,{...feedback,message,language,...audio,ticket:review&&feedback.advance?reviewReceipt(sessionId,req.headers.authorization||''):undefined,teachingSource:usable?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
+   ok(res,{...feedback,message,language,...audio,ticket:review&&feedback.advance?reviewReceipt(sessionId,req.headers.authorization||''):undefined,teachingSource:sharedCoach||usable?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
   }
   return
  }
  if(!access)throw ApiError.forbidden()
+ // Future explicitly reviewed model-sentence units use the same staff route.
+ // No new student release or progression adapter is inferred from a rubric.
+ if(access.audience==='staff'&&reviewedStaffSemanticStep(session.unit.levelId,sessionId)&&session.prompt.model&&!session.prompt.independent){
+  const assessment=(accepted?:boolean)=>sentenceFeedback(session.prompt,result.transcript??'',locale,()=>false,
+   {en:'Try again in English.',hi:'अंग्रेज़ी में फिर कोशिश करो।',mr:'इंग्रजीत पुन्हा प्रयत्न कर.'},accepted)
+  const initial=assessment()
+  const decision=await reviewedStaffSemanticDecision({levelId:session.unit.levelId,stepId:sessionId,staff:true,heard:initial.heard,ruleAccepted:initial.advance,transcript:result.transcript,signal:abort.signal})
+  if(res.destroyed||abort.signal.aborted)return
+  const feedback=decision?assessment(decision.accepted):initial
+  const coach=decision&&process.env.TALKORA_GUIDED_FAST_SEMANTIC_FEEDBACK!=='true'?await reviewedStaffEncouragement({
+   levelId:session.unit.levelId,stepId:sessionId,staff:true,heard:feedback.heard,accepted:feedback.advance,locale,signal:abort.signal}):null
+  const message=coach?coach+' '+feedback.message:feedback.message,language=spokenLanguage(locale)
+  const audio=await azure(message,language,abort.signal,feedback.englishReturn||undefined)
+  if(!res.destroyed&&!abort.signal.aborted){
+   res.setHeader('Cache-Control','no-store')
+   ok(res,{...feedback,message,language,...audio,teachingSource:coach?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
+  }
+  return
+ }
  // The legacy route remains available to non-pilot learners, but never
  // silently presents a generic practice response as an AI greeting.
  const social=published?classroomGreeting(result.transcript,automaticSpokenLocale(result.transcript,result.languageCode,locale)):null

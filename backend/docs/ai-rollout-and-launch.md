@@ -35,7 +35,7 @@ from the synthetic checks. Remove negative-probe opt-in after testing.
 The two calibrated Class 1 scopes and the reviewed Hello step 64 picture context use concise scoped policies; other prompts
 retain their 8.15.1 payloads (including the isolated garden correction).
 The combined acceptance and launch preflights require
-semantic-answer-policy-8.16.3 (the current policy). The combined suite checks it again after the
+semantic-answer-policy-8.16.4 (the current policy). The combined suite checks it again after the
 last inference, reports both checks, and fails if either is unsuccessful.
 Update both repositories and restart the brain before running the full suite.
 The 334-case mocked CI check verifies the runner and fallback contract only.
@@ -138,3 +138,12 @@ progress, media or secrets), check /health/ready and /health/voice-ready,
 verify authenticated lesson access and signed ACK against approved synthetic
 accounts, and disable newly enabled pilot flags if needed. Do not destroy
 existing services or widen consent to make a health check pass.
+
+
+### Shared reviewed curriculum extension (8.16.4)
+
+The two repositories must carry identical `semantic-curriculum-reviewed.json` / `semantic_curriculum_reviewed.json` rows. The authenticated capability handshake now fingerprints this fifth registry. Class 2 Level 3 (Toys and Play) adds ten authored model-sentence practice scopes using the existing Class 2 staff flag. Its pronunciation and independent speaking tasks are excluded from model scoring. The shared teaching contract accepts only categorical observations in staff extensions, never learner identity or raw speech. No publication or progress receipt is granted by registration.
+
+Run `pnpm check:semantic:reviewed` in the backend after starting both services with the established shadow-mode synthetic staff/negative-probe flags. The combined `pnpm check:semantic:all` retains every previous suite and additionally requires this extension. Fallback is not proof of model inference. A successful synthetic run is not student-release certification.
+
+The roadmap contains 100 non-KG addresses. Five now have registered semantic scopes (two guided, three staff); the remaining 95 must be individually authored, reviewed, registered and certified. The catalog and empty design drafts are not release evidence. Keep all existing learner authorization, consent, signed progress and review checks.

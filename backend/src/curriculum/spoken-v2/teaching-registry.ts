@@ -30,7 +30,7 @@ export function createSpokenTeachingRegistry(specs:readonly TeachingUnitSpec[]){
  const sessions=new Map<string,TeachingSession>()
  for(const spec of specs){
   const level=findSpokenLevel(spec.levelId),blueprint=sessionBlueprint(spec.levelId)
-  if(!level||(level.grade!==1 && level.id!==greetingsId && level.id!==homeId && level.id!==toysId)||!blueprint||units.has(spec.levelId)||!spec.releaseId.startsWith(spec.levelId+'-r')||!/^r[1-9][0-9]*$/.test(spec.releaseId.slice(spec.levelId.length+1)))throw Error('Invalid teaching unit')
+  if(!level||level.grade<1||level.grade>10||!blueprint||units.has(spec.levelId)||!spec.releaseId.startsWith(spec.levelId+'-r')||!/^r[1-9][0-9]*$/.test(spec.releaseId.slice(spec.levelId.length+1)))throw Error('Invalid teaching unit')
   if(spec.prompts.length!==blueprint.length)throw Error('Incomplete teaching unit')
   const prompts=Object.freeze(spec.prompts.map((p,i)=>{
    if(p.id!==blueprint[i].id||sessions.has(p.id)||!p.question.trim()||!p.locale.hi.trim()||!p.locale.mr.trim()||!p.words.length||p.words.some(w=>!level.vocabulary.includes(w))||(p.independent&&p.model!==null))throw Error('Invalid teaching prompt')
