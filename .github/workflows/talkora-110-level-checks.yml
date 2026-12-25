@@ -184,6 +184,9 @@ jobs:
         working-directory: backend
       - run: pnpm build
         working-directory: backend
+      - name: Verify isolated cloud Qwen pilot contract (offline)
+        run: node --test tests/cloud-qwen-pilot.node.test.mjs
+        working-directory: backend
       - name: Verify live classroom semantic readiness, scoped help and signed final-ACK recovery
         run: pnpm exec jest --runInBand tests/unit/classTwoTeachingHelp.test.ts tests/unit/cloudDeployment.test.ts tests/unit/voiceLifecycle.test.ts tests/integration/greetingsReview.test.ts tests/integration/myHomeVoice.test.ts
         working-directory: backend

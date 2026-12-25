@@ -40,6 +40,7 @@
     "test:kg-azure-audio": "node --test tests/kg-azure-narration.node.test.cjs",
     "test:synthetic-teaching-harness": "jest --runInBand tests/unit/syntheticTeachingHarness.test.ts",
     "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts",
+    "check:cloud:qwen": "node scripts/check-cloud-qwen.mjs",
     "check:cloud:config": "tsx src/scripts/check-cloud-config.ts",
     "check:ai:launch": "tsx src/scripts/check-ai-launch.ts",
     "check:phase9:live": "tsx -r dotenv/config src/scripts/check-phase9-live.ts",
