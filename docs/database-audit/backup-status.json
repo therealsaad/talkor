@@ -1,0 +1,45 @@
+{
+  "status": "LOCAL_BACKUP_AND_RESTORE_VERIFIED",
+  "sourceHost": "cluster0.2klzqi0.mongodb.net",
+  "databases": [
+    "test",
+    "talkora"
+  ],
+  "scope": "Full authorized replica-set dump including oplog and metadata",
+  "startedAt": "2026-12-25T10:54:57.472Z",
+  "finishedAt": "2026-12-25T10:55:15.516Z",
+  "backupMethod": "mongodump --archive --gzip --oplog",
+  "toolVersion": "mongodump version: 100.20.1",
+  "archive": "cluster.archive.gz.aes256gcm",
+  "encryptedSha256": "2f3095798ac5eb0a9f0a8ab20e21e6a49e550e4c30a35b60971ce70f3b7e8472",
+  "decryptedArchiveSha256": "281adbfcdaaa36a169b9383267fc711ca1a6c0a5ff499445fe39c695ae69973e",
+  "encryptedBytes": 369986,
+  "keyRecovery": "DPAPI CurrentUser protect/unprotect verified",
+  "encryption": "AES-256-GCM; authenticated decryption verified",
+  "offHostCopy": "PENDING_USER_DESTINATION",
+  "restoreVerification": {
+    "status": "RESTORED_WITH_LIVE_DRIFT_REVIEW_REQUIRED",
+    "recoveryVersion": "8.0.40",
+    "restoreMethod": "mongorestore --archive --gzip --oplogReplay --stopOnError",
+    "namespaces": 75,
+    "documents": {
+      "test": 4391,
+      "talkora": 792
+    },
+    "allIndexesAndCollectionOptionsMatch": true,
+    "rollbackRoundTripVerified": true,
+    "liveDriftCollections": {
+      "students": {"restored": 87, "live": 89, "hashDifferences": 2},
+      "progresses": {"restored": 46, "live": 47, "hashDifferences": 1},
+      "learningevents": {"restored": 1696, "live": 1699, "hashDifferences": 3},
+      "talkora_rate_limit_buckets": {"restored": 12, "live": 12, "hashDifferences": 24, "ttl": true}
+    },
+    "recoveryInstanceStopped": true,
+    "temporaryRecoveryDataRemoved": true,
+    "sourceWritesPerformed": false,
+    "productionReadiness": "NOT_CERTIFIED",
+    "evidence": "restore-verification.json"
+  },
+  "sourceWritesPerformed": false,
+  "restrictedBackupDirectory": "D:\\talkor\\talkora-production-recovery\\2026-12-25T10-54-56-813Z"
+}

@@ -1,0 +1,1132 @@
+﻿[
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3534,
+        "file":  "D:\\talkor\\20octtalkor.zip",
+        "mongoConfigurations":  [
+                                    {
+                                        "host":  "cluster0.2klzqi0.mongodb.net",
+                                        "database":  "",
+                                        "entry":  "talkor/backend/.env"
+                                    }
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  59062,
+        "file":  "D:\\talkor\\21octtalkor.zip",
+        "mongoConfigurations":  [
+                                    {
+                                        "host":  "cluster0.2klzqi0.mongodb.net",
+                                        "database":  "",
+                                        "entry":  "talkor/backend/.env"
+                                    }
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  1085,
+        "file":  "D:\\talkor\\talkora_current_speech_source.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  56,
+        "file":  "D:\\talkor\\Talkora_Phase2_Current.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "D:\\allabouttalkora\\live_talkora\\talkora1\\talkora\\ai-models\\talkora-ai-starter\\class1-adaptive-pilot.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "D:\\allabouttalkora\\live_talkora\\talkora1\\talkora\\ai-models\\talkora-ai-starter\\class1-adaptive-v2-review.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  61,
+        "file":  "D:\\allabouttalkora\\live_talkora\\talkora1\\talkora\\ai-models\\talkora-ai-starter\\datasets.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "D:\\allabouttalkora\\live_talkora\\talkora1\\talkora\\ai-models\\talkora-ai-starter\\phase3.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "D:\\allabouttalkora\\live_talkora\\talkora1\\talkora\\ai-models\\talkora-ai-starter\\server.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  9,
+        "file":  "D:\\allabouttalkora\\live_talkora\\talkora1\\talkora\\ai-models\\talkora-ai-starter\\training.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  80,
+        "file":  "D:\\allabouttalkora\\live_talkora\\talkora1\\talkora\\ai-service\\.talkora-tools.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  8293,
+        "file":  "D:\\zips of project\\fluento project.zip",
+        "mongoConfigurations":  [
+                                    {
+                                        "host":  "altaria.proxy.rlwy.net",
+                                        "database":  "",
+                                        "entry":  "fluento project/nodejs backend/.env"
+                                    }
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5239,
+        "file":  "D:\\zips of project\\fluento projectold.zip",
+        "mongoConfigurations":  [
+                                    {
+                                        "host":  "127.0.0.1",
+                                        "database":  "fluento",
+                                        "entry":  "fluento project/nodejs backend/.env"
+                                    }
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  266,
+        "file":  "D:\\zips of project\\services.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  9,
+        "file":  "D:\\zips of project\\talkora presentation (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  11,
+        "file":  "D:\\zips of project\\talkora presentation.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  57899,
+        "file":  "D:\\zips of project\\talkora-azuretts.zip",
+        "mongoConfigurations":  [
+                                    {
+                                        "host":  "cluster0.2klzqi0.mongodb.net",
+                                        "database":  "",
+                                        "entry":  "talkora-azuretts/talkora-backend/.env"
+                                    }
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\ilovepdf_compressed.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  8,
+        "file":  "C:\\Users\\devsa\\Downloads\\saad bhai ko.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  18,
+        "file":  "C:\\Users\\devsa\\Downloads\\talkora-level1-fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  931,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_110_Levels_Overlay_2026-10-19.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  1532,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_110_Levels_Team_Ready_2026-10-19 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  1532,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_110_Levels_Team_Ready_2026-10-19.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (3).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (4).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (5).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (6).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (7).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1 (8).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  12,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_AI_Starter_Phase1.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  7,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Balbharati_Curriculum_Phase2.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_24Case_Quality_Gate_PILOT (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_24Case_Quality_Gate_PILOT (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_24Case_Quality_Gate_PILOT.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  16,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Adaptive_Qwen_Apply.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Adaptive_V3_Synthetic_Dataset.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Chapter1_1_V4_Complete_Pack\\Talkora_Class1_Chapter1_1_V4_Dataset.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  6,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Chapter1_1_V4_Complete_Pack.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Chapter1_1_V4_Dataset (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Chapter1_1_V4_Dataset.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Dataset_V2_PATCH.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Demo_TypeScript_Hotfix (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Demo_TypeScript_Hotfix (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Demo_TypeScript_Hotfix (3).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Demo_TypeScript_Hotfix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Guarded_Coaching_INTEGRATION_CANDIDATE.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  7,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Level1_Existing_Structure_Patch (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  7,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Level1_Existing_Structure_Patch.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  10,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Level1_Priya_Handoff_Apply.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Live_Brain_Response_Guard.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Node_Bridge_Check.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Pilot_Isolation_And_Readiness.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Production_Bridge_PATCH.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  5,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Qwen_Backend_Pilot.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  8,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Qwen_QLoRA_Apply.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Class1_Student_Only_Demo_Fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  1,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Current_Garden_File.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  1,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Current_LevelExperience.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Curriculum_Phase1 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Curriculum_Phase1 (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Curriculum_Phase1 (3).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Curriculum_Phase1 (4).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Curriculum_Phase1.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  19,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_3D_Board_TransparentJulie_AudioMic_Patch_2026-10-19 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  19,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_3D_Board_TransparentJulie_AudioMic_Patch_2026-10-19.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  7,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_Canonical_Compatible_Fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  18,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_ChildSpeech_Animation_Fix_2026-10-20 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  18,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_ChildSpeech_Animation_Fix_2026-10-20.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  20,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_LiveVoice_DropIn_Patch_2026-10-19 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  20,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_LiveVoice_DropIn_Patch_2026-10-19 (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  20,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG1_LiveVoice_DropIn_Patch_2026-10-19.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Child_Speech_Connected_Upgrade_v2 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Child_Speech_Connected_Upgrade_v2 (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Child_Speech_Connected_Upgrade_v2.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Garden_Map_Fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase1_Compatible_Fix\\payload.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase1_Compatible_Fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase1_Patch.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  6,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2A_Compatible_Patch.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  17,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Combined_Patch.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  28,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Exact_Level_Merge_Fix (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  28,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Exact_Level_Merge_Fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  22,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Garden_Merge_Fix (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  22,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Garden_Merge_Fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  17,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Installer_Hotfix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  26,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Original_Reference_Repair (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  26,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Original_Reference_Repair.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  22,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Phase2B_Phase3_Resilient_Installer.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_Preview_403_Targeted_Fix.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\talkora_kg_speech_upgrade_review.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  4,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_KG_V2_Conflict_Safe_Installer.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\talkora_phase1_anti_loop.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  744,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase1_Clean_GitReady_2026-10-15 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  744,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase1_Clean_GitReady_2026-10-15.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  2,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase1_Current.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  16,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase3_Implementation.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  10,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase4_KG1_Pilot (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  10,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase4_KG1_Pilot (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  10,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase4_KG1_Pilot (3).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  10,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Phase4_KG1_Pilot.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  664,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Restored_110_Frontend_Level_Workspaces_2026-10-19 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  664,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Restored_110_Frontend_Level_Workspaces_2026-10-19.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  3,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_Today_Demo_Kit.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  626,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_V4_1_OriginalUI_KG_SeparateMusic.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  619,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_V4_OriginalUI_110Level_Mapped_2026-10-16 (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  619,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_V4_OriginalUI_110Level_Mapped_2026-10-16 (2).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  619,
+        "file":  "C:\\Users\\devsa\\Downloads\\Talkora_V4_OriginalUI_110Level_Mapped_2026-10-16.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  25,
+        "file":  "C:\\Users\\devsa\\Downloads\\tech-gamer-registration (1).zip",
+        "mongoConfigurations":  [
+
+                                ]
+    },
+    {
+        "databaseEntries":  [
+
+                            ],
+        "entries":  25,
+        "file":  "C:\\Users\\devsa\\Downloads\\tech-gamer-registration.zip",
+        "mongoConfigurations":  [
+
+                                ]
+    }
+]

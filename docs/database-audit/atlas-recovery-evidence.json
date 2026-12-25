@@ -1,0 +1,34 @@
+{
+  "mode": "READ_ONLY_BROWSER_OBSERVATION",
+  "observedDate": "2026-12-25",
+  "target": {
+    "projectName": "English_AI",
+    "projectId": "6a7accc27d82d039e5d161ee",
+    "clusterName": "Cluster0",
+    "hostVerifiedFromConnectionDialog": "cluster0.2klzqi0.mongodb.net",
+    "tier": "FREE",
+    "version": "8.0.40",
+    "backupStatusOnOverview": "OFF",
+    "backupPageObserved": "Introducing Backups; Upgrade cluster for continuous backups; Upgrade cluster for daily backups; no restore points listed",
+    "snapshotAndPitrRecoveryAvailableInCurrentProject": false,
+    "backupPage": "https://cloud.mongodb.com/v2/6a7accc27d82d039e5d161ee#/security/backup/clusters"
+  },
+  "otherObservedProject": {
+    "projectName": "Project 0",
+    "projectId": "6a79a5128d1e2e7d6dc4f8bc",
+    "hostVerifiedFromConnectionDialog": "cluster0.0tkqexl.mongodb.net",
+    "tier": "FREE",
+    "backupStatusOnOverview": "OFF",
+    "dataExplorerDatabaseNames": ["sample_mflix"],
+    "talkoraDataVisible": false
+  },
+  "connectorAccount": {
+    "projectId": "6b1d0e1241db220d5082cf09",
+    "host": "cluster0.hbprth3.mongodb.net",
+    "relevance": "Different account/project; not evidence for target recovery"
+  },
+  "limitations": [
+    "Current UI state does not prove that no external export or retained snapshot in another account ever existed.",
+    "No plan upgrade, backup enablement, API-key creation, source restore or other cloud write was performed."
+  ]
+}

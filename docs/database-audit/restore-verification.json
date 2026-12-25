@@ -1,0 +1,783 @@
+{
+  "status": "RESTORED_WITH_LIVE_DRIFT_REVIEW_REQUIRED",
+  "startedAt": "2026-12-25T11:08:07.565Z",
+  "finishedAt": "2026-12-25T11:08:30.238Z",
+  "sourceHost": "cluster0.2klzqi0.mongodb.net",
+  "localRecoveryReplicaSet": "talkora-recovery-only",
+  "localRecoveryVersion": "8.0.40",
+  "restoreMethod": "mongorestore --archive --gzip --oplogReplay --stopOnError",
+  "encryptedArchiveSha256": "2f3095798ac5eb0a9f0a8ab20e21e6a49e550e4c30a35b60971ce70f3b7e8472",
+  "collections": [
+    {
+      "database": "test",
+      "collection": "kglevel2progresses",
+      "restoredCount": 9,
+      "liveCount": 9,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "studentmemories",
+      "restoredCount": 23,
+      "liveCount": 23,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "achievementunlocks",
+      "restoredCount": 212,
+      "liveCount": 212,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "class1introvisits",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": true
+    },
+    {
+      "database": "test",
+      "collection": "talkora_rate_limit_buckets",
+      "restoredCount": 12,
+      "liveCount": 12,
+      "documentHashDifferences": 24,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": true
+    },
+    {
+      "database": "test",
+      "collection": "rewards",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "activityattempts",
+      "restoredCount": 178,
+      "liveCount": 178,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "lessons",
+      "restoredCount": 69,
+      "liveCount": 69,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "classroomattendancesessions",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "teacherteachingplans",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "announcements",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "students",
+      "restoredCount": 87,
+      "liveCount": 89,
+      "documentHashDifferences": 2,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kgcontinuationattempts",
+      "restoredCount": 166,
+      "liveCount": 166,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kgalphabetsubmissions",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": true
+    },
+    {
+      "database": "test",
+      "collection": "guidedunitschoolreleases",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kgalphabetprogresses",
+      "restoredCount": 21,
+      "liveCount": 21,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "voicesessions",
+      "restoredCount": 478,
+      "liveCount": 478,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "schools",
+      "restoredCount": 2,
+      "liveCount": 2,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kglevel2attempts",
+      "restoredCount": 107,
+      "liveCount": 107,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "curriculumclasses",
+      "restoredCount": 9,
+      "liveCount": 9,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "dailychallenges",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kgcontinuationprogresses",
+      "restoredCount": 7,
+      "liveCount": 7,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "achievements",
+      "restoredCount": 12,
+      "liveCount": 12,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "mistakerecords",
+      "restoredCount": 19,
+      "liveCount": 19,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "academicperiods",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "guidedlearningmemories",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": true
+    },
+    {
+      "database": "test",
+      "collection": "teacherresourceusages",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "assessments",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "levels",
+      "restoredCount": 65,
+      "liveCount": 65,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "schoolevents",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "curriculumassignments",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "curriculummilestones",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "homeworks",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "schoolclassallocationlocks",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "audiocaches",
+      "restoredCount": 143,
+      "liveCount": 143,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "studentannouncementreceipts",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "schoolclassdivisions",
+      "restoredCount": 80,
+      "liveCount": 80,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "teachingplans",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kgintroplaybacks",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": true
+    },
+    {
+      "database": "test",
+      "collection": "schoolauditevents",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "homepractices",
+      "restoredCount": 3,
+      "liveCount": 3,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "pronunciationscores",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "assignments",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kgalphabetattempts",
+      "restoredCount": 243,
+      "liveCount": 243,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "guidedstudentconsents",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "academicevents",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "guidedschoolreleases",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "kgclassassignments",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "personalizedlearningplans",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "conversations",
+      "restoredCount": 60,
+      "liveCount": 60,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "activities",
+      "restoredCount": 635,
+      "liveCount": 635,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "teachers",
+      "restoredCount": 5,
+      "liveCount": 5,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "progresses",
+      "restoredCount": 46,
+      "liveCount": 47,
+      "documentHashDifferences": 1,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "guidedclassroomprogresses",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "class1volumeintrovisits",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": true
+    },
+    {
+      "database": "test",
+      "collection": "teacherteachingsessions",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "learningevents",
+      "restoredCount": 1696,
+      "liveCount": 1699,
+      "documentHashDifferences": 3,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "test",
+      "collection": "academicinterventions",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "learningevents",
+      "restoredCount": 2,
+      "liveCount": 2,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "activityattempts",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "mistakerecords",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "achievementunlocks",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "studentmemories",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "lessons",
+      "restoredCount": 70,
+      "liveCount": 70,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "voicesessions",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "students",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "teachers",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "curriculumclasses",
+      "restoredCount": 7,
+      "liveCount": 7,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "progresses",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "activities",
+      "restoredCount": 631,
+      "liveCount": 631,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "achievements",
+      "restoredCount": 8,
+      "liveCount": 8,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "dailychallenges",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "levels",
+      "restoredCount": 70,
+      "liveCount": 70,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "schools",
+      "restoredCount": 1,
+      "liveCount": 1,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    },
+    {
+      "database": "talkora",
+      "collection": "conversations",
+      "restoredCount": 0,
+      "liveCount": 0,
+      "documentHashDifferences": 0,
+      "indexesMatch": true,
+      "optionsMatch": true,
+      "hasTTLIndex": false
+    }
+  ],
+  "totals": {
+    "test": 4391,
+    "talkora": 792
+  },
+  "restoredNamespaceCount": 75,
+  "fullBsonHashesCompared": true,
+  "credentialsComparedAsPartOfFullBson": true,
+  "ttlMonitorDisabledOnlyOnRecovery": true,
+  "rollback": {
+    "target": "recovery test.lessons only",
+    "operation": "order 1 -> 2 -> original complete BSON before-image",
+    "beforeSha256": "decdf4f501e697fb5690974f54c38a4ca892a27acbbf721905d3927d7c8288f7",
+    "afterSha256": "decdf4f501e697fb5690974f54c38a4ca892a27acbbf721905d3927d7c8288f7",
+    "allRestoredDocumentHashesUnchanged": true
+  },
+  "sourceWritesPerformed": false,
+  "offHostCopy": "PENDING_USER_DESTINATION",
+  "sourceSnapshotNote": "Live comparison is after backup completion; any changed records require drift review. No source freeze was performed.",
+  "productionReadiness": "NOT_CERTIFIED",
+  "recoveryInstanceStopped": true,
+  "temporaryRecoveryDataRemoved": true
+}
