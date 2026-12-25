@@ -78,12 +78,12 @@ export function ClassTwoLesson({lesson,student=false,cursor=0}:{lesson:Lesson;st
   const advanced = useRef<string | null>(null)
   // Only a completed feedback clip can start the next teaching turn.
   useEffect(() => {
-    if (phase !== 'feedback') { advanced.current = null; return }
+    if (phase !== 'feedback' && !voice.skipped) { advanced.current = null; return }
     if (last || advanced.current) return
     advanced.current = id
     autoplay.current = true
     setIndex(index + 1)
-  }, [id, index, phase, last, locale])
+  }, [id, index, phase, last, locale, voice.skipped])
 
   useEffect(() => {
     if (availabilityFailed) autoplay.current = false
@@ -149,6 +149,7 @@ export function ClassTwoLesson({lesson,student=false,cursor=0}:{lesson:Lesson;st
             </div>}
             {status}
           </div>
+          {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'??????':locale==='mr'?'????':'Skip'}</button>}
           <button disabled={!availabilityFailed && (!available || phase === 'feedback')}
             onClick={() => {
               if (availabilityFailed) { autoplay.current = true; voice.recheck() }

@@ -1,3 +1,4 @@
+import { practiceRetry } from './class-two-retry'
 import {guidedTicket,verifyGuidedTicket} from './guided-classroom-access'
 import { createHash } from 'node:crypto'
 import { env } from '../config/env'
@@ -77,6 +78,13 @@ export async function checkReviewTurn(actor:Actor|undefined,id:string){
   const state=await reviewState(actor)
   if(!state.watched||state.turn?.id!==id)throw ApiError.forbidden()
 }
+export async function retryGreeting(actor:Actor|undefined,id:string,attemptId?:string){
+  await checkReviewTurn(actor,id)
+  const cursor=turns.findIndex(turn=>turn.id===id)
+  if(cursor<0||cursor===turns.length-1||sequence[turns[cursor].index].independent)throw ApiError.forbidden()
+  const {studentId,classId}=await reviewScope(actor)
+  return practiceRetry('greetingsReview',{studentId,classId},cursor,id,attemptId)
+}
 function receiptScope(id:string,authorization:string){
   const cursor=turns.findIndex(t=>t.id===id)
   if(cursor<0||!authorization)throw ApiError.forbidden()
@@ -92,7 +100,7 @@ export async function acknowledgeReview(actor:Actor|undefined,authorization:stri
   verifyGuidedTicket(receipt,ticket,['accepted'])
   const {cursor}=receipt
   await Progress.updateOne({...scope,'greetingsReview.watched':true,'greetingsReview.cursor':cursor},
-    {$inc:{'greetingsReview.cursor':1}})
+    {$inc:{'greetingsReview.cursor':1},$set:{'greetingsReview.failedAttemptIds':[]}})
   const state=await reviewState(actor)
   if(state.cursor!==cursor+1)throw ApiError.conflict('Reload practice')
   return state

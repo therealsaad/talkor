@@ -23,6 +23,43 @@ import { publishedHelloForStudent,resolveHelloBookmark,helloPracticeState,HELLO_
 import { spokenClass1Journey } from './spoken-class1-journey'
 import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
 import { VoiceSession } from '../models/VoiceSession'
+import { greetingsId } from '../curriculum/spoken-v2/greetings'
+import { homeId } from '../curriculum/spoken-v2/my-home'
+import { toysId } from '../curriculum/spoken-v2/toys-and-play'
+import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registry'
+import { likesId } from '../curriculum/spoken-v2/likes'
+import { reviewState } from './greetings-review'
+import { homePractice, toysPractice } from './my-home-practice'
+import { publishedLikesForStudent } from './likes-practice'
+
+type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
+
+const class2SpokenRoutes: Record<number, { levelId: string; path: Class2StudentRoute }> = {
+  1: { levelId: greetingsId, path: '/student/greetings' },
+  2: { levelId: homeId, path: '/student/my-home' },
+  3: { levelId: toysId, path: '/student/toys-and-play' },
+}
+
+async function availableClass2SpokenRoute(
+  levelNumber: number,
+  studentId: string,
+  schoolId: string | undefined,
+): Promise<Class2StudentRoute | null> {
+  const route = class2SpokenRoutes[levelNumber]
+  const release = route && spokenTeachingRegistry.getUnit(route.levelId)
+  if (!route || !release || release.grade !== 2 || release.level !== levelNumber || !schoolId) return null
+
+  const actor = { role: 'STUDENT', id: studentId, schoolId }
+  try {
+    if (levelNumber === 1) await reviewState(actor)
+    else if (levelNumber === 2) await homePractice.readState(actor)
+    else await toysPractice.readState(actor)
+    return route.path
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'FORBIDDEN') return null
+    throw error
+  }
+}
 
 async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
   const ids = await VoiceSession.distinct('activityId', {
@@ -111,6 +148,23 @@ export const StudentLessonFastService = {
       const lessons = isClass1Demo || (student.grade === 1 && unit.number === 1)
         ? preferClass1FirstDayLesson(lessonCandidates)
         : lessonCandidates
+      if (student.grade === 2 && unitIsAccessible && !lessonCandidates.length) {
+        const studentRoute = await availableClass2SpokenRoute(
+          unit.number,
+          studentId,
+          student.schoolId?.toString(),
+        )
+        if (studentRoute) {
+          return {
+            grade: student.grade,
+            lessonId: null,
+            activityId: null,
+            unitTitle: unit.title,
+            complete: false,
+            studentRoute,
+          }
+        }
+      }
       for (const lesson of lessons) {
         const activities = await Activity.find({
           lessonId: lesson._id,
@@ -160,6 +214,29 @@ export const StudentLessonFastService = {
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     const requested = await CurriculumAccessService.assertLesson(studentId, lessonId)
     const level = requested.level
+    if (student.grade === 4 && level.number === 1) {
+      const release = await publishedLikesForStudent(studentId, student.schoolId.toString())
+      if (!release) {
+        throw ApiError.activityUnavailable(
+          'Class 4 Level 1 is unavailable until its approved Likes and Dislikes lesson is published for your account.',
+        )
+      }
+      return {
+        grade: student.grade,
+        experienceId: likesId,
+        studentRoute: '/student/likes-and-dislikes',
+        curriculumClass: {
+          id: curriculumClass._id.toString(),
+          grade: student.grade,
+          name: curriculumClass.name,
+          order: curriculumClass.order,
+        },
+        level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+        lesson: { ...requested.lesson, id: requested.lesson._id.toString(), levelId: level._id.toString() },
+        activities: [],
+        completedActivityIds: [],
+      }
+    }
     if (access.isClass2DraftAcceptance && access.class2DraftContract) {
       const activities = await Activity.find({
         lessonId: requested.lesson._id,

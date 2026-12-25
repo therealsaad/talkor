@@ -155,7 +155,7 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
 
   // Student feedback is acknowledged by the server before the cursor moves.
   useEffect(() => {
-    if (!available || !correct || last || intro) return
+    if (!available || (!correct && !voice.skipped) || last || intro) return
     function advance() {
       if (document.hidden) {
         document.addEventListener('visibilitychange', advance, {once:true})
@@ -171,7 +171,7 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
     }
     const timer = window.setTimeout(advance, 1250)
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', advance) }
-  }, [available, correct, intro, last, part, turns.length, locale, id])
+  }, [available, correct, voice.skipped, intro, last, part, turns.length, locale, id])
 
   const picture=guided?pictures[state.index]?.[part]:undefined
   if(student&&last&&correct)return <main className={s.page}>Practice saved. Pronunciation review pending.</main>
@@ -225,6 +225,7 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
             }}>
             <Mic size={23} aria-hidden />{availabilityFailed?text[13]:busy?text[7]:text[0]}
           </button>
+          {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'??????':locale==='mr'?'????':'Skip'}</button>}
           {retry&&available&&<button className={s.retry} onClick={()=>void voice.start('practice',false)}>{text[6]}</button>}
         </section>
         {!student&&<button className={s.back} onClick={() => open(-1)}>↶ Introduction</button>}

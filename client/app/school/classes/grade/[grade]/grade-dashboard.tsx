@@ -14,7 +14,8 @@ import {
 } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
-import { Class2LearningMap } from '@/features/lessons/grades/class-02/Class2LearningMap'
+import { GradeCurriculumLevels } from '@/features/lessons/GradeCurriculumLevels'
+import { StaffCurriculumPreviewGuard } from '@/features/lessons/StaffCurriculumPreviewGuard'
 import {
   schoolService,
   type ClassActivityItem,
@@ -28,7 +29,7 @@ import {
 import './grade-dashboard.css'
 
 type Division = 'A' | 'B' | 'C' | 'D'
-type DashboardTab = 'overview' | 'students' | 'academics' | 'attendance' | 'learning-map'
+type DashboardTab = 'overview' | 'students' | 'academics' | 'attendance'
 
 type DashboardData = {
   progress: LearningProgressOverview
@@ -189,17 +190,16 @@ export function GradeDashboard({ grade, initialDivision }: { grade: number; init
     .reduce((total, section) => total + section.activeStudentCount, 0), [data, grade])
   const studentPageCount = Math.ceil((roster?.total || 0) / STUDENTS_PER_PAGE)
   const dashboardTitle = `${labelForGrade(grade)}${division ? ` · Division ${division}` : ''}`
-  const dashboardTabs = grade === 2
-    ? [...TABS, { id: 'learning-map' as const, label: 'Class 2 learning map' }]
-    : TABS
-
+  const dashboardTabs = principalOnly ? [TABS[0]] : TABS
   return (
     <SchoolShell
       title={`${dashboardTitle} Dashboard`}
       subtitle="A live classroom view of assigned teachers, students, learning, and attendance."
     >
       <main className="grade-dashboard" aria-label={`${dashboardTitle} dashboard`} aria-busy={loading}>
-        <Link className="grade-dashboard__back" href="/school/classes"><ArrowLeft size={15} /> Back to All Classes</Link>
+        <Link className="grade-dashboard__back" href={principalOnly ? '/school/teacher-dashboard' : '/school/classes'}>
+          <ArrowLeft size={15} /> {principalOnly ? 'Back to my workspace' : 'Back to All Classes'}
+        </Link>
 
         <section className="grade-dashboard__hero" aria-labelledby="grade-dashboard-title">
           <div className="grade-dashboard__hero-icon" aria-hidden="true"><GraduationCap size={23} /></div>
@@ -208,12 +208,14 @@ export function GradeDashboard({ grade, initialDivision }: { grade: number; init
             <h2 id="grade-dashboard-title">{dashboardTitle}</h2>
             <p>Records and class activity shown here are scoped to this class and division.</p>
           </div>
-          <Link className="grade-dashboard__manage-link" href="/school/classroom-allocation">
-            Manage assignments <ArrowRight size={14} />
-          </Link>
+          {!principalOnly ? (
+            <Link className="grade-dashboard__manage-link" href="/school/classroom-allocation">
+              Manage assignments <ArrowRight size={14} />
+            </Link>
+          ) : null}
         </section>
 
-        {principalOnly ? <section className="grade-dashboard__message" role="alert">This dashboard is available to school administrators.</section> : null}
+        {principalOnly ? <section className="grade-dashboard__message" role="status">Class records are reserved for school administrators. Assigned teachers can preview curriculum levels below.</section> : null}
         {error ? (
           <section className="grade-dashboard__message grade-dashboard__message--error" role="alert">
             <span>{error}</span>
@@ -243,6 +245,10 @@ export function GradeDashboard({ grade, initialDivision }: { grade: number; init
               <Metric icon={<CalendarDays size={18} />} label="Attendance rate" value={data?.attendance.totals.attendanceRate == null ? '—' : `${data.attendance.totals.attendanceRate}%`} note={data ? `${data.attendance.totals.finalizedSessions} finalized sessions · 30 days` : 'Recorded attendance only'} />
               <Metric icon={<CalendarClock size={18} />} label="Scheduled plans" value={data ? String(data.schedule.length) : loading ? '…' : '—'} note="Next 30 days · teaching plans" />
             </div>
+
+            <StaffCurriculumPreviewGuard grade={grade} division={division}>
+              <GradeCurriculumLevels grade={grade} division={division} />
+            </StaffCurriculumPreviewGuard>
 
             {!division && unassignedCount > 0 ? (
               <section className="grade-dashboard__notice" role="status">
@@ -330,12 +336,6 @@ export function GradeDashboard({ grade, initialDivision }: { grade: number; init
                 ) : data ? <p className="grade-dashboard__empty">No learning activity has been recorded for this selection.</p> : null}
               </section>
             </div>
-          </section>
-        ) : null}
-
-        {activeTab === 'learning-map' && grade === 2 ? (
-          <section className="grade-dashboard__tab-panel">
-            <Class2LearningMap mode="staff" />
           </section>
         ) : null}
 

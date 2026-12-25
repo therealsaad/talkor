@@ -6,6 +6,7 @@ import { ActivityEngine } from '@/components/lessons/activity-engine'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService, type FastLessonPackage } from '@/services/curriculum-service'
+import { ApiError } from '@/lib/api-client'
 import { StudentColours } from '@/features/lessons/grades/class-01/level-02/StudentColours'
 import { StoryPlayer } from '@/features/lessons/grades/class-01/level-01/HelloAndMePreview'
 import type { HelloPractice } from '@/features/lessons/use-story-voice'
@@ -25,6 +26,7 @@ export default function StudentLessonPage() {
   }, [params])
   const [lesson, setLesson] = useState<FastLessonPackage | null>(null)
   const [error, setError] = useState('')
+  const [errorReturnPath, setErrorReturnPath] = useState('/student/continue')
   const [hello,setHello]=useState<{token:string;practice:HelloPractice}|null>(null)
 
   useEffect(() => {
@@ -34,9 +36,14 @@ export default function StudentLessonPage() {
     setLesson(null)
     setHello(null)
     setError('')
+    setErrorReturnPath('/student/continue')
     const load=async()=>{
       const data=await curriculumService.getLessonPackage(lessonId)
       if(!live)return
+      if(student.grade===4&&data.grade===4&&data.studentRoute==='/student/likes-and-dislikes'){
+        router.replace(data.studentRoute)
+        return
+      }
       if(student.grade===1&&data.grade===1&&data.experienceId==='spoken-v2-g01-l01'){
         const practice=data.spokenV2Practice
         if(!practice||practice.experienceId!==data.experienceId||practice.lessonId!==data.lesson.id)throw Error('The speaking classroom is not ready')
@@ -47,7 +54,12 @@ export default function StudentLessonPage() {
     }
     void load()
       .catch(err => {
-        if (live) setError(err instanceof Error ? err.message : 'Unable to load your lesson. Please ask your teacher for help.')
+        if (live) {
+          if (student.grade===4&&err instanceof ApiError&&err.code==='ACTIVITY_NOT_AVAILABLE') {
+            setErrorReturnPath('/student/home')
+          }
+          setError(err instanceof Error ? err.message : 'Unable to load your lesson. Please ask your teacher for help.')
+        }
       })
     return () => { live = false }
   }, [lessonId,status,student?.id,student?.grade,token,router])
@@ -56,7 +68,9 @@ export default function StudentLessonPage() {
     return <main className="talkora-error" style={{ textAlign: 'center', padding: 32 }}>
       <h1>Miss Julie could not open the lesson</h1>
       <p>{error}</p>
-      <button type="button" onClick={() => router.replace('/student/continue')}>Try my next lesson</button>
+      <button type="button" onClick={() => router.replace(errorReturnPath)}>
+        {errorReturnPath==='/student/home'?'Back to my classroom':'Try my next lesson'}
+      </button>
     </main>
   }
   if(hello&&hello.token===token&&student?.grade===1&&hello.practice.lessonId===lessonId)return <StoryPlayer key={lessonId} audience="student" initialPractice={hello.practice}/>

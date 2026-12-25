@@ -4,6 +4,7 @@ import curriculum from '../curriculum/spoken-v2/semantic-curriculum-reviewed.jso
 import hello from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import colours from '../curriculum/spoken-v2/semantic-colours-lesson-wide.json'
 import drafts from '../curriculum/spoken-v2/universal-draft-practice.json'
+import likes from '../curriculum/spoken-v2/semantic-likes-lesson-wide.json'
 import negatives from '../curriculum/spoken-v2/semantic-negative-probes.json'
 import {brainOrigin} from '../config/voice-service-origins'
 import {env} from '../config/env'
@@ -12,7 +13,7 @@ import {UNIVERSAL_SEMANTIC_VERSION} from './universal-semantic-answer'
 
 export const REQUIRED_SEMANTIC_EVALUATION_POLICY='semantic-answer-policy-8.16.6'
 const baseBrainFlags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SEMANTIC_EVALUATION_ENABLED'] as const
-const scopedBrainFlags=['TALKORA_HELLO_LESSON_WIDE_ENABLED','TALKORA_COLOURS_LESSON_WIDE_ENABLED','TALKORA_SEMANTIC_RECALL_ENABLED','TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED','TALKORA_CURRICULUM_SEMANTIC_STAFF_ENABLED','TALKORA_SEMANTIC_NEGATIVE_PROBE_ENABLED'] as const
+const scopedBrainFlags=['TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_HELLO_LESSON_WIDE_ENABLED','TALKORA_COLOURS_LESSON_WIDE_ENABLED','TALKORA_SEMANTIC_RECALL_ENABLED','TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED','TALKORA_CURRICULUM_SEMANTIC_STAFF_ENABLED','TALKORA_SEMANTIC_NEGATIVE_PROBE_ENABLED'] as const
 export function requiredBrainSemanticFlags(config:NodeJS.ProcessEnv=process.env):string[]{
  return [...baseBrainFlags,...scopedBrainFlags.filter(flag=>config[flag]==='true')]
 }
@@ -30,7 +31,7 @@ function canonical(value:unknown):string{
  return json
 }
 export function semanticRegistryFingerprints(){
- return Object.fromEntries(Object.entries({baseline,hello,colours,negatives,curriculum,drafts}).map(([name,rows])=>[name,{
+ return Object.fromEntries(Object.entries({baseline,hello,colours,negatives,curriculum,drafts,...(process.env.TALKORA_GRADE4_SEMANTIC_ENABLED==='true'?{likes}:{})}).map(([name,rows])=>[name,{
   count:rows.length,sha256:createHash('sha256').update(canonical(rows),'utf8').digest('hex')
  }]))
 }

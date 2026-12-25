@@ -19,8 +19,10 @@ export function evaluateQwenFirstAnswer(lessonId:string,revision:string,step:Sem
  * opportunity to accept a Qwen reject/uncertain or an invalid response.
  * Shadow mode remains non-authoritative. Only the reviewed fallback verdict
  * returned by the semantic evaluator can grant fallback acceptance. */
-export function resolveQwenFirstDecision(ruleAccepted:boolean,semantic:SemanticDecision|null,mode=semanticMode()){
- const accepted=mode==='approve'?semantic?.verdict==='match':ruleAccepted
+export function resolveQwenFirstDecision(ruleAccepted:boolean,semantic:SemanticDecision|null,mode=semanticMode(),requireModel=false){
+ const accepted=mode==='approve'
+  ? requireModel?semantic?.source==='QWEN_SEMANTIC'&&semantic.verdict==='match':semantic?.verdict==='match'
+  : ruleAccepted
  const evaluationSource=accepted?(mode==='approve'?semantic!.source:'RULE'):'RETRY'
  return {accepted,evaluationSource,disagreement:semantic?.source==='QWEN_SEMANTIC'&&ruleAccepted!==(semantic.verdict==='match')}
 }

@@ -1,3 +1,4 @@
+import { practiceRetry } from './class-two-retry'
 import { createHash, randomUUID } from 'node:crypto'
 import type { TeachingPrompt } from '../curriculum/spoken-v2/teaching-feedback'
 import { CurriculumClass } from '../models/CurriculumClass'
@@ -116,12 +117,18 @@ export function classTwoPractice(config: {
     const {filter, levelId} = await scopeFor(actor)
     await Progress.updateOne({...filter, [field + '.levelId']: levelId,
       [field + '.watched']: true, [field + '.attempt']: state.attempt, [field + '.cursor']: state.cursor,
-    }, {$inc: {[field + '.cursor']: 1}})
+    }, {$inc: {[field + '.cursor']: 1}, $set:{[field+'.failedAttemptIds']:[]}})
     const updated=await readState(actor)
     if(updated.cursor!==state.cursor+1)throw ApiError.conflict('Reload practice')
     // A concurrent valid receipt has the same disposition; never replay a
     // completed or future turn. The atomic cursor remains the source of truth.
     return updated
   }
-  return {readState, checkTurn, receiptFor, acknowledge}
+  async function retryPractice(actor:Actor|undefined,id:string,attemptId?:string){
+    const state=await checkTurn(actor,id)
+    if(prompts[state.cursor].independent || state.cursor>=prompts.length-1)throw ApiError.forbidden()
+    const {filter,levelId}=await scopeFor(actor)
+    return practiceRetry(field,{...filter,[field+'.levelId']:levelId,[field+'.attempt']:state.attempt},state.cursor,id,attemptId)
+  }
+  return {readState, checkTurn, receiptFor, acknowledge, retryPractice}
 }

@@ -234,6 +234,12 @@ export default function TeacherDashboardPage() {
               {classes.map((group) => <div key={`${group.grade}-${group.className}`} style={classCardStyle}>
                 <strong>{group.grade === 0 ? 'Kindergarten' : `Grade ${group.grade}`} · {group.className}</strong>
                 <div>{group.students} assigned students</div>
+                <Link
+                  href={group.grade === 0 ? '/school/kg-preview' : `/school/classes/grade/${group.grade}`}
+                  style={{ display: 'inline-block', marginTop: 8, color: '#355d91', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
+                >
+                  Open curriculum previews
+                </Link>
               </div>)}
             </div>
           ) : <p>No students are currently assigned to your account. Contact your school administrator to confirm your class assignment.</p>}
@@ -249,6 +255,9 @@ export default function TeacherDashboardPage() {
           </div>
         </section>}
 
+        {teachingCalendar?.classrooms.some((classroom) => classroom.grade === 4) && <section style={panelStyle}>
+          <Link href="/school/classes/grade/4">Class 4 · Curriculum and lesson previews</Link>
+        </section>}
         {class2Authorized && <section id="class2-learning-map" style={panelStyle}>
           <Class2LearningMap mode="staff" />
         </section>}

@@ -25,7 +25,8 @@ const selectionModule = await import(`data:text/javascript;base64,${Buffer.from(
 }).outputText).toString('base64')}`)
 
 test('teacher access remains available on existing class preview routes', () => {
-  assert.match(layout, /const gradeDashboardRoute = \/\^\\\/school\\\/classes\\\/grade\\\/\\d\+\$\/\.test\(pathname\)/)
+  assert.doesNotMatch(layout, /gradeDashboardRoute/)
+  assert.match(gradeDashboard, /StaffCurriculumPreviewGuard grade=\{grade\} division=\{division\}/)
   assert.doesNotMatch(layout, /pathname\.startsWith\('\/school\/classes\/'\)/)
   assert.match(classPreview, /CurriculumExplorerPage classId=\{id\}/)
 })

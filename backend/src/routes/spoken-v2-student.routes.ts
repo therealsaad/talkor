@@ -1,5 +1,6 @@
+import { likesPractice } from '../services/likes-practice'
 import {homePractice, toysPractice} from '../services/my-home-practice'
-import {reviewState,acknowledgeReview} from '../services/greetings-review'
+import {reviewState,acknowledgeReview,retryGreeting} from '../services/greetings-review'
 import {ok} from '../utils/ApiResponse'
 import { Router } from 'express'
 import { authenticate,requireRole } from '../middleware/auth'
@@ -13,7 +14,7 @@ import guidedColours from './spoken-v2-colours-guided.routes'
 const router=Router()
 router.use(authenticate,requireRole('STUDENT'))
 router.use(voiceLimiter)
-for (const [name, practice] of Object.entries({home:homePractice, toys:toysPractice})) {
+for (const [name, practice] of Object.entries({likes:likesPractice, home:homePractice, toys:toysPractice})) {
   router.get('/'+name,catchAsync(async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
     try {
@@ -35,8 +36,21 @@ router.post('/greetings/finish',catchAsync(async(req,res)=>{ok(res,await reviewS
 router.post('/greetings/ack',catchAsync(async(req,res)=>{
   ok(res,await acknowledgeReview(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket))
 }))
+for(const [name,skip] of Object.entries({home:homePractice.retryPractice,toys:toysPractice.retryPractice,greetings:retryGreeting})){
+ router.post('/'+name+'/skip',catchAsync(async(req,res)=>{
+   await skip(req.auth,req.body?.sessionId)
+   ok(res,{skipped:true})
+ }))
+}
+router.post('/likes/skip',catchAsync(async(req,res)=>{
+ ok(res,await likesPractice.skipUnmasteredPrompt(req.auth,req.body?.sessionId))
+}))
 // Availability is an existing no-session capability check. Prompt/turn authorize the actual session.
 router.get('/availability',catchAsync(async(req,_res,next)=>{
+ if(req.query.lesson==='likes'){
+   if(!(await likesPractice.readState(req.auth)).watched)throw ApiError.forbidden()
+   return next()
+ }
  if(req.query.lesson==='home'||req.query.lesson==='toys'){
    const practice=req.query.lesson==='toys'?toysPractice:homePractice
    if(!(await practice.readState(req.auth)).watched)throw ApiError.forbidden()

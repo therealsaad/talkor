@@ -6,6 +6,7 @@ import {GUIDED_LEVEL,GUIDED_REVISION,guidedSteps} from '../curriculum/spoken-v2/
 import {COLOURS_LEVEL,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
 import {coloursSteps} from './colours-guided-progress'
 import {reviewedStaffSemanticScopes} from './class2-semantic-staff'
+import {likesId,likesPrompts,LIKES_SEMANTIC_REVISION} from '../curriculum/spoken-v2/likes'
 import {registeredRubric,registeredLessonWideRubric} from './universal-semantic-answer'
 
 /** Static code inventory only. Planned catalog entries are not proof of published
@@ -19,7 +20,9 @@ export function semanticCurriculumReadiness(){
   const draftSteps=draftPracticeUnit(r.id).length
   const unit=guided.find(u=>u.address===r.id)
   const staff=!unit?spokenTeachingRegistry.getUnit('spoken-v2-'+r.id):undefined
-  const staffSteps=staff?reviewedStaffSemanticScopes(staff.levelId):[]
+  const staffSteps=staff?.levelId===likesId
+   ? likesPrompts.filter(p=>registeredLessonWideRubric(likesId,LIKES_SEMANTIC_REVISION,{id:p.id,text:p.question,targets:p.words,listenAfter:true,independent:p.independent}))
+   : staff?reviewedStaffSemanticScopes(staff.levelId):[]
   const eligible=unit?.steps.filter(s=>s.listenAfter&&!s.independent)??[]
   const allSpeaking=unit?.steps.filter(s=>s.listenAfter)??[]
   const modelScopes=unit?allSpeaking.filter(s=>registeredRubric(unit.levelId,unit.revision,s)||registeredLessonWideRubric(unit.levelId,unit.revision,s)).length:0

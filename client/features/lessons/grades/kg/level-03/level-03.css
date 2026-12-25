@@ -368,6 +368,8 @@
   box-shadow: 0 6px 0 #a9526c, 0 12px 22px rgba(119, 55, 76, .13);
 }
 .kg-level3-play .kg-story-play:hover { filter: brightness(1.04); transform: translateY(-1px); }
+.kg-level3-recovery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.kg-level3-play .kg-level3-skip { background: linear-gradient(145deg, #79c7b1, #4e9f8c); box-shadow: 0 6px 0 #367667, 0 12px 22px rgba(54, 118, 103, .13); }
 
 .kg-level3-play[data-phase='listening'] .kg-alpha-speech {
   background: linear-gradient(145deg, #f8fff8, #e8f8ee);

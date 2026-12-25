@@ -13,6 +13,15 @@ export default function LoginLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status !== 'authenticated' || !role) return
+    if (role === 'STUDENT' && student?.grade === 4) {
+      const controller = new AbortController()
+      void apiClient<{eligible:boolean;complete?:boolean}>('/spoken-v2-student/likes',{signal:controller.signal})
+        .then(result=>{
+          if(!controller.signal.aborted)router.replace(result.eligible && !result.complete ? '/student/likes-and-dislikes' : homeForRole(role))
+        })
+        .catch(()=>{if(!controller.signal.aborted)router.replace(homeForRole(role))})
+      return ()=>controller.abort()
+    }
     if (role === 'STUDENT' && student?.grade === 2) {
       const controller = new AbortController()
       const fallback = student.greetingsReview ? '/student/greetings' : homeForRole(role)

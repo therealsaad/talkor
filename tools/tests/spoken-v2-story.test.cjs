@@ -26,7 +26,8 @@ test('only staff preview, no direct microphone, progress, or student publishing'
  assert.match(view,/canShowModel\(step\)/)
  assert.match(read('client/features/lessons/grades/class-01/level-01/hello-and-me.module.css'),/prefers-reduced-motion/)
  const route=read('client/app/school/spoken-v2/story/[id]/page.tsx')
- assert.match(route,/id!=='spoken-v2-g01-l01'/)
+ assert.match(route,/getStaffPreviewByStoryId\(id\)/)
+ assert.match(route,/if\s*\(!preview\)\s*notFound\(\)/)
 })
 
 test('live rehearsal uses isolated opt-in staff API and existing original Julie animations',()=>{

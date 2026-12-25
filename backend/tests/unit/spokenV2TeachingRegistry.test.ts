@@ -24,7 +24,7 @@ const actor={id:new Types.ObjectId().toString(),schoolId:new Types.ObjectId().to
 
 describe('server-owned spoken teaching registry',()=>{
  it('registers Greetings, My Home and Toys for staff and keeps Colours unavailable',()=>{
-  expect(spokenTeachingRegistry.units.map(x=>x.levelId)).toEqual([hello.unit.levelId,'spoken-v2-g02-l01','spoken-v2-g02-l02','spoken-v2-g02-l03'])
+  expect(spokenTeachingRegistry.units.map(x=>x.levelId)).toEqual([hello.unit.levelId,'spoken-v2-g02-l01','spoken-v2-g02-l02','spoken-v2-g04-l01','spoken-v2-g02-l03'])
   expect(spokenTeachingRegistry.getSession('spoken-v2-g02-l02-s01')?.prompt.model).toBe('This is my house.')
   expect(spokenTeachingRegistry.getSession(coloursId+'-s01')).toBeUndefined()
   for(const id of ['spoken-v2-g01-l01-s00','spoken-v2-g01-l01-s17','spoken-v2-g02-l02-s00','spoken-v2-g02-l02-s17','g01-l01','__proto__'])expect(spokenTeachingRegistry.getSession(id)).toBeUndefined()

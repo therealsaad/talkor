@@ -55,9 +55,18 @@ export interface IProgress extends Document {
   curriculumVersion: string
   levels: ILevelProgress[]
   class1Volumes: IClass1VolumeProgress[]
-  homePractice?: { started: Date; watched: boolean; cursor: number; attempt: string; levelId: Types.ObjectId }
+  homePractice?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number; attempt: string; levelId: Types.ObjectId }
   toysPractice?: IProgress['homePractice']
-  greetingsReview?: { started: Date; watched: boolean; cursor: number }
+  greetingsReview?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number }
+  likesPractice?: {
+    lessonId: Types.ObjectId
+    started: Date
+    watched: boolean
+    cursor: number
+    attempt: string
+    failedAttemptIds?: string[]
+    skippedSessionIds?: string[]
+  }
   spokenV2HelloPractice?: { practisedSessionIds: string[] }
   xp: number
   stars: number
@@ -132,7 +141,7 @@ const class1VolumeProgressSchema = new Schema<IClass1VolumeProgress>(
 )
 
 const classTwoCheckpoint = new Schema({
-  started: Date, watched: Boolean, cursor: Number, attempt: String, levelId: Schema.Types.ObjectId,
+  started: Date, watched: Boolean, cursor: Number, failedAttemptIds: [String], skippedSessionIds: [String], attempt: String, levelId: Schema.Types.ObjectId,
 }, { _id: false })
 
 const progressSchema = new Schema<IProgress>(
@@ -142,9 +151,14 @@ const progressSchema = new Schema<IProgress>(
     curriculumVersion: { type: String, required: true, default: 'legacy' },
     levels: [levelProgressSchema],
     class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
+    likesPractice: { type: new Schema({
+      lessonId: Schema.Types.ObjectId, started: Date, watched: Boolean, cursor: Number, attempt: String,
+      failedAttemptIds: { type: [String], default: [] },
+      skippedSessionIds: { type: [String], default: [] },
+    }, { _id: false }), default: undefined },
     homePractice: { type: classTwoCheckpoint, default: undefined },
     toysPractice: { type: classTwoCheckpoint, default: undefined },
-    greetingsReview: { type: new Schema({ started: Date, watched: Boolean, cursor: Number }, { _id: false }), default: undefined },
+    greetingsReview: { type: new Schema({ started: Date, watched: Boolean, cursor: Number, failedAttemptIds: [String], skippedSessionIds: [String] }, { _id: false }), default: undefined },
     spokenV2HelloPractice: { type: new Schema({ practisedSessionIds: { type: [String], default: [] } }, { _id: false }), default: undefined },
     xp: { type: Number, default: 0 },
     stars: { type: Number, default: 0 },

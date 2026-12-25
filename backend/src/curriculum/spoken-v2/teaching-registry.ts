@@ -1,3 +1,4 @@
+import { likesId, likesPrompts } from './likes'
 import { toysId, toyPrompts } from './toys-and-play'
 import { homeId, homePrompts } from './my-home'
 import { greetingsId, greetingsPrompts } from './greetings'
@@ -59,6 +60,9 @@ export const spokenTeachingRegistry=createSpokenTeachingRegistry([{
 },{
  levelId:homeId,releaseId:homeId+'-r1',publishedRevision:'v1',publishedTempo:1,
  prompts:homePrompts,staffNarration:()=>[],
+},{
+ levelId:likesId,releaseId:likesId+'-r1',publishedRevision:'v1',publishedTempo:1,
+ prompts:likesPrompts,staffNarration:()=>[],
 },{
  levelId:toysId,releaseId:toysId+'-r1',publishedRevision:'v1',publishedTempo:1,
  prompts:toyPrompts,staffNarration:()=>[],
