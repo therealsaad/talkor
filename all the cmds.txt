@@ -1,9 +1,11 @@
+python -m server.launch
 
+ai brain new cmd 
 git switch backup/class1-local-dec10
 
 
 
-
+pnpm run check:semantic:all 2>&1 | Tee-Object -FilePath semantic-report.txt
 all the cmds 
 
 
