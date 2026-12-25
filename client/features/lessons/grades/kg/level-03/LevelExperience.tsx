@@ -33,6 +33,7 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
   const initialLetter = studentMode ? studentStartLetter : previewStartLetter
   const [selected, setSelected] = useState<Letter>(LETTERS.includes(initialLetter as Letter) ? initialLetter as Letter : 'K')
   const [julieState, setJulieState] = useState<'idle' | 'speaking'>('idle')
+  const [wave, setWave] = useState<number[]>([])
   const [phase, setPhase] = useState<'narrating' | 'requesting' | 'listening' | 'checking' | 'feedback' | 'error' | 'finished'>('narrating')
   const [feedback, setFeedback] = useState('')
   const [feedbackOutcome, setFeedbackOutcome] = useState<'correct' | 'incorrect' | 'unclear' | ''>('')
@@ -197,22 +198,24 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
       }
 
       recorder.start()
+      setWave([])
       setPhase('listening')
       stopWatcher = watchVoiceActivity(stream, () => {
         if (recorder?.state === 'recording') recorder.stop()
       }, {
         silenceMs: 1100,
         minimumSpeechMs: 350,
-        noSpeechTimeoutMs: 6500,
+        noSpeechTimeoutMs: 9500, confirmationFrames: 3,
         speechThreshold: .017,
         resumeContext: true,
         sampleIntervalMs: 50,
+        onLevel: (rms) => setWave(prev => [...prev.slice(-10), Math.min(1, rms * 9)]),
         onSpeech: () => { speechDetected = true },
         onUnavailable: () => { vadAvailable = false },
       })
       hardStop = window.setTimeout(() => {
         if (recorder?.state === 'recording') recorder.stop()
-      }, 9800)
+      }, 11700)
     }
 
     const startTurn = async () => {
@@ -260,7 +263,7 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
   }
 
   if (!preview && !studentMode) {
-    return <main className="kg-alpha kg-level3-blocked"><strong>Staff-only draft preview.</strong><span>This Level 3 lesson is not available to students.</span></main>
+    return <main data-kg-level="3" className="kg-alpha kg-level3-blocked"><strong>Staff-only draft preview.</strong><span>This Level 3 lesson is not available to students.</span></main>
   }
 
   const characterState = phase === 'listening'
@@ -276,8 +279,7 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
             : julieState
 
   return (
-    <main
-      className="kg-alpha kg-alpha-play kg-level3-play"
+    <main data-kg-level="3" className="kg-alpha kg-alpha-play kg-level3-play"
       data-phase={phase}
       data-outcome={feedbackOutcome}
       aria-label={studentMode ? 'Level 3 letters K to P' : 'Staff preview of Level 3 letters K to P'}
@@ -300,7 +302,7 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
             {phase === 'finished' ? 'Wonderful! You explored letters K through P.' :
               phase === 'feedback' ? feedback :
                 julieState === 'speaking' ? `Say the letter ${selected}.` :
-                phase === 'listening' ? `Your turn! Say the letter ${selected} to Miss Julie.` :
+                phase === 'listening' ? `Say the letter ${selected} to Miss Julie: "letter ${selected}".` :
                   phase === 'checking' ? 'Let me hear that…' :
                     phase === 'error' ? feedback : 'Miss Julie is ready to explore the letters.'}
           </div>
@@ -332,7 +334,7 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
               {phase === 'listening'
                 ? <button type="button" className="kg-mic-pulse" onClick={() => {
                     if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
-                  }} aria-label="Finish recording my answer"><Mic size={22} /><span>Done speaking</span></button>
+                  }} aria-label="Finish recording my answer"><Mic size={22} /><span className="kg3-wave" aria-hidden="true">{wave.map((v,i) => <i key={i} style={{height: 4 + 22 * v}} />)}</span><span>Done speaking</span></button>
                 : null}
               {retryAvailable
                 ? <button type="button" className="kg-story-play" onClick={retryTurn}><RotateCw size={18} /> Try again</button>

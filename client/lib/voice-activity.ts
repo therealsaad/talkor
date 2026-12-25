@@ -13,7 +13,7 @@ export type VoiceStopInfo = { lastVoiceAt: number; stoppedAt: number; heardVoice
 export function watchVoiceActivity(
   stream: MediaStream,
   onSilence: (info?: VoiceStopInfo) => void,
-  options: { silenceMs?: number; minimumSpeechMs?: number; noSpeechTimeoutMs?: number; onSpeech?: () => void; onLevel?: (rms:number) => void; speechThreshold?: number;
+  options: { confirmationFrames?: number; silenceMs?: number; minimumSpeechMs?: number; noSpeechTimeoutMs?: number; onSpeech?: () => void; onLevel?: (rms:number) => void; speechThreshold?: number;
     resumeContext?: boolean; sampleIntervalMs?: number; onUnavailable?: () => void;
     /** Shorter silence allowed once the child has been speaking for `quickSpeechMs`. Unset keeps `silenceMs` for everything. */
     silenceAfterSpeechMs?: number; quickSpeechMs?: number; hesitationMs?: number } = {},
@@ -63,7 +63,7 @@ export function watchVoiceActivity(
       const active = rms > Math.max(options.speechThreshold ?? .024, noiseFloor * 2.7)
       if (active) {
         positiveFrames += 1
-        if (positiveFrames >= 2) {
+        if (positiveFrames >= (options.confirmationFrames ?? 2)) {
           if (heardVoice && quietGapStarted !== undefined && options.hesitationMs !== undefined) {
             hesitant = noteHesitation(hesitant, now - quietGapStarted - tickMs, options.hesitationMs)
           }

@@ -55,7 +55,7 @@ export default function KGLevel2StudentPage() {
     }
   }
 
-  if (stage === 'loading' || status !== 'authenticated') {
+  if (stage === 'loading' || stage === 'saving' || status !== 'authenticated') {
     return <TalkoraLoader message="Miss Julie is opening your next KG adventure..." />
   }
   if (stage === 'intro') return <Level2PreviewIntro onComplete={() => { void finish() }} />

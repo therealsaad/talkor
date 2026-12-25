@@ -248,3 +248,41 @@ test('audio requests deduplicate in flight, negative-cache missing clips, and re
     URL.revokeObjectURL = oldRevoke
   }
 })
+
+test('KG letter listening ignores two startup frames and accepts a late voice before the deadline', () => {
+  const previous = globalThis.window
+  const clock = globalThis.performance
+  let tick, now = 0, rms = 0, heard = 0, result
+  class Context {
+    state = 'running'
+    createMediaStreamSource() { return { connect() {}, disconnect() {} } }
+    createAnalyser() { return { getFloatTimeDomainData(samples) { samples.fill(rms) } } }
+    async close() {}
+  }
+  globalThis.window = { AudioContext: Context, setInterval(fn) { tick = fn; return 1 }, clearInterval() {} }
+  globalThis.performance = { now: () => now }
+  try {
+    const watch = () => watchVoiceActivity({}, info => { result = info }, {
+      confirmationFrames: 3, noSpeechTimeoutMs: 9500, silenceMs: 1100, onSpeech: () => heard++,
+    })
+    const stop = watch()
+    for (now = 50; now <= 9000; now += 50) { rms = now <= 100 ? .08 : .002; tick() }
+    assert.equal(heard, 0)
+    assert.equal(result, undefined)
+    rms = .08
+    for (; now <= 9300; now += 50) tick()
+    assert.equal(heard, 1)
+    rms = .002
+    for (; now <= 10500; now += 50) tick()
+    assert.equal(result.heardVoice, true)
+    stop()
+    result = undefined
+    const start = now
+    const close = watch()
+    for (; now <= start + 9500; now += 50) tick()
+    assert.equal(result, undefined)
+    tick()
+    assert.equal(result.heardVoice, false)
+    close()
+  } finally { globalThis.window = previous; globalThis.performance = clock }
+})

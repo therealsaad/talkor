@@ -22,6 +22,7 @@ import '../level-01/styles/kg-alphabet.css'
 import '../level-01/styles/kg-level1-polish.css'
 import '../components/kindergarten-world.css'
 import '../level-02/level-02.css'
+import '../level-03/level-03.css'
 import '../level-07/level-07-classroom.css'
 
 const WORDS: Record<string, string> = {
@@ -51,6 +52,7 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
   const reduceMotion = useReducedMotion()
   const [state, setState] = useState(initial)
   const [newReward, setNewReward] = useState<KGRewardCollection | null>(null)
+  const [wave, setWave] = useState<number[]>([])
   const [phase, setPhase] = useState<Phase>(initial.completed ? 'finished' : 'narrating')
   const [message, setMessage] = useState('')
   const [lastOutcome, setLastOutcome] = useState<'correct' | 'incorrect' | 'unclear' | null>(null)
@@ -167,17 +169,19 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
         }).catch(fail)
       }
       recorder.start()
+      setWave([])
       setPhase('listening')
       stopWatcher = watchVoiceActivity(stream, (info) => {
         if (info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', 'kg' + state.level, info.lastVoiceAt)
         if (recorder?.state === 'recording') recorder.stop()
       }, {
-        silenceMs: 1100, minimumSpeechMs: 350, noSpeechTimeoutMs: 6500,
+        silenceMs: 1100, minimumSpeechMs: 350, noSpeechTimeoutMs: state.level === 3 ? 9500 : 6500, confirmationFrames: state.level === 3 ? 3 : 2,
         speechThreshold: .017, resumeContext: true, sampleIntervalMs: 50,
+        onLevel: state.level === 3 ? (rms) => setWave(prev => [...prev.slice(-10), Math.min(1, rms * 9)]) : undefined,
         onSpeech: () => { heardSpeech = true },
         onUnavailable: () => { vadAvailable = false },
       })
-      stopTimer = setTimeout(() => { if (recorder?.state === 'recording') recorder.stop() }, 9800)
+      stopTimer = setTimeout(() => { if (recorder?.state === 'recording') recorder.stop() }, state.level === 3 ? 11700 : 9800)
     }
     async function run() {
       if (state.pendingFeedback) {
@@ -281,12 +285,13 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
             ? lastOutcome === 'correct' ? 'celebrating' : 'encouraging'
             : 'idle'
   const display = state.completed ? 'Wonderful! You finished Level ' + state.level + '!'
+    : phase === 'listening' && state.level === 3 ? 'Your turn! Say "letter ' + letter + '".'
     : phase === 'listening' ? 'Your turn! Say ' + (state.level === 7 && letter ? level7StageTarget(letter, wordStage) : letter) + '!'
     : phase === 'narrating' ? 'Listen to Miss Julie first.'
     : phase === 'checking' ? 'Miss Julie is checking your answer.'
     : phase === 'requesting' ? 'Opening your microphone…' : message
   return (
-    <main className="kg-level2-play" data-phase={phase} aria-label={'Kindergarten Level ' + state.level + ' ' + state.title}>
+    <main data-kg-level={state.level} className="kg-level2-play" data-phase={phase} aria-label={'Kindergarten Level ' + state.level + ' ' + state.title}>
       <KindergartenWorld />
       <header className="kg-level2-play__top">
         <Link className="kg-level2-play__back" href="/student/kg/map">My garden</Link>
@@ -360,7 +365,7 @@ export function KGContinuationStudentExperience({ initial }: { initial: KGContin
               {phase === 'listening' ? (
                 <button type="button" className="kg-level2-play__action" onClick={() => {
                   if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
-                }}><Mic size={22} /> Done speaking</button>
+                }}><Mic size={22} />{state.level === 3 && <span className="kg3-wave" aria-hidden="true">{wave.map((v,i) => <i key={i} style={{height: 4 + 22 * v}} />)}</span>} Done speaking</button>
               ) : null}
               {phase === 'feedback' ? <p className="kg-level2-play__status">{message}</p> : null}
               {phase === 'error' ? <button type="button" className="kg-level2-play__action" onClick={() => void retry()}>
