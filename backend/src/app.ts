@@ -13,6 +13,10 @@ export function createApp(lifecycle?: VoiceLifecycle) {
   const app = express()
 
   app.disable('x-powered-by')
+  // Behind a reverse proxy every caller shares the proxy's IP unless Express is told how many
+  // proxy hops to trust. Off by default; never trust the whole X-Forwarded-For chain.
+  const proxyHops = Number(process.env.TRUST_PROXY_HOPS)
+  if (Number.isInteger(proxyHops) && proxyHops > 0) app.set('trust proxy', proxyHops)
   app.use(observeRequest)
   app.use(helmet())
   app.use(cors(buildCorsOptions({ clientUrl: env.clientUrl, extraClientUrls: process.env.CLIENT_URLS, isProd: env.isProd })))
