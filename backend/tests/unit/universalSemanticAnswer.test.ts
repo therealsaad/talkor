@@ -184,10 +184,10 @@ it('requires an explicit school, unit and revision opt-in with no wildcards',()=
 })
 it('inventories every non-KG address without silently mapping the 64-entry catalog or certifying release',()=>{
  const result=semanticCurriculumReadiness()
- expect(result).toMatchObject({roadmapAddresses:110,kgExcluded:10,nonKgAddresses:100,spokenCatalogPlanningEntries:64,guidedAdapters:2,staffSemanticAdapters:3,studentReleaseCertified:false})
+ expect(result).toMatchObject({roadmapAddresses:110,kgExcluded:10,nonKgAddresses:100,spokenCatalogPlanningEntries:64,guidedAdapters:2,staffSemanticAdapters:4,studentReleaseCertified:false})
  expect(new Set(result.levels.map(r=>r.address)).size).toBe(100)
  expect(result.levels.every(r=>r.grade>0&&!r.studentReleaseCertified)).toBe(true)
- expect(result.levels.filter(r=>r.registeredSemanticSteps>0).map(r=>r.address)).toEqual(['g01-l01','g01-l02','g02-l01','g02-l02','g02-l03'])
+ expect(result.levels.filter(r=>r.registeredSemanticSteps>0).map(r=>r.address)).toEqual(['g01-l01','g01-l02','g02-l01','g02-l02','g02-l03','g04-l01'])
  expect(result.levels.find(r=>r.address==='g02-l01')?.status).toBe('STAFF_PREVIEW')
  expect(result.levels.every(r=>r.registeredSemanticSteps<=r.guidedSpeakingSteps+r.staffSemanticSteps)).toBe(true)
 })

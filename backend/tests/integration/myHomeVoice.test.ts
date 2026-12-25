@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { homePractice } from '../../src/services/my-home-practice'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Level } from '../../src/models/Level'
 import { Types } from 'mongoose'
@@ -147,6 +149,17 @@ test('signed staff audio, language binding and gated student playback, resume an
     expect(await Progress.findById(progress.id).lean()).toMatchObject({xp:0,stars:0,levels:[
       {status:'completed'}, {status:'unlocked'},
     ]})
+    const retryActor={id:student.id,schoolId:school.id,role:'STUDENT'}
+    const practiceId=homePrompts[1].id
+    const once=randomUUID()
+    for(const id of [once,once,randomUUID()])await homePractice.retryPractice(retryActor,practiceId,id)
+    await post('home/skip',{sessionId:practiceId}).expect(409)
+    await homePractice.retryPractice(retryActor,practiceId,randomUUID())
+    await post('home/skip',{sessionId:practiceId}).expect(200)
+    await post('home/skip',{sessionId:practiceId}).expect(403)
+    expect(await Progress.findById(progress.id).lean()).toMatchObject({
+      xp:0,stars:0,homePractice:{cursor:2,skippedSessionIds:[practiceId],failedAttemptIds:[]},
+    })
     await School.updateOne({_id:school.id},{status:'suspended'})
     await post('home/start').expect(403)
     await School.updateOne({_id:school.id},{status:'active'})

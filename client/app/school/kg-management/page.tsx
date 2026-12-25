@@ -16,6 +16,7 @@ import {
 import { SchoolShell } from '@/components/school/school-shell'
 import { ClassManagementInsights } from '@/components/school/class-management-insights'
 import { schoolService, type KGARosterMigrationPreview, type KGClassAdminView } from '@/services/school-service'
+import { GradeCurriculumLevels } from '@/features/lessons/GradeCurriculumLevels'
 import './kg-management.css'
 
 export default function KGManagementPage() {
@@ -176,6 +177,7 @@ export default function KGManagementPage() {
           </div>
         )}
         <div className="kg-class__insights"><ClassManagementInsights grade={0} /></div>
+        <GradeCurriculumLevels grade={0} />
         <section className="kg-class__panel kg-class__panel--assignment" aria-labelledby="kg-assignment-heading">
           <header className="kg-class__section-heading">
             <span className="kg-class__section-icon kg-class__section-icon--indigo"><GraduationCap size={20} aria-hidden="true" /></span>

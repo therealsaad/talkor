@@ -1,5 +1,6 @@
 import coloursLessonWideRegistry from '../curriculum/spoken-v2/semantic-colours-lesson-wide.json'
 import lessonWideRegistry from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
+import likesLessonWideRegistry from '../curriculum/spoken-v2/semantic-likes-lesson-wide.json'
 import registry from '../curriculum/spoken-v2/semantic-rubrics.json'
 import reviewed from '../curriculum/spoken-v2/semantic-curriculum-reviewed.json'
 import {draftPracticeRubric,type DraftPracticeRow} from '../curriculum/spoken-v2/universal-draft-practice'
@@ -10,6 +11,7 @@ import type {SemanticCircuitBreaker} from './semantic-circuit-breaker'
 import {canonicalSpokenEnglish} from './semantic-transliteration'
 import {semanticMode} from './semantic-answer-evaluator'
 import {pictureIdentificationCandidate,type PictureContext} from '../curriculum/spoken-v2/reviewed-picture-context'
+import {likesId} from '../curriculum/spoken-v2/likes'
 
 export const UNIVERSAL_SEMANTIC_VERSION='semantic-answer-v2'
 export type UniversalVerdict='match'|'partial'|'retry'|'uncertain'
@@ -32,7 +34,7 @@ export function registeredRubric(lessonId:string,revision:string,step:SemanticSt
  * and assessment status; legacy coaching and memory still use registeredRubric. */
 export function registeredLessonWideRubric(lessonId:string,revision:string,step:SemanticStep):LessonWideRubric|undefined{
  if(!step.listenAfter)return undefined
- return [...lessonWideRegistry,...coloursLessonWideRegistry].find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&
+ return [...lessonWideRegistry,...coloursLessonWideRegistry,...likesLessonWideRegistry].find(r=>r.lessonId===lessonId&&r.revision===revision&&r.stepId===step.id&&
   r.question===step.text&&r.independent===step.independent&&r.targets.length===step.targets.length&&r.targets.every((target,i)=>target===step.targets[i]))
 }
 export function registeredValidationRubric(lessonId:string,revision:string,step:SemanticStep){
@@ -41,7 +43,8 @@ export function registeredValidationRubric(lessonId:string,revision:string,step:
  const row=registeredLessonWideRubric(lessonId,revision,step)
  if(!row)return undefined
  // Flags are associated with explicit registries, never guessed from an unknown lesson.
- const flag=coloursLessonWideRegistry.some(r=>r===row)?'TALKORA_COLOURS_LESSON_WIDE_ENABLED':
+ const flag=lessonId===likesId&&likesLessonWideRegistry.some(r=>r===row)?'TALKORA_GRADE4_SEMANTIC_ENABLED':
+  coloursLessonWideRegistry.some(r=>r===row)?'TALKORA_COLOURS_LESSON_WIDE_ENABLED':
   lessonWideRegistry.some(r=>r===row)?'TALKORA_HELLO_LESSON_WIDE_ENABLED':undefined
  if(!flag||process.env[flag]!=='true'||step.independent&&process.env.TALKORA_SEMANTIC_RECALL_ENABLED!=='true')return undefined
  return row
