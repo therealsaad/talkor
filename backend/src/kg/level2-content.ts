@@ -50,5 +50,7 @@ export function gradeLevel2Transcription(
   accepted.add(lowerLetter)
   accepted.add(`letter ${lowerLetter}`)
   accepted.add(`the letter ${lowerLetter}`)
+  // Short STT results can join the prefix and the letter (for example, LetterI).
+  accepted.add('letter' + lowerLetter)
   return accepted.has(normalized) ? 'correct' : 'incorrect'
 }

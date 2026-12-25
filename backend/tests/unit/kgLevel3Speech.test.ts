@@ -43,3 +43,12 @@ describe('Level 3 K–P letter grading', () => {
     expect(gradeLevel3Transcription(transcript, letter, uncertain)).toBe(expected)
   })
 })
+
+it('checks joined letter names without accepting a different target or uncertain recognition', () => {
+  for (const letter of LEVEL3_LETTERS) {
+    expect(gradeLevel3Transcription('Letter' + letter, letter)).toBe('correct')
+    expect(gradeLevel3Transcription('Letter' + letter, letter, true)).toBe('unclear')
+    expect(gradeLevel3Transcription('LetterB', letter)).toBe('incorrect')
+    expect(gradeLevel3Transcription('', letter)).toBe('unclear')
+  }
+})

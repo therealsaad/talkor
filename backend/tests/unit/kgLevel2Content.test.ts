@@ -18,3 +18,12 @@ it('keeps narration and accepted speech names specific to E–J', () => {
   expect(gradeLevel2Transcription('', 'E')).toBe('unclear')
   expect(gradeLevel2Transcription('E', 'E', true)).toBe('unclear')
 })
+
+it('checks joined letter names without accepting a different target or uncertain recognition', () => {
+  for (const letter of LEVEL2_LETTERS) {
+    expect(gradeLevel2Transcription('Letter' + letter, letter)).toBe('correct')
+    expect(gradeLevel2Transcription('Letter' + letter, letter, true)).toBe('unclear')
+    expect(gradeLevel2Transcription('LetterB', letter)).toBe('incorrect')
+    expect(gradeLevel2Transcription('', letter)).toBe('unclear')
+  }
+})
