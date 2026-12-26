@@ -112,7 +112,7 @@ export const StudentLessonFastService = {
         const activities = await Activity.find({
           lessonId: lesson._id,
           ...(isClass1Demo ? CLASS1_DEMO_ACTIVITY_FILTER : { status: contentStatus }),
-          ...(!isClass1Demo && !isGrade3LessonPackage
+          ...(!isGrade3LessonPackage
             ? { core: { $ne: false }, required: { $ne: false } }
             : {}),
           ...(isKGPilot ? { $nor: [{ type: 'PICTURE_CHOICE', 'content.pictureAsset.status': 'MISSING' }] } : {}),

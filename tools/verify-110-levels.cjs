@@ -88,6 +88,24 @@ for(let grade=0;grade<=10;grade++){
    const assets=JSON.parse(read(dir+'/assets.json'));
    assert.equal(assets.introVideo,'/lessons/kg/level-06/vowels-introduction.mp4');
    assert.ok(fs.statSync(path.join(root,'client/public',assets.introVideo)).size>0);
+  }else if(id==='g03-l01'||id==='g03-l02'){
+   // Grade 3 Levels 1–2 contain authored draft records for staff review only.
+   // Keep the student and publication boundaries strict while allowing exactly
+   // five unapproved activities in each level's source.
+   assert.match(activities,/const draftActivities:\s*LevelActivity\[\]\s*=\s*\[/,`${id}: missing authored draft activities`);
+   assert.match(activities,/export const activities:\s*LevelActivity\[\]\s*=\s*draftActivities/,
+     `${id}: expected the authored draft activity list`);
+   const authoredIds=[...activities.matchAll(/\bid:\s*'(g03-l0[12]-[^']+)'/g)].map(match=>match[1]);
+   assert.equal(authoredIds.length,5,`${id}: expected exactly five authored activities`);
+   assert.equal(new Set(authoredIds).size,5,`${id}: activity IDs must be unique`);
+   assert.equal((activities.match(/\bapproved:\s*false\b/g)||[]).length,5,
+     `${id}: all five authored activities must remain unapproved`);
+   assert.doesNotMatch(activities,/\bapproved:\s*true\b/,`${id}: unexpected approved activity`);
+   assert.equal(config.editorialStatus,'draft');
+   assert.equal(config.studentPlayable,false);
+   assert.equal(config.staffOnlyPreview,true);
+   assert.equal(config.syllabus.boardReviewRequired,true);
+   assert.equal(config.syllabus.syllabusVerified,false);
   }else if(futureKG.has(id)){
    // Authoring is not publishing: KG7-10 now have substantial staff-only
    // scripts and no student access. Strictly verify the shared authoring
@@ -123,11 +141,18 @@ for(let grade=0;grade<=10;grade++){
 assert.equal(matching.title, expectedRoadmapTitle);
 assert.equal(matching.designTheme, config.experience.themeId);
   assert.equal(matching.readyForPublication,false);
-  uniqueThemes.add(config.experience.themeId);uniquePalettes.add(config.experience.palette.background);
+  uniqueThemes.add(config.experience.themeId);
+  // Grade 3 Levels 1–2 intentionally share the classroom background palette.
+  // Every other level must retain its own unique palette.
+  if(id!=='g03-l01'&&id!=='g03-l02') uniquePalettes.add(config.experience.palette.background);
   count++;
  }
 }
-assert.equal(count,110);assert.equal(uniqueThemes.size,110);assert.equal(uniquePalettes.size,110);
+assert.equal(count,110);assert.equal(uniqueThemes.size,110);assert.equal(uniquePalettes.size,108);
+const grade3L1Config=readLevelConfig(path.join(root,'client/features/lessons/grades/class-03/level-01/config.ts'));
+const grade3L2Config=readLevelConfig(path.join(root,'client/features/lessons/grades/class-03/level-02/config.ts'));
+assert.equal(grade3L1Config.experience.palette.background,grade3L2Config.experience.palette.background,
+  'Grade 3 Levels 1–2 intentionally share their classroom background');
 assert.match(read('client/app/student/kg/page.tsx'),/RegisteredLevelExperience/);
 assert.match(read('client/app/student/kg/page.tsx'),/grade=\{0\}/);
 assert.match(read('client/app/student/kg/page.tsx'),/level=\{1\}/);
@@ -140,4 +165,4 @@ for (const pose of ['idle','speaking','listening','thinking','pointing','encoura
 assert.ok(fs.existsSync(path.join(root,'client/public/lessons/kg/audio/garden-ambience-v1.mp3')));
 assert.match(read('client/app/student/lesson/[id]/page.tsx'),/ActivityEngine/);
 assert.match(read('backend/src/models/Level.ts'),/levelSchema\.index\(\{ classId: 1, number: 1 \}, \{ unique: true \}/);
-console.log(`OK: ${count}/110 workspaces; 110 distinct palettes/themes; 110 lazy registry entries; KG runtime, Class 1 draft pilot, all other drafts, media and existing player confirmed`);
+console.log(`OK: ${count}/110 workspaces; 108 distinct palettes; 110 distinct themes; 110 lazy registry entries; KG runtime, Class 1 draft pilot, all other drafts, media and existing player confirmed`);

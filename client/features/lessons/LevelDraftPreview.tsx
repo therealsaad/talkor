@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import Image from 'next/image'
 import type { LevelDesignConfig, LevelActivity, LevelInteractionConfig, SuggestedActivity } from './types'
 import { Class1TeachingPreview } from './grades/class-01/Class1TeachingPreview'
+import { UniversalStaffRehearsal } from './UniversalStaffRehearsal'
 import styles from './level-studio.module.css'
 
 /** Staff design preview only: no fake microphone scores, API calls, or student progression. */
@@ -11,12 +12,18 @@ export function LevelDraftPreview({config,activities,suggestedActivities,interac
   const resolvedBackground = backgroundSrc || (config.grade === 3
     ? '/lessons/class-03/classroom-background.webp'
     : undefined)
+  const address = 'g' + String(config.grade).padStart(2, '0') + '-l' + String(config.level).padStart(2, '0')
+  const rehearsal = config.grade >= 1 && config.grade <= 10 &&
+    config.level >= 1 && config.level <= 10 && config.staffOnlyPreview &&
+    !config.studentPlayable && !['g01-l01', 'g01-l02', 'g02-l01', 'g02-l02', 'g02-l03'].includes(address)
+    ? <UniversalStaffRehearsal address={address} />
+    : null
   // Class 1's authored chapter drafts get a teacher-and-board rehearsal stage.
   // No other grade (or the existing Class 1 Level 1 runtime) is affected.
   if (config.grade === 1 && config.level >= 2 && config.staffOnlyPreview && !config.studentPlayable) {
-    return <Class1TeachingPreview config={config} activities={activities} />
+    return <><Class1TeachingPreview config={config} activities={activities} />{rehearsal}</>
   }
-  return <GenericLevelDraftPreview config={config} activities={activities} suggestedActivities={suggestedActivities} interactions={interactions} backgroundSrc={resolvedBackground} />
+  return <><GenericLevelDraftPreview config={config} activities={activities} suggestedActivities={suggestedActivities} interactions={interactions} backgroundSrc={resolvedBackground} />{rehearsal}</>
 }
 
 function GenericLevelDraftPreview({config,activities,suggestedActivities,interactions,backgroundSrc}:{config:LevelDesignConfig;activities:LevelActivity[];suggestedActivities:SuggestedActivity[];interactions:LevelInteractionConfig;backgroundSrc?:string}) {
