@@ -24,6 +24,7 @@ export function cloudDeploymentChecks(config:NodeJS.ProcessEnv):Check[]{
   'TALKORA_CLOUD_CAPACITY_APPROVED','TALKORA_CLOUD_CLASSROOM_ACCEPTANCE_APPROVED','TALKORA_CLOUD_SCHOOL_RELEASE_APPROVED']
  const expectedCloud=expectedCloudProviderChain(config)
  const expectedModel=expectedCloud?.primaryModel==='qwen/qwen3.5-4b-free'&&
+  config.TALKORA_EXPECTED_BRAIN_PRIMARY_MODEL==='qwen/qwen3.5-4b-free'&&
   config.TALKORA_EXPECTED_BRAIN_PROVIDER_CHAIN==='mixlayer,bytez,ollama'&&
   config.TALKORA_EXPECTED_BRAIN_FALLBACK_MODEL==='qwen3:4b-instruct'
  const distinctOrigin=!!config.TALKORA_CLASS1_AI_URL&&
