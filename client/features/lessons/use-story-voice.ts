@@ -3,8 +3,9 @@ import { useEffect,useRef,useState } from 'react'
 import { ApiError,apiClient,getStoredToken,getApiUrl,handleUnauthorizedResponse } from '@/lib/api-client'
 import {playSupportStream,supportsSupportStream} from '@/services/progressive-support-audio'
 import {startAcousticMonitor} from '@/lib/acoustic-barge-in'
-import {beginGuidedRealtimeStt} from '@/services/realtime-stt'
+import {beginGuidedRealtimeStt,beginReviewRealtimeStt} from '@/services/realtime-stt'
 import {finishGuidedRecognition} from './guided-recognition-deadline'
+import {boundedVoiceFinal,supportedVoiceMime,monitorMicrophoneLoss,canReopenReviewMic} from '@/lib/voice-turn-safety'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { isTelemetryRequested,lessonTurnTelemetry } from '@/lib/lesson-turn-telemetry'
@@ -45,6 +46,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [conversationConfigured,setConversationConfigured]=useState(false)
  const [guidedRealtime,setGuidedRealtime]=useState(false)
  const [guidedProgressive,setGuidedProgressive]=useState(false)
+ const [reviewVoiceRuntime,setReviewVoiceRuntime]=useState(false)
+ const [reviewRealtime,setReviewRealtime]=useState(false)
+ const [reviewProgressive,setReviewProgressive]=useState(false)
  const [acousticEnabled,setAcousticEnabled]=useState(false)
  const [acousticListening,setAcousticListening]=useState(false)
  const [canInterrupt,setCanInterrupt]=useState(false)
@@ -69,7 +73,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const generation=useRef(0)
  const audioUnlocked=useRef(false)
  const [activeSpokenLocale,setActiveSpokenLocale]=useState<AppLocale>(locale)
- const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null;cancelRecognition:(()=>void)|null;stopAcoustic:(()=>void)|null;interrupt:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null,cancelRecognition:null,stopAcoustic:null,interrupt:null})
+ const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null;cancelRecognition:(()=>void)|null;stopAcoustic:(()=>void)|null;stopMicMonitor:(()=>void)|null;interrupt:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null,cancelRecognition:null,stopAcoustic:null,stopMicMonitor:null,interrupt:null})
  const cleanup=()=>{
   generation.current++
   const r=resources.current
@@ -78,6 +82,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   r.stopAcoustic?.();r.stopAcoustic=null;r.interrupt=null;setCanInterrupt(false);setAcousticListening(false)
   r.cancelPlayback?.();r.cancelPlayback=null
   r.watch?.();r.watch=null
+  r.stopMicMonitor?.();r.stopMicMonitor=null
   if(r.timer!==null)window.clearTimeout(r.timer);r.timer=null
   if(r.recorder){r.recorder.ondataavailable=null;r.recorder.onstop=null;r.recorder.onerror=null;if(r.recorder.state!=='inactive')r.recorder.stop();r.recorder=null}
   stopTracks(r.stream);r.stream=null
@@ -90,30 +95,37 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setProviderMissing(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean}>(baseEndpoint+'/availability'+(likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':''),{signal:abort.signal}).then(r=>{if(alive){setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
+  void apiClient<{available:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean;reviewVoiceRuntime?:boolean;reviewRealtime?:boolean;reviewProgressive?:boolean}>(baseEndpoint+'/availability'+(likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':''),{signal:abort.signal}).then(r=>{if(alive){setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);setReviewVoiceRuntime(r.reviewVoiceRuntime===true);setReviewRealtime(r.reviewRealtime===true);setReviewProgressive(r.reviewProgressive===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
     if(!alive)return
     setProviderMissing(classTwo && error?.status===503)
     setAvailabilityFailed(true)
   })
   const halt=()=>{acousticOwner.current=null;setAcousticEnabled(false);clearPending();cleanup();setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
   const hidden=()=>{if(document.hidden)halt()}
+  // Network loss stops capture and playback immediately. A received signed
+  // feedback receipt may be resumed manually; never resubmit uncertain audio.
+  let disconnected=false
+  const offline=()=>{disconnected=true;abort.abort();cleanup();setProblem('service');setPhase('retry');setAvailableFor(null);setAvailabilityFailed(true)}
+  const online=()=>{if(disconnected&&!document.hidden){disconnected=false;setAvailabilityAttempt(n=>n+1)}}
+  window.addEventListener('offline',offline)
+  window.addEventListener('online',online)
   document.addEventListener('visibilitychange',hidden)
   window.addEventListener('talkora:auth-invalidated',halt)
   window.addEventListener('pagehide',halt)
-  return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt)}
+  return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt);window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
  },[sessionId,locale,endpoint,enabled,availabilityAttempt])
  const start=async(mode:'practice'|'listen'='practice',preparePermission=true)=>{
-  if(!enabled||!available||document.hidden)return
+  if(!enabled||!available||document.hidden||!navigator.onLine)return
   cleanup()
   const seq=generation.current,token=getStoredToken(),r=resources.current
   const current=()=>generation.current===seq&&!document.hidden&&!!token&&token===getStoredToken()
   if(!token)return
   const abort=new AbortController();r.abort=abort
-  if(classTwo){setLevels([]);setProblem(null)}
-  if(helloGuided)setProblem(null)
+  if(classTwo)setLevels([])
+  setProblem(null)
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
   const fail=(error?:unknown)=>{if(current()){
-   if(classTwo){
+   {
     const permission=error instanceof Error && ['NotAllowedError','NotFoundError','NotReadableError','NotSupportedError','TimeoutError'].includes(error.name)
     setProblem(permission?'permission':'service')
    }
@@ -145,11 +157,16 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let attempts=0
   let completedUnsuccessfulAttempts=0
   let silentTurns=0
-  const spokenLocale=()=>classTwo?locale:audience==='student'||coloursReview?spokenPreference.current.active:locale
+  // A review prompt ticket is signed against its requested locale. Keep it
+  // fixed across retries; detected language affects feedback and the next prompt.
+  const promptLocale=classTwo&&reviewVoiceRuntime?spokenPreference.current.active:locale
+  const spokenLocale=()=>classTwo?promptLocale:audience==='student'||coloursReview?spokenPreference.current.active:locale
   let promptTicket:string|undefined
   let turnAttemptId:string|undefined
   // Scope is one active prompt. Never write this token to browser storage.
   let teacherContext:string|undefined
+  const reviewStudent=classTwo&&audience==='student'&&reviewVoiceRuntime
+  const reviewCanListen=(reply:Feedback)=>canReopenReviewMic({enabled:reviewStudent,attempts,heard:reply.heard,retry:reply.retry,advanced:reply.advance===true,visible:!document.hidden,online:navigator.onLine})
   const ack=async(ticket:string|undefined)=>{
    if(!ticket||!current())throw Error('missing teaching playback ticket')
    const sendAck=()=>apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:AbortSignal.any([abort.signal,AbortSignal.timeout(8000)])})
@@ -179,7 +196,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    messageIsFeedback=true
    let interrupted=false
    if(reply.streamTicket){
-    if(!micro||!guidedProgressive||!promptTicket||reply.advance!==false||!reply.retry||!supportsSupportStream()||! /^[a-f0-9]{48}$/.test(reply.streamTicket))throw Error('invalid progressive feedback')
+    if(!(micro&&guidedProgressive||reviewStudent&&reviewProgressive)||!promptTicket||reply.advance!==false||!reply.retry||!supportsSupportStream()||! /^[a-f0-9]{48}$/.test(reply.streamTicket))throw Error('invalid progressive feedback')
     const streamAbort=new AbortController(),streamSignal=AbortSignal.any([abort.signal,streamAbort.signal])
     const stopMonitor=()=>{r.stopAcoustic?.();r.stopAcoustic=null;if(current())setAcousticListening(false)}
     const interrupt=(candidateAt?:number)=>{
@@ -191,7 +208,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     }
     try{
      mark('audioRequestStart')
-     const response=await fetch(getApiUrl(endpoint+'/progressive-reply'),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sessionId,locale:spokenLocale(),ticket:promptTicket,streamTicket:reply.streamTicket}),cache:'no-store',signal:streamSignal})
+     const response=await fetch(getApiUrl(endpoint+(reviewStudent?'/review/progressive-reply':'/progressive-reply')),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sessionId,locale:spokenLocale(),ticket:promptTicket,streamTicket:reply.streamTicket}),cache:'no-store',signal:streamSignal})
      if(!response.ok){handleUnauthorizedResponse(response.status,token);await response.body?.cancel();throw Error('Teacher audio unavailable')}
      if(!current()||!response.body||!response.headers.get('content-type')?.includes('application/x-ndjson')){await response.body?.cancel();throw Error('Invalid teacher audio')}
      const played=await playSupportStream({body:response.body,audio:r.audio!,signal:streamSignal,isCurrent:current,onSpeaking:()=>{
@@ -199,7 +216,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
       mark('audioPlaying')
       // Interruption is offered only if a bounded next listening turn remains.
       // Mandatory/accepted feedback never gets here.
-      if(!guided||!(helloGuided?attempts<4&&silentTurns<2:micro?(silentTurns<3&&attempts<12):attempts<3))return
+      if(!reviewCanListen(reply)&&(!guided||!(helloGuided?attempts<4&&silentTurns<2:micro?(silentTurns<3&&attempts<12):attempts<3)))return
       r.interrupt=interrupt;setCanInterrupt(true)
       if(process.env.NEXT_PUBLIC_TALKORA_ACOUSTIC_BARGE_IN_ENABLED==='true'&&acousticOwner.current===token&&!r.stopAcoustic){
        const monitor=startAcousticMonitor({
@@ -245,7 +262,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      if(likes)setFailedAttempts(0)
     }
     if(audience==='student'&&reply.failedAttempts!==undefined)setFailedAttempts(reply.failedAttempts)
-    if(likes&&audience==='student'){
+    if(reviewCanListen(reply)){await listen();return}
+    if(likes&&audience==='student'&&!reviewStudent){
      if(reply.heard&&reply.retry){
       completedUnsuccessfulAttempts+=1
       if(completedUnsuccessfulAttempts<3){await listen();return}
@@ -275,26 +293,27 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(!current()){stopTracks(stream);return}
    attempts+=1
    r.stream=stream
-   const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
+   const mime=supportedVoiceMime(t=>MediaRecorder.isTypeSupported(t))
    const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream)
    r.recorder=recorder
    const chunks:Blob[]=[]
    const started=performance.now()
-   const recognition=guidedClass1&&guidedRealtime&&promptTicket?beginGuidedRealtimeStt(stream,sessionId,promptTicket,spokenLocale(),timingId):null
+   const recognition=guidedClass1&&guidedRealtime&&promptTicket?beginGuidedRealtimeStt(stream,sessionId,promptTicket,spokenLocale(),timingId):reviewStudent&&reviewRealtime&&promptTicket?beginReviewRealtimeStt(stream,sessionId,promptTicket,spokenLocale(),timingId):null
    r.cancelRecognition=recognition?recognition.cancel:null
    let finalRecognition:ReturnType<NonNullable<typeof recognition>['finish']>|undefined
    let realtimeWaitStarted:number|undefined
    let heard=false,stopping=false,detectorUnavailable=false,lastVoiceAt:number|undefined
    const stop=()=>{
     if(stopping||!current()||r.recorder!==recorder)return
-    stopping=true;r.watch?.();r.watch=null
-    if(recognition){if(heard||detectorUnavailable){realtimeWaitStarted=performance.now();finalRecognition=finishGuidedRecognition(recognition)}else recognition.cancel()}
+    stopping=true;r.watch?.();r.watch=null;r.stopMicMonitor?.();r.stopMicMonitor=null
+    if(recognition){if(heard||detectorUnavailable){realtimeWaitStarted=performance.now();finalRecognition=guidedClass1?finishGuidedRecognition(recognition):boundedVoiceFinal(recognition,undefined,abort.signal)}else recognition.cancel()}
     if(r.timer!==null)window.clearTimeout(r.timer);r.timer=null
     if(recorder.state!=='inactive')recorder.stop()
     stopTracks(stream);r.stream=null
    }
    recorder.ondataavailable=e=>{if(e.data.size&&current())chunks.push(e.data)}
-   recorder.onerror=()=>fail()
+   recorder.onerror=()=>fail(new DOMException('Microphone recorder failed','NotReadableError'))
+   r.stopMicMonitor=monitorMicrophoneLoss(stream,()=>{if(current()&&r.recorder===recorder)fail(new DOMException('Microphone disconnected','NotReadableError'))})
    recorder.onstop=()=>{
     const durationMs=Math.round(performance.now()-started)
     if(!current()||r.recorder!==recorder)return
@@ -305,7 +324,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if((!heard&&!detectorUnavailable&&!guidedClass1)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
-    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(classTwo&&audience==='student'&&turnAttemptId)form.append('turnAttemptId',turnAttemptId);if(guided)form.append('guided','1');if((micro||classTwo||universalReview)&&promptTicket)form.append('ticket',promptTicket);if((micro||universalReview)&&teacherContext)form.append('teacherContext',teacherContext);if(micro&&guidedProgressive&&supportsSupportStream())form.append('progressive','1')
+    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(classTwo&&audience==='student'&&turnAttemptId)form.append('turnAttemptId',turnAttemptId);if(guided)form.append('guided','1');if((micro||classTwo||universalReview)&&promptTicket)form.append('ticket',promptTicket);if((micro||universalReview)&&teacherContext)form.append('teacherContext',teacherContext);if((micro&&guidedProgressive||reviewStudent&&reviewProgressive)&&supportsSupportStream())form.append('progressive','1')
     if(timingId){
      const measuredLevel=coloursStudent?'class1-l2':'class1-l1'
      if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd',measuredLevel,lastVoiceAt)
@@ -367,7 +386,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }catch(error){fail(error)}
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
- const toggleAcoustic=()=>{if(acousticOwner.current){acousticOwner.current=null;resources.current.stopAcoustic?.();resources.current.stopAcoustic=null;setAcousticListening(false);setAcousticEnabled(false);return}const token=getStoredToken();if(guidedProgressive&&micro&&token&&!document.hidden){acousticOwner.current=token;setAcousticEnabled(true)}}
+ const toggleAcoustic=()=>{if(acousticOwner.current){acousticOwner.current=null;resources.current.stopAcoustic?.();resources.current.stopAcoustic=null;setAcousticListening(false);setAcousticEnabled(false);return}const token=getStoredToken();if((guidedProgressive&&micro||reviewVoiceRuntime&&reviewProgressive)&&token&&!document.hidden){acousticOwner.current=token;setAcousticEnabled(true)}}
  const canSkip=audience==='student'&&(home||toys||greetings)&&phase==='retry'&&failedAttempts>=3
  const skipPractice=async()=>{
   if(!canSkip||document.hidden)return
@@ -384,5 +403,5 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(seq===generation.current){setProblem('service');setPhase('retry')}
   }
  }
- return {canSkip,skipPractice,skipped:skippedId===sessionId,phase,levels,problem,providerMissing,message,messageKind,messageLocale,activeSpokenLocale,guidedProgressive,acousticEnabled,acousticListening,canInterrupt,toggleAcoustic,interrupt:()=>resources.current.interrupt?.(),classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,failedAttempts,recheck:()=>{setPhase('idle');setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
+ return {canSkip,skipPractice,skipped:skippedId===sessionId,phase,levels,problem,providerMissing,message,messageKind,messageLocale,activeSpokenLocale,guidedProgressive,reviewProgressive,acousticEnabled,acousticListening,canInterrupt,toggleAcoustic,interrupt:()=>resources.current.interrupt?.(),classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,failedAttempts,recheck:()=>{setPhase('idle');setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
 }

@@ -1,5 +1,7 @@
 'use client'
 
+import { ReviewVoiceControls } from '../../../ReviewVoiceControls'
+
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, Mic, RotateCcw, SkipForward, Volume2 } from 'lucide-react'
@@ -161,6 +163,7 @@ export function OpinionLesson({student=false,cursor=0,failedAttempts=0,onSkip}:{
           <div role="status">{skipError || (last && phase==='feedback'?(student?'Practice saved':'Preview complete'):status)}
             {phase==='listening' && <div aria-hidden="true">{voice.levels.map((value,i)=><i key={i} style={{height:4+28*value}}/>)}</div>}
           </div>
+          <ReviewVoiceControls locale={locale} voice={voice}/>
           {retry &&
             <button disabled={skipPending||(!availabilityFailed && !available)} onClick={()=>{
               if(availabilityFailed){auto.current=true;voice.recheck()}

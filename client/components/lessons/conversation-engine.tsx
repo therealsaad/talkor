@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { requestKGMicrophone } from '@/lib/kg-microphone'
+import { monitorMicrophoneLoss, supportedVoiceMime } from '@/lib/voice-turn-safety'
+import { getStoredToken } from '@/lib/api-client'
 
 import {
   type MouseEvent,
@@ -229,6 +232,8 @@ export function ConversationEngine({
   const julie =
     useMissJulieVoice()
 
+  const micOwner = useRef<AbortController|null>(null)
+  const micLossCleanup = useRef<(()=>void)|null>(null)
   const recorder =
     useRef<MediaRecorder | null>(
       null,
@@ -346,28 +351,20 @@ export function ConversationEngine({
         )
       }
 
-      if (
-        recorder.current &&
-        recorder.current.state !==
-          'inactive'
-      ) {
-        recorder.current.stop()
-      }
-
-      stream.current
-        ?.getTracks()
-        .forEach(
-          (
-            track,
-          ) =>
-            track.stop(),
-        )
+      cancelMic()
     }
   }, [
     activity,
     index,
   ])
 
+
+  useEffect(()=>{
+    const halt=()=>{if(micOwner.current){cancelMic();setPhase('retry');setPose('encouraging')}}
+    const hidden=()=>{if(document.hidden)halt()}
+    window.addEventListener('offline',halt);window.addEventListener('pagehide',halt);window.addEventListener('talkora:auth-invalidated',halt);document.addEventListener('visibilitychange',hidden)
+    return ()=>{window.removeEventListener('offline',halt);window.removeEventListener('pagehide',halt);window.removeEventListener('talkora:auth-invalidated',halt);document.removeEventListener('visibilitychange',hidden);cancelMic()}
+  },[])
 
   /* ==========================================================
      EMPTY
@@ -775,7 +772,16 @@ export function ConversationEngine({
      MIC CLEANUP
   ========================================================== */
 
+  function cancelMic(){
+    micOwner.current?.abort();micOwner.current=null
+    const id=sessionId.current;sessionId.current=null
+    if(id)void voiceService.cancelSession(id).catch(()=>undefined)
+    if(recorder.current){recorder.current.onstop=null;recorder.current.ondataavailable=null;recorder.current.onerror=null;if(recorder.current.state!=='inactive')recorder.current.stop()}
+    resetMic()
+  }
+
   function resetMic() {
+    micLossCleanup.current?.();micLossCleanup.current=null
     if (
       interval.current
     ) {
@@ -816,6 +822,10 @@ export function ConversationEngine({
   ========================================================== */
 
   async function startMic() {
+    if(micOwner.current||document.hidden||!navigator.onLine)return
+    const owner=new AbortController(),token=getStoredToken()
+    micOwner.current=owner
+    const current=()=>micOwner.current===owner&&!owner.signal.aborted&&getStoredToken()===token
     setPhase(
       'listening_mic',
     )
@@ -841,21 +851,9 @@ export function ConversationEngine({
         )
       }
 
-      stream.current =
-        await navigator
-          .mediaDevices
-          .getUserMedia({
-            audio: {
-              echoCancellation:
-                true,
-
-              noiseSuppression:
-                true,
-
-              autoGainControl:
-                true,
-            },
-          })
+      const mic=await requestKGMicrophone(owner.signal)
+      if(!current()){mic.getTracks().forEach(track=>track.stop());return}
+      stream.current=mic
 
       /*
        * IMPORTANT:
@@ -875,26 +873,17 @@ export function ConversationEngine({
               activity.id,
           })
 
-      sessionId.current =
-        session._id
-
-      const mimeType =
-        MediaRecorder
-          .isTypeSupported(
-            'audio/webm;codecs=opus',
-          )
-          ? 'audio/webm;codecs=opus'
-          : 'audio/webm'
+      if(!current()){void voiceService.cancelSession(session._id).catch(()=>undefined);return}
+      sessionId.current=session._id
+      const mimeType=supportedVoiceMime(v=>MediaRecorder.isTypeSupported(v))
 
       const chunks: Blob[] =
         []
 
       const activeRecorder =
         new MediaRecorder(
-          stream.current,
-          {
-            mimeType,
-          },
+          mic,
+          mimeType?{mimeType}:undefined,
         )
 
       activeRecorder
@@ -913,13 +902,11 @@ export function ConversationEngine({
 
       activeRecorder.onstop =
         async () => {
+          if(!current())return
           resetMic()
 
           const activeSessionId =
             sessionId.current
-
-          sessionId.current =
-            null
 
           if (
             !activeSessionId
@@ -943,7 +930,7 @@ export function ConversationEngine({
                     chunks,
                     {
                       type:
-                        mimeType,
+                        activeRecorder.mimeType||mimeType,
                     },
                   ),
                   undefined,
@@ -951,6 +938,7 @@ export function ConversationEngine({
                   mode === 'repeat' ? 'accurate' : 'fast',
                 )
 
+            if(!current())return
             setTranscript(
               text,
             )
@@ -960,6 +948,7 @@ export function ConversationEngine({
               activeSessionId,
             )
           } catch (error) {
+            if(!current())return
             const message =
               error instanceof
               Error
@@ -977,12 +966,14 @@ export function ConversationEngine({
             setPose(
               'encouraging',
             )
-          }
+          }finally{if(current()){micOwner.current=null;sessionId.current=null}}
         }
 
       recorder.current =
         activeRecorder
 
+      activeRecorder.onerror=()=>{if(current()){cancelMic();setEvaluationFeedback('Microphone stopped. Please try again.');setPhase('retry');setPose('encouraging')}}
+      micLossCleanup.current=monitorMicrophoneLoss(mic,()=>{if(current()){cancelMic();setEvaluationFeedback('Microphone disconnected. Please reconnect and try again.');setPhase('retry');setPose('encouraging')}})
       activeRecorder.start()
 
       interval.current =
@@ -1012,7 +1003,8 @@ export function ConversationEngine({
           8000,
         )
     } catch (error) {
-      resetMic()
+      if(!current())return
+      cancelMic()
 
       const message =
         error instanceof Error

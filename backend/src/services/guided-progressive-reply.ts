@@ -2,6 +2,7 @@ import {createHash,randomBytes} from 'node:crypto'
 import {env} from '../config/env'
 import {AzureVoiceProvider} from '../providers/voice/AzureVoiceProvider'
 import {ApiError} from '../utils/ApiError'
+import {reviewProgressiveEnabled} from './review-voice-transport'
 import type {RecognitionScope} from './guided-recognition-receipts'
 type Reply={text:string;language:string;englishReturn?:string}
 const scopeKey=(scope:RecognitionScope)=>createHash('sha256').update(JSON.stringify([scope.activity,scope.step,scope.authorization,scope.promptTicket])).digest('hex')
@@ -35,8 +36,8 @@ export function createProgressiveReplyStore(clock=Date.now){
 }
 export const guidedProgressiveReplies=createProgressiveReplyStore()
 let active=0
-export async function withGuidedProgressiveReply(scope:RecognitionScope,key:unknown,signal:AbortSignal,consume:(body:ReadableStream<Uint8Array>)=>Promise<void>){
- if(!guidedProgressiveEnabled()||signal.aborted)throw ApiError.serviceUnavailable('Progressive teacher speech unavailable')
+export async function withGuidedProgressiveReply(scope:RecognitionScope,key:unknown,signal:AbortSignal,consume:(body:ReadableStream<Uint8Array>)=>Promise<void>,mode:'guided'|'review'='guided'){
+ if(!(mode==='review'?reviewProgressiveEnabled():guidedProgressiveEnabled())||signal.aborted)throw ApiError.serviceUnavailable('Progressive teacher speech unavailable')
  if(active>=8)throw ApiError.rateLimited()
  const reply=guidedProgressiveReplies.take(scope,key)
  if(!reply)throw ApiError.conflict('Teacher reply expired; resume the lesson')

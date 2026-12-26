@@ -1,5 +1,7 @@
 'use client'
 
+import { ReviewVoiceControls } from '../../../ReviewVoiceControls'
+
 import Link from 'next/link'
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -225,6 +227,7 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
             }}>
             <Mic size={23} aria-hidden />{availabilityFailed?text[13]:busy?text[7]:text[0]}
           </button>
+          <ReviewVoiceControls locale={locale} voice={voice}/>
           {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'??????':locale==='mr'?'????':'Skip'}</button>}
           {retry&&available&&<button className={s.retry} onClick={()=>void voice.start('practice',false)}>{text[6]}</button>}
         </section>
