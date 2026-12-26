@@ -1,3 +1,5 @@
+import intelligenceExpressions from '../curriculum/spoken-v2/semantic-intelligence-expressions.json'
+import {intelligenceEnabled,scopedIntelligenceCandidate,capIncompleteVerdict} from './semantic-intelligence'
 import coloursLessonWideRegistry from '../curriculum/spoken-v2/semantic-colours-lesson-wide.json'
 import lessonWideRegistry from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import likesLessonWideRegistry from '../curriculum/spoken-v2/semantic-likes-lesson-wide.json'
@@ -104,7 +106,7 @@ export function boundedRubricCandidate(r:Rubric|LessonWideRubric|DraftPracticeRo
  if(r.matches.includes(phrase))return {phrase,local:tentative?'uncertain' as const:'match' as const}
  if((r.candidates as readonly string[]).includes(phrase))return {phrase,local:'uncertain' as const}
  if((r.partials as readonly string[]).includes(phrase))return {phrase,local:'partial' as const}
- if(composedPictureCandidate(r,phrase)||composedColourCandidate(r,phrase)||composedContextCandidate(r,phrase)||composedClassroomCandidate(r,phrase))return {phrase,local:'uncertain' as const}
+ if(composedPictureCandidate(r,phrase)||composedColourCandidate(r,phrase)||composedContextCandidate(r,phrase)||composedClassroomCandidate(r,phrase)||scopedIntelligenceCandidate(intelligenceExpressions,r,phrase,intelligenceEnabled()))return {phrase,local:'uncertain' as const}
  return null
 }
 export function parseUniversalDecision(value:unknown,scope:Record<string,string>):UniversalVerdict|null{
@@ -123,7 +125,7 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Semantic validation path',{...scope,reason,...extra})
  }
  if(!candidate){trace('privacy_or_curriculum_prefilter',{modelInvoked:false});return {verdict:'retry',source:'RULE'}}
- if(candidate.local==='partial'){trace('reviewed_partial',{modelInvoked:false});return {verdict:'partial',source:'RULE'}}
+ if(candidate.local==='partial'&&!intelligenceEnabled()){trace('reviewed_partial',{modelInvoked:false});return {verdict:'partial',source:'RULE'}}
  const fallback:SemanticDecision={verdict:candidate.local,source:'RULE'}
  const key=process.env.TALKORA_SERVICE_KEY||env.talkoraServiceKey
  // Do not silently replace an explicit model rejection with a rule match.
@@ -155,7 +157,8 @@ export async function evaluateUniversalAnswer(lessonId:string,revision:string,st
   if(signal.aborted){settle?.('neutral');return null}
   settle?.('healthy')
   if(!result){unavailable('invalid_scoped_response');return null}
-  trace('model_verdict',{verdict:result});return {verdict:result,source:'QWEN_SEMANTIC'}
+  const verdict=capIncompleteVerdict(result,candidate.local==='partial')
+  trace('model_verdict',{verdict});return {verdict,source:'QWEN_SEMANTIC'}
  }catch{
   if(signal.aborted){settle?.('neutral');return null}
   settle?.('transient')

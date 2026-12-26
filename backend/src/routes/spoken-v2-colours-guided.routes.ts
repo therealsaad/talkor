@@ -1,3 +1,4 @@
+import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
 import {createTurnTimer,serverTimingHeader} from '../services/kg-turn-timing'
 import {logger} from '../utils/logger'
 import {Router} from 'express'
@@ -18,7 +19,7 @@ import {isSupportedVoiceAudioMimeType} from '../schemas/voice.schema'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
-import {adaptiveSemanticRetry,explicitSemanticRepeat,semanticQuestionRepeat} from '../services/semantic-adaptive-retry'
+import {adaptiveSemanticRetry,semanticHelpIntent,semanticTaskHelp} from '../services/semantic-adaptive-retry'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredLessonWideRubric,registeredValidationRubric,semanticDecisionPath} from '../services/universal-semantic-answer'
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {semanticMode} from '../services/semantic-answer-evaluator'
@@ -139,10 +140,12 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource:social.source})
   return
  }
- if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&explicitSemanticRepeat(result.transcript)){
-  const reply=semanticQuestionRepeat(observed,step.text,step.localized[observed],step.independent)
+ const meaning=intelligenceEnabled()&&activeRubric?scopedMeaningQuestion(result.transcript,{targets:step.targets,grammar:activeRubric.grammar,independent:step.independent},observed):null
+ const semanticHelp=meaning?'REPEAT_QUESTION':semanticHelpIntent(result.transcript)
+ if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&semanticHelp){
+  const reply=meaning?.kind==='DEFINE_TERM'?{message:meaning.message+' '+step.localized[observed],englishReturn:''}:semanticTaskHelp(semanticHelp,observed,step.text,step.localized[observed],step.independent,activeRubric.grammar)
   const language=spokenLanguage(observed),audio=await timer.time('tts',()=>azure(reply.message,language,abort.signal,reply.englishReturn||undefined))
-  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:'REPEAT_QUESTION'})
+  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:meaning?.kind??(step.independent?'REPEAT_QUESTION':semanticHelp)})
   return
  }
  const help=category==='accepted'?null:explicitPracticeHelp(practice,result.transcript,observed)

@@ -1,3 +1,4 @@
+import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
 import { likesPractice } from '../services/likes-practice'
 import { likesId, likesFeedback, LIKES_SEMANTIC_REVISION } from '../curriculum/spoken-v2/likes'
 import { toysId, toyFeedback } from '../curriculum/spoken-v2/toys-and-play'
@@ -9,7 +10,7 @@ import {once} from 'node:events'
 import {personalizedPractice,explicitPracticeHelp,practiceHelp,practiceRetry,practiceAcknowledgement} from '../services/personalized-practice'
 import {semanticSchoolRolloutAllowed} from '../services/semantic-school-rollout'
 import {rememberAcknowledgedStep} from '../services/guided-learning-memory'
-import {adaptiveSemanticRetry,explicitSemanticRepeat,semanticQuestionRepeat} from '../services/semantic-adaptive-retry'
+import {adaptiveSemanticRetry,semanticHelpIntent,semanticTaskHelp} from '../services/semantic-adaptive-retry'
 import {fastSemanticFeedback} from '../services/guided-fast-semantic-feedback'
 import {evaluateUniversalAnswer,universalSemanticEnabled,registeredRubric,registeredLessonWideRubric,registeredValidationRubric,semanticDecisionPath} from '../services/universal-semantic-answer'
 import {reviewedStaffSemanticDecision,reviewedStudentSemanticDecision,reviewedStaffSemanticStep} from '../services/class2-semantic-staff'
@@ -182,21 +183,35 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
    listenAfter:true,independent:session.prompt.independent}
   const semanticEligible=qwenFirstApplies(likesId,LIKES_SEMANTIC_REVISION,step,
    likesStudent||access?.audience==='staff',initial.heard)
+  const taskLocale=intelligenceEnabled()?automaticSpokenLocale(result.transcript,result.languageCode,locale):locale
+  const rubric=semanticEligible?registeredValidationRubric(likesId,LIKES_SEMANTIC_REVISION,step):undefined
+  const meaning=intelligenceEnabled()&&rubric?scopedMeaningQuestion(result.transcript,{targets:step.targets,grammar:rubric.grammar,independent:step.independent},taskLocale):null
+  const help=intelligenceEnabled()&&rubric?(meaning?'REPEAT_QUESTION':semanticHelpIntent(result.transcript)):null
+  if(help&&rubric){
+   const reply=meaning?.kind==='DEFINE_TERM'?{message:meaning.message+' '+(taskLocale==='en'?step.text:session.prompt.locale[taskLocale]),englishReturn:''}:semanticTaskHelp(help,taskLocale,step.text,taskLocale==='en'?step.text:session.prompt.locale[taskLocale],step.independent,rubric.grammar)
+   const language=spokenLanguage(taskLocale),audio=await azure(reply.message,language,abort.signal,reply.englishReturn||undefined)
+   if(!res.destroyed&&!abort.signal.aborted){
+    res.setHeader('Cache-Control','no-store');ok(res,{...reply,...audio,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED_CLASSROOM_HELP',retryStrategy:meaning?.kind??(step.independent?'REPEAT_QUESTION':help)})
+   }
+   return
+  }
   const semantic=semanticEligible
    ? await evaluateQwenFirstAnswer(likesId,LIKES_SEMANTIC_REVISION,step,result.transcript,abort.signal)
    : null
   const decision=semanticEligible
    ? resolveQwenFirstDecision(initial.advance,semantic,undefined,true)
    : null
-  const feedback=decision?likesFeedback(session.prompt,result.transcript??'',locale,decision.accepted):initial
-  if(feedback.heard && feedback.retry && !session.prompt.independent){
-   const choices=[feedback.message,spokenRetry(locale)]
-   const cue=await spokenPreviewCoach(sessionId,locale,true,abort.signal,likesStudent?'published':'staff',{question:session.prompt.question,choices})
+  const feedback=decision?likesFeedback(session.prompt,result.transcript??'',taskLocale,decision.accepted):initial
+  const adaptive=intelligenceEnabled()?adaptiveSemanticRetry(rubric,semantic?.verdict,taskLocale,feedback.advance,step.independent):null
+  if(adaptive)feedback.message=adaptive.message
+  if(!adaptive&&feedback.heard && feedback.retry && !session.prompt.independent){
+   const choices=[feedback.message,spokenRetry(taskLocale)]
+   const cue=await spokenPreviewCoach(sessionId,taskLocale,true,abort.signal,likesStudent?'published':'staff',{question:session.prompt.question,choices})
    if(cue && choices.includes(cue))feedback.message=cue
   }
-  const language=spokenLanguage(feedback.advance?'en':locale)
-  const line=locale==='en'?feedback.message+' '+feedback.englishReturn:feedback.message
-  const audio=await azure(line,language,abort.signal,locale==='en'?undefined:feedback.englishReturn||undefined)
+  const language=spokenLanguage(feedback.advance?'en':taskLocale)
+  const line=taskLocale==='en'?feedback.message+' '+feedback.englishReturn:feedback.message
+  const audio=await azure(line,language,abort.signal,taskLocale==='en'?undefined:feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
    const ticket=likesStudent && feedback.advance?await likesPractice.receipt(req.auth,sessionId):undefined
@@ -205,7 +220,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
      ?(await likesPractice.recordUnsuccessfulAttempt(req.auth,sessionId,turnAttemptId)).failedAttempts
      :undefined
    ok(res,{...feedback,language,...audio,ticket,...(retryCount===undefined?{}:{failedAttempts:retryCount}),
-    ...(decision?{evaluationSource:decision.evaluationSource,semanticSource:semantic?.source,semanticVerdict:semantic?.verdict}:{})})
+    ...(decision?{evaluationSource:decision.evaluationSource,semanticSource:semantic?.source,semanticVerdict:semantic?.verdict}:{}) ,...(adaptive?{retryStrategy:adaptive.strategy}:{})})
   }
   return
  }
@@ -504,10 +519,11 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
   return
  }
- if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&explicitSemanticRepeat(result.transcript)){
-  const reply=semanticQuestionRepeat(observed,step.text,observed==='en'?step.text:guidedSpokenSupport(step,observed),step.independent)
+ const semanticHelp=semanticHelpIntent(result.transcript)
+ if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&semanticHelp){
+  const reply=semanticTaskHelp(semanticHelp,observed,step.text,observed==='en'?step.text:guidedSpokenSupport(step,observed),step.independent,activeRubric.grammar)
   const language=spokenLanguage(observed),audio=await timer.time('tts',()=>azure(reply.message,language,abort.signal,reply.englishReturn||undefined))
-  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:'REPEAT_QUESTION'})
+  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:step.independent?'REPEAT_QUESTION':semanticHelp})
   return
  }
  const help=answerMatches?null:explicitPracticeHelp(practice,result.transcript,observed)
