@@ -1,3 +1,5 @@
+import {distributedHandoffsEnabled,issueHandoff,takeHandoff} from './runtime/ephemeral-handoffs'
+import {distributedRuntimeEnabled,providerRuntime,acquireRuntime} from './runtime/redis-coordination'
 import type { Server, IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { randomBytes } from 'node:crypto'
@@ -118,7 +120,12 @@ export async function issueReviewRealtimeTicket(studentId:string,stepId:string,t
  await authorize(record)
  return reserveTicket(record,correlation)
 }
-function reserveTicket(record:TicketScope,correlation?:unknown){
+async function reserveTicket(record:TicketScope,correlation?:unknown){
+  if(distributedHandoffsEnabled()){
+    const ticket=await issueHandoff('realtime-ticket',record.studentId,{...record,expires:Date.now()+TICKET_TTL,timingId:acceptedVoiceTimingId(correlation)},TICKET_TTL,256)
+    if(!ticket)throw ApiError.rateLimited()
+    return {ticket}
+  }
   const studentId=record.studentId
   const now = Date.now()
   for (const [key, t] of tickets) if (t.expires <= now || t.studentId === studentId) tickets.delete(key)
@@ -139,6 +146,9 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
   let upstream: Peer | undefined
   let ownsStudent = false
   let releaseGuided:(()=>void)|undefined
+  let releaseProvider:(()=>void)|undefined
+  let releaseSocket:(()=>void)|undefined
+  const socketAbort=new AbortController()
   let bytes = 0
   const started = Date.now()
   let endedAt = 0
@@ -148,6 +158,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
     state = 'closed'
     clearTimeout(timer)
     if (ownsStudent && ticket) activeStudents.delete(ticket.studentId)
+    socketAbort.abort();releaseProvider?.();releaseProvider=undefined;releaseSocket?.();releaseSocket=undefined
     releaseGuided?.();releaseGuided=undefined
     if (upstream) {
       if (upstream.readyState === OPEN) { send(upstream, { event: 'end' }); upstream.close(1000) }
@@ -166,21 +177,33 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       let key: unknown
       try { key = JSON.parse(data.toString()).ticket } catch { close(true); return }
       if (typeof key !== 'string' || !/^[a-f0-9]{48}$/.test(key)) { close(true); return }
-      ticket = tickets.get(key)
-      tickets.delete(key)
-      if (!ticket || ticket.expires <= Date.now() || activeStudents.has(ticket.studentId) || activeStudents.size >= MAX_CONNECTIONS || !enabled()) { close(true); return }
-      activeStudents.add(ticket.studentId)
-      ownsStudent = true
       state = 'opening'
       clearTimeout(timer)
       timer = setTimeout(() => close(true), 22_000)
-      const claimed = ticket
-      void authorize(claimed).then(authorized => {
+      const claim=async()=>{
+        if(distributedHandoffsEnabled())return (await takeHandoff<Ticket>('realtime-ticket',key))??undefined
+        const selected=tickets.get(key);tickets.delete(key);return selected
+      }
+      void claim().then(async selected=>{
+        if(socketAbort.signal.aborted)return
+        ticket=selected
+        if (!ticket || ticket.expires <= Date.now() || activeStudents.has(ticket.studentId) || activeStudents.size >= MAX_CONNECTIONS || !enabled()) { close(true); return }
+        activeStudents.add(ticket.studentId)
+        ownsStudent = true
+        const claimed=ticket
+        const authorized=await authorize(claimed)
         if (state !== 'opening') return
         if(authorized.guidedScope){
           const release=guidedSocketAdmission.acquire({id:claimed.studentId,schoolId:authorized.schoolId})
           if(!release){close(true);return}
           releaseGuided=release
+        }
+        if(distributedRuntimeEnabled()){
+          if(!authorized.schoolId){close(true);return}
+          const socketLease=await acquireRuntime('sarvam-socket',{active:MAX_CONNECTIONS,queued:0,waitMs:0,owner:{id:claimed.studentId,schoolId:authorized.schoolId},perSchool:MAX_CONNECTIONS},socketAbort.signal)
+          if(socketAbort.signal.aborted){socketLease();return}releaseSocket=socketLease
+          const providerLease=await providerRuntime('sarvam',socketAbort.signal)
+          if(socketAbort.signal.aborted){providerLease();return}releaseProvider=providerLease
         }
         const multilingual=Boolean(authorized.guidedScope||('autoLanguage' in authorized&&authorized.autoLanguage))
         upstream = connectUpstream(sarvamRealtimeUrl(multilingual?'auto':env.sarvamSttLanguage.trim(), multilingual?'codemix':env.sarvamSttMode.trim()), {
@@ -212,7 +235,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             void authorize(claimed).then(async ({session,guidedScope}) => {
               if (state !== 'saving') return
               if(guidedScope){
-                const receipt=guidedRecognitionReceipts.issue(guidedScope,final)
+                const receipt=await guidedRecognitionReceipts.issue(guidedScope,final)
                 if(!receipt){close(true);return}
                 logger.info('Guided realtime STT completed',{unit:claimed.reviewPrompt?'review':claimed.guidedUnit??'hello',durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,audioMs:bytes/32})
                 recordVoiceTiming(claimed.timingId,'sarvamRealtime',{durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,success:true})

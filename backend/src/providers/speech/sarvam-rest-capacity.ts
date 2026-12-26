@@ -1,3 +1,4 @@
+import { distributedRuntimeEnabled,providerRuntime } from '../../services/runtime/redis-coordination'
 import { capacityInt, ProviderAdmission } from '../voice/azure-capacity'
 import { ApiError } from '../../utils/ApiError'
 import { logger } from '../../utils/logger'
@@ -6,6 +7,7 @@ let rest: ProviderAdmission | undefined
 
 /** Separate admission from Azure; never keep raw speech or identity in metrics. */
 export async function acquireSarvamRest(signal: AbortSignal): Promise<(() => void) | undefined> {
+  if(distributedRuntimeEnabled())return providerRuntime('sarvam',signal)
   if (process.env.TALKORA_VOICE_CAPACITY_ENABLED !== 'true') return
   rest ??= new ProviderAdmission(capacityInt('TALKORA_SARVAM_REST_MAX_ACTIVE',4,1,32),
     capacityInt('TALKORA_SARVAM_REST_MAX_QUEUED',4,0,32),

@@ -1,3 +1,4 @@
+import { distributedRuntimeEnabled,providerRuntime } from '../../services/runtime/redis-coordination'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -137,7 +138,9 @@ export class AzureSpeechPool {
     let firstAudioMs: number | undefined
     const cancel = () => this.drop(slot)
     signal?.addEventListener('abort', cancel, { once: true })
+    let distributedRelease:(()=>void)|undefined
     try {
+      if(distributedRuntimeEnabled())distributedRelease=await providerRuntime('azure',signal)
       if (signal?.aborted) { cancel(); return null }
       if (!(await slot.ready) || slot.closed || signal?.aborted) return null
       clearTimeout(slot.timer)
@@ -200,6 +203,7 @@ export class AzureSpeechPool {
       voiceTiming('azureSdk', { reused, preconnected, firstAudioMs, durationMs: Date.now() - started, bytes: result.length, success: true })
       return result
     } finally {
+      distributedRelease?.()
       signal?.removeEventListener('abort', cancel)
       if (!slot.closed) {
         slot.busy = false

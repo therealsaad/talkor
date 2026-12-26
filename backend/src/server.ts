@@ -1,3 +1,6 @@
+import {validateHandoffConfig} from './services/runtime/ephemeral-handoffs'
+import { verifyAtomicProgressDatabase } from './services/runtime/atomic-progress'
+import { openRuntime,runtimeReady,drainRuntime,closeRuntime } from './services/runtime/redis-coordination'
 import { validateCloudDeployment } from './config/cloud-deployment'
 import { createApp } from './app'
 import { attachRealtimeStt } from './services/realtime-stt.service'
@@ -16,12 +19,15 @@ import { KGFeedbackAudioService } from './services/kg-feedback-audio.service'
 async function main() {
   validateCloudDeployment()
   validateVoiceRelease()
+  validateHandoffConfig()
   await connectDatabase()
+  await verifyAtomicProgressDatabase()
+  await openRuntime()
   // Production must not serve requests with local/uninitialized limiter data.
   // This also fails startup if MongoDB cannot create/read the shared TTL index.
   await prepareSharedRateLimitStore()
 
-  const lifecycle = new VoiceLifecycle(() => mongoose.connection.readyState === 1, () => probeLocalBrain())
+  const lifecycle = new VoiceLifecycle(() => mongoose.connection.readyState === 1 && runtimeReady(), () => probeLocalBrain())
   const app = createApp(lifecycle)
   const server = app.listen(env.port, () => {
     logger.info(`Talkora backend listening on port ${env.port}`, { nodeEnv: env.nodeEnv })
@@ -41,6 +47,7 @@ async function main() {
     if (shuttingDown) return
     shuttingDown = true
     lifecycle.beginDrain()
+    drainRuntime()
     logger.info('Backend drain started', { signal })
     // A final hard deadline also protects against stuck database shutdown.
     const deadline = setTimeout(() => process.exit(1), 25_000)
@@ -50,6 +57,7 @@ async function main() {
       closeProgressiveSupport()
       validatedAudioHandoff.close()
       azureSpeechPool.close()
+      await closeRuntime()
       await disconnectDatabase()
       logger.info('Backend drain completed', { clean })
       clearTimeout(deadline)
