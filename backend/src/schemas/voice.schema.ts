@@ -117,6 +117,23 @@ export const synthesizeVoiceSchema =
       .strict(),
   })
 
+export const grade3StaffPreviewSynthesizeSchema = z.object({
+  body: z.object({
+    experienceId: z.enum(['g03-l01', 'g03-l02']),
+    text: z.string().trim().min(1).max(1200),
+    language: z.literal('en-IN'),
+    purpose: z.literal('CONVERSATION'),
+  }).strict(),
+})
+
+export const grade3StaffPreviewTranscribeSchema = z.object({
+  body: z.object({
+    experienceId: z.enum(['g03-l01', 'g03-l02']),
+    durationMs: z.coerce.number().int().min(250).max(12_000),
+    mode: z.literal('fast').optional(),
+  }).strict(),
+})
+
 export const transcribeVoiceSchema =
   z.object({
     body:

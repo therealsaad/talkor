@@ -1,0 +1,2556 @@
+.classroom {
+  display: flex;
+  width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
+  flex-direction: column;
+  gap: clamp(10px, 1.5vh, 18px);
+  margin: 0;
+  padding: clamp(12px, 2.4vw, 30px) clamp(12px, 2.4vw, 32px) 82px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: #173c48;
+  background: linear-gradient(135deg, #fbfef1a3 0%, #eaf5f2a0 55%, #f7f0e2a5 100%);
+  backdrop-filter: blur(1px);
+}
+
+.liveClassroom {
+  position: relative;
+  z-index: 2;
+  height: 100dvh;
+  padding-bottom: 24px;
+  background: linear-gradient(135deg, #fbfef1b8 0%, #eaf5f2a8 55%, #f7f0e2b8 100%);
+  backdrop-filter: blur(0);
+}
+
+.liveClassroom .lessonGrid {
+  width: min(100%, 1500px);
+  margin: 0 auto;
+}
+
+.liveClassroom .header,
+.liveClassroom .stageNav {
+  width: min(100%, 1500px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.header,
+.boardHeader,
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.header {
+  flex: 0 0 auto;
+}
+
+.headerBadges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.localBadge {
+  padding: 8px 11px;
+  border: 1px solid #c8e3d8;
+  border-radius: 999px;
+  background: #e8f7ef;
+  color: #267265;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .06em;
+}
+
+.header h1,
+.boardHeader h2,
+.teacherHeading h2 {
+  margin: 3px 0 0;
+  color: #164c53;
+}
+
+.header h1 {
+  font-size: clamp(28px, 4vw, 42px);
+}
+
+.eyebrow {
+  margin: 0;
+  color: #347b78;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.eyebrow span {
+  padding: 0 4px;
+  color: #dda84e;
+}
+
+.draftBadge,
+.lessonTag {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border: 1px solid #e8d9ae;
+  border-radius: 999px;
+  background: #fff8e6;
+  color: #735821;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .06em;
+}
+
+.stageNav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #dfe9e5;
+  border-radius: 14px;
+  background: #fff;
+  color: #607575;
+}
+
+.stage > span {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 9px;
+  background: #f0f5e9;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.stage strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.stageActive {
+  border-color: #2f8880;
+  background: #e7f5ef;
+  color: #155e5c;
+}
+
+.stageActive > span {
+  background: #2f8880;
+  color: #fff;
+}
+
+.stageDone {
+  border-color: #b7d8c6;
+}
+
+.stageDisabled {
+  opacity: .58;
+}
+
+.lessonGrid {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(250px, .75fr) minmax(0, 1.75fr);
+  align-items: stretch;
+  gap: clamp(14px, 2vw, 24px);
+  min-height: 0;
+}
+
+.teacherCard,
+.board {
+  min-width: 0;
+  border: 1px solid #d6e5df;
+  border-radius: 22px;
+  background: #fffffff2;
+  box-shadow: 0 12px 32px #234d4b18;
+}
+
+.teacherCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 17px;
+  overflow: hidden;
+}
+
+.teacherHeading h2 {
+  color: #1b6865;
+  font-size: 22px;
+}
+
+.speechBubble {
+  position: relative;
+  z-index: 1;
+  margin-top: 13px;
+  padding: 12px 14px;
+  border: 1px solid #cfe7dc;
+  border-radius: 15px 15px 15px 5px;
+  background: #f0faf2;
+  color: #365e59;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.character {
+  position: relative;
+  flex: 1;
+  min-height: clamp(220px, 34vh, 440px);
+  margin: 8px -12px 0;
+}
+
+.character :global(.lesson-character-figure--julie) {
+  width: 100%;
+  min-height: 100%;
+}
+
+.character :global(.lesson-julie-art) {
+  height: 100%;
+}
+
+.character[data-speaking="true"] {
+  filter: drop-shadow(0 0 12px #63b89c40);
+}
+
+.teacherStatus {
+  margin: 8px 0 0;
+  color: #52716a;
+  font-size: 12px;
+  font-weight: 750;
+  text-align: center;
+}
+
+.voiceIndicator {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 9px;
+  padding: 9px 11px;
+  border: 1px solid #d5e8df;
+  border-radius: 13px;
+  background: #f0faf3;
+  color: #35685d;
+}
+
+.voiceIndicator strong {
+  font-size: 12px;
+}
+
+.voiceIndicator small {
+  grid-column: 2;
+  color: #68837a;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .09em;
+}
+
+.voiceBars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 25px;
+}
+
+.voiceBars i {
+  display: block;
+  width: 3px;
+  height: 7px;
+  border-radius: 4px;
+  background: #56a68c;
+  transform: scaleY(.55);
+}
+
+.voiceSpeaking .voiceBars i,
+.voiceListening .voiceBars i {
+  animation: voice-wave .66s ease-in-out infinite alternate;
+}
+
+.voiceListening .voiceBars i {
+  animation-duration: .9s;
+}
+
+.voiceBars i:nth-child(2) { animation-delay: .12s; }
+.voiceBars i:nth-child(3) { animation-delay: .24s; }
+.voiceBars i:nth-child(4) { animation-delay: .36s; }
+.voiceBars i:nth-child(5) { animation-delay: .48s; }
+
+.board {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+  padding: clamp(16px, 2vw, 25px);
+}
+
+.boardHeader {
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e7eee8;
+}
+
+.boardHeader h2 {
+  font-size: clamp(22px, 2.8vw, 30px);
+}
+
+.boardContent {
+  flex: 1 0 auto;
+  min-height: 0;
+  padding-top: 15px;
+}
+
+.vocabularyRail {
+  display: flex;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 2px 1px 8px;
+  overflow-x: auto;
+  scrollbar-color: #a4cbb8 transparent;
+  scrollbar-width: thin;
+}
+
+.vocabularyChip {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #d8e9df;
+  border-radius: 999px;
+  background: #f5f9f4;
+  color: #52716a;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.vocabularyChipActive {
+  border-color: #2f8880;
+  background: #e4f4eb;
+  color: #155e5c;
+  box-shadow: 0 0 0 2px #2f88801f;
+}
+
+.vocabularyChipDone {
+  border-color: #b7d8c6;
+  background: #eff8ef;
+}
+
+.introPanel,
+.lockedPanel,
+.reviewPanel {
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+  min-height: 270px;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid #dceadf;
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 0%, #ffffff 0, #f3f8ee 72%);
+  text-align: center;
+  animation: card-enter .24s ease-out both;
+}
+
+.introPanel h3,
+.lockedPanel h3,
+.reviewPanel h3 {
+  margin: 0;
+  color: #164c53;
+  font-size: clamp(24px, 4vw, 34px);
+}
+
+.introPanel > p:not(.stepProgress),
+.lockedPanel p,
+.reviewPanel > p {
+  max-width: 680px;
+  margin: 0;
+  color: #56716b;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.introPanel .primaryButton {
+  min-width: 190px;
+  min-height: 52px;
+  margin-top: 7px;
+  font-size: 15px;
+}
+
+.lockedPanel {
+  align-content: center;
+  border-color: #edd49c;
+  background: #fff8e8;
+}
+
+.promptNote {
+  max-width: 680px;
+  margin: 2px 0 0;
+  color: #557171;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.permissionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.permissionActions > span {
+  color: #687f79;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.stepProgress {
+  display: inline-flex;
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  border: 1px solid #d8e9df;
+  border-radius: 999px;
+  background: #f1f8f2;
+  color: #3c7770;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+
+.objective {
+  margin: 0 0 14px;
+  color: #557171;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wordGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wordCard,
+.patternCard {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e0eae4;
+  border-radius: 13px;
+  background: #f5f9f4;
+}
+
+.wordCard strong,
+.patternCard strong {
+  color: #205b5c;
+  font-size: 14px;
+}
+
+.wordCard span,
+.patternCard small {
+  color: #607575;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.vocabularyFeature,
+.patternFeature,
+.performFeature {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-height: 235px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid #dceadf;
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 0%, #ffffff 0, #f3f8ee 72%);
+  text-align: center;
+  animation: card-enter .24s ease-out both;
+}
+
+.vocabularyIcon {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border: 1px solid #d7e9dd;
+  border-radius: 25px;
+  background: linear-gradient(145deg, #e6f4eb, #fff4dc);
+  color: #388579;
+  box-shadow: 0 9px 24px #35685d18;
+}
+
+.wordCounter,
+.patternFeature > span,
+.performFeature > span {
+  color: #498177;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.vocabularyFeature h3,
+.patternFeature h3,
+.performFeature h3 {
+  margin: 0;
+  color: #164c53;
+  font-size: clamp(24px, 4vw, 38px);
+  line-height: 1.15;
+}
+
+.vocabularyFeature p,
+.patternFeature p,
+.performFeature p {
+  max-width: 620px;
+  margin: 0;
+  color: #56716b;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.vocabularyFeature blockquote {
+  margin: 2px 0 0;
+  padding: 10px 15px;
+  border-radius: 14px;
+  background: #fff7e6;
+  color: #665c46;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.patternFeature {
+  min-height: 190px;
+  align-content: center;
+  background: radial-gradient(circle at 50% 0%, #ffffff 0, #eef7f7 72%);
+}
+
+.performFeature {
+  min-height: 220px;
+  align-content: center;
+  background: radial-gradient(circle at 50% 0%, #ffffff 0, #f4f4e8 72%);
+}
+
+.performFeature p strong {
+  color: #24736b;
+}
+
+.practiceButtons,
+.localActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.practiceButtons .secondaryButton,
+.localActions > .secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.localActions {
+  align-items: stretch;
+  margin-top: 10px;
+}
+
+.answerForm {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #e1ebe4;
+  border-radius: 13px;
+  background: #fbfcf8;
+}
+
+.answerForm label {
+  color: #557171;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.answerInputRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.answerInputRow input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid #cdded5;
+  border-radius: 10px;
+  background: #fff;
+  color: #173c48;
+  font: inherit;
+  font-size: 14px;
+}
+
+.answerInputRow input:focus-visible {
+  outline: 3px solid #e5b24f;
+  outline-offset: 2px;
+}
+
+.skipButton {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #d7e5df;
+  border-radius: 11px;
+  background: #fff;
+  color: #52716a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.skipButton:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.voiceFallback {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff6e6;
+  color: #665c46;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.reviewSummary {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #d9e8dd;
+  border-radius: 16px;
+  background: #f4f9f4;
+}
+
+.reviewSummary > strong {
+  color: #286d64;
+  font-size: 13px;
+}
+
+.reviewSummary ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviewSummary li {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.reviewSummary li span {
+  color: #628078;
+  font-size: 10px;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.reviewSummary li p,
+.reviewSummary > p {
+  margin: 4px 0 0;
+  color: #365e59;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.patternList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.patternCard > span {
+  color: #347b78;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.modelList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: model;
+}
+
+.modelList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f1f8f2;
+  color: #315d5a;
+  counter-increment: model;
+  font-size: 13px;
+}
+
+.modelList li::before {
+  display: grid;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 8px;
+  background: #2f8880;
+  color: white;
+  content: counter(model);
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.tip,
+.reviewPrompt,
+.unavailable {
+  margin: 13px 0 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #fff6e6;
+  color: #665c46;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.wordChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wordChips span {
+  padding: 8px 11px;
+  border: 1px solid #d8e9df;
+  border-radius: 999px;
+  background: #f1f8f2;
+  color: #315d5a;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.rubricList {
+  display: grid;
+  gap: 8px;
+}
+
+.rubricItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e0eae4;
+  border-radius: 12px;
+  background: #f5f9f4;
+  color: #315d5a;
+  font-size: 12px;
+}
+
+.rubricItem span {
+  color: #7c6a45;
+  font-weight: 800;
+}
+
+.unavailable {
+  border: 1px solid #edd49c;
+  background: #fff8e8;
+  color: #795c26;
+  font-weight: 700;
+}
+
+.studentResponse,
+.feedback {
+  margin: 12px 0 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #eef7f7;
+  color: #315d5a;
+}
+
+.demoNotice {
+  margin: 12px 0 0;
+  padding: 11px 13px;
+  border: 1px solid #e8d9ae;
+  border-radius: 12px;
+  background: #fff8e6;
+  color: #735821;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.voiceError {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #edc3ad;
+  border-radius: 12px;
+  background: #fff1e9;
+  color: #8a482e;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.studentResponse p,
+.feedback {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.studentResponse p {
+  margin: 5px 0 0;
+}
+
+.responseLabel {
+  display: block;
+  margin-top: 5px;
+  color: #628078;
+  font-size: 10px;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.controls {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.primaryButton {
+  background: #2f8880;
+  color: #fff;
+}
+
+.secondaryButton {
+  border-color: #d7e5df;
+  background: #fff;
+  color: #315d5a;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible {
+  outline: 3px solid #e5b24f;
+  outline-offset: 3px;
+}
+
+.statusText {
+  margin: 8px 0 0;
+  color: #758a89;
+  font-size: 11px;
+  text-align: right;
+}
+
+@keyframes voice-wave {
+  from { transform: scaleY(.45); }
+  to { transform: scaleY(1.7); }
+}
+
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 760px) {
+  .liveClassroom {
+    min-height: 100dvh;
+    height: auto;
+    padding-bottom: 82px;
+  }
+
+  .stageNav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .stage {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 3px;
+    text-align: center;
+  }
+
+  .stage strong {
+    max-width: 100%;
+    font-size: 9px;
+  }
+
+  .stage > span {
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .lessonGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .teacherCard {
+    min-height: 0;
+  }
+
+  .character {
+    min-height: 230px;
+  }
+
+  .boardContent {
+    min-height: 0;
+  }
+
+  .voiceIndicator {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .classroom {
+    padding: 10px;
+  }
+
+  .wordGrid,
+  .patternList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .controls > button {
+    flex: 1 1 100%;
+  }
+
+  .answerInputRow {
+    flex-direction: column;
+  }
+
+  .answerInputRow .secondaryButton {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voiceSpeaking .voiceBars i,
+  .vocabularyFeature,
+  .patternFeature,
+  .performFeature {
+    animation: none;
+  }
+}
+
+:global(.grade3World.liveClassroom) {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: clamp(10px, 1.5vh, 18px);
+  width: 100%;
+  height: 100dvh;
+  min-height: 620px;
+  padding: clamp(12px, 2vw, 26px) clamp(14px, 3vw, 42px) 14px;
+  overflow: auto;
+  color: #173c48;
+  background-color: #9dd8bd;
+  background-image:
+    radial-gradient(circle at 24% 12%, #fcf6d5 0, transparent 36%),
+    linear-gradient(135deg, #b1e6df 0%, #cef1cb 44%, #88d6ae 100%),
+    url('/lessons/kg/level-07/classroom-background.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  font-family: inherit;
+}
+
+:global(.grade3World__teacherScene) :global(.kg7-teacher-panel__character) {
+  width: min(100%, 430px);
+  height: min(52dvh, 520px);
+  margin: 0 auto;
+}
+
+:global(.grade3World__topbar) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 1500px);
+  margin: 0 auto;
+}
+
+:global(.grade3World__brand),
+:global(.grade3World__topMeta),
+:global(.grade3World__progressItem),
+:global(.grade3World__boardHeader),
+:global(.grade3World__wordCard),
+:global(.grade3World__reviewIntro),
+:global(.grade3World__responseItem),
+:global(.grade3World__classroomFooter),
+:global(.grade3World__footerProgress),
+:global(.grade3World__nextHint) {
+  display: flex;
+  align-items: center;
+}
+
+:global(.grade3World__brand) { gap: 12px; }
+:global(.grade3World__brandIcon) {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid #d5e8df;
+  border-radius: 15px;
+  background: #fff;
+  color: #26786f;
+  box-shadow: 0 6px 16px #234d4b14;
+}
+:global(.grade3World__eyebrow) {
+  margin: 0 0 2px;
+  color: #438078;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+:global(.grade3World__brand h1) {
+  margin: 0;
+  color: #164c53;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.1;
+}
+:global(.grade3World__topMeta) { gap: 9px; }
+:global(.grade3World__previewBadge),
+:global(.grade3World__stepCount) {
+  padding: 8px 11px;
+  border: 1px solid #d5e8df;
+  border-radius: 999px;
+  background: #fffffff0;
+  color: #4a6e68;
+  font-size: 11px;
+  font-weight: 800;
+}
+:global(.grade3World__previewBadge) {
+  border-color: #e8d9ae;
+  background: #fff8e6;
+  color: #735821;
+}
+
+:global(.grade3World__progress) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 1120px);
+  margin: 0 auto;
+}
+:global(.grade3World__progressItem) {
+  position: relative;
+  gap: 8px;
+  color: #627976;
+  font-size: 12px;
+  font-weight: 800;
+}
+:global(.grade3World__progressItem:not(:last-child)) { margin-right: clamp(10px, 2.2vw, 30px); }
+:global(.grade3World__progressNumber) {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid #ccded4;
+  border-radius: 10px;
+  background: #fff;
+  color: #68857a;
+  font-size: 12px;
+  font-weight: 900;
+}
+:global(.grade3World__progressItem.is-current) { color: #155e5c; }
+:global(.grade3World__progressItem.is-current .grade3World__progressNumber) {
+  border-color: #2f8880;
+  background: #2f8880;
+  color: #fff;
+  box-shadow: 0 0 0 4px #2f88801f;
+}
+:global(.grade3World__progressItem.is-previewed .grade3World__progressNumber) {
+  border-color: #b7d8c6;
+  background: #eff8ef;
+  color: #52716a;
+}
+:global(.grade3World__progressItem.is-complete .grade3World__progressNumber) {
+  border-color: #b7d8c6;
+  background: #e9f6ec;
+  color: #2c806e;
+}
+:global(.grade3World__progressItem.is-disabled) {
+  color: #9a8b6a;
+  opacity: .65;
+}
+:global(.grade3World__progressLine) {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  width: clamp(12px, 2vw, 29px);
+  height: 2px;
+  background: #ccded4;
+}
+
+:global(.grade3World__stage) {
+  display: grid;
+  grid-template-columns: minmax(330px, .96fr) minmax(0, 1.62fr);
+  align-items: stretch;
+  gap: clamp(12px, 1.7vw, 24px);
+  width: min(100%, 1500px);
+  min-height: 0;
+  margin: 0 auto;
+}
+:global(.grade3World__teacherPanel) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: clamp(440px, 62vh, 650px);
+  padding: 12px 16px 14px;
+  overflow: hidden;
+  border: 1px solid #ffffffa8;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 50% 32%, #fff8dfc9 0, #f4faed80 42%, transparent 76%),
+    linear-gradient(180deg, #edf7e9a6, #dceee0c9);
+  box-shadow: 0 14px 34px #234d4b14;
+}
+:global(.grade3World__teacherHalo) {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  width: min(86%, 410px);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff5d5e0 0, #e8f5dbb8 50%, #e8f5db00 73%);
+}
+:global(.grade3World__teacherSpeech) {
+  position: relative;
+  z-index: 3;
+  display: -webkit-box;
+  width: min(100%, 480px);
+  max-height: 88px;
+  margin: 0;
+  padding: 11px 14px;
+  overflow: hidden;
+  border: 1px solid #cfe7dc;
+  border-radius: 16px 16px 16px 5px;
+  background: #fffffff0;
+  box-shadow: 0 6px 18px #234d4b12;
+  color: #315d5a;
+  font-size: clamp(12px, 1.1vw, 14px);
+  font-weight: 700;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+:global(.grade3World__teacherScene) {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  margin-top: 2px;
+}
+:global(.grade3World__teacherScene .lesson-character-figure--julie) {
+  width: min(100%, 500px);
+  height: 100%;
+  min-height: 390px;
+}
+:global(.grade3World__teacherScene .lesson-julie-art) {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+:global(.grade3World__teacherScene .lesson-julie-img) {
+  width: auto;
+  height: min(100%, 540px);
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+:global(.grade3World__voiceStatus) {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 310px);
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 1px solid #d5e8df;
+  border-radius: 14px;
+  background: #fff;
+  color: #35685d;
+  font-size: 12px;
+  font-weight: 850;
+}
+:global(.grade3World__voiceStatus.is-speaking) {
+  border-color: #8bc8ac;
+  background: #effaf2;
+}
+:global(.grade3World__voiceStatus.is-listening) {
+  border-color: #83b9d1;
+  background: #eef8fc;
+  color: #28647c;
+}
+:global(.grade3World__teacherPanel[data-teacher-state="greeting"] .grade3World__teacherScene) {
+  animation: grade3-welcome-settle .7s cubic-bezier(.2, .75, .3, 1) both;
+}
+:global(.grade3World__teacherPanel[data-teacher-state="thinking"] .grade3World__teacherHalo) {
+  background: radial-gradient(circle, #e5e9ffc7 0, #edf0ff76 52%, #e8f5db00 74%);
+}
+:global(.grade3World__teacherPanel[data-teacher-state="listening"] .grade3World__teacherHalo) {
+  background: radial-gradient(circle, #dff5f8c9 0, #e5f4f4a1 52%, #e8f5db00 74%);
+}
+:global(.grade3World__previewEvaluationNote) {
+  position: relative;
+  z-index: 2;
+  max-width: 340px;
+  margin: 5px 0 0;
+  color: #70837d;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+}
+:global(.grade3World__voiceWaves) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+:global(.grade3World__voiceWaves i) {
+  width: 3px;
+  height: 8px;
+  border-radius: 4px;
+  background: #42967e;
+  animation: grade3-speaking-wave .58s ease-in-out infinite alternate;
+}
+:global(.grade3World__voiceWaves i:nth-child(2)) { animation-delay: .12s; }
+:global(.grade3World__voiceWaves i:nth-child(3)) { animation-delay: .24s; }
+:global(.grade3World__voiceWaves i:nth-child(4)) { animation-delay: .36s; }
+:global(.grade3World__listeningPulse) {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #36a1c7;
+  box-shadow: 0 0 0 5px #36a1c72a;
+  animation: grade3-listening-pulse 1.2s ease-out infinite;
+}
+:global(.grade3World__teacherCaption) {
+  position: relative;
+  z-index: 2;
+  margin: 8px 0 0;
+  color: #658078;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+:global(.grade3World__boardPanel) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+:global(.grade3World__smartboard) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(17px, 2.2vw, 29px);
+  border: 9px solid #98704e;
+  border-radius: 25px;
+  background: #fffefa;
+  box-shadow: 0 10px 0 #63472f38, 0 22px 40px #193d3b24;
+  animation: grade3-board-enter .3s ease-out both;
+}
+:global(.grade3World__boardHeader) {
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #e7eee8;
+}
+:global(.grade3World__boardKicker),
+:global(.grade3World__wordLabel) {
+  color: #438078;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+:global(.grade3World__boardHeader h2) {
+  margin: 5px 0 0;
+  color: #164c53;
+  font-size: clamp(22px, 2.5vw, 31px);
+  line-height: 1.15;
+}
+:global(.grade3World__boardProgress) {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: #eff5e6;
+  color: #597444;
+  font-size: 10px;
+  font-weight: 850;
+}
+:global(.grade3World__wordCard) {
+  gap: clamp(15px, 3vw, 34px);
+  min-height: clamp(155px, 23vh, 225px);
+  margin-top: 18px;
+  padding: clamp(17px, 3vw, 30px);
+  border: 1px solid #d8e9df;
+  border-radius: 21px;
+  background: linear-gradient(120deg, #eff8ed, #eaf5f6);
+  animation: grade3-board-enter .25s ease-out both;
+}
+:global(.grade3World__wordIllustration) {
+  display: grid;
+  flex: 0 0 clamp(76px, 10vw, 118px);
+  width: clamp(76px, 10vw, 118px);
+  height: clamp(76px, 10vw, 118px);
+  place-items: center;
+  border: 1px solid #d8e9df;
+  border-radius: 27px;
+  background: #ffffffc9;
+  color: #388579;
+}
+:global(.grade3World__wordCopy h3) {
+  display: flex;
+  gap: .025em;
+  margin: 6px 0;
+  color: #164c53;
+  font-size: clamp(34px, 5vw, 55px);
+  line-height: 1;
+  text-transform: capitalize;
+}
+:global(.grade3World__wordLetter) {
+  display: inline-block;
+  opacity: 1;
+}
+:global(.grade3World__wordCopy h3[data-word-speaking="true"] .grade3World__wordLetter) {
+  animation: grade3-letter-reveal .32s cubic-bezier(.2, .75, .3, 1) both;
+}
+:global(.grade3World__wordCopy h3[data-word-speaking="true"]) {
+  color: #176f68;
+  text-shadow: 0 5px 16px #2f88802b;
+}
+:global(.grade3World__wordIllustration[data-word-speaking="true"] svg) {
+  animation: grade3-picture-cue .55s ease-out 1 both;
+}
+:global(.grade3World__pronunciation) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 0 0 !important;
+  color: #52716a !important;
+  font-size: 12px !important;
+  font-weight: 700;
+}
+:global(.grade3World__pronunciation strong) {
+  color: #176f68;
+  letter-spacing: .03em;
+}
+:global(.grade3World__wordCopy p) {
+  margin: 0;
+  color: #557171;
+  font-size: clamp(14px, 1.5vw, 17px);
+  line-height: 1.5;
+}
+:global(.grade3World__exampleBox) {
+  margin-top: 13px;
+  padding: 13px 15px;
+  border-left: 4px solid #d9a64b;
+  border-radius: 3px 13px 13px 3px;
+  background: #fff7e6;
+}
+:global(.grade3World__exampleBox span) {
+  color: #97712d;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .1em;
+}
+:global(.grade3World__exampleBox p) {
+  margin: 5px 0 0;
+  color: #514d3f;
+  font-size: clamp(15px, 1.7vw, 19px);
+  font-weight: 750;
+  line-height: 1.4;
+}
+:global(.grade3World__exampleBox p[data-sentence-speaking="true"]) {
+  color: #176f68;
+  text-decoration: underline;
+  text-decoration-color: #e6b74e;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+:global(.grade3World__wordStrip),
+:global(.grade3World__reviewWords) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 13px;
+}
+:global(.grade3World__wordStrip span),
+:global(.grade3World__reviewWords span) {
+  padding: 7px 10px;
+  border: 1px solid #dce9d7;
+  border-radius: 999px;
+  background: #f5f8ee;
+  color: #607575;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+:global(.grade3World__wordStrip span.is-active) {
+  border-color: #2f8880;
+  background: #e4f4eb;
+  color: #155e5c;
+  box-shadow: 0 0 0 2px #2f88801f;
+}
+:global(.grade3World__wordStrip span.is-heard) {
+  border-color: #b7d8c6;
+  background: #eff8ef;
+  color: #2f7564;
+}
+:global(.grade3World__promptCard) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 235px;
+  padding: clamp(18px, 3vw, 32px);
+  animation: grade3-board-enter .25s ease-out both;
+}
+:global(.grade3World__promptCard h3) {
+  margin: 12px 0;
+  color: #164c53;
+  font-size: clamp(25px, 3.2vw, 38px);
+  line-height: 1.25;
+}
+:global(.grade3World__instruction) {
+  margin: 14px 0 0;
+  color: #557171;
+  font-size: 15px;
+  line-height: 1.55;
+}
+:global(.grade3World__reviewPanel) {
+  flex: 1;
+  min-height: 0;
+  padding-top: 16px;
+  animation: grade3-board-enter .25s ease-out both;
+}
+:global(.grade3World__reviewIntro) {
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #eff8ed, #fff7e6);
+  color: #2b8273;
+}
+:global(.grade3World__reviewIntro h3) {
+  margin: 0;
+  color: #205a5a;
+  font-size: 18px;
+}
+:global(.grade3World__reviewIntro p) {
+  margin: 4px 0 0;
+  color: #5b706c;
+  font-size: 12px;
+  line-height: 1.45;
+}
+:global(.grade3World__responseList) {
+  display: grid;
+  gap: 8px;
+  max-height: 22vh;
+  margin-top: 12px;
+  overflow-y: auto;
+}
+:global(.grade3World__responseItem) {
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid #e0eae4;
+  border-radius: 12px;
+  background: #fbfcf8;
+  color: #398579;
+}
+:global(.grade3World__responseItem div) { display: grid; gap: 3px; min-width: 0; }
+:global(.grade3World__responseItem strong) { color: #607575; font-size: 10px; }
+:global(.grade3World__responseItem span) { color: #315d5a; font-size: 12px; line-height: 1.4; }
+:global(.grade3World__responseList > p),
+:global(.grade3World__reviewNote) {
+  margin: 0;
+  color: #637873;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+:global(.grade3World__recognizedAnswer),
+:global(.grade3World__instructionLine),
+:global(.grade3World__recordingNotice),
+:global(.grade3World__voiceError),
+:global(.grade3World__startPanel) {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 13px;
+}
+:global(.grade3World__recognizedAnswer) {
+  border: 1px solid #cfe7dc;
+  background: #f0faf2;
+}
+:global(.grade3World__recognizedAnswer > span) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #347b69;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+:global(.grade3World__recognizedAnswer p) {
+  margin: 5px 0 0;
+  color: #315d5a;
+  font-size: 15px;
+  font-weight: 700;
+}
+:global(.grade3World__instructionLine) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eef7f7;
+  color: #356a6c;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+:global(.grade3World__recordingNotice) {
+  background: #fff8e8;
+  color: #795c26;
+  font-size: 11px;
+  line-height: 1.4;
+}
+:global(.grade3World__voiceError) {
+  border: 1px solid #edc3ad;
+  background: #fff1e9;
+  color: #8a482e;
+}
+:global(.grade3World__voiceError p) {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+:global(.grade3World__recoveryActions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+:global(.grade3World__retryButton),
+:global(.grade3World__startButton),
+:global(.grade3World__disabledButton) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 850;
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+:global(.grade3World__startButton),
+:global(.grade3World__retryButton) {
+  background: #2f8880;
+  color: #fff;
+  box-shadow: 0 6px 14px #2f88802b;
+}
+:global(.grade3World__startButton:hover),
+:global(.grade3World__retryButton:hover) { transform: translateY(-1px); }
+:global(.grade3World__startButton:disabled),
+:global(.grade3World__retryButton:disabled) { cursor: not-allowed; opacity: .6; transform: none; }
+:global(.grade3World__startPanel) {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  background: #f4f9f4;
+}
+:global(.grade3World__startPanel p) {
+  max-width: 660px;
+  margin: 0;
+  color: #56716b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+:global(.grade3World__supportNote) {
+  color: #8a482e;
+  font-size: 12px;
+  line-height: 1.4;
+}
+:global(.grade3World__disabledButton) {
+  margin-top: 12px;
+  background: #eceee8;
+  color: #78827b;
+  cursor: not-allowed;
+}
+:global(.grade3World__classroomFooter) {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 10px;
+  padding: 0 5px;
+  color: #668078;
+  font-size: 10px;
+  font-weight: 750;
+}
+:global(.grade3World__classroomFooter span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:global(.grade3World__lessonFooter) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 1500px);
+  margin: 0 auto;
+  padding: 9px 2px 0;
+  border-top: 1px solid #cbded3;
+  color: #5f7972;
+  font-size: 10px;
+  font-weight: 750;
+}
+:global(.grade3World__footerProgress) { gap: 9px; min-width: 0; }
+:global(.grade3World__footerTrack) {
+  width: clamp(60px, 12vw, 150px);
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #d8e8de;
+}
+:global(.grade3World__footerTrack i) {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #3a9984;
+  transition: width .3s ease;
+}
+:global(.grade3World__nextHint) {
+  justify-content: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+:global(.grade3World__srOnly) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@keyframes grade3-speaking-wave {
+  from { transform: scaleY(.5); }
+  to { transform: scaleY(1.7); }
+}
+@keyframes grade3-listening-pulse {
+  0% { box-shadow: 0 0 0 0 #36a1c74a; }
+  100% { box-shadow: 0 0 0 9px #36a1c700; }
+}
+@keyframes grade3-board-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 900px) {
+  :global(.grade3World.liveClassroom) { min-height: 0; height: auto; }
+  :global(.grade3World__stage) {
+    grid-template-columns: minmax(285px, .9fr) minmax(0, 1.35fr);
+  }
+  :global(.grade3World__teacherPanel) { min-height: 490px; }
+  :global(.grade3World__teacherScene .lesson-character-figure--julie) { min-height: 350px; }
+}
+@media (max-width: 680px) {
+  :global(.grade3World.liveClassroom) {
+    grid-template-rows: auto auto auto auto;
+    gap: 11px;
+    padding: 12px 12px 16px;
+  }
+  :global(.grade3World__topbar) { align-items: flex-start; }
+  :global(.grade3World__brandIcon) { width: 40px; height: 40px; }
+  :global(.grade3World__brand h1) { font-size: 25px; }
+  :global(.grade3World__previewBadge) { display: none; }
+  :global(.grade3World__stepCount) { padding: 7px 9px; font-size: 10px; }
+  :global(.grade3World__progress) { justify-content: space-between; gap: 4px; }
+  :global(.grade3World__progressItem) { flex-direction: column; gap: 3px; font-size: 9px; }
+  :global(.grade3World__progressItem:not(:last-child)) { margin-right: 0; }
+  :global(.grade3World__progressNumber) { flex-basis: 27px; width: 27px; height: 27px; }
+  :global(.grade3World__progressLine) { display: none; }
+  :global(.grade3World__stage) { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  :global(.grade3World__teacherPanel) {
+    display: grid;
+    grid-template-columns: minmax(100px, .45fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    min-height: 230px;
+    padding: 7px 12px;
+  }
+  :global(.grade3World__teacherHalo) { top: 8%; left: 24%; width: 190px; }
+  :global(.grade3World__teacherSpeech) { grid-column: 2; grid-row: 1; align-self: end; max-height: 72px; padding: 8px 10px; font-size: 11px; }
+  :global(.grade3World__teacherScene) { grid-column: 1; grid-row: 1 / span 3; min-height: 205px; margin: 0; }
+  :global(.grade3World__teacherScene .lesson-character-figure--julie) { min-height: 205px; }
+  :global(.grade3World__teacherScene .lesson-julie-img) { max-height: 230px; }
+  :global(.grade3World__voiceStatus) { align-self: end; min-height: 39px; margin: 0; padding: 7px; font-size: 10px; }
+  :global(.grade3World__voiceStatus),
+  :global(.grade3World__teacherCaption),
+  :global(.grade3World__previewEvaluationNote) { grid-column: 2; }
+  :global(.grade3World__teacherCaption) { align-self: start; margin-top: 4px; font-size: 9px; }
+  :global(.grade3World__previewEvaluationNote) { align-self: start; max-width: none; margin-top: 3px; font-size: 9px; }
+  :global(.grade3World__smartboard) { min-height: 0; padding: 14px; border-width: 6px; border-radius: 19px; }
+  :global(.grade3World__boardHeader h2) { font-size: 21px; }
+  :global(.grade3World__boardProgress) { padding: 6px 8px; font-size: 9px; }
+  :global(.grade3World__wordCard) { min-height: 145px; margin-top: 12px; padding: 14px; }
+  :global(.grade3World__wordIllustration) { flex-basis: 70px; width: 70px; height: 70px; border-radius: 19px; }
+  :global(.grade3World__wordIllustration svg) { width: 40px; height: 40px; }
+  :global(.grade3World__wordCopy h3) { font-size: 38px; }
+  :global(.grade3World__wordCopy p) { font-size: 13px; }
+  :global(.grade3World__exampleBox) { padding: 10px 12px; }
+  :global(.grade3World__exampleBox p) { font-size: 15px; }
+  :global(.grade3World__promptCard) { min-height: 215px; padding: 17px 5px; }
+  :global(.grade3World__promptCard h3) { font-size: 26px; }
+  :global(.grade3World__reviewIntro h3) { font-size: 16px; }
+  :global(.grade3World__responseList) { max-height: none; }
+  :global(.grade3World__classroomFooter) { font-size: 9px; }
+  :global(.grade3World__lessonFooter) { align-items: flex-start; flex-direction: column; gap: 8px; }
+  :global(.grade3World__footerProgress) { width: 100%; justify-content: space-between; }
+  :global(.grade3World__nextHint) { justify-content: flex-start; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(.grade3World__voiceWaves i),
+  :global(.grade3World__listeningPulse),
+  :global(.grade3World__smartboard),
+  :global(.grade3World__wordCard) { animation: none; }
+  :global(.grade3World__wordLetter) { opacity: 1; animation: none; }
+  :global(.grade3World__teacherPanel[data-teacher-state="greeting"] .grade3World__teacherScene) { animation: none; }
+  :global(.grade3World__wordIllustration[data-word-speaking="true"] svg) { animation: none; }
+}
+
+@keyframes grade3-letter-reveal {
+  0% { opacity: .58; transform: translateY(5px) scale(.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes grade3-picture-cue {
+  0% { transform: scale(.96); }
+  65% { transform: scale(1.055); }
+  100% { transform: scale(1); }
+}
+
+@keyframes grade3-welcome-settle {
+  from { opacity: .85; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.studentLock {
+  width: min(100%, 720px);
+  margin: auto;
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid #d6e5df;
+  border-radius: 24px;
+  background: #fffffff2;
+  box-shadow: 0 16px 42px #234d4b18;
+}
+
+.learningCard {
+  margin: clamp(10px, 1.7vw, 20px) 0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 2px solid #d7e8d8;
+  border-radius: 20px;
+  background: #f5fbef;
+  box-shadow: 0 6px 18px #23493712;
+}
+
+.gradeWorld {
+  --grade3-primary: #236f63;
+  --grade3-primary-dark: #174f49;
+  --grade3-sun: #e8ad43;
+  background-image: linear-gradient(180deg, #edf8ff99 0, #f8f4dc99 100%);
+}
+
+.gradeWorld :global(.world) {
+  font-family: inherit;
+}
+
+.gradeWorld :global(.header) {
+  border: 1px solid #ffffff;
+  background: #fffdf3eb;
+  box-shadow: 0 8px 26px #284b4326;
+}
+
+.gradeWorld :global(.lesson) {
+  border: 2px solid #ffffff;
+  background: linear-gradient(145deg, #fffef8f7, #fff6dff2);
+  box-shadow: 0 18px 48px #25463a30;
+}
+
+.gradeWorld :global(.lesson h1) {
+  color: #174f49;
+  letter-spacing: -.025em;
+}
+
+.gradeWorld :global(.controls) {
+  border: 1px solid #ffffff;
+  background: #fffdf5f5;
+  box-shadow: 0 12px 34px #173e4538;
+}
+
+.activityInstruction {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid #d9e8d9;
+  border-radius: 999px;
+  background: #edf8ef;
+  color: #3d6861;
+  font-size: clamp(.82rem, 1.35vw, 1rem);
+  font-weight: 780;
+  line-height: 1.35;
+}
+
+.wordLabel {
+  margin: 0;
+  color: #52725c;
+  font-size: .74rem;
+  font-weight: 850;
+  letter-spacing: .11em;
+}
+
+.targetWord {
+  margin: 3px 0;
+  color: #174f5a;
+  font-size: clamp(2rem, 5vw, 3.8rem);
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.targetWord[data-word-speaking="true"] {
+  color: #116d58;
+  text-shadow: 0 0 22px #f2cf5b9c;
+}
+
+.pronunciation,
+.meaning,
+.sentencePattern,
+.feedback {
+  margin: 8px 0 0;
+  font-size: clamp(.95rem, 1.6vw, 1.18rem);
+  line-height: 1.45;
+}
+
+.pronunciation { color: #4c6959; }
+.meaning { color: #274f58; }
+.sentencePattern {
+  padding: 11px 14px;
+  border-left: 4px solid #e2ad43;
+  border-radius: 8px;
+  background: #fff5d8;
+  color: #284e55;
+  font-weight: 800;
+}
+.feedback {
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: #e9f4e9;
+  color: #225c47;
+  font-weight: 750;
+}
+
+.wordHighlight {
+  border-radius: .22em;
+  background: #ffe38a;
+  color: #173e45;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.wordIllustration {
+  position: absolute;
+  right: 6%;
+  bottom: 11%;
+  display: grid;
+  width: clamp(78px, 10vw, 140px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 32%;
+  background: linear-gradient(145deg, #fff9e5, #d9f0db);
+  color: #287867;
+  filter: drop-shadow(0 8px 8px #173e4530);
+}
+
+@media (orientation: portrait) {
+  .wordIllustration {
+    right: 3%;
+    bottom: 4%;
+    width: clamp(64px, 18vw, 104px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .targetWord { text-shadow: none; }
+}
+
+.gradePremium {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background-color: #9dd8bd;
+  background-image:
+    radial-gradient(circle at 24% 12%, #fcf6d5 0, transparent 36%),
+    linear-gradient(135deg, #b1e6df 0%, #cef1cb 44%, #88d6ae 100%),
+    url('/lessons/kg/level-07/classroom-background.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  padding: 18px 24px 118px;
+  box-sizing: border-box;
+}
+
+.levelOne {
+  --grade3-accent: #1675a5;
+  --grade3-accent-soft: #eaf7ff;
+  --grade3-warm: #ffd56a;
+}
+
+.levelTwo {
+  --grade3-accent: #9a5940;
+  --grade3-accent-soft: #fff1e8;
+  --grade3-warm: #e9b872;
+}
+
+.gradePremium.levelOne :global(.lesson) {
+  border-color: #ffffff;
+  background: linear-gradient(145deg, #ffffffef, #edf8ffe8);
+}
+
+.gradePremium.levelTwo :global(.lesson) {
+  border-color: #fff8ef;
+  background: linear-gradient(145deg, #fffdf7f2, #fff1e6e8);
+}
+
+.gradePremium.levelTwo :global(.header) {
+  background: #fff8eff0;
+}
+
+.gradePremium.levelTwo :global(.controls) {
+  background: #fffaf5f2;
+}
+
+.gradePremium.levelTwo :global(.targetWord),
+.gradePremium.levelTwo :global(.micAction) {
+  color: #7f4a38;
+}
+
+.gradePremium :global(.teacher) :global(.kg7-teacher-panel__character) {
+  width: 100%;
+  height: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+}
+
+.gradePremium :global(.teacher) :global(.kg7-miss-julie) {
+  width: 100%;
+  height: 100%;
+}
+
+.gradePremium :global(.header) {
+  min-height: 64px;
+  border: 1px solid #ffffff;
+  border-radius: 22px;
+  background: #ffffffd9;
+  box-shadow: 0 10px 30px #31556a1f;
+  backdrop-filter: blur(16px);
+}
+
+.topbar {
+  display: grid !important;
+  grid-template-columns: 220px 1fr 180px;
+  align-items: center;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #174f76;
+  font-size: 14px;
+}
+
+.brand :global(.talkora-official-logo) {
+  width: 118px;
+  height: auto;
+}
+
+.lessonTitle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.lessonTitle small {
+  color: #5b7281;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.lessonTitle strong {
+  color: #173f64;
+  font-size: 18px;
+}
+
+.gradePremium :global(.stage) {
+  min-height: 0;
+  grid-template-columns: minmax(280px, 42%) minmax(360px, 58%);
+  gap: clamp(18px, 3vw, 46px);
+  padding: 18px 4vw 8px;
+}
+
+.gradePremium :global(.teacher) {
+  height: min(62dvh, 620px);
+}
+
+.gradePremium :global(.lesson) {
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 250px);
+  overflow: auto;
+  justify-self: center;
+  border: 1px solid #ffffff;
+  border-radius: 34px 34px 34px 12px;
+  background: #fffffff0;
+  box-shadow: 0 22px 55px #31556a2b;
+  scrollbar-width: thin;
+}
+
+.gradePremium :global(.lesson h1) {
+  color: #174f76;
+  letter-spacing: -.025em;
+}
+
+.shortInstruction {
+  color: #536d7d;
+  font-size: clamp(16px, 1.5vw, 21px);
+  line-height: 1.45;
+}
+
+.gradePremium :global(.controls) {
+  position: fixed;
+  z-index: 20;
+  right: 24px;
+  bottom: 18px;
+  left: 24px;
+  min-height: 82px;
+  border: 1px solid #ffffff;
+  border-radius: 26px;
+  background: #fffffff2;
+  box-shadow: 0 14px 44px #31556a38;
+  backdrop-filter: blur(18px);
+}
+
+.gradePremium :global(.micAction) {
+  min-width: 210px;
+}
+
+.learningCard {
+  background: linear-gradient(145deg, #eff9ff, #ffffff);
+  border: 2px solid #d9eef7;
+  border-radius: 26px;
+  text-align: center;
+}
+
+.targetWord {
+  color: #1675a5;
+  text-shadow: 0 8px 18px #1675a51f;
+}
+
+.curriculumPager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dce8ee;
+  color: #52717f;
+  font-weight: 850;
+}
+
+.curriculumPager button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #1675a5;
+  color: #fff;
+  font: inherit;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.curriculumDots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 46%;
+  overflow: hidden;
+}
+
+.curriculumDots b {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 999px;
+  background: #cad9df;
+}
+
+.curriculumDots b[data-current="true"] {
+  width: 18px;
+  background: var(--grade3-accent, #1675a5);
+}
+
+.curriculumPager button:disabled {
+  background: #dce8ed;
+  color: #71828a;
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .gradePremium {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    padding: 10px 12px 112px;
+  }
+  .topbar {
+    grid-template-columns: 150px 1fr 86px;
+  }
+  .brand :global(.talkora-official-logo) {
+    width: 92px;
+  }
+  .gradePremium :global(.stage) {
+    grid-template-columns: minmax(180px, 38%) 1fr;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  .gradePremium :global(.controls) {
+    right: 12px;
+    bottom: 10px;
+    left: 12px;
+  }
+}
+
+@media (orientation: portrait), (max-width: 720px) {
+  .gradePremium :global(.stage) {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(180px, 38dvh) auto;
+  }
+  .gradePremium :global(.teacher) {
+    height: min(38dvh, 330px);
+  }
+  .gradePremium :global(.lesson) {
+    max-height: none;
+  }
+  .topbar {
+    grid-template-columns: 112px 1fr 58px;
+  }
+  .lessonTitle strong {
+    font-size: 15px;
+  }
+  .brand b {
+    display: none;
+  }
+  .gradePremium :global(.controls) {
+    flex-wrap: wrap;
+  }
+  .gradePremium :global(.voiceStatus) {
+    display: none;
+  }
+  .gradePremium :global(.buttons) {
+    width: 100%;
+    justify-content: center;
+  }
+  .gradePremium :global(.micAction) {
+    flex: 1 1 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradePremium * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.studentLock h1 {
+  margin: 8px 0 14px;
+}
+
+/* Grade 3 final classroom composition. These overrides intentionally retain
+   the shared Grade 3 engine and render the two levels as full viewport scenes. */
+:global(.gradePremium) {
+  height: 100dvh;
+  min-height: 100dvh;
+  padding: 10px 18px 104px;
+  overflow: hidden;
+  background: #dff4ff;
+}
+
+:global(.gradePremium.levelTwo) {
+  background: #f7dfca;
+}
+
+:global(.gradePremium) :global(.header) {
+  min-height: 58px;
+  border: 2px solid #ffffffd9;
+  border-radius: 18px;
+  background: #ffffffeb;
+  box-shadow: 0 8px 24px #31556a24;
+}
+
+:global(.gradePremium) :global(.stage) {
+  grid-template-columns: minmax(300px, 36%) minmax(520px, 64%);
+  gap: clamp(14px, 2.5vw, 34px);
+  align-items: center;
+  padding: 10px 2vw 8px;
+}
+
+:global(.gradePremium) :global(.visual),
+:global(.gradePremium) :global(.teacher) {
+  height: min(68dvh, 620px);
+  max-height: 620px;
+}
+
+:global(.gradePremium) :global(.visual) {
+  align-self: end;
+}
+
+:global(.gradePremium) :global(.visual)::after {
+  position: absolute;
+  z-index: 4;
+  right: -8%;
+  bottom: 0;
+  left: -8%;
+  height: clamp(42px, 8dvh, 74px);
+  border: 2px solid #ffffff78;
+  border-radius: 16px 16px 8px 8px;
+  background:
+    linear-gradient(90deg, #ffffff18, transparent 20%, #ffffff18 80%, transparent),
+    linear-gradient(180deg, #d5a167, #b77843);
+  box-shadow: 0 16px 22px #51352238;
+  content: "";
+  pointer-events: none;
+}
+
+:global(.gradePremium) :global(.teacher) {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  overflow: visible;
+  z-index: 2;
+}
+
+:global(.gradePremium) :global(.lesson) {
+  width: min(760px, 92%);
+  max-height: calc(100dvh - 190px);
+  align-self: center;
+  justify-self: center;
+  overflow: hidden;
+  border: 3px solid #ffffff;
+  border-radius: 34px 34px 34px 12px;
+  background: #ffffffef;
+  box-shadow: 0 20px 50px #31556a2e;
+}
+
+:global(.gradePremium.levelTwo) :global(.lesson) {
+  background: #fffaf5f2;
+}
+
+:global(.gradePremium) :global(.controls) {
+  position: fixed;
+  z-index: 30;
+  right: 18px;
+  bottom: 12px;
+  left: 18px;
+  min-height: 78px;
+  border: 2px solid #ffffffcf;
+  border-radius: 24px;
+  background: #ffffffdf;
+  box-shadow: 0 12px 36px #31556a38;
+  backdrop-filter: blur(14px);
+}
+
+:global(.gradePremium) :global(.micAction) {
+  min-width: 190px;
+  border-radius: 999px !important;
+  background: #20a66a !important;
+  box-shadow: 0 5px 0 #147347;
+}
+
+:global(.gradePremium) :global(.curriculumPager) {
+  display: none;
+}
+
+:global(.grade3World.liveClassroom) {
+  height: 100dvh;
+  min-height: 100dvh;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 18px 14px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, #ffffff22, #8ad8e24a),
+    url('/lessons/class-03/classroom-background.webp') center / cover no-repeat;
+}
+
+:global(.grade3World.liveClassroom[data-grade3-level="2"]),
+:global(.grade3World.liveClassroom.levelTwo) {
+  background:
+    linear-gradient(180deg, #fff5e82e, #c7864c44),
+    url('/lessons/class-02/level-01/backgrounds/home-garden.webp') center / cover no-repeat;
+}
+
+:global(.grade3World__topbar),
+:global(.grade3World__progress),
+:global(.grade3World__stage) {
+  width: min(100%, 1380px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+:global(.grade3World__topbar) {
+  min-height: 58px;
+  border: 2px solid #ffffffcf;
+  border-radius: 18px;
+  background: #ffffffeb;
+  box-shadow: 0 8px 24px #31556a24;
+  padding: 7px 14px;
+}
+
+:global(.grade3World__progress) {
+  max-height: 42px;
+  overflow: hidden;
+}
+
+:global(.grade3World__stage) {
+  grid-template-columns: minmax(300px, 36%) minmax(520px, 64%);
+  gap: clamp(14px, 2.5vw, 34px);
+  align-items: center;
+}
+
+:global(.grade3World__teacherPanel) {
+  min-height: 0;
+  height: min(68dvh, 620px);
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:global(.grade3World__teacherPanel)::after {
+  position: absolute;
+  z-index: 5;
+  right: -8%;
+  bottom: 0;
+  left: -8%;
+  height: clamp(42px, 8dvh, 74px);
+  border: 2px solid #ffffff78;
+  border-radius: 16px 16px 8px 8px;
+  background: linear-gradient(180deg, #d5a167, #b77843);
+  box-shadow: 0 16px 22px #51352238;
+  content: "";
+  pointer-events: none;
+}
+
+:global(.grade3World__teacherSpeech) {
+  max-height: 64px;
+  background: #ffffffeb;
+}
+
+:global(.grade3World__teacherScene) {
+  height: 100%;
+  align-items: flex-end;
+  z-index: 2;
+}
+
+:global(.grade3World__teacherScene) :global(.kg7-teacher-panel__character) {
+  height: 100%;
+  max-width: 430px;
+}
+
+:global(.grade3World__smartboard) {
+  max-height: calc(100dvh - 150px);
+  border: 3px solid #ffffff;
+  border-right-color: #d99b64;
+  border-bottom-color: #d99b64;
+  border-left-color: #d99b64;
+  border-radius: 34px 34px 34px 12px;
+  background: #fffffff2;
+  box-shadow: 0 18px 44px #31556a2e;
+}
+
+:global(.grade3World__wordIllustration),
+:global(.grade3World__vocabularyStrip),
+:global(.grade3World__classroomFooter),
+:global(.grade3World__previewEvaluationNote),
+:global(.grade3World__teacherCaption),
+:global(.grade3World__voiceStatus) {
+  display: none !important;
+}
+
+:global(.grade3World__wordCard) {
+  grid-template-columns: minmax(210px, 42%) 1fr;
+  min-height: clamp(260px, 42dvh, 410px);
+  margin-top: 12px;
+  border: 0;
+  background: transparent;
+}
+
+:global(.grade3World__wordIllustration) {
+  display: grid !important;
+  height: 100%;
+  min-height: 260px;
+  border-radius: 24px;
+  background: #edf8ff;
+}
+
+:global(.grade3World__boardHeader h2) {
+  font-size: clamp(24px, 3vw, 38px);
+}
+
+:global(.grade3World__wordCopy h3) {
+  color: #174f76;
+  font-size: clamp(38px, 5vw, 68px);
+}
+
+:global(.grade3World__wordCopy p),
+:global(.grade3World__exampleBox) {
+  font-size: clamp(16px, 1.5vw, 21px);
+}
+
+@media (max-width: 980px), (orientation: portrait) {
+  :global(.gradePremium) {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    padding: 8px 10px 100px;
+  }
+  :global(.gradePremium) :global(.stage),
+  :global(.grade3World__stage) {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(260px, 38dvh) auto;
+  }
+  :global(.gradePremium) :global(.lesson),
+  :global(.grade3World__smartboard) {
+    width: 100%;
+    max-height: none;
+  }
+  :global(.grade3World.liveClassroom) {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+  :global(.grade3World__teacherPanel) {
+    height: 38dvh;
+  }
+  :global(.grade3World__progress) {
+    overflow-x: auto;
+  }
+  :global(.grade3World__wordCard) {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradePremium *,
+  :global(.liveClassroom) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.studentLock p {
+  color: #52716a;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.studentLock .lockedActivity {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff7e6;
+  color: #735821;
+  font-weight: 800;
+}

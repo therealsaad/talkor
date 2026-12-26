@@ -394,6 +394,14 @@ async submitTranscript(
     return result.transcript
   },
 
+  async transcribeStaffPreviewAudio(
+    audio: Blob,
+    durationMs?: number,
+    experienceId: 'g03-l01' | 'g03-l02' = 'g03-l01',
+  ): Promise<VoiceTranscription> {
+    return this.transcribeAudioDetailed(audio, durationMs, 'en-IN', 'fast', undefined, undefined, true, experienceId)
+  },
+
   /** Same single Sarvam STT request; preserve explicit detected language only
    * for the Class 1 tutor. Older transcript-only callers stay unchanged. */
   async transcribeAudioDetailed(
@@ -403,9 +411,11 @@ async submitTranscript(
     mode: 'fast' | 'accurate' = 'fast',
     sessionId?: string,
     timingId?: string,
+    staffPreview = false,
+    experienceId: 'g03-l01' | 'g03-l02' = 'g03-l01',
   ): Promise<VoiceTranscription> {
     if (!audio.size) throw new Error('The recording is empty. Please try again.')
-    markLabSpeechActivity()
+    if (!staffPreview) markLabSpeechActivity()
 
     const form = new FormData()
     const extension = audio.type.includes('ogg')
@@ -420,11 +430,12 @@ async submitTranscript(
     if (Number.isFinite(durationMs)) form.append('durationMs', String(Math.round(durationMs!)))
     form.append('mode', mode)
     if (sessionId) form.append('sessionId', sessionId)
+    if (staffPreview) form.append('experienceId', experienceId)
 
     const token = getStoredToken()
     let response: Response
     try {
-      response = await fetch(getApiUrl('/voice/transcribe'), {
+      response = await fetch(getApiUrl(staffPreview ? '/voice/staff-preview/transcribe' : '/voice/transcribe'), {
         method: 'POST',
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(timingId ? { 'X-Talkora-Latency-Id': timingId } : {}) },
         body: form,
@@ -582,6 +593,40 @@ async submitTranscript(
     return playback
   },
 
+  async speakStaffPreview(
+    text: string,
+    listener?: PlaybackListener,
+    turnId?: string,
+    experienceId: 'g03-l01' | 'g03-l02' = 'g03-l01',
+  ): Promise<VoicePlaybackResult> {
+    this.resetForSession()
+    if (typeof window === 'undefined' || !text.trim()) return 'unavailable'
+
+    const cleanedText = text.trim()
+    const identity = turnId || `g03-staff-preview:${cleanedText.toLowerCase().replace(/\s+/g, ' ')}`
+    this.lastTurnId = identity
+    const existing = this.turnPlayback.get(identity)
+    if (existing) return existing
+
+    const playback = this.speakTurn(
+      cleanedText,
+      identity,
+      listener,
+      false,
+      'CONVERSATION',
+      undefined,
+      'en-IN',
+      undefined,
+      undefined,
+      true,
+      experienceId,
+    ).finally(() => {
+      if (this.turnPlayback.get(identity) === playback) this.turnPlayback.delete(identity)
+    })
+    this.turnPlayback.set(identity, playback)
+    return playback
+  },
+
   async speakTurn(
     cleanedText: string,
     turnId: string,
@@ -592,6 +637,8 @@ async submitTranscript(
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
     timingId?: string,
+    staffPreview = false,
+    experienceId: 'g03-l01' | 'g03-l02' = 'g03-l01',
   ): Promise<VoicePlaybackResult> {
 
     const hasActivePlayback = Boolean(this.activeAbort || (this.activeAudio && !this.activeAudio.paused))
@@ -653,6 +700,8 @@ async submitTranscript(
           language,
           teacherSessionId,
           timingId,
+          staffPreview,
+          experienceId,
         )
 
       if (requestId !== this.playbackRequest || abort.signal.aborted) return 'unavailable'
@@ -702,6 +751,7 @@ async submitTranscript(
 
   async replay(
     listener?: PlaybackListener,
+    staffPreviewExperience?: 'g03-l01' | 'g03-l02',
   ): Promise<VoicePlaybackResult> {
     this.resetForSession()
     if (this.lastText && this.lastTurnId && process.env.NODE_ENV !== 'production') {
@@ -711,7 +761,8 @@ async submitTranscript(
     if (existing) return existing
     if (!this.lastText || !this.lastTurnId) return 'unavailable'
     const turnId = this.lastTurnId
-    const playback = this.speakTurn(this.lastText, turnId, listener, true, this.lastPriority, this.lastActivityId, this.lastLanguage, this.lastTeacherSessionId)
+    const playback = this.speakTurn(this.lastText, turnId, listener, true, this.lastPriority, this.lastActivityId, this.lastLanguage, this.lastTeacherSessionId, undefined,
+      Boolean(staffPreviewExperience), staffPreviewExperience)
       .finally(() => { if (this.turnPlayback.get(turnId) === playback) this.turnPlayback.delete(turnId) })
     this.turnPlayback.set(turnId, playback)
     return playback
@@ -801,17 +852,19 @@ async submitTranscript(
     language?: 'en-IN' | 'hi-IN' | 'mr-IN',
     teacherSessionId?: string,
     timingId?: string,
+    staffPreview = false,
+    experienceId: 'g03-l01' | 'g03-l02' = 'g03-l01',
   ): Promise<VoicePlaybackResult> {
     const playbackToken = getStoredToken()
     let teacherReceipt = ''
-    markLabSpeechActivity()
+    if (!staffPreview) markLabSpeechActivity()
     const requestedAt =
       performance.now()
 
     // Do not reuse audio from a different sentence in the same activity.
     // Open conversations/feedback can include child-specific information and
     // must never enter this shared browser memory cache.
-    const cacheKey = !teacherSessionId && priority === 'LESSON'
+    const cacheKey = !staffPreview && !teacherSessionId && priority === 'LESSON'
       ? `lesson:${activityId || 'generic'}:${detectVoiceLanguage(text)}:${text.trim().replace(/\s+/g, ' ')}`
       : null
     try {
@@ -821,9 +874,7 @@ async submitTranscript(
         const token = playbackToken
         if (!token) throw new Error('Sign in to enable personalised Miss Julie voice.')
         const response = await fetch(
-          getApiUrl(
-            '/voice/synthesize',
-          ),
+          getApiUrl(staffPreview ? '/voice/staff-preview/synthesize' : '/voice/synthesize'),
           {
             method: 'POST',
 
@@ -846,6 +897,7 @@ async submitTranscript(
                 text,
                 purpose: priority,
                 language: language || detectVoiceLanguage(text),
+                ...(staffPreview ? { experienceId } : {}),
                 ...(activityId ? { activityId } : {}),
                 ...(teacherSessionId ? { teacherSessionId } : {}),
               }),
