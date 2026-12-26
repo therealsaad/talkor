@@ -21,7 +21,14 @@ import {
 import {
   KG_CURRICULUM_VERSION,
 } from './kg-pilot-access'
+import { spokenClass1Journey } from './spoken-class1-journey'
+import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
 import { publishedHelloForStudent,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
+import greetingsTurns from '../curriculum/spoken-v2/greetings-turns.json'
+import { homePrompts } from '../curriculum/spoken-v2/my-home'
+import { toyPrompts } from '../curriculum/spoken-v2/toys-and-play'
 import { isMissingKGPilotPicture, presentKGPilotActivity } from './kg-pilot-presentation'
 import {
   CLASS1_DEMO_ACTIVITY_FILTER,
@@ -31,6 +38,8 @@ import {
   CLASS1_FIRST_DAY_POEM_REVISION,
   preferClass1FirstDayLesson,
 } from './class1-demo-access'
+
+const greetingsTurnCount = greetingsTurns.reduce((count, session) => count + session.turns.length, 0)
 
 /* =========================================================
    STUDENT CURRICULUM SERVICE
@@ -142,11 +151,15 @@ export const StudentCurriculumService = {
             })
             .lean()
         : []
+    const likes = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
     const helloPractice = hello?await helloPracticeState(studentId,hello):null
+    const journey=hello?await spokenClass1Journey(studentId,hello,String(student.schoolId)):null
+    const colours=journey?.colours
     const lessons = isClass1Demo
       ? preferClass1FirstDayLesson(lessonCandidates)
-      : lessonCandidates.filter(lesson=>!lesson.settings?.spokenV2Release || (hello&&String(lesson._id)===String(hello.lessonId)))
+      : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id) || (!likes.levelId.equals(lesson.levelId) && approvedClassFourActivity(lesson.settings)))
+      : lessonCandidates.filter(lesson=>lesson.settings?.experienceId===COLOURS_LEVEL?String(lesson._id)===colours?.lessonId:!lesson.settings?.spokenV2Release || (hello&&String(lesson._id)===String(hello.lessonId)))
 
     /* =====================================================
        ACTIVITIES
@@ -318,7 +331,8 @@ export const StudentCurriculumService = {
             unit._id.toString()
 
           const helloUnit = !!hello && unitId===String(hello.levelId)
-          const unitLessons = (lessonsByUnit.get(unitId) ?? []).filter(lesson=>!helloUnit||String(lesson._id)===String(hello?.lessonId))
+          const coloursUnit=!!colours&&unitId===colours.levelId
+          const unitLessons = (lessonsByUnit.get(unitId) ?? []).filter(lesson=>helloUnit?String(lesson._id)===String(hello?.lessonId):coloursUnit?String(lesson._id)===colours?.lessonId:true)
 
           const unitActivities =
             unitLessons.flatMap(
@@ -380,7 +394,17 @@ export const StudentCurriculumService = {
                 ),
             ).length
 
-          const completionPercent = helloUnit ? Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+          const classTwoPracticePercent = unit.number === 1
+            ? Math.round((progress.greetingsReview?.cursor ?? 0) * 100 / greetingsTurnCount)
+            : unit.number === 2
+              ? Math.round((progress.homePractice?.cursor ?? 0) * 100 / homePrompts.length)
+              : unit.number === 3
+                ? Math.round((progress.toysPractice?.cursor ?? 0) * 100 / toyPrompts.length)
+                : null
+          const likesUnit = !!likes && unit.number===1
+          const likesCursor = likes && progress.likesPractice?.lessonId.equals(likes.lessonId) ? progress.likesPractice.cursor : 0
+          const completionPercent = likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+            student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
               ? Math.round(
@@ -406,8 +430,13 @@ export const StudentCurriculumService = {
            * Anything other than explicitly PUBLISHED
            * must not become playable.
            */
-          if (helloUnit) {
-            status='CURRENT'
+          if (likes && !likesUnit && (!hasCompletedLikes(progress,likes) || !unitLessons.length || !units.some(prior=>prior.number===unit.number-1 &&
+            prior.availability==='PUBLISHED' && (!unit.requiredLevelId || prior._id.equals(unit.requiredLevelId)) && progressByUnit.get(String(prior._id))?.status==='completed'))) {
+            status='LOCKED'
+          } else if (helloUnit) {
+            status=journey?.helloComplete?'COMPLETED':'CURRENT'
+          } else if(coloursUnit&&colours){
+            status=colours.complete?'COMPLETED':'CURRENT'
           } else if(hello) {
             status='UPCOMING'
           } else if (isKGPilot
@@ -481,7 +510,7 @@ export const StudentCurriculumService = {
                     lesson.xpReward,
 
                   completed:
-                    Boolean(
+                    likesUnit?status==='COMPLETED':helloUnit?!!journey?.helloComplete:coloursUnit?!!colours?.complete:Boolean(
                       lessonProgress
                         ?.completed,
                     ),
@@ -501,13 +530,13 @@ export const StudentCurriculumService = {
              * Curriculum title remains authoritative.
              */
             title:
-              helloUnit ? 'Hello and Me' : hasPoem ? 'My First Day — English Poem' : hasFirstDay ? 'My First Day — School Adventure' : unit.title,
+              helloUnit ? 'Hello and Me' : coloursUnit?'Colours':hasPoem ? 'My First Day — English Poem' : hasFirstDay ? 'My First Day — School Adventure' : unit.title,
 
             /*
              * Product world label stays separate.
              */
             worldName:
-              helloUnit ? 'Hello and Me' : hasPoem ? 'Poem Garden' : hasFirstDay ? 'School Garden' : unit.place,
+              helloUnit ? 'Hello and Me' : coloursUnit?'Rainbow Workshop':hasPoem ? 'Poem Garden' : hasFirstDay ? 'School Garden' : unit.place,
 
             term:
               unit.term,
@@ -516,10 +545,10 @@ export const StudentCurriculumService = {
               unit.unitType,
 
             curriculumVersion:
-              helloUnit?HELLO_EXPERIENCE:unit.curriculumVersion,
+              likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
 
             availability:
-              hello&&!helloUnit?'UPCOMING' as const:unit.availability,
+              hello&&!helloUnit&&!coloursUnit?'UPCOMING' as const:unit.availability,
 
             status,
 
@@ -556,10 +585,10 @@ export const StudentCurriculumService = {
                 : (unit.speakingGoals ?? []),
 
             lessonCount:
-              hello&&!helloUnit?0:unitLessons.length,
+              hello&&!helloUnit&&!coloursUnit?0:unitLessons.length,
 
             lessons:
-              hello&&!helloUnit?[]:lessonSummary,
+              hello&&!helloUnit&&!coloursUnit?[]:lessonSummary,
 
             source: {
               pdf:
@@ -678,6 +707,8 @@ export const StudentCurriculumService = {
           null,
       }
     }
+
+    if(currentUnit.curriculumVersion===likesId||currentUnit.curriculumVersion===COLOURS_LEVEL||currentUnit.curriculumVersion===HELLO_EXPERIENCE)return {...curriculum,currentUnit,currentLesson:currentUnit.lessons[0]??null,currentStage:null,currentActivity:null}
 
     /* =====================================================
        ACCESS CHECK

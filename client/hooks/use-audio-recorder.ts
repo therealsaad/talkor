@@ -1,5 +1,7 @@
 'use client'
 
+import { requestKGMicrophone } from '@/lib/kg-microphone'
+import { monitorMicrophoneLoss, supportedVoiceMime } from '@/lib/voice-turn-safety'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type AudioRecorderStatus = 'idle' | 'requesting-permission' | 'recording' | 'processing' | 'success' | 'error'
@@ -10,11 +12,9 @@ export interface AudioRecorderResult {
   durationMs: number
 }
 
-const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
-
 function selectMimeType() {
   if (typeof MediaRecorder === 'undefined') return ''
-  return MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) || ''
+  return supportedVoiceMime(type=>MediaRecorder.isTypeSupported(type))
 }
 
 function permissionMessage(error: unknown) {
@@ -25,6 +25,8 @@ function permissionMessage(error: unknown) {
 }
 
 export function useAudioRecorder({ maxDurationMs = 10000, minDurationMs = 250 } = {}) {
+  const pending = useRef<AbortController|null>(null)
+  const micCleanup = useRef<(()=>void)|null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
@@ -35,6 +37,10 @@ export function useAudioRecorder({ maxDurationMs = 10000, minDurationMs = 250 } 
   const [result, setResult] = useState<AudioRecorderResult>({ audioBlob: null, mimeType: '', durationMs: 0 })
 
   const cleanup = useCallback(() => {
+    pending.current?.abort();pending.current=null
+    micCleanup.current?.();micCleanup.current=null
+    const recorder=recorderRef.current
+    if(recorder){recorder.onstop=null;recorder.ondataavailable=null;recorder.onerror=null;if(recorder.state!=='inactive')recorder.stop()}
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
     timerRef.current = null
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -61,7 +67,7 @@ export function useAudioRecorder({ maxDurationMs = 10000, minDurationMs = 250 } 
   }, [cleanup])
 
   const startRecording = useCallback(async () => {
-    if (recorderRef.current?.state === 'recording') return
+    if (pending.current || recorderRef.current || document.hidden || !navigator.onLine) return
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('Voice recording is not available in this browser.')
       setStatus('error')
@@ -69,12 +75,18 @@ export function useAudioRecorder({ maxDurationMs = 10000, minDurationMs = 250 } 
     }
     setError('')
     setStatus('requesting-permission')
+    const controller=new AbortController()
+    pending.current=controller
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      const stream = await requestKGMicrophone(controller.signal)
+      if(pending.current!==controller||controller.signal.aborted){stream.getTracks().forEach(track=>track.stop());return}
+      streamRef.current=stream
       const mimeType = selectMimeType()
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
-      streamRef.current = stream
       recorderRef.current = recorder
+      const fail=()=>{if(recorderRef.current!==recorder)return;cleanup();setError('Microphone disconnected or unavailable. Please try again.');setStatus('error')}
+      recorder.onerror=fail
+      micCleanup.current=monitorMicrophoneLoss(stream,fail)
       chunksRef.current = []
       startedAtRef.current = performance.now()
       recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data) }
@@ -95,17 +107,19 @@ export function useAudioRecorder({ maxDurationMs = 10000, minDurationMs = 250 } 
       setStatus('recording')
       timerRef.current = window.setTimeout(stopRecording, maxDurationMs)
     } catch (caught) {
+      if(pending.current!==controller)return
       cleanup()
       setError(permissionMessage(caught))
       setStatus('error')
     }
   }, [cleanup, maxDurationMs, minDurationMs, stopRecording])
 
-  useEffect(() => () => {
-    const recorder = recorderRef.current
-    if (recorder?.state === 'recording') recorder.stop()
-    cleanup()
-  }, [cleanup])
+  useEffect(() => {
+    const halt=()=>{if(pending.current||recorderRef.current)cancelRecording()}
+    const hidden=()=>{if(document.hidden)halt()}
+    window.addEventListener('offline',halt);window.addEventListener('pagehide',halt);window.addEventListener('talkora:auth-invalidated',halt);document.addEventListener('visibilitychange',hidden)
+    return ()=>{window.removeEventListener('offline',halt);window.removeEventListener('pagehide',halt);window.removeEventListener('talkora:auth-invalidated',halt);document.removeEventListener('visibilitychange',hidden);cleanup()}
+  }, [cleanup,cancelRecording])
 
-  return { status, error, ...result, startRecording, stopRecording, cancelRecording, reset: () => { setError(''); setStatus('idle'); setResult({ audioBlob: null, mimeType: '', durationMs: 0 }) } }
+  return { status, error, ...result, startRecording, stopRecording, cancelRecording, reset: () => { cleanup(); setError(''); setStatus('idle'); setResult({ audioBlob: null, mimeType: '', durationMs: 0 }) } }
 }

@@ -54,3 +54,38 @@ pnpm exec tsx -r dotenv/config src/scripts/check-guided-brain-capacity.ts
 9. Obtain educator review, documented consent, safeguarding/privacy review, provider capacity evidence and operational rollback signoff. The read-only school readiness check still requires actual evidence. Keep school-wide release disabled until authorized approval-management workflow and real evidence are present.
 
 Do not certify production from CI, synthetic timing or a local smoke test alone. These changes do not enable all schools, publish more levels, migrate progress or modify KG.
+
+## Phase 9.1 — supervised guided latency instrumentation
+
+On the authorized Class 1 Hello and Colours student lesson URLs, append
+`?latency=1` and download the existing latency report after supervised test
+turns. The shared player records the actual recorder stop, request start,
+response, feedback playback and accepted ACK under distinct level labels
+(`class1-l1`, `class1-l2`). It does not claim a completed turn for a rejected
+or interrupted reply. Optional guided progressive feedback on supported
+Hello configurations also records manual interruption or the existing acoustic
+monitor's candidate/confirmation, the actual paused audio state, and the next
+recorder start if one occurs. Missing marks are missing evidence, not zero
+latency. No change to streaming availability, lesson display or progress.
+Keep the instrumentation opt-in and compare p50/p95 with sufficient supervised
+samples. Colours remains on its existing REST/buffered path until a dedicated
+reviewed realtime transport and interruption rollout is tested.
+
+## Phase 9.3 — supervised Hello and Colours realtime classroom
+
+Colours uses the same consent-gated, single-use, current-prompt streaming receipt as Hello, only on an authorized non-production pilot. Enable `TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED=true` in addition to the existing realtime/STT flags. The browser retains the recording; after 1.8 seconds without a final receipt it cancels streaming and sends the recording through REST. Partial recognition is never graded. Per-student, school and global socket admission is bounded; reservations are released on disconnect. No background or full-duplex capture.
+
+Optionally enable `TALKORA_COLOURS_SOCIAL_ENABLED=true` in both backend and Python brain (plus existing guided conversation/teacher-contract/Colours pilot flags). Only reviewed canonical greetings are transmitted to the brain; independent assessment remains authored. Optional `TALKORA_GUIDED_FAST_SEMANTIC_FEEDBACK=true` removes a second teacher model call only after an authoritative actual Qwen verdict in approve mode. Keep shadow mode for validation.
+
+With the local canonical qwen3:4b-instruct / 16384 runner, existing service authentication and all semantic acceptance flags, run:
+
+~~~powershell
+$env:TALKORA_GUIDED_LOAD_TEST_ACK="LOCAL_SYNTHETIC"
+$env:TALKORA_GUIDED_LOAD_CONCURRENCY="2"
+$env:TALKORA_SEMANTIC_EVALUATION_MODE="shadow"
+$env:TALKORA_COLOURS_SOCIAL_ENABLED="true"
+pnpm run check:phase9:live
+pnpm run check:semantic:all
+~~~
+
+Enable the teacher v2, guided conversation, Colours Qwen and multilingual/lesson-wide flags if the probe reports them missing. Run again at 4 simultaneous synthetic turns if local capacity allows. The report requires actual Qwen greeting/encouragement and semantic responses (and explicitly expects local rejection of strict negatives). It emits no learner speech and does not certify production or microphone performance. CI separately uses simulated Sarvam sockets, signed receipts, and isolated synthetic accounts. Measure actual microphone stop to speaker start, interruptions, fallback rate, locale accuracy and simultaneous authorized devices in supervised local/staging testing before release. Do not enable student release from this report.

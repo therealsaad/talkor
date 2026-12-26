@@ -1,0 +1,2390 @@
+{
+  "mode": "OFFLINE_DRAFT_ONLY",
+  "grade": 3,
+  "version": "talkora-g3-enrichment-review-v1",
+  "publicationApproved": false,
+  "sourceType": "ENRICHMENT",
+  "notTextbookSyllabus": true,
+  "existingDatabaseRecords": [],
+  "class": {
+    "key": "g03",
+    "grade": 3,
+    "name": "Class 3",
+    "order": 3,
+    "status": "draft"
+  },
+  "levels": [
+    {
+      "key": "g03-l01",
+      "classKey": "g03",
+      "number": 1,
+      "unitNumber": 1,
+      "order": 1,
+      "term": 1,
+      "unitType": "CONVERSATION",
+      "title": "Greetings with Details",
+      "place": "Petal Garden",
+      "visualTheme": "Petal Garden",
+      "description": "Practise greetings with details with a model and an original spoken response.",
+      "learningObjectives": [
+        "How would you greet a new classmate?"
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": null
+    },
+    {
+      "key": "g03-l02",
+      "classKey": "g03",
+      "number": 2,
+      "unitNumber": 2,
+      "order": 2,
+      "term": 1,
+      "unitType": "CONVERSATION",
+      "title": "My Daily Routine",
+      "place": "Treasure Cove",
+      "visualTheme": "Treasure Cove",
+      "description": "Practise my daily routine with a model and an original spoken response.",
+      "learningObjectives": [
+        "What do you do before school?"
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l01"
+    },
+    {
+      "key": "g03-l03",
+      "classKey": "g03",
+      "number": 3,
+      "unitNumber": 3,
+      "order": 3,
+      "term": 1,
+      "unitType": "CONVERSATION",
+      "title": "People and Places",
+      "place": "Coral Lagoon",
+      "visualTheme": "Coral Lagoon",
+      "description": "Practise people and places with a model and an original spoken response.",
+      "learningObjectives": [
+        "Who helps you at school, and where?"
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l02"
+    },
+    {
+      "key": "g03-l04",
+      "classKey": "g03",
+      "number": 4,
+      "unitNumber": 4,
+      "order": 4,
+      "term": 1,
+      "unitType": "CONVERSATION",
+      "title": "Questions and Answers",
+      "place": "Star Observatory",
+      "visualTheme": "Star Observatory",
+      "description": "Practise questions and answers with a model and an original spoken response.",
+      "learningObjectives": [
+        "Ask a question that begins with where."
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l03"
+    },
+    {
+      "key": "g03-l05",
+      "classKey": "g03",
+      "number": 5,
+      "unitNumber": 5,
+      "order": 5,
+      "term": 1,
+      "unitType": "CONVERSATION",
+      "title": "Descriptions",
+      "place": "Storybook Castle",
+      "visualTheme": "Storybook Castle",
+      "description": "Practise descriptions with a model and an original spoken response.",
+      "learningObjectives": [
+        "Describe an object using two details."
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l04"
+    },
+    {
+      "key": "g03-l06",
+      "classKey": "g03",
+      "number": 6,
+      "unitNumber": 6,
+      "order": 6,
+      "term": 2,
+      "unitType": "STORY_NARRATIVE",
+      "title": "Short Narratives",
+      "place": "Rainbow Valley",
+      "visualTheme": "Rainbow Valley",
+      "description": "Practise short narratives with a model and an original spoken response.",
+      "learningObjectives": [
+        "Tell us two things you did this morning in order."
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l05"
+    },
+    {
+      "key": "g03-l07",
+      "classKey": "g03",
+      "number": 7,
+      "unitNumber": 7,
+      "order": 7,
+      "term": 2,
+      "unitType": "CONVERSATION",
+      "title": "Likes and Reasons",
+      "place": "Little Market",
+      "visualTheme": "Little Market",
+      "description": "Practise likes and reasons with a model and an original spoken response.",
+      "learningObjectives": [
+        "What do you enjoy, and why?"
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l06"
+    },
+    {
+      "key": "g03-l08",
+      "classKey": "g03",
+      "number": 8,
+      "unitNumber": 8,
+      "order": 8,
+      "term": 2,
+      "unitType": "CONVERSATION",
+      "title": "Listening for Details",
+      "place": "Music Meadow",
+      "visualTheme": "Music Meadow",
+      "description": "Practise listening for details with a model and an original spoken response.",
+      "learningObjectives": [
+        "Where does Ravi take his bottle?"
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l07"
+    },
+    {
+      "key": "g03-l09",
+      "classKey": "g03",
+      "number": 9,
+      "unitNumber": 9,
+      "order": 9,
+      "term": 2,
+      "unitType": "STORY_NARRATIVE",
+      "title": "Retell a Story",
+      "place": "Forest Village",
+      "visualTheme": "Forest Village",
+      "description": "Practise retell a story with a model and an original spoken response.",
+      "learningObjectives": [
+        "Retell what Mina did in your own words."
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l08"
+    },
+    {
+      "key": "g03-l10",
+      "classKey": "g03",
+      "number": 10,
+      "unitNumber": 10,
+      "order": 10,
+      "term": 2,
+      "unitType": "PRESENTATION",
+      "title": "Mini Presentation",
+      "place": "Festival Square",
+      "visualTheme": "Festival Square",
+      "description": "Practise mini presentation with a model and an original spoken response.",
+      "learningObjectives": [
+        "Give a short talk about a game you enjoy."
+      ],
+      "speakingGoals": [
+        "Use a complete sentence",
+        "Listen and respond to the prompt"
+      ],
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "status": "draft",
+      "availability": "UPCOMING",
+      "sourcePages": [],
+      "requiredLevelKey": "g03-l09"
+    }
+  ],
+  "lessons": [
+    {
+      "key": "g03-l01-lesson",
+      "levelKey": "g03-l01",
+      "title": "Greetings with Details",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l02-lesson",
+      "levelKey": "g03-l02",
+      "title": "My Daily Routine",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l03-lesson",
+      "levelKey": "g03-l03",
+      "title": "People and Places",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l04-lesson",
+      "levelKey": "g03-l04",
+      "title": "Questions and Answers",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l05-lesson",
+      "levelKey": "g03-l05",
+      "title": "Descriptions",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l06-lesson",
+      "levelKey": "g03-l06",
+      "title": "Short Narratives",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l07-lesson",
+      "levelKey": "g03-l07",
+      "title": "Likes and Reasons",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l08-lesson",
+      "levelKey": "g03-l08",
+      "title": "Listening for Details",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l09-lesson",
+      "levelKey": "g03-l09",
+      "title": "Retell a Story",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "key": "g03-l10-lesson",
+      "levelKey": "g03-l10",
+      "title": "Mini Presentation",
+      "order": 1,
+      "estimatedMinutes": 7,
+      "xpReward": 70,
+      "teacherIntroduction": "Listen to the model, then share your own answer.",
+      "status": "draft",
+      "settings": {
+        "schoolSyllabusApproved": false,
+        "foundation": true,
+        "languageSupport": "hi-en",
+        "editorialStatus": "REVIEW_REQUIRED"
+      }
+    }
+  ],
+  "activities": [
+    {
+      "activityKey": "g03-l01-a1",
+      "lessonKey": "g03-l01-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 1,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: Hello, my name is Asha. I am in Class 3.",
+      "modelSentence": "Hello, my name is Asha. I am in Class 3.",
+      "teacherPrompt": "How would you greet a new classmate?",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "hello",
+        "name",
+        "class"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l01-a2",
+      "lessonKey": "g03-l01-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 1,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: Hello, my name is Asha. I am in Class 3.",
+      "modelSentence": "Hello, my name is Asha. I am in Class 3.",
+      "teacherPrompt": "How would you greet a new classmate?",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "hello",
+        "name",
+        "class"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l01-a3",
+      "lessonKey": "g03-l01-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 1,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "How would you greet a new classmate?",
+      "modelSentence": "Hello, my name is Asha. I am in Class 3.",
+      "teacherPrompt": "How would you greet a new classmate?",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "hello",
+        "name",
+        "class"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l01-a4",
+      "lessonKey": "g03-l01-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 1,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "How would you greet a new classmate?",
+      "modelSentence": "Hello, my name is Asha. I am in Class 3.",
+      "teacherPrompt": "How would you greet a new classmate?",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "hello",
+        "name",
+        "class"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l01-a5",
+      "lessonKey": "g03-l01-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 1,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. How would you greet a new classmate?",
+      "modelSentence": "Hello, my name is Asha. I am in Class 3.",
+      "teacherPrompt": "How would you greet a new classmate?",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "hello",
+        "name",
+        "class"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l02-a1",
+      "lessonKey": "g03-l02-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 2,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: I eat breakfast before I go to school.",
+      "modelSentence": "I eat breakfast before I go to school.",
+      "teacherPrompt": "What do you do before school?",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "breakfast",
+        "before",
+        "school"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l02-a2",
+      "lessonKey": "g03-l02-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 2,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: I eat breakfast before I go to school.",
+      "modelSentence": "I eat breakfast before I go to school.",
+      "teacherPrompt": "What do you do before school?",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "breakfast",
+        "before",
+        "school"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l02-a3",
+      "lessonKey": "g03-l02-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 2,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "What do you do before school?",
+      "modelSentence": "I eat breakfast before I go to school.",
+      "teacherPrompt": "What do you do before school?",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "breakfast",
+        "before",
+        "school"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l02-a4",
+      "lessonKey": "g03-l02-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 2,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "What do you do before school?",
+      "modelSentence": "I eat breakfast before I go to school.",
+      "teacherPrompt": "What do you do before school?",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "breakfast",
+        "before",
+        "school"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l02-a5",
+      "lessonKey": "g03-l02-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 2,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. What do you do before school?",
+      "modelSentence": "I eat breakfast before I go to school.",
+      "teacherPrompt": "What do you do before school?",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "breakfast",
+        "before",
+        "school"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l03-a1",
+      "lessonKey": "g03-l03-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 3,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: The librarian helps us find books in the library.",
+      "modelSentence": "The librarian helps us find books in the library.",
+      "teacherPrompt": "Who helps you at school, and where?",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "librarian",
+        "books",
+        "library"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l03-a2",
+      "lessonKey": "g03-l03-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 3,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: The librarian helps us find books in the library.",
+      "modelSentence": "The librarian helps us find books in the library.",
+      "teacherPrompt": "Who helps you at school, and where?",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "librarian",
+        "books",
+        "library"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l03-a3",
+      "lessonKey": "g03-l03-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 3,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "Who helps you at school, and where?",
+      "modelSentence": "The librarian helps us find books in the library.",
+      "teacherPrompt": "Who helps you at school, and where?",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "librarian",
+        "books",
+        "library"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l03-a4",
+      "lessonKey": "g03-l03-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 3,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "Who helps you at school, and where?",
+      "modelSentence": "The librarian helps us find books in the library.",
+      "teacherPrompt": "Who helps you at school, and where?",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "librarian",
+        "books",
+        "library"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l03-a5",
+      "lessonKey": "g03-l03-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 3,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. Who helps you at school, and where?",
+      "modelSentence": "The librarian helps us find books in the library.",
+      "teacherPrompt": "Who helps you at school, and where?",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "librarian",
+        "books",
+        "library"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l04-a1",
+      "lessonKey": "g03-l04-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 4,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: Where do you keep your school bag?",
+      "modelSentence": "Where do you keep your school bag?",
+      "teacherPrompt": "Ask a question that begins with where.",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "where",
+        "keep",
+        "bag"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l04-a2",
+      "lessonKey": "g03-l04-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 4,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: Where do you keep your school bag?",
+      "modelSentence": "Where do you keep your school bag?",
+      "teacherPrompt": "Ask a question that begins with where.",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "where",
+        "keep",
+        "bag"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l04-a3",
+      "lessonKey": "g03-l04-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 4,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "Ask a question that begins with where.",
+      "modelSentence": "Where do you keep your school bag?",
+      "teacherPrompt": "Ask a question that begins with where.",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "where",
+        "keep",
+        "bag"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l04-a4",
+      "lessonKey": "g03-l04-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 4,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "Ask a question that begins with where.",
+      "modelSentence": "Where do you keep your school bag?",
+      "teacherPrompt": "Ask a question that begins with where.",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "where",
+        "keep",
+        "bag"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l04-a5",
+      "lessonKey": "g03-l04-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 4,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. Ask a question that begins with where.",
+      "modelSentence": "Where do you keep your school bag?",
+      "teacherPrompt": "Ask a question that begins with where.",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "where",
+        "keep",
+        "bag"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l05-a1",
+      "lessonKey": "g03-l05-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 5,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: My bag is blue and has two small pockets.",
+      "modelSentence": "My bag is blue and has two small pockets.",
+      "teacherPrompt": "Describe an object using two details.",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "blue",
+        "small",
+        "pockets"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l05-a2",
+      "lessonKey": "g03-l05-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 5,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: My bag is blue and has two small pockets.",
+      "modelSentence": "My bag is blue and has two small pockets.",
+      "teacherPrompt": "Describe an object using two details.",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "blue",
+        "small",
+        "pockets"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l05-a3",
+      "lessonKey": "g03-l05-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 5,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "Describe an object using two details.",
+      "modelSentence": "My bag is blue and has two small pockets.",
+      "teacherPrompt": "Describe an object using two details.",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "blue",
+        "small",
+        "pockets"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l05-a4",
+      "lessonKey": "g03-l05-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 5,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "Describe an object using two details.",
+      "modelSentence": "My bag is blue and has two small pockets.",
+      "teacherPrompt": "Describe an object using two details.",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "blue",
+        "small",
+        "pockets"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l05-a5",
+      "lessonKey": "g03-l05-lesson",
+      "grade": 3,
+      "term": 1,
+      "unitNumber": 5,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. Describe an object using two details.",
+      "modelSentence": "My bag is blue and has two small pockets.",
+      "teacherPrompt": "Describe an object using two details.",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "blue",
+        "small",
+        "pockets"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l06-a1",
+      "lessonKey": "g03-l06-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 6,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: First I packed my bag. Then I walked to school.",
+      "modelSentence": "First I packed my bag. Then I walked to school.",
+      "teacherPrompt": "Tell us two things you did this morning in order.",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "first",
+        "then",
+        "walked"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l06-a2",
+      "lessonKey": "g03-l06-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 6,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: First I packed my bag. Then I walked to school.",
+      "modelSentence": "First I packed my bag. Then I walked to school.",
+      "teacherPrompt": "Tell us two things you did this morning in order.",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "first",
+        "then",
+        "walked"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l06-a3",
+      "lessonKey": "g03-l06-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 6,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "Tell us two things you did this morning in order.",
+      "modelSentence": "First I packed my bag. Then I walked to school.",
+      "teacherPrompt": "Tell us two things you did this morning in order.",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "first",
+        "then",
+        "walked"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l06-a4",
+      "lessonKey": "g03-l06-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 6,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "Tell us two things you did this morning in order.",
+      "modelSentence": "First I packed my bag. Then I walked to school.",
+      "teacherPrompt": "Tell us two things you did this morning in order.",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "first",
+        "then",
+        "walked"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l06-a5",
+      "lessonKey": "g03-l06-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 6,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. Tell us two things you did this morning in order.",
+      "modelSentence": "First I packed my bag. Then I walked to school.",
+      "teacherPrompt": "Tell us two things you did this morning in order.",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "first",
+        "then",
+        "walked"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l07-a1",
+      "lessonKey": "g03-l07-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 7,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: I like drawing because I can make colourful pictures.",
+      "modelSentence": "I like drawing because I can make colourful pictures.",
+      "teacherPrompt": "What do you enjoy, and why?",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "like",
+        "because",
+        "pictures"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l07-a2",
+      "lessonKey": "g03-l07-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 7,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: I like drawing because I can make colourful pictures.",
+      "modelSentence": "I like drawing because I can make colourful pictures.",
+      "teacherPrompt": "What do you enjoy, and why?",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "like",
+        "because",
+        "pictures"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l07-a3",
+      "lessonKey": "g03-l07-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 7,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "What do you enjoy, and why?",
+      "modelSentence": "I like drawing because I can make colourful pictures.",
+      "teacherPrompt": "What do you enjoy, and why?",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "like",
+        "because",
+        "pictures"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l07-a4",
+      "lessonKey": "g03-l07-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 7,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "What do you enjoy, and why?",
+      "modelSentence": "I like drawing because I can make colourful pictures.",
+      "teacherPrompt": "What do you enjoy, and why?",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "like",
+        "because",
+        "pictures"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l07-a5",
+      "lessonKey": "g03-l07-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 7,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. What do you enjoy, and why?",
+      "modelSentence": "I like drawing because I can make colourful pictures.",
+      "teacherPrompt": "What do you enjoy, and why?",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "like",
+        "because",
+        "pictures"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l08-a1",
+      "lessonKey": "g03-l08-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 8,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: Ravi carries a red bottle to the park on Sunday.",
+      "modelSentence": "Ravi carries a red bottle to the park on Sunday.",
+      "teacherPrompt": "Where does Ravi take his bottle?",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "red",
+        "park",
+        "Sunday"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l08-a2",
+      "lessonKey": "g03-l08-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 8,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: Ravi carries a red bottle to the park on Sunday.",
+      "modelSentence": "Ravi carries a red bottle to the park on Sunday.",
+      "teacherPrompt": "Where does Ravi take his bottle?",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "red",
+        "park",
+        "Sunday"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l08-a3",
+      "lessonKey": "g03-l08-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 8,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "Where does Ravi take his bottle?",
+      "modelSentence": "Ravi carries a red bottle to the park on Sunday.",
+      "teacherPrompt": "Where does Ravi take his bottle?",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "red",
+        "park",
+        "Sunday"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l08-a4",
+      "lessonKey": "g03-l08-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 8,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "Where does Ravi take his bottle?",
+      "modelSentence": "Ravi carries a red bottle to the park on Sunday.",
+      "teacherPrompt": "Where does Ravi take his bottle?",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "red",
+        "park",
+        "Sunday"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l08-a5",
+      "lessonKey": "g03-l08-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 8,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. Where does Ravi take his bottle?",
+      "modelSentence": "Ravi carries a red bottle to the park on Sunday.",
+      "teacherPrompt": "Where does Ravi take his bottle?",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "red",
+        "park",
+        "Sunday"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l09-a1",
+      "lessonKey": "g03-l09-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 9,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: Mina found a lost pencil. She asked her class and returned it to its owner.",
+      "modelSentence": "Mina found a lost pencil. She asked her class and returned it to its owner.",
+      "teacherPrompt": "Retell what Mina did in your own words.",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "found",
+        "asked",
+        "returned"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l09-a2",
+      "lessonKey": "g03-l09-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 9,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: Mina found a lost pencil. She asked her class and returned it to its owner.",
+      "modelSentence": "Mina found a lost pencil. She asked her class and returned it to its owner.",
+      "teacherPrompt": "Retell what Mina did in your own words.",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "found",
+        "asked",
+        "returned"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l09-a3",
+      "lessonKey": "g03-l09-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 9,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "Retell what Mina did in your own words.",
+      "modelSentence": "Mina found a lost pencil. She asked her class and returned it to its owner.",
+      "teacherPrompt": "Retell what Mina did in your own words.",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "found",
+        "asked",
+        "returned"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l09-a4",
+      "lessonKey": "g03-l09-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 9,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "Retell what Mina did in your own words.",
+      "modelSentence": "Mina found a lost pencil. She asked her class and returned it to its owner.",
+      "teacherPrompt": "Retell what Mina did in your own words.",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "found",
+        "asked",
+        "returned"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l09-a5",
+      "lessonKey": "g03-l09-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 9,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. Retell what Mina did in your own words.",
+      "modelSentence": "Mina found a lost pencil. She asked her class and returned it to its owner.",
+      "teacherPrompt": "Retell what Mina did in your own words.",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "found",
+        "asked",
+        "returned"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l10-a1",
+      "lessonKey": "g03-l10-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 10,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "LISTEN_MODEL",
+      "stage": "LISTEN_REPEAT",
+      "title": "Listen to the model",
+      "prompt": "Listen: Today I will talk about my favourite game. I play it with my friends. We take turns.",
+      "modelSentence": "Today I will talk about my favourite game. I play it with my friends. We take turns.",
+      "teacherPrompt": "Give a short talk about a game you enjoy.",
+      "order": 1,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "game",
+        "friends",
+        "turns"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": false,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l10-a2",
+      "lessonKey": "g03-l10-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 10,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "LISTEN_REPEAT",
+      "title": "Practise the model",
+      "prompt": "Say the model clearly: Today I will talk about my favourite game. I play it with my friends. We take turns.",
+      "modelSentence": "Today I will talk about my favourite game. I play it with my friends. We take turns.",
+      "teacherPrompt": "Give a short talk about a game you enjoy.",
+      "order": 2,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "game",
+        "friends",
+        "turns"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l10-a3",
+      "lessonKey": "g03-l10-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 10,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "SPEAK",
+      "title": "Answer in a sentence",
+      "prompt": "Give a short talk about a game you enjoy.",
+      "modelSentence": "Today I will talk about my favourite game. I play it with my friends. We take turns.",
+      "teacherPrompt": "Give a short talk about a game you enjoy.",
+      "order": 3,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "game",
+        "friends",
+        "turns"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l10-a4",
+      "lessonKey": "g03-l10-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 10,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "OPEN_CONVERSATION",
+      "stage": "INTERACT",
+      "title": "Talk with Miss Julie",
+      "prompt": "Give a short talk about a game you enjoy.",
+      "modelSentence": "Today I will talk about my favourite game. I play it with my friends. We take turns.",
+      "teacherPrompt": "Give a short talk about a game you enjoy.",
+      "order": 4,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "game",
+        "friends",
+        "turns"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 12,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": true,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    },
+    {
+      "activityKey": "g03-l10-a5",
+      "lessonKey": "g03-l10-lesson",
+      "grade": 3,
+      "term": 2,
+      "unitNumber": 10,
+      "curriculumVersion": "talkora-g3-enrichment-review-v1",
+      "type": "SPEAK_PROMPT",
+      "stage": "HOME_PRACTICE",
+      "title": "Share your learning",
+      "prompt": "Practise with someone at home. Give a short talk about a game you enjoy.",
+      "modelSentence": "Today I will talk about my favourite game. I play it with my friends. We take turns.",
+      "teacherPrompt": "Give a short talk about a game you enjoy.",
+      "order": 5,
+      "status": "draft",
+      "core": true,
+      "required": true,
+      "keywords": [
+        "game",
+        "friends",
+        "turns"
+      ],
+      "expectedPatterns": [],
+      "source": {
+        "sourceType": "ENRICHMENT",
+        "label": "Original Grade 3 review draft; not verified textbook syllabus"
+      },
+      "difficulty": "easy",
+      "xp": 20,
+      "estimatedSeconds": 45,
+      "voiceEnabled": true,
+      "aiEnabled": false,
+      "allowMic": true,
+      "allowOptions": false,
+      "maxConversationTurns": 2,
+      "metadata": {
+        "reviewRequired": true
+      }
+    }
+  ],
+  "publicationGates": [
+    "Educator approval of original enrichment content and assessment expectations",
+    "Choose enrichment versus approved board syllabus; provide source pages if syllabus is required",
+    "Backend schema/default validation and runtime route checks",
+    "Voice, accessibility and student-flow acceptance checks",
+    "Assign ObjectIds once in an approved manifest and bind symbolic references",
+    "Explicit approval before any database writes"
+  ]
+}

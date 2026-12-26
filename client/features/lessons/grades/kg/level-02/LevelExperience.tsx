@@ -212,7 +212,7 @@ export default function LevelExperience({ preview = false, studentMode = false, 
       }, {
         silenceMs: 1100,
         minimumSpeechMs: 350,
-        noSpeechTimeoutMs: 6500,
+        noSpeechTimeoutMs: 9500, confirmationFrames: 3,
         speechThreshold: .017,
         resumeContext: true,
         sampleIntervalMs: 50,
@@ -221,7 +221,7 @@ export default function LevelExperience({ preview = false, studentMode = false, 
       })
       hardStop = window.setTimeout(() => {
         if (recorder?.state === 'recording') recorder.stop()
-      }, 9800)
+      }, 11700)
     }
 
     const startTurn = async () => {

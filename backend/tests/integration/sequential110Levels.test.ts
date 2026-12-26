@@ -9,6 +9,8 @@ import { Activity } from '../../src/models/Activity'
 import { Progress } from '../../src/models/Progress'
 import { ProgressService } from '../../src/services/progress.service'
 import { StudentLessonFastService } from '../../src/services/student-lesson-fast.service'
+import { reviewState, reviewReceipt, acknowledgeReview, checkReviewTurn, turns } from '../../src/services/greetings-review'
+import { homePractice, toysPractice } from '../../src/services/my-home-practice'
 import { signToken } from '../../src/utils/jwt'
 import { connectTestDatabase, disconnectTestDatabase, clearTestDatabase } from './dbTestUtils'
 const app = createApp()
@@ -152,3 +154,112 @@ it.each([2, 6])(
     expect((await StudentLessonFastService.next(studentId)).lessonId).toBe(fourth.lesson._id.toString())
   },
 )
+
+
+it('opens the correct Class 2 practice only after the required published assessment passes', async () => {
+  const {student, klass, first, second, third, authorization} = await fixture(2)
+  const titles = ['Greetings and Manners', 'My Home', 'Toys and Play']
+  const units = [first, second, third]
+  // Isolated curriculum with real required assessments. No fabricated progress or unlocks.
+  for (const [index, unit] of units.entries()) {
+    await Level.updateOne({_id:unit.level.id}, {$set:{
+      title:titles[index], status:'active', availability:'PUBLISHED',
+      requiredLevelId:units[index-1]?.level._id ?? null,
+    }})
+    await Lesson.updateOne({_id:unit.lesson.id}, {$set:{status:'active'}})
+    await Activity.updateOne({_id:unit.activity.id}, {$set:{status:'active'}})
+  }
+  const studentId = student.id
+  const next = () => request(app).get('/api/students/me/next-lesson').set('Authorization',authorization).expect(200)
+  const start = (name:string) => request(app).post('/api/spoken-v2-student/'+name+'/start')
+    .set('Authorization',authorization).send({})
+  const assess = (index:number, answer:string) => ProgressService.submitAttempt({
+    studentId, activityId:units[index].activity.id, answer, startedAt:new Date(Date.now()-1500),
+    hintsUsed:0, idempotencyKey:'grade-two-'+index+'-'+answer,
+  })
+  await ProgressService.getForStudent(studentId,klass.id)
+  await start('home').expect(403)
+  await start('toys').expect(403)
+  await assess(0,'NO')
+  await start('home').expect(403)
+  for (const [index, unit] of units.entries()) {
+    expect((await next()).body.data.lessonId).toBe(unit.lesson.id)
+    if (index === 1) {
+      expect((await start('home').expect(200)).body.data).toMatchObject({watched:false,cursor:0})
+      await start('toys').expect(403)
+    }
+    if (index === 2) {
+      await start('home').expect(403)
+      const state = (await start('toys').expect(200)).body.data
+      expect(state).toMatchObject({watched:false,cursor:0,sessionId:'spoken-v2-g02-l03-s01'})
+      await request(app).post('/api/spoken-v2-student/toys/finish').set('Authorization',authorization)
+        .send({attempt:state.attempt}).expect(409)
+      await Level.updateOne({_id:unit.level.id},{$set:{availability:'UPCOMING'}})
+      await start('toys').expect(403)
+      await Level.updateOne({_id:unit.level.id},{$set:{availability:'PUBLISHED'}})
+    }
+    await assess(index,'YES')
+    const saved = await ProgressService.getForStudent(studentId,klass.id)
+    expect(saved.levels.find(row=>row.levelId.equals(unit.level._id))?.status).toBe('completed')
+  }
+  await start('toys').expect(403)
+})
+
+it('resumes the published Class 2 spoken lessons in order when no generic lesson records exist', async () => {
+  const {student, klass, first, second, third, authorization} = await fixture(2)
+  const units = [first, second, third]
+  const titles = ['Greetings and Manners', 'My Home', 'Toys and Play']
+  for (const [index, unit] of units.entries()) {
+    await Level.updateOne({_id:unit.level.id}, {$set:{
+      title:titles[index], status:'active', availability:'PUBLISHED',
+      requiredLevelId:units[index-1]?.level._id ?? null,
+    }})
+  }
+  await Lesson.deleteMany({levelId: {$in: units.map(unit => unit.level._id)}})
+  await ProgressService.getForStudent(student.id, klass.id)
+
+  const next = () => request(app).get('/api/students/me/next-lesson').set('Authorization',authorization)
+  const start = (name:string) => request(app).post('/api/spoken-v2-student/'+name+'/start')
+    .set('Authorization',authorization).send({})
+  const actor = {role:'STUDENT',id:student.id,schoolId:student.schoolId.toString()}
+  expect((await next().expect(200)).body.data).toMatchObject({
+    grade:2, lessonId:null, studentRoute:'/student/greetings', complete:false,
+  })
+  await start('greetings').expect(200)
+  await start('home').expect(403)
+  await start('toys').expect(403)
+
+  await reviewState(actor,'start')
+  await Progress.updateOne({studentId:student.id}, {$set:{
+    'greetingsReview.started':new Date(Date.now()-91_000),
+  }})
+  await reviewState(actor,'finish')
+  for (const {id} of turns) {
+    await checkReviewTurn(actor,id)
+    await acknowledgeReview(actor,authorization,id,reviewReceipt(id,authorization))
+  }
+
+  expect((await next().expect(200)).body.data).toMatchObject({
+    grade:2, lessonId:null, studentRoute:'/student/my-home', complete:false,
+  })
+  await start('toys').expect(403)
+  const home = await homePractice.readState(actor,'start')
+  await Progress.updateOne({studentId:student.id}, {$set:{
+    'homePractice.started':new Date(Date.now()-81_000),
+  }})
+  await homePractice.readState(actor,'finish',home.attempt)
+  while (true) {
+    const state = await homePractice.readState(actor)
+    if (!state.sessionId) break
+    const ticket = await homePractice.receiptFor(actor,state.sessionId,authorization)
+    await homePractice.acknowledge(actor,authorization,state.sessionId,ticket)
+  }
+
+  expect((await next().expect(200)).body.data).toMatchObject({
+    grade:2, lessonId:null, studentRoute:'/student/toys-and-play', complete:false,
+  })
+  await start('toys').expect(200)
+  expect((await Progress.findOne({studentId:student.id, classId:klass.id}))?.levels
+    .filter(level => level.levelId.equals(first.level._id) || level.levelId.equals(second.level._id))
+    .map(level => level.status)).toEqual(['completed','completed'])
+})

@@ -46,10 +46,10 @@ for(let grade=0;grade<=10;grade++){
    assert.equal(config.staffOnlyPreview,true,`${id} must remain staff-only`);
    assert.equal(config.studentPlayable,false,`${id} cannot be published by a workspace edit`);
   }
-  if(id==='g02-l01'||id===class1Pilot||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)){
+  if(id==='g04-l01'||id==='g02-l01'||id===class1Pilot||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)){
    // These previews may require an intro, but it cannot be skippable.
    assert.equal(config.learningPolicy.introRequired,config.learningPolicy.introMustComplete);
-   if(id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)) assert.equal(config.learningPolicy.introRequired,true);
+   if(id==='g04-l01'||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)) assert.equal(config.learningPolicy.introRequired,true);
   }else{
    assert.equal(config.learningPolicy.introRequired,id===liveKG);
   }

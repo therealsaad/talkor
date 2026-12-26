@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { VoiceLifecycle, validateVoiceRelease, drainHttp } from '../../src/services/voice-lifecycle'
+import { VoiceLifecycle, validateVoiceRelease, drainHttp, probeLocalBrain } from '../../src/services/voice-lifecycle'
 
 test('readiness is cached, single-flight, stale-safe, and drain cannot be reversed by a late probe', async () => {
   let now = 1000, db = true
@@ -54,6 +54,9 @@ test('release guard rejects unsafe config without exposing secrets', () => {
   expect(() => validateVoiceRelease({...universal,TALKORA_UNIVERSAL_VOICE_LEVELS:'*'})).toThrow(/exact reviewed level allowlists/)
   expect(() => validateVoiceRelease({...universal,TALKORA_SHARED_BRAIN_LEVELS:'g04-l03'})).toThrow(/exact reviewed level allowlists/)
   expect(() => validateVoiceRelease({...config, JWT_SECRET:'short-secret', CLASS2_LOCAL_QWEN_ENABLED:'true'})).toThrow(/JWT_SECRET/)
+  expect(() => validateVoiceRelease({...config,TALKORA_CLASS1_AI_URL:'https://brain.example.invalid'})).toThrow(/TALKORA_BRAIN_REMOTE_APPROVED/)
+  expect(() => validateVoiceRelease({...config,TALKORA_CLASS1_AI_URL:'https://brain.example.invalid',TALKORA_BRAIN_REMOTE_APPROVED:'YES'})).not.toThrow()
+  expect(() => validateVoiceRelease({...config,TALKORA_CLASS1_AI_URL:'http://brain.example.invalid',TALKORA_BRAIN_REMOTE_APPROVED:'YES'})).toThrow(/TALKORA_CLASS1_AI_URL/)
   try { validateVoiceRelease({...config, TALKORA_CLASS1_AI_URL:'https://private-host/secret'}) }
   catch (error) { expect(String(error)).not.toContain('private-host') }
 })
@@ -63,4 +66,34 @@ test('idle HTTP server drains cleanly', async () => {
   await new Promise<void>(resolve => server.listen(0,'127.0.0.1',resolve))
   expect(await drainHttp(server,1000)).toBe(true)
   expect(server.listening).toBe(false)
+})
+
+test('readiness probes configured origin without redirecting or leaking key',async()=>{
+ const key='k'.repeat(40),config={TALKORA_CLASS1_AI_URL:'https://brain.example.invalid',TALKORA_SERVICE_KEY:key}
+ const fetcher=jest.fn(async (_url:string,_options:RequestInit)=>new Response(JSON.stringify({ready:true}),{status:200}))
+ expect(await probeLocalBrain(fetcher as unknown as typeof fetch,config)).toBe(true)
+ expect(fetcher).toHaveBeenCalledWith('https://brain.example.invalid/v1/brain/ready',expect.objectContaining({redirect:'error',headers:{'X-Talkora-Service-Key':key}}))
+ expect(await probeLocalBrain(fetcher as unknown as typeof fetch,{...config,TALKORA_CLASS1_AI_URL:'http://public.example.invalid'})).toBe(false)
+ expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+import {REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,semanticRegistryFingerprints} from '../../src/services/semantic-capabilities'
+import {UNIVERSAL_SEMANTIC_VERSION} from '../../src/services/universal-semantic-answer'
+test('cloud readiness rejects an outdated but warm brain and disabled semantic scopes',async()=>{
+ const config={
+  TALKORA_CLOUD_DEPLOYMENT_GUARD:'YES',TALKORA_CLASS1_AI_URL:'https://brain.example.invalid',TALKORA_SERVICE_KEY:'b'.repeat(40),
+  TALKORA_QWEN_EXPECTED_MODEL:'qwen3:4b-instruct',TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_GUIDED_CONVERSATION_ENABLED:'true',
+  TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',TALKORA_HELLO_LESSON_WIDE_ENABLED:'true',
+  TALKORA_COLOURS_LESSON_WIDE_ENABLED:'true',TALKORA_SEMANTIC_RECALL_ENABLED:'true',TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',
+  TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'approve'
+ }
+ const capability={version:UNIVERSAL_SEMANTIC_VERSION,model:'qwen3:4b-instruct',evaluationPolicy:REQUIRED_SEMANTIC_EVALUATION_POLICY,
+  inferenceVerified:false,studentReleaseCertified:false,registries:semanticRegistryFingerprints(),
+  enabledFlags:Object.fromEntries(requiredBrainSemanticFlags(config).map(k=>[k,true]))}
+ const probe=(body:unknown,override={})=>probeLocalBrain(jest.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith('/ready')?{ready:true}:body),{status:200})) as unknown as typeof fetch,{...config,...override})
+ await expect(probe(capability)).resolves.toBe(true)
+ await expect(probe({...capability,evaluationPolicy:'outdated'})).resolves.toBe(false)
+ await expect(probe({...capability,enabledFlags:{}})).resolves.toBe(false)
+ await expect(probe({...capability,registries:{}})).resolves.toBe(false)
+ await expect(probe(capability,{TALKORA_SEMANTIC_EVALUATION_MODE:'shadow'})).resolves.toBe(false)
 })

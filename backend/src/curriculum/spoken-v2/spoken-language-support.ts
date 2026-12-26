@@ -1,4 +1,5 @@
 import raw from './hello-guided-spoken-support.json'
+import {reviewedGuidedPicture,type PictureStep} from './reviewed-picture-context'
 import {guidedSteps,type GuidedStep} from './guided-classroom'
 import {teachingSpeechLocale,type PreviewLocale,type TeachingPrompt} from './teaching-feedback'
 type NativeLocale=Exclude<PreviewLocale,'en'>
@@ -40,4 +41,13 @@ export function automaticSpokenLocale(transcript:string|null,detected:unknown,pr
  if(detected==='mr-IN')return 'mr'
  if(detected==='en-IN')return 'en'
  return /[^\u0000-\u007f]/u.test(text)?previous:'en'
+}
+
+
+/** Repeat only the already presented, server-authored recall question.
+ * A native-locale encouragement and English prompt use separate TTS voices. */
+export function independentRecallRetry(step:PictureStep,locale:PreviewLocale,encouragement=spokenRetry(locale)){
+ const picture=reviewedGuidedPicture(step)
+ const introduction=picture?picture.pictureContext.retryHint[locale]:encouragement
+ return {message:locale==='en'?introduction+' '+step.text:introduction,englishReturn:locale==='en'?'':step.text}
 }

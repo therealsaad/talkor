@@ -3,8 +3,22 @@ import type { VoiceTranscription } from './voice-service'
 
 export type RealtimeStt<T=VoiceTranscription> = { finish(): Promise<T | null>; cancel(): void }
 type GuidedRecognition={recognitionReceipt:string}
-export function beginGuidedRealtimeStt(stream:MediaStream,stepId:string,promptTicket:string,locale:'en'|'hi'|'mr'):RealtimeStt<GuidedRecognition>|null{
- return beginCapture(stream, '/spoken-v2-student/guided/realtime-ticket', JSON.stringify({sessionId:stepId,ticket:promptTicket,locale}), event=>typeof event.recognitionReceipt==='string'&&/^[a-f0-9]{48}$/.test(event.recognitionReceipt)?{recognitionReceipt:event.recognitionReceipt}:null)
+export function guidedRealtimeTicketEndpoint(stepId:string){
+ if(/^spoken-v2-g01-l01-s\d{2}-t\d{2}$/.test(stepId))return '/spoken-v2-student/guided/realtime-ticket'
+ if(/^spoken-v2-g01-l02-s\d{2}-t\d{2}$/.test(stepId))return '/spoken-v2-student/colours/guided/realtime-ticket'
+ return null
+}
+export function beginGuidedRealtimeStt(stream:MediaStream,stepId:string,promptTicket:string,locale:'en'|'hi'|'mr',timingId?:string):RealtimeStt<GuidedRecognition>|null{
+ const endpoint=guidedRealtimeTicketEndpoint(stepId)
+ if(!endpoint)return null
+ return beginCapture(stream,endpoint,JSON.stringify({sessionId:stepId,ticket:promptTicket,locale}),event=>typeof event.recognitionReceipt==='string'&&/^[a-f0-9]{48}$/.test(event.recognitionReceipt)?{recognitionReceipt:event.recognitionReceipt}:null,timingId)
+}
+
+/** Same ticketed capture for published review adapters. No transcript leaves
+ * the protected socket; the normal turn endpoint consumes a one-use receipt. */
+export function beginReviewRealtimeStt(stream:MediaStream,stepId:string,promptTicket:string,locale:'en'|'hi'|'mr',timingId?:string):RealtimeStt<GuidedRecognition>|null{
+ if(!/^spoken-v2-(?:g02-l0[123]|g04-l01)-s\d{2}(?:-t[1-5])?$/.test(stepId))return null
+ return beginCapture(stream,'/spoken-v2-student/review/realtime-ticket',JSON.stringify({sessionId:stepId,ticket:promptTicket,locale}),event=>typeof event.recognitionReceipt==='string'&&/^[a-f0-9]{48}$/.test(event.recognitionReceipt)?{recognitionReceipt:event.recognitionReceipt}:null,timingId)
 }
 
 // One opt-in, already-authorized classroom turn. Keep the normal recorder for
@@ -55,13 +69,18 @@ function beginCapture<T>(stream:MediaStream,ticketEndpoint:string,body:string|un
     cleanupAudio()
     window.removeEventListener(AUTH_INVALIDATED_EVENT, cancel)
     window.removeEventListener('pagehide', cancel)
+    window.removeEventListener('offline', cancel)
+    document.removeEventListener('visibilitychange', hidden)
     try { socket?.close() } catch { /* already closed */ }
     resolve(value)
   }
   const cancel = () => settle(null)
+  const hidden=()=>{if(document.hidden)cancel()}
   timer = setTimeout(cancel, 5_000)
   window.addEventListener(AUTH_INVALIDATED_EVENT, cancel)
   window.addEventListener('pagehide', cancel)
+  window.addEventListener('offline', cancel)
+  document.addEventListener('visibilitychange', hidden)
 
   const pump = () => {
     if (settled || !ready || socket?.readyState !== WebSocket.OPEN) return
@@ -93,7 +112,7 @@ function beginCapture<T>(stream:MediaStream,ticketEndpoint:string,body:string|un
       node.port.onmessage = (event: MessageEvent<unknown>) => {
         if (settled) return
         if (event.data === 'flushed') { flushed = true; cleanupAudio(); pump(); return }
-        if (!(event.data instanceof ArrayBuffer) || event.data.byteLength > 6400 ||
+        if (!(event.data instanceof ArrayBuffer) || event.data.byteLength===0 || event.data.byteLength%2!==0 || event.data.byteLength > 6400 ||
             total + event.data.byteLength > 320_000) { cancel(); return }
         total += event.data.byteLength
         queue.push(event.data)

@@ -341,6 +341,7 @@ export const CurriculumAccessService = {
       )
 
     if(access.student.grade===1&&level.number===1&&await publishedHelloForStudent(studentId))throw ApiError.activityUnavailable('Open the published Hello and Me speaking classroom')
+    if(access.student.grade===1&&level.number===2&&await publishedHelloForStudent(studentId))throw ApiError.activityUnavailable('Open the approved Colours speaking classroom')
     await assertFirstDayIntro({ studentId, schoolId: String(access.student.schoolId),
       authVersion: access.student.authVersion || 0, grade: access.student.grade,
       lessonId: String(lesson._id), settings: lesson.settings, activityKey: activity.activityKey })

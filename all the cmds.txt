@@ -1,3 +1,11 @@
+python -m server.launch
+
+ai brain new cmd 
+git switch backup/class1-local-dec10
+
+
+
+pnpm run check:semantic:all 2>&1 | Tee-Object -FilePath semantic-report.txt
 all the cmds 
 
 
@@ -34,7 +42,19 @@ $env:OLLAMA_BASE_URL="http://127.0.0.1:11434"
 
 python -m uvicorn server.main:app --host 127.0.0.1 --port 8002 --reload
 
-	
+
+--------ai starter------------------
+$env:TALKORA_CLASS1_QWEN_PILOT="true"
+$env:TALKORA_GUIDED_QWEN_ENABLED="true"
+$env:TALKORA_GUIDED_CONVERSATION_ENABLED="true"
+$env:OLLAMA_MODEL="qwen3:4b-instruct"
+$env:OLLAMA_BASE_URL="http://127.0.0.1:11434"
+$env:TALKORA_SERVICE_KEY=[Environment]::GetEnvironmentVariable("TALKORA_SERVICE_KEY","User")
+
+python -m uvicorn server.main:app --host 127.0.0.1 --port 8002
+
+
+
 
 
 Quick check — are all services running?

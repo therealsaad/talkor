@@ -5,6 +5,9 @@
   "description": "Talkora backend engine — auth, curriculum, progress, AI (Miss Julie) and voice service boundaries",
   "main": "dist/server.js",
   "scripts": {
+    "check:colours:qwen": "tsx src/scripts/check-colours-qwen.ts",
+    "check:colours:production": "tsx src/scripts/check-colours-production.ts",
+    "narration:colours": "tsx src/scripts/spoken-v2-hello-narration.ts --colours-draft --all",
     "smoke:class1-azure-voice": "tsx src/scripts/smoke-class1-azure-voice-e2e.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
@@ -36,7 +39,19 @@
     "kg:azure:warm": "tsx src/scripts/prewarm-kg-azure-audio.ts",
     "test:kg-azure-audio": "node --test tests/kg-azure-narration.node.test.cjs",
     "test:synthetic-teaching-harness": "jest --runInBand tests/unit/syntheticTeachingHarness.test.ts",
-    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts"
+    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts",
+    "check:cloud:qwen": "node scripts/check-cloud-qwen.mjs",
+    "check:cloud:config": "tsx src/scripts/check-cloud-config.ts",
+    "check:ai:launch": "tsx src/scripts/check-ai-launch.ts",
+    "check:phase9:live": "tsx -r dotenv/config src/scripts/check-phase9-live.ts",
+    "check:semantic:runtime": "tsx src/scripts/check-semantic-runtime.ts",
+    "check:semantic:universal-drafts": "tsx src/scripts/check-semantic-universal-drafts.ts",
+    "check:semantic:reviewed": "tsx src/scripts/check-semantic-reviewed.ts",
+    "check:semantic:all": "tsx src/scripts/check-semantic-all.ts",
+    "check:semantic:hello": "tsx src/scripts/check-semantic-hello.ts",
+    "check:semantic:expanded": "tsx src/scripts/check-semantic-expanded.ts",
+    "check:semantic:live": "tsx src/scripts/check-semantic-live.ts",
+    "check:semantic:curriculum": "tsx src/scripts/check-semantic-curriculum.ts"
   },
   "engines": {
     "node": ">=18"
@@ -77,3 +92,5 @@
     "typescript": "^5.5.4"
   }
 }
+
+

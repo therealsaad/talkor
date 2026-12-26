@@ -35,7 +35,7 @@ export function SpokenCurriculumPlan(){
       <h2>{level.title[locale]}</h2>
       {locale!=='en'&&<p lang="en">{level.title.en}</p>}
       <p>{level.sessionCount} {labels.sessions} · {level.vocabularyCount} {labels.words}</p>
-      {level.id==='spoken-v2-g01-l02'&&<Link href={'/school/spoken-v2/story/'+level.id}>{labels.preview}</Link>}
+      {(level.id==='spoken-v2-g04-l01'||level.id==='spoken-v2-g01-l02'||level.id==='spoken-v2-g02-l01'||level.id==='spoken-v2-g02-l02'||level.id==='spoken-v2-g02-l03')&&<Link href={'/school/spoken-v2/story/'+level.id}>{labels.preview}</Link>}
       {level.contentStatus==='reference-plan'&&<><p>{labels.reference}</p><Link href={'/school/spoken-v2/story/'+level.id}>{labels.preview}</Link></>}
     </article>)}
    </div>

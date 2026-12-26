@@ -3,6 +3,8 @@
 import { canInterruptTeacher } from '@/lib/teacher-interruption'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { boundedVoiceFinal, monitorMicrophoneLoss } from '@/lib/voice-turn-safety'
+import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { lessonAdaptiveEndpoint } from '@/lib/lesson-adaptive-endpoint'
 import { isClass1NoSpeechError, class1SilenceRecovery } from '@/lib/class1-microphone-recovery'
@@ -206,6 +208,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   const interval = useRef<number | null>(null)
   const stopVoiceWatcher = useRef<(() => void) | null>(null)
   const startingMic = useRef(false)
+  const micSetupAbort = useRef<AbortController|null>(null)
+  const micLossCleanup = useRef<(()=>void)|null>(null)
   const ignoreRecordingResult = useRef(false)
   const recordingTimeout = useRef<number | null>(null)
   const recordingStartedAt = useRef<number | null>(null)
@@ -564,6 +568,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
   }
 
   function resetRecorder(preserveRealtime = false) {
+    micSetupAbort.current?.abort(); micSetupAbort.current=null
+    micLossCleanup.current?.(); micLossCleanup.current=null
     if (!preserveRealtime) { realtimeStt.current?.cancel(); realtimeStt.current = null }
     stopVoiceWatcher.current?.()
     stopVoiceWatcher.current = null
@@ -628,6 +634,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     if (experience === 'julie_audio_pending' || experience === 'julie_speaking' || experience === 'julie_thinking' || experience === 'activity_complete') return
     if (startingMic.current || recorder.current?.state === 'recording') return
     startingMic.current = true
+    const setup = new AbortController()
+    micSetupAbort.current=setup
     ignoreRecordingResult.current = false
 
     // Only microphone opening after the previous turn ended is allowed.
@@ -649,10 +657,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       // Request permissions and create the server session in parallel. Whichever
       // finishes first is tracked so failures always release both resources.
       let cancelled = false
-      const micPromise = navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      }).then((mediaStream) => {
-        if (cancelled) {
+      const micPromise = requestKGMicrophone(setup.signal).then((mediaStream) => {
+        if (cancelled || setup.signal.aborted) {
           mediaStream.getTracks().forEach(track => track.stop())
           throw new Error('Microphone setup was cancelled')
         }
@@ -665,7 +671,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         activityId: activity.id,
         expectedPhrase: isConversation ? undefined : (expectedPhrase || activity.target || undefined),
       }, process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true').then(session => {
-        if (cancelled) {
+        if (cancelled || setup.signal.aborted) {
           void voiceService.cancelSession(session._id).catch(() => undefined)
           throw new Error('Voice setup was cancelled')
         }
@@ -677,6 +683,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       let universalLevel: string | undefined
       try {
         const [acquired, session] = await Promise.all([micPromise, sessionPromise])
+        if(setup.signal.aborted)throw new DOMException('Cancelled','AbortError')
         mediaStream = acquired
         const transport = session?.metadata?.voiceTransport
         if (process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true' && transport?.version === 1 && transport.realtime === true && /^g(?:0[0-9]|10)-l(?:0[1-9]|10)$/.test(transport.level)) universalLevel = transport.level
@@ -750,7 +757,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
 
         const live = realtimeStt.current
         const liveToken = getStoredToken()
-        const liveResult = live?.finish()
+        const liveResult = live ? boundedVoiceFinal(live) : undefined
         resetRecorder(Boolean(live))
 
         if (!currentSessionId && !voiceChoiceMode && !grade3StaffPreview) {
@@ -1002,6 +1009,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recorder.current = activeRecorder
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
+      micLossCleanup.current=monitorMicrophoneLoss(mediaStream,()=>{if(recorder.current===activeRecorder){void cancelActiveVoiceSession(); resetRecorder();setFeedback('Microphone disconnected. Please reconnect and try again.');setExperience('recoverable_error');setPose('encouraging')}})
       if ((universalLevel || experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') && !voiceChoiceMode && activeRecordingSessionId.current) {
         realtimeStt.current = beginRealtimeStt(mediaStream, activeRecordingSessionId.current, supervisedTimingId)
       }
@@ -1047,6 +1055,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         }
       }, 9_800)
     } catch (error) {
+      if(setup.signal.aborted && micSetupAbort.current!==setup)return
       resetRecorder()
       await cancelActiveVoiceSession()
 

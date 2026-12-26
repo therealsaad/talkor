@@ -1,16 +1,20 @@
+import 'dotenv/config'
 /** Dry run by default. Run locally with existing Priya and AWS credentials.
  * No arbitrary text, no student data, no production process writes. */
 import fs from 'node:fs/promises'
+import 'dotenv/config'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import {coloursMicroturnNarrationDraft,coloursDraft} from '../curriculum/spoken-v2/colours-authoring'
 import {guidedSteps,GUIDED_REVISION} from '../curriculum/spoken-v2/guided-classroom'
 import { helloNarration,HELLO_PRIYA_VOICE } from '../curriculum/spoken-v2/hello-narration'
 import { parsePriyaHealth,checkPriyaHealth } from '../services/priya-tts-health'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { S3Service } from '../services/S3Service'
+import { buildColoursNarrationReview } from '../services/colours-narration-review'
 import { checkNarrationFfmpeg,slowHelloNarrationWav } from '../services/spoken-v2-narration-tempo'
 const hash=(b:Buffer)=>createHash('sha256').update(b).digest('hex')
-const url='http://127.0.0.1:8001'
+import {fetchPriya} from '../config/voice-service-origins'
 function validLocal(line:typeof helloNarration[number],bytes:Buffer,meta:Record<string,unknown>){
  return meta.voice===line.voice&&meta.textHash===line.textHash&&meta.sha256===hash(bytes)&&meta.language===line.language&&meta.revision===line.revision&&meta.tempo===line.tempo&&bytes.length<=2*1024*1024&&hasExpectedAudioHeader(bytes,'audio/wav')
 }
@@ -20,16 +24,19 @@ async function main(){
  if(generate&&upload)throw Error('Separate generation and reviewed upload')
  const all=args.includes('--all')
  const guided=args.includes('--guided-draft')
- const checkLocal=args.includes('--check-local'),verify=args.includes('--verify')
- if([generate,upload,checkLocal,verify].filter(Boolean).length>1)throw Error('Choose one operation')
- if(guided&&(upload||checkLocal||verify)&&!all)throw Error('Guided media review and upload require --all')
+ const colours=args.includes('--colours-draft')
+ if(guided&&colours)throw Error('Choose one lesson revision')
+ const checkLocal=args.includes('--check-local'),verify=args.includes('--verify'),reviewPack=args.includes('--review-pack')
+ if([generate,upload,checkLocal,verify,reviewPack].filter(Boolean).length>1)throw Error('Choose one operation')
+ if(reviewPack&&(!colours||!all))throw Error('Review pack requires --colours-draft --all')
+ if((guided||colours)&&(upload||checkLocal||verify)&&!all)throw Error('Guided media review and upload require --all')
  const guidedLines=guidedSteps.map(step=>step.line)
- const selected=guided?guidedLines:helloNarration
- const defaultDir=guided?'tmp/spoken-v2-hello-'+GUIDED_REVISION:'tmp/spoken-v2-hello-v2'
+ const selected=colours?coloursMicroturnNarrationDraft():guided?guidedLines:helloNarration
+ const defaultDir=colours?'tmp/spoken-v2-colours-'+coloursDraft.revision:guided?'tmp/spoken-v2-hello-'+GUIDED_REVISION:'tmp/spoken-v2-hello-v2'
  const i=args.indexOf('--out')
  const dir=path.resolve(i>=0?args[i+1]||defaultDir:defaultDir)
  const lines=all?selected:selected.slice(0,1)
- if(!generate&&!upload&&!checkLocal&&!verify){console.log(JSON.stringify({mode:'dry-run',count:lines.length,lines},null,2));return}
+ if(!generate&&!upload&&!checkLocal&&!verify&&!reviewPack){console.log(JSON.stringify({mode:'dry-run',count:lines.length,lines},null,2));return}
  if(process.env.NODE_ENV==='production')throw Error('Local development/staging only')
  // Preflight the entire local revision before the first cloud write.
  const local=async()=>{
@@ -43,6 +50,18 @@ async function main(){
   const reviewHash=hash(Buffer.from(JSON.stringify(files.map(({line,digest})=>({key:line.s3Key,sha256:digest,textHash:line.textHash,tempo:line.tempo})))))
   return {files,reviewHash}
  }
+ if(reviewPack){
+  const {files,reviewHash}=await local()
+  const output=path.join(dir,'review-'+reviewHash+'.html')
+  const html=buildColoursNarrationReview(coloursDraft.revision,reviewHash,files.map(({line,digest})=>({id:line.id,text:line.text,output:line.output,sha256:digest})))
+  try{await fs.writeFile(output,html,{flag:'wx'})}
+  catch(error){
+   if((error as NodeJS.ErrnoException).code!=='EEXIST')throw error
+   if(await fs.readFile(output,'utf8')!==html)throw Error('Existing review pack differs from the current manifest; keep it and select a clean --out folder')
+  }
+  console.log(JSON.stringify({mode:'review-pack',count:files.length,reviewHash,output,approved:false},null,2))
+  return
+ }
  if(checkLocal){
   const {files,reviewHash}=await local()
   console.log(JSON.stringify({mode:'local-check',revision:selected[0].revision,count:files.length,reviewHash},null,2))
@@ -51,17 +70,19 @@ async function main(){
  if(generate){
   if(process.env.TALKORA_SPOKEN_V2_GENERATE!=='YES')throw Error('Explicit generation opt-in required')
   await checkNarrationFfmpeg()
-  const probe=await fetch(url+'/health',{redirect:'error',signal:AbortSignal.timeout(7000)})
-  if(!probe.ok)throw Error('Priya health unavailable')
+  const probe=await fetchPriya('/health',{redirect:'error',signal:AbortSignal.timeout(7000)})
+  if(!probe.ok)throw Error('Priya health unavailable (HTTP '+probe.status+'). Check the configured TTS service.')
   const health=parsePriyaHealth(await probe.json())
-  if(health.voiceId!==HELLO_PRIYA_VOICE||checkPriyaHealth(health).length)throw Error('Exact Priya v7 is not ready')
+  const issues=checkPriyaHealth(health)
+  if(health.voiceId!==HELLO_PRIYA_VOICE)throw Error('Exact Priya v7 is not ready: wrong voice ID')
+  if(issues.length)throw Error('Exact Priya v7 is not ready: '+issues.join('; '))
   await fs.mkdir(dir,{recursive:true})
   for(const line of lines){
    const dest=path.join(dir,line.output)
    let existing:Buffer|undefined
    try{existing=await fs.readFile(dest)}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}
    if(existing){const meta=JSON.parse(await fs.readFile(dest+'.json','utf8'));if(!validLocal(line,existing,meta))throw Error('Existing local file is not valid for this revision: '+line.id+'; choose a clean --out folder');console.log('EXISTS',line.id);continue}
-   const response=await fetch(url+'/v1/tts',{method:'POST',redirect:'error',
+   const response=await fetchPriya('/v1/tts',{method:'POST',redirect:'error',
     headers:{'Content-Type':'application/json',...(process.env.AI_SERVICE_API_KEY?{'X-Service-API-Key':process.env.AI_SERVICE_API_KEY}:{})},
     body:JSON.stringify({text:line.text,voice:HELLO_PRIYA_VOICE,language:'en-IN'}),signal:AbortSignal.timeout(180000)})
    if(!response.ok)throw Error('Priya generation failed: '+response.status)
@@ -74,7 +95,7 @@ async function main(){
  }else{
   if(upload&&(process.env.TALKORA_SPOKEN_V2_S3_WRITE!=='YES'||process.env.TALKORA_SPOKEN_V2_AUDIO_CHECKED!=='YES'))throw Error('Explicit asset quality check and S3 write opt-in required')
   const {files,reviewHash}=await local()
-  if(guided&&upload&&process.env.TALKORA_SPOKEN_V2_REVIEW_HASH!==reviewHash)throw Error('Review all guided clips and set TALKORA_SPOKEN_V2_REVIEW_HASH to the current --check-local reviewHash')
+  if((guided||colours)&&upload&&process.env.TALKORA_SPOKEN_V2_REVIEW_HASH!==reviewHash)throw Error('Review all guided clips and set TALKORA_SPOKEN_V2_REVIEW_HASH to the current --check-local reviewHash')
   // The private draft prefix is media storage only; no student registry or release is changed.
   async function verifyObject(item:typeof files[number]){
    const {line,bytes,digest}=item

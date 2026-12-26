@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { BrainCircuit, RefreshCw, Users, Activity, Target, Clock3 } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
+import { GuidedLearningInsights } from '@/components/school/guided-learning-insights'
 import { TeacherAnnouncementPanel } from '@/components/school/teacher-announcement-panel'
 import { ApplicationState, MetricCard, PageHeader, SectionCard } from '@/components/educator-ui'
 import { teacherEvaluationService } from '@/services/teacher-evaluation-service'
@@ -17,6 +18,7 @@ export default function LearningInsightsPage(){
   const [overview,setOverview]=useState<any>(null)
   const [interventions,setInterventions]=useState<any[]>([])
   const [selected,setSelected]=useState<any>(null)
+  const [guidedDivision,setGuidedDivision]=useState<''|'A'|'B'|'C'|'D'>('')
   const [grade,setGrade]=useState('')
   const [className,setClassName]=useState('')
   const [period,setPeriod]=useState('')
@@ -82,6 +84,10 @@ export default function LearningInsightsPage(){
           <MetricCard label="Assignment submission rate" value={summary?.assignmentSubmissionRate==null?null:`${summary.assignmentSubmissionRate}%`} loading={loading} icon={Target}/>
           <MetricCard label="Normalized assessment average" value={summary?.assessmentPerformance==null?null:`${summary.assessmentPerformance}%`} loading={loading} icon={Target}/>
         </section>
+        <SectionCard title="Spoken-English classroom report" description="Current Class 1 signed practice evidence; separate from the date filters for generic activities.">
+          <select aria-label="Guided classroom division" value={guidedDivision} onChange={event=>setGuidedDivision(event.target.value as typeof guidedDivision)}><option value="">All assigned divisions</option>{(['A','B','C','D'] as const).map(d=><option key={d} value={d}>Division {d}</option>)}</select>
+          <GuidedLearningInsights division={guidedDivision||undefined}/>
+        </SectionCard>
         <SectionCard title="Authorized classroom evidence" description="Filters apply to actual persisted activity records">
           {overview?.evidenceDefinitions?<p>{overview.evidenceDefinitions.specializedAttempts}</p>:null}
           <div className={styles.toolbar}>
@@ -97,6 +103,7 @@ export default function LearningInsightsPage(){
                 <small>{selected.student.grade===0?'KG':`Grade ${selected.student.grade}`} · {selected.student.className||'No section'}</small>
                 <button className={styles.secondary} type="button" disabled={exporting} onClick={()=>void exportCsv('student')}>{exporting?'Exporting…':'Export student CSV'}</button>
                 <div className={styles.chips}><span className={styles.chip}>Recorded activities: {selected.recordedActivities}</span><span className={styles.chip}>Average accuracy: {selected.averageAccuracy==null?'Insufficient evidence':`${selected.averageAccuracy}%`}</span></div>
+                {selected.student.grade===1&&<GuidedLearningInsights key={selected.student.id} studentId={selected.student.id}/>}
                 <b>Recent attempts</b>
                 {selected.recentAttempts?.length?<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Submitted</th><th>Score</th><th>Correct</th></tr></thead><tbody>{selected.recentAttempts.map((attempt:any)=><tr key={attempt.id}><td>{new Date(attempt.submittedAt).toLocaleString()}</td><td>{attempt.score}</td><td>{attempt.correct?'Yes':'No'}</td></tr>)}</tbody></table></div>:<div className={styles.empty}>No recorded attempts.</div>}
                 <b>Curriculum completion</b>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { SchoolShell } from '@/components/school/school-shell'
 import { apiClient } from '@/lib/api-client'
+import { GuidedLearningInsights } from '@/components/school/guided-learning-insights'
 import { gradeLabel } from '@/lib/grade-label'
 
 type Period = 'daily' | 'weekly' | 'monthly'
@@ -57,6 +58,7 @@ export default function PrintableStudentReport() {
             <div key={label} style={{ padding: 14, background: '#f8fafc', borderRadius: 9 }}><small>{label}</small><strong style={{ display: 'block', fontSize: 22 }}>{value}</strong></div>)}
         </div>
         {report.student.grade === 0 ? <p>KG ABCD: {report.metrics.kgLevel1Activities ?? 0}/8 activities · {report.metrics.kgLevel1Complete ? 'Completed' : 'In progress'} · Unclear speech attempts: {report.metrics.unclearSpeechAttempts}</p> : null}
+        {report.student.grade === 1 && <GuidedLearningInsights studentId={id} />}
         <h3>Skills to practise</h3><p>{report.needsPractice.length ? report.needsPractice.join(', ') : 'No specific weak skills flagged yet.'}</p>
         <h3>Practice together at home</h3><ul>{report.homePractice.map((item) => <li key={item}>{item}</li>)}</ul>
         <p style={{ fontSize: 11, color: '#64748b' }}>{report.disclaimer}</p>
