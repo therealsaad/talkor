@@ -114,7 +114,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const scope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:p.ticket||''}
  // Same bounded recording is always available for REST fallback. Only the
  // server-issued, exact-scope final receipt can skip the duplicate STT call.
- const realtime=guidedRealtimeEnabled('colours')&&guidedPilotEligible(req.auth)?guidedRecognitionReceipts.consume(scope,fields.recognitionReceipt):null
+ const realtime=guidedRealtimeEnabled('colours')&&guidedPilotEligible(req.auth)?await guidedRecognitionReceipts.consume(scope,fields.recognitionReceipt):null
  const result=await timer.time('stt',async():Promise<Awaited<ReturnType<typeof provider.transcribe>>>=>realtime?{...realtime,available:true}:provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true,signal:abort.signal}))
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
@@ -186,7 +186,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const current=await coloursStudentAccess(req.auth)
   if(current.id!==access.id||current.cursor!==access.cursor)throw ApiError.conflict('Teaching step changed')
   if(res.destroyed||abort.signal.aborted)return
-  const streamTicket=guidedProgressiveReplies.issue(scope,{text:message,language,englishReturn})
+  const streamTicket=await guidedProgressiveReplies.issue(scope,{text:message,language,englishReturn})
   if(streamTicket){
    res.setHeader('Server-Timing',serverTimingHeader(timer.finish().steps))
    ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource:coached?'QWEN':'AUTHORED',streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:'',evaluationSource,

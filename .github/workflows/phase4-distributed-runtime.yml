@@ -1,0 +1,51 @@
+name: Phase 4 distributed runtime
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coordination:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - run: pnpm build
+        working-directory: backend
+      - name: Real Redis coordination
+        working-directory: backend
+        env:
+          TALKORA_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+        run: pnpm exec tsx --test tests/runtime/redis-coordination.test.ts
+      - name: Start disposable Mongo replica set
+        run: |
+          docker run --rm -d --name phase4-mongo -p 27019:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for n in {1..40}; do
+            docker exec phase4-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})' && break
+            sleep 1
+          done
+          docker exec phase4-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for n in {1..40}; do
+            docker exec phase4-mongo mongosh --quiet --eval 'quit(db.hello().isWritablePrimary?0:1)' && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Real Mongo transaction rollback and duplicate completion
+        working-directory: backend
+        env:
+          TALKORA_TEST_MONGO_URI: mongodb://127.0.0.1:27019/?directConnection=true
+        run: pnpm exec tsx --test tests/runtime/atomic-progress.test.ts

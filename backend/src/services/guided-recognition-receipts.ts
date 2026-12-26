@@ -1,3 +1,4 @@
+import {distributedHandoffsEnabled,issueHandoff,takeHandoff} from './runtime/ephemeral-handoffs'
 import {createHash,randomBytes} from 'node:crypto'
 export type RecognitionScope={activity:string;step:string;authorization:string;promptTicket:string}
 export type Recognition={transcript:string;languageCode?:'en-IN'|'hi-IN'|'mr-IN'}
@@ -26,4 +27,16 @@ export function createRecognitionReceipts(clock=Date.now){
   clear(){for(const key of entries.keys())remove(key)}
  }
 }
-export const guidedRecognitionReceipts=createRecognitionReceipts()
+const localReceipts=createRecognitionReceipts()
+export const guidedRecognitionReceipts={
+ async issue(scope:RecognitionScope,result:Recognition){
+  if(!distributedHandoffsEnabled())return localReceipts.issue(scope,result)
+  if(!scope.authorization||!scope.promptTicket||!result.transcript.trim()||result.transcript.length>500)return null
+  return issueHandoff('recognition-receipt',binding(scope),result,15000,256)
+ },
+ async consume(scope:RecognitionScope,key:unknown){
+  if(!distributedHandoffsEnabled())return localReceipts.consume(scope,key)
+  return takeHandoff<Recognition>('recognition-receipt',key,binding(scope))
+ },
+ clear(){localReceipts.clear()}
+}

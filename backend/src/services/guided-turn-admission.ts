@@ -1,3 +1,4 @@
+import { acquireRuntime,distributedRuntimeEnabled } from './runtime/redis-coordination'
 import {capacityInt} from '../providers/voice/azure-capacity'
 import {ApiError} from '../utils/ApiError'
 import type {Request,Response,NextFunction} from 'express'
@@ -27,6 +28,20 @@ let admission:GuidedTurnAdmission|undefined
  * Fail quickly rather than queue student audio in memory. Process-local only;
  * horizontal deployment still requires routing and measured global capacity. */
 export function guidedTurnAdmission(req:Request,res:Response,next:NextFunction){
+ if(distributedRuntimeEnabled()){
+  const owner=req.auth
+  if(owner?.role!=='STUDENT'||!owner.schoolId)return next(ApiError.forbidden())
+  const abort=new AbortController(),cancel=()=>abort.abort()
+  res.once('close',cancel)
+  void acquireRuntime('guided-turn',{active:capacityInt('TALKORA_GUIDED_MAX_ACTIVE',8,1,32),queued:0,waitMs:0,owner:{id:owner.id,schoolId:owner.schoolId},perSchool:capacityInt('TALKORA_GUIDED_MAX_PER_SCHOOL',4,1,32)},abort.signal).then(release=>{
+   res.off('close',cancel)
+   const done=()=>{res.off('finish',done);res.off('close',done);release()}
+   res.once('finish',done);res.once('close',done)
+   if(res.destroyed||abort.signal.aborted){done();return}
+   next()
+  }).catch(error=>{res.off('close',cancel);if(!res.destroyed)next(error)})
+  return
+ }
  if(process.env.TALKORA_VOICE_CAPACITY_ENABLED!=='true'&&process.env.TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED!=='YES')return next()
  if(req.auth?.role!=='STUDENT')return next(ApiError.forbidden())
  admission??=new GuidedTurnAdmission(capacityInt('TALKORA_GUIDED_MAX_ACTIVE',8,1,32),capacityInt('TALKORA_GUIDED_MAX_PER_SCHOOL',4,1,32))
