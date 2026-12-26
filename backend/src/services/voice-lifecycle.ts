@@ -5,7 +5,7 @@ import { logger } from '../utils/logger'
 import { capacityInt } from '../providers/voice/azure-capacity'
 import { CANONICAL_QWEN_MODEL } from '../config/qwen-runtime'
 import { productionClassroomSemanticConfiguration } from '../config/semantic-runtime'
-import { REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,verifySemanticCapabilities } from './semantic-capabilities'
+import { REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,expectedCloudProviderChain,verifySemanticCapabilities } from './semantic-capabilities'
 
 export const productionVoiceGuard = () => process.env.TALKORA_PRODUCTION_VOICE_GUARD === 'true'
 
