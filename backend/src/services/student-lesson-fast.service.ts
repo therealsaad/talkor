@@ -21,6 +21,7 @@ import { omitClass2LessonContract, resolveClass2StudentContract } from './class2
 import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
 import { publishedHelloForStudent,resolveHelloBookmark,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
 import { VoiceSession } from '../models/VoiceSession'
+import { resolveGrade3StudentExperience } from './grade3-student-lesson-contract'
 
 async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
   const ids = await VoiceSession.distinct('activityId', {
@@ -88,7 +89,7 @@ export const StudentLessonFastService = {
             ? { curriculumVersion: CLASS1_DEMO_VERSION, number: 1, status: 'draft', availability: 'UPCOMING' }
             : { status: 'active', availability: 'PUBLISHED' }),
       })
-        .select('_id number order title').sort('order').lean(),
+        .select('_id number order title status availability').sort('order').lean(),
     ])
 
     for (const unit of units) {
@@ -98,24 +99,41 @@ export const StudentLessonFastService = {
         levelId: unit._id,
         ...(isClass1Demo ? CLASS1_DEMO_LESSON_FILTER : { status: contentStatus }),
       })
-        .select('_id order settings').sort('order').lean()
+        .select('_id order settings status').sort('order').lean()
       // Historical v2 progress stays in MongoDB, but the next-lesson
       // resolver teaches ONLY the new syllabus once the v3 lesson is ready.
       const lessons = isClass1Demo || (student.grade === 1 && unit.number === 1)
         ? preferClass1FirstDayLesson(lessonCandidates)
         : lessonCandidates
       for (const lesson of lessons) {
+        const isGrade3LessonPackage = ['g03-l01', 'g03-l02'].includes(
+          String(lesson.settings?.experienceId || ''),
+        )
         const activities = await Activity.find({
           lessonId: lesson._id,
           ...(isClass1Demo ? CLASS1_DEMO_ACTIVITY_FILTER : { status: contentStatus }),
-          core: { $ne: false },
-          required: { $ne: false },
+          ...(!isClass1Demo && !isGrade3LessonPackage
+            ? { core: { $ne: false }, required: { $ne: false } }
+            : {}),
           ...(isKGPilot ? { $nor: [{ type: 'PICTURE_CHOICE', 'content.pictureAsset.status': 'MISSING' }] } : {}),
         })
-          .select('_id order type content choices').sort('order').lean()
-        const playableActivities = isKGPilot
-          ? activities.filter((item) => !isMissingKGPilotPicture(item))
+          .select('_id order type content choices activityKey status stage core required voiceEnabled aiEnabled allowMic conversationGoal metadata')
+          .sort('order').lean()
+          const grade3ExperienceId = resolveGrade3StudentExperience({
+            grade: student.grade,
+            levelNumber: unit.number,
+            levelStatus: unit.status,
+            levelAvailability: unit.availability,
+            lessonStatus: lesson.status,
+            lessonSettings: lesson.settings,
+            activities,
+          })
+        const studentActivities = isGrade3LessonPackage
+          ? activities.filter((item) => item.core !== false && item.required !== false)
           : activities
+        const playableActivities = isKGPilot
+          ? studentActivities.filter((item) => !isMissingKGPilotPicture(item))
+          : studentActivities
         if (playableActivities.length) hasPlayableActivity = true
         if (!unitIsAccessible || !unitProgress) continue
         const done = new Set(unitProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
@@ -232,10 +250,20 @@ export const StudentLessonFastService = {
       lessonSettings: lesson.settings,
       activityKeys: activities.map(item => item.activityKey ?? ''),
     })
+    const grade3ExperienceId = resolveGrade3StudentExperience({
+      grade: student.grade,
+      levelNumber: level.number,
+      levelStatus: level.status ?? '',
+      levelAvailability: level.availability ?? '',
+      lessonStatus: lesson.status ?? '',
+      lessonSettings: lesson.settings,
+      activities,
+    })
     const lessonProgress = levelProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
     return {
       grade: student.grade,
-      experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      experienceId: class2Contract ? 'g02-l01' : grade3ExperienceId ||
+        ((isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined),
       ...(class2Contract ? { class2ChapterIntroduction: class2Contract.chapterIntroduction,
         class2Homework: class2Contract.homework } : {}),
       curriculumClass: { id: curriculumClass._id.toString(), grade: student.grade, name: curriculumClass.name, order: curriculumClass.order },

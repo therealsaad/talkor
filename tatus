@@ -1,0 +1,34 @@
+ backend/src/controllers/voice.controller.ts        |  46 [32m++++++[m
+ backend/src/curriculum/level-design-manifest.json  |  22 [32m+[m[31m--[m
+ backend/src/curriculum/roadmap.ts                  |   2 [32m+[m[31m-[m
+ backend/src/routes/voice.routes.ts                 |  11 [32m+[m[31m-[m
+ backend/src/schemas/voice.schema.ts                |  17 [32m++[m
+ backend/src/services/missJulie.service.ts          |  64 [32m++++++[m[31m--[m
+ .../src/services/student-lesson-fast.service.ts    |  44 [32m++++[m[31m-[m
+ client/components/lessons/lesson-experience.tsx    |  83 [32m++++++++[m[31m--[m
+ .../student/lesson/immersive-lesson-stage.tsx      |   6 [32m+[m
+ .../curriculum-explorer/CurriculumExplorer.tsx     |  13 [32m++[m
+ .../curriculum-explorer/TeachingPreview.tsx        |   4 [32m+[m
+ client/features/lessons/LevelDraftPreview.tsx      |  13 [32m+[m[31m-[m
+ .../grades/class-03/level-01/LevelExperience.tsx   |  66 [32m+++++++[m[31m-[m
+ .../lessons/grades/class-03/level-01/README.md     |  37 [32m+++[m[31m--[m
+ .../lessons/grades/class-03/level-01/activities.ts | 178 [32m+++++++++++++++++++[m[31m--[m
+ .../lessons/grades/class-03/level-01/assets.json   |  27 [32m+++[m[31m-[m
+ .../lessons/grades/class-03/level-01/config.ts     |  46 [32m+++[m[31m---[m
+ .../grades/class-03/level-02/LevelExperience.tsx   |  57 [32m++++++[m[31m-[m
+ .../lessons/grades/class-03/level-02/README.md     |  31 [32m++[m[31m--[m
+ .../lessons/grades/class-03/level-02/activities.ts | 123 [32m++++++++++++[m[31m--[m
+ .../lessons/grades/class-03/level-02/assets.json   |  22 [32m++[m[31m-[m
+ .../lessons/grades/class-03/level-02/config.ts     |  37 [32m++[m[31m---[m
+ client/features/lessons/level-studio.module.css    |   1 [32m+[m
+ client/features/lessons/types.ts                   |   2 [32m+[m[31m-[m
+ client/hooks/use-miss-julie-voice.ts               |  11 [32m+[m[31m-[m
+ .../class1-scene1-skip-run-1366x768.png            | Bin [31m523183[m -> [32m84893[m bytes
+ .../class1-scene2-walk-school-1366x768.png         | Bin [31m530834[m -> [32m1059605[m bytes
+ .../class1-scene3-smile-bell-1280x720.png          | Bin [31m469841[m -> [32m954023[m bytes
+ .../class1-scene4-jump-play-1366x768.png           | Bin [31m524974[m -> [32m1059598[m bytes
+ .../class1-scene5-celebration-1366x768.png         | Bin [31m533356[m -> [32m1059608[m bytes
+ .../class1-scene6-full-recitation-1366x768.png     | Bin [31m522302[m -> [32m1059606[m bytes
+ .../screenshots/class1-v3-adventure-1366x768.png   | Bin [31m521002[m -> [32m1059775[m bytes
+ client/services/voice-service.ts                   |  68 [32m+++++++[m[31m-[m
+ 33 files changed, 858 insertions(+), 173 deletions(-)

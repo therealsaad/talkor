@@ -1,9 +1,25 @@
 {
   "levelId": "g03-l02",
-  "status": "authored-assets-pending",
+  "status": "class2-activity-scenes-reused; remaining-assets-pending",
   "assetsRoot": "/lessons/class-03/level-02/",
   "introVideo": null,
-  "images": [],
+  "images": [
+    {
+      "id": "word-grove",
+      "path": "/lessons/class-02/level-01/backgrounds/word-grove.webp",
+      "usage": "Learn: introducing family and home vocabulary"
+    },
+    {
+      "id": "home-garden",
+      "path": "/lessons/class-02/level-01/backgrounds/home-garden.webp",
+      "usage": "Use, Perform and Unit Check: family and home speaking activities"
+    },
+    {
+      "id": "listening-meadow",
+      "path": "/lessons/class-02/level-01/backgrounds/listening-meadow.webp",
+      "usage": "Review: listening and recalling target language"
+    }
+  ],
   "animations": [],
   "audio": [],
   "music": null,
@@ -12,5 +28,5 @@
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "note": "Reuses the Class 2 student scene backgrounds and shared transitions. Do not add placeholders pointing at missing assets."
 }

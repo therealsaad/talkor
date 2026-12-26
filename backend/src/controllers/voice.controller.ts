@@ -9,6 +9,7 @@ import { ApiError } from '../utils/ApiError'
 import { VoiceWarmupService } from '../services/voice-warmup.service'
 import type { VoiceUploadRequest } from '../middleware/voice-upload'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
+import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { writeVoiceResponseStream } from '../services/voice-response-stream'
 import { withVoiceTiming } from '../services/voice-latency-context'
 
@@ -97,6 +98,51 @@ export const VoiceController = {
       res.off('close', onClose)
     }
   }, () => res.writableEnded && res.statusCode < 400)),
+
+  grade3StaffPreviewSynthesize: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || !['TEACHER', 'SCHOOL_ADMIN'].includes(req.auth.role) ||
+        !['g03-l01', 'g03-l02'].includes(req.body?.experienceId)) throw ApiError.forbidden()
+    const result = await VoiceService.synthesize(req.body.text, { purpose: 'CONVERSATION' })
+    if (!result.available || !result.audioBase64 || result.provider !== 'azure-neerja') {
+      throw ApiError.provider('The configured Talkora English teacher voice is unavailable')
+    }
+
+    const audio = Buffer.from(result.audioBase64, 'base64')
+    const contentType = result.contentType || 'audio/mpeg'
+    if (!audio.length || !hasExpectedAudioHeader(audio, contentType)) {
+      throw ApiError.provider('The configured Talkora English teacher voice returned invalid audio')
+    }
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('Content-Type', contentType)
+    res.setHeader('X-Voice-Provider', result.provider)
+    res.send(audio)
+  }),
+
+  grade3StaffPreviewTranscribe: catchAsync(async (req: Request, res: Response) => {
+    if (!req.auth || !['TEACHER', 'SCHOOL_ADMIN'].includes(req.auth.role) ||
+        !['g03-l01', 'g03-l02'].includes(req.body?.experienceId) || req.body?.sessionId) throw ApiError.forbidden()
+    const upload = req as VoiceUploadRequest
+    const file = upload.voiceFile
+    const durationMs = Number(upload.voiceFields?.durationMs)
+    if (!file?.size || file.size > 4 * 1024 * 1024 ||
+        !isSupportedVoiceAudioMimeType(file.mimetype) ||
+        !Number.isFinite(durationMs) || durationMs < 250 || durationMs > 12_000) {
+      throw ApiError.badRequest('Invalid Grade 3 staff preview recording')
+    }
+
+    const result = await VoiceService.transcribeAudio({
+      audioBase64: file.buffer.toString('base64'),
+      mimeType: file.mimetype,
+      durationMs,
+      mode: 'fast',
+    })
+    if (!result.available) {
+      throw ApiError.provider('Talkora speech recognition did not return a transcript')
+    }
+    if (!result.transcript?.trim()) throw ApiError.badRequest('No speech was detected. Please try again.')
+    res.setHeader('Cache-Control', 'no-store')
+    ok(res, result)
+  }),
 
   transcribe: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'sttRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()

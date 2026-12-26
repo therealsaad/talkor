@@ -1,21 +1,25 @@
 'use client'
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
+import Image from 'next/image'
 import type { LevelDesignConfig, LevelActivity, LevelInteractionConfig, SuggestedActivity } from './types'
 import { Class1TeachingPreview } from './grades/class-01/Class1TeachingPreview'
 import styles from './level-studio.module.css'
 
 /** Staff design preview only: no fake microphone scores, API calls, or student progression. */
-export function LevelDraftPreview({config,activities,suggestedActivities,interactions}:{config:LevelDesignConfig;activities:LevelActivity[];suggestedActivities:SuggestedActivity[];interactions:LevelInteractionConfig}) {
+export function LevelDraftPreview({config,activities,suggestedActivities,interactions,backgroundSrc}:{config:LevelDesignConfig;activities:LevelActivity[];suggestedActivities:SuggestedActivity[];interactions:LevelInteractionConfig;backgroundSrc?:string}) {
+  const resolvedBackground = backgroundSrc || (config.grade === 3
+    ? '/lessons/class-03/classroom-background.webp'
+    : undefined)
   // Class 1's authored chapter drafts get a teacher-and-board rehearsal stage.
   // No other grade (or the existing Class 1 Level 1 runtime) is affected.
   if (config.grade === 1 && config.level >= 2 && config.staffOnlyPreview && !config.studentPlayable) {
     return <Class1TeachingPreview config={config} activities={activities} />
   }
-  return <GenericLevelDraftPreview config={config} activities={activities} suggestedActivities={suggestedActivities} interactions={interactions} />
+  return <GenericLevelDraftPreview config={config} activities={activities} suggestedActivities={suggestedActivities} interactions={interactions} backgroundSrc={resolvedBackground} />
 }
 
-function GenericLevelDraftPreview({config,activities,suggestedActivities,interactions}:{config:LevelDesignConfig;activities:LevelActivity[];suggestedActivities:SuggestedActivity[];interactions:LevelInteractionConfig}) {
+function GenericLevelDraftPreview({config,activities,suggestedActivities,interactions,backgroundSrc}:{config:LevelDesignConfig;activities:LevelActivity[];suggestedActivities:SuggestedActivity[];interactions:LevelInteractionConfig;backgroundSrc?:string}) {
   const [selected,setSelected] = useState(0)
   const color = config.experience.palette
   const vars = {'--studio-bg':color.background,'--studio-bg-deep':color.backgroundDeep,'--studio-primary':color.primary,'--studio-secondary':color.secondary,'--studio-accent':color.accent,'--studio-ink':color.ink} as CSSProperties
@@ -25,6 +29,7 @@ function GenericLevelDraftPreview({config,activities,suggestedActivities,interac
   return <div className={styles.shell} style={vars}>
     <div className={styles.topline}><span>TEACHER DESIGN PREVIEW</span><strong>{config.id.toUpperCase()}</strong><span>{config.editorialStatus==='draft'?'DRAFT · NOT PLAYABLE':'EXISTING LESSON · DO NOT REPLACE'}</span></div>
     <div className={styles.stage} data-layout={config.experience.layout}>
+      {backgroundSrc ? <Image src={backgroundSrc} alt="" fill priority sizes="100vw" className={styles.background} /> : null}
       <div className={styles.scenery} aria-hidden="true"><span>{shapes[config.experience.motif]||'✧'}</span><span>{shapes[config.experience.motif]||'✧'}</span></div>
       <div className={styles.hero}>
         <div className={styles.eyebrow}>{config.gradeLabel} · Level {config.level}</div>
@@ -39,7 +44,7 @@ function GenericLevelDraftPreview({config,activities,suggestedActivities,interac
       </div>
     </div>
     <div className={styles.footer}>
-      <span><b>{activities.length}</b> approved-playable activities in this workspace</span>
+      <span><b>{activities.filter(activity => activity.approved).length}</b> approved-playable activities in this workspace</span>
       <span>Modes: {interactions.allowedModes.join(' · ')}</span>
     </div>
     <p className={styles.note}>This preview demonstrates each level’s distinct visual design. Nothing is unlocked or graded. Publishing requires approved activities, security checks, and MongoDB curriculum status.</p>

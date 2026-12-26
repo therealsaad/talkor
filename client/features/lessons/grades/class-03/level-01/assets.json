@@ -1,9 +1,30 @@
 {
   "levelId": "g03-l01",
-  "status": "authored-assets-pending",
+  "status": "class2-activity-scenes-reused; remaining-assets-pending",
   "assetsRoot": "/lessons/class-03/level-01/",
   "introVideo": null,
-  "images": [],
+  "images": [
+    {
+      "id": "word-grove",
+      "path": "/lessons/class-02/level-01/backgrounds/word-grove.webp",
+      "usage": "Learn: introducing About Me vocabulary"
+    },
+    {
+      "id": "school-gate",
+      "path": "/lessons/class-02/level-01/backgrounds/school-gate.webp",
+      "usage": "Use and Unit Check: practising self-introduction sentences"
+    },
+    {
+      "id": "story-bridge",
+      "path": "/lessons/class-02/level-01/backgrounds/story-bridge.webp",
+      "usage": "Perform: guided About Me role-play"
+    },
+    {
+      "id": "listening-meadow",
+      "path": "/lessons/class-02/level-01/backgrounds/listening-meadow.webp",
+      "usage": "Review: listening and recalling target language"
+    }
+  ],
   "animations": [],
   "audio": [],
   "music": null,
@@ -12,5 +33,5 @@
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "note": "Reuses the Class 2 student scene backgrounds and shared transitions. Add other approved optimized media only when available; do not add placeholders."
 }
