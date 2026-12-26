@@ -25,6 +25,18 @@ describe('reviewed semantic intelligence policy',()=>{
   expect(scopedMeaningQuestion('what does cricket mean?',scope,'en')).toBeNull()
   expect(scopedMeaningQuestion('what does favourite mean?',{...scope,independent:true},'mr')).toEqual({kind:'REPEAT_QUESTION',message:''})
  })
+ test('all 10 Colours vocabulary words have EN/HI/MR definitions and never leak during recall',()=>{
+  const colours=['red','blue','green','yellow','black','white','pink','orange','brown','purple']
+  for(const c of colours){
+   const scope={targets:[c],grammar:'not-required',independent:false}
+   for(const locale of ['en','hi','mr'] as const){
+    const def=scopedMeaningQuestion(`what does ${c} mean?`,scope,locale)
+    expect(def?.kind).toBe('DEFINE_TERM')
+    expect(def?.message.length).toBeGreaterThan(8)
+   }
+   expect(scopedMeaningQuestion(`what does ${c} mean?`,{...scope,independent:true},'en')).toEqual({kind:'REPEAT_QUESTION',message:''})
+  }
+ })
  test('help is ungraded and independent questions never reveal the model',()=>{
   process.env.TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED='true'
   expect(semanticHelpIntent('समजावून सांगा')).toBe('EXPLAIN_TASK')

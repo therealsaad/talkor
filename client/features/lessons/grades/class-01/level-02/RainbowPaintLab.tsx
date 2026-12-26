@@ -2,9 +2,8 @@
 import {useState} from 'react'
 import {useLanguage} from '@/components/i18n/language-provider'
 import styles from './rainbow-workshop.module.css'
+import { COLOUR_HEX as paints } from './ColourObjectArt'
 import plan from './colours-draft.json'
-
-const paints:Record<string,string>={red:'#d83b48',blue:'#326bd4',green:'#24834b',yellow:'#f6cf3d',black:'#242531',white:'#ffffff',pink:'#e67cad',orange:'#ee862d',brown:'#865639',purple:'#8852c8'}
 const copy={
  en:{title:'Paint and say',intro:'Pick a paint, fill the picture, then say its colour in English.',canvas:'Paint the balloon',prompt:'Try saying:',reset:'Start again',notice:'Staff activity preview. Taps are not spoken answers or saved progress.'},
  hi:{title:'रंग भरो और बोलो',intro:'रंग चुनो, चित्र में भरो, फिर अंग्रेज़ी में उसका नाम बोलो।',canvas:'गुब्बारे में रंग भरो',prompt:'बोलकर देखो:',reset:'फिर शुरू करो',notice:'शिक्षक पूर्वावलोकन। टैप से बोलने का उत्तर या प्रगति दर्ज नहीं होती।'},

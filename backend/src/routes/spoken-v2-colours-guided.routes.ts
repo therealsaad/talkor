@@ -204,7 +204,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  if(!res.destroyed&&!abort.signal.aborted){
  res.setHeader('Server-Timing',serverTimingHeader(timing))
  if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Colours guided turn timing',{...timing,accepted,fastRecall,fastSemantic,semanticSource:semantic?.source??'NONE'})
- ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,englishReturn,...(primary?{semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null,semanticPath:semanticDecisionPath(semantic)}:{}),...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext,englishReturn:personalized.englishReturn}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+ ok(res,{...audio,message,language,heard:category!=='silence',retry:!accepted,advance:accepted,evaluationSource,englishReturn,...(primary||semantic?{semanticSource:semantic?.source??'NONE',semanticVerdict:semantic?.verdict??null,semanticPath:semanticDecisionPath(semantic)}:{}),...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext,englishReturn:personalized.englishReturn}:{}),teachingSource:coached?'QWEN':'AUTHORED',...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
  }
 }))
 export default router

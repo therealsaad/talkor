@@ -5,6 +5,7 @@ import {useAuth} from '@/components/auth/auth-provider'
 import {useLanguage} from '@/components/i18n/language-provider'
 import {apiClient} from '@/lib/api-client'
 import {Class1AdventurePlayer} from '../../../Class1AdventurePlayer'
+import type {GuidedClassroomState} from '../../../use-story-voice'
 import {coloursPresentation} from './ColoursPreview'
 import plan from './colours-draft.json'
 const copy={
@@ -14,22 +15,27 @@ const copy={
 } as const
 /** No local completion or unlock. The same player and server-authorized cursor
  * are used; this page renders nothing interactive until the grant succeeds. */
-export function StudentColours(){
+export function StudentColours({autoStart=false}:{autoStart?:boolean}){
  const {status,role,student}=useAuth()
  const {locale}=useLanguage()
  const t=copy[locale]
  const [state,setState]=useState<'checking'|'locked'|'ready'>('checking')
+ const [initialGuidedState,setInitialGuidedState]=useState<GuidedClassroomState|undefined>(undefined)
  const [attempt,setAttempt]=useState(0)
  const eligible=status==='authenticated'&&role==='STUDENT'&&student?.grade===1
  useEffect(()=>{
-  if(!eligible){setState('locked');return}
+  if(!eligible){setState('locked');setInitialGuidedState(undefined);return}
   const abort=new AbortController()
   setState('checking')
-  void apiClient<{available:boolean;guidedState?:{revision:string}}>('/spoken-v2-student/colours/availability',{signal:abort.signal}).then(r=>{
-   if(!abort.signal.aborted)setState(r.available&&r.guidedState?.revision==='v1-colours-guided-draft'?'ready':'locked')
-  }).catch(()=>{if(!abort.signal.aborted)setState('locked')})
+  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>('/spoken-v2-student/colours/availability',{signal:abort.signal}).then(r=>{
+   if(!abort.signal.aborted){
+    const ready=r.available&&r.guidedState?.revision==='v1-colours-guided-draft'
+    setInitialGuidedState(ready?r.guidedState:undefined)
+    setState(ready?'ready':'locked')
+   }
+  }).catch(()=>{if(!abort.signal.aborted){setInitialGuidedState(undefined);setState('locked')}})
   return ()=>abort.abort()
  },[eligible,student,attempt])
- if(eligible&&state==='ready')return <Class1AdventurePlayer key={plan.levelId} plan={plan} presentation={coloursPresentation}/>
+ if(eligible&&state==='ready')return <Class1AdventurePlayer key={plan.levelId} plan={plan} presentation={coloursPresentation} initialGuidedState={initialGuidedState} autoStart={autoStart}/>
  return <main lang={locale} style={{padding:'2rem',display:'grid',gap:'1rem'}}><p role="status">{state==='checking'&&eligible?t.loading:t.locked}</p><Link href="/student/levels">{t.back}</Link>{eligible&&state==='locked'&&<button type="button" onClick={()=>setAttempt(i=>i+1)}>{t.retry}</button>}</main>
 }
