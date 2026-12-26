@@ -4,12 +4,16 @@ The companion AI repo supplies an isolated synthetic cloud adapter service.
 Do not set TALKORA_CLASS1_AI_URL to this service: canonical local model
 readiness and student release checks intentionally remain unchanged.
 
-Deploy the companion app to a Railway staging service using its runbook. Only
-that service needs provider keys. For this operator command, configure the
-following in an authorized staging workspace or operator shell:
+Deploy the companion app to a separate Railway staging service using its runbook.
+The supplied candidate host is `https://talkora-ai-private-production.up.railway.app`;
+before running, verify that this Railway service starts
+`server.cloud_pilot_app:app` (not `server.main`) and has the pilot variables
+configured. The hostname alone does not prove which app is deployed. Only that
+service needs provider keys. Configure the following in an authorized staging
+workspace or operator shell:
 
     TALKORA_CLOUD_PILOT_ENABLED=YES
-    TALKORA_CLOUD_PILOT_URL=https://<pilot-service-host>
+    TALKORA_CLOUD_PILOT_URL=https://talkora-ai-private-production.up.railway.app
     TALKORA_CLOUD_PILOT_KEY=<same independent pilot key>
     TALKORA_CLOUD_TEST_PROVIDER=mixlayer
 
