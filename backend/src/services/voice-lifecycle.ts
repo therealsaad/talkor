@@ -105,7 +105,7 @@ export async function probeLocalBrain(fetcher: typeof fetch = fetch, config:Node
       headers:{'X-Talkora-Service-Key':key},redirect:'error',signal:AbortSignal.timeout(3000),
     })
     if(!capabilities.ok){await capabilities.body?.cancel().catch(()=>undefined);return false}
-    return verifySemanticCapabilities(await capabilities.json(),CANONICAL_QWEN_MODEL,REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags(config)).passed
+    return verifySemanticCapabilities(await capabilities.json(),CANONICAL_QWEN_MODEL,REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags(config),expectedCloudProviderChain(config)).passed
   }catch{return false}
 }
 
