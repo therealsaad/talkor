@@ -36,7 +36,24 @@ export function semanticRegistryFingerprints(){
   count:rows.length,sha256:createHash('sha256').update(canonical(rows),'utf8').digest('hex')
  }]))
 }
-export function verifySemanticCapabilities(value:unknown,expectedModel:string,expectedPolicy?:string,requiredFlags:readonly string[]=[]){
+export type ExpectedCloudProviderChain = {
+ providerChain: string[]
+ primaryProvider: 'mixlayer'
+ primaryModel: 'qwen/qwen3.5-4b-free'
+ fallbackModel: 'qwen3:4b-instruct'
+}
+
+export function expectedCloudProviderChain(config:NodeJS.ProcessEnv=process.env):ExpectedCloudProviderChain|null{
+ if(config.TALKORA_CLOUD_STUDENT_TRAFFIC_ENABLED!=='YES')return null
+ return {
+  providerChain:(config.TALKORA_EXPECTED_BRAIN_PROVIDER_CHAIN||'').split(',').map(x=>x.trim()).filter(Boolean),
+  primaryProvider:'mixlayer',
+  primaryModel:'qwen/qwen3.5-4b-free',
+  fallbackModel:'qwen3:4b-instruct',
+ }
+}
+
+export function verifySemanticCapabilities(value:unknown,expectedModel:string,expectedPolicy?:string,requiredFlags:readonly string[]=[],expectedCloud?:ExpectedCloudProviderChain|null){
  if(!value||typeof value!=='object'||Array.isArray(value))return {passed:false,reason:'invalid_response'}
  const result=value as Record<string,unknown>
  if(result.version!==UNIVERSAL_SEMANTIC_VERSION||result.inferenceVerified!==false||result.studentReleaseCertified!==false)
@@ -57,7 +74,23 @@ export function verifySemanticCapabilities(value:unknown,expectedModel:string,ex
   const missingFlags=requiredFlags.filter(flag=>enabled[flag]!==true)
   if(missingFlags.length)return {passed:false,reason:'brain_semantic_flags_disabled',missingFlags}
  }
- return {passed:true,reason:'registries_and_configured_model_match',...(expectedPolicy?{evaluationPolicy:expectedPolicy}:{})}
+ if(!expectedCloud&&result.studentTrafficGateEnabled===true)
+  return {passed:false,reason:'unexpected_cloud_student_traffic_enabled'}
+ if(expectedCloud){
+  const chain=Array.isArray(result.providerChain)?result.providerChain as Array<Record<string,unknown>>:[]
+  const actual=chain.map(row=>({provider:row?.provider,model:row?.model}))
+  const expected=expectedCloud.providerChain.map((provider,index)=>({
+   provider,model:index===0?expectedCloud.primaryModel:index===expectedCloud.providerChain.length-1?expectedCloud.fallbackModel:
+     provider==='bytez'?'Qwen/Qwen3-4B-Instruct-2507':''
+  }))
+  if(expectedCloud.providerChain.length!==3||expectedCloud.providerChain.join(',')!=='mixlayer,bytez,ollama'||
+     JSON.stringify(actual)!==JSON.stringify(expected)||
+     result.primaryProvider!==expectedCloud.primaryProvider||result.primaryModel!==expectedCloud.primaryModel||
+     result.runtimeMode!=='approved-production-candidate'||result.studentTrafficGateEnabled!==true)
+   return {passed:false,reason:'provider_chain_mismatch'}
+ }
+ return {passed:true,reason:'registries_and_configured_model_match',...(expectedPolicy?{evaluationPolicy:expectedPolicy}:{}),
+  ...(expectedCloud?{primaryProvider:expectedCloud.primaryProvider,primaryModel:expectedCloud.primaryModel}: {})}
 }
 /** Authenticated preflight checks exact registry contents, not just HTTP readiness.
  * Also verifies effective remote flags for every locally requested scope.
@@ -70,6 +103,6 @@ export async function checkSemanticCapabilities(expectedPolicy?:string,requiredF
   const res=await fetch(brainOrigin()+'/v2/brain/semantic-capabilities',{method:'GET',redirect:'error',
    headers:{'X-Talkora-Service-Key':key},signal:AbortSignal.timeout(3500)})
   if(!res.ok)return {passed:false,reason:'http_status',status:res.status}
-  return verifySemanticCapabilities(await res.json(),CANONICAL_QWEN_MODEL,expectedPolicy,requiredFlags)
+  return verifySemanticCapabilities(await res.json(),CANONICAL_QWEN_MODEL,expectedPolicy,requiredFlags,expectedCloudProviderChain())
  }catch{return {passed:false,reason:'transport_or_invalid_response'}}
 }
