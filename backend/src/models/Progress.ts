@@ -58,6 +58,7 @@ export interface IProgress extends Document {
   homePractice?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number; attempt: string; levelId: Types.ObjectId }
   toysPractice?: IProgress['homePractice']
   greetingsReview?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number }
+  likesReview?: IProgress['likesPractice']
   likesPractice?: {
     lessonId: Types.ObjectId
     started: Date
@@ -144,6 +145,12 @@ const classTwoCheckpoint = new Schema({
   started: Date, watched: Boolean, cursor: Number, failedAttemptIds: [String], skippedSessionIds: [String], attempt: String, levelId: Schema.Types.ObjectId,
 }, { _id: false })
 
+const likesCheckpoint = new Schema({
+  lessonId: Schema.Types.ObjectId, started: Date, watched: Boolean, cursor: Number, attempt: String,
+  failedAttemptIds: { type: [String], default: [] },
+  skippedSessionIds: { type: [String], default: [] },
+}, { _id: false })
+
 const progressSchema = new Schema<IProgress>(
   {
     studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true, index: true },
@@ -151,11 +158,8 @@ const progressSchema = new Schema<IProgress>(
     curriculumVersion: { type: String, required: true, default: 'legacy' },
     levels: [levelProgressSchema],
     class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
-    likesPractice: { type: new Schema({
-      lessonId: Schema.Types.ObjectId, started: Date, watched: Boolean, cursor: Number, attempt: String,
-      failedAttemptIds: { type: [String], default: [] },
-      skippedSessionIds: { type: [String], default: [] },
-    }, { _id: false }), default: undefined },
+    likesPractice: { type: likesCheckpoint, default: undefined },
+    likesReview: { type: likesCheckpoint, default: undefined },
     homePractice: { type: classTwoCheckpoint, default: undefined },
     toysPractice: { type: classTwoCheckpoint, default: undefined },
     greetingsReview: { type: new Schema({ started: Date, watched: Boolean, cursor: Number, failedAttemptIds: [String], skippedSessionIds: [String] }, { _id: false }), default: undefined },

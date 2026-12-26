@@ -19,7 +19,7 @@ for (const [name, practice] of Object.entries({likes:likesPractice, home:homePra
     res.setHeader('Cache-Control','no-store')
     try {
       const state = await practice.readState(req.auth)
-      ok(res,{eligible:true, complete:state.sessionId===null})
+      ok(res,{eligible:true, complete:'complete' in state ? state.complete : state.sessionId===null})
     } catch (error) {
       if (!(error instanceof ApiError) || error.code!=='FORBIDDEN') throw error
       ok(res,{eligible:false})

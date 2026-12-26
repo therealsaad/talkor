@@ -1,5 +1,5 @@
 import { Types } from 'mongoose'
-import { likesPractice } from '../../src/services/likes-practice'
+import { approvedClassFourActivity, likesPractice } from '../../src/services/likes-practice'
 import { likesPrompts } from '../../src/curriculum/spoken-v2/likes'
 import { Progress } from '../../src/models/Progress'
 import { Student } from '../../src/models/Student'
@@ -85,6 +85,25 @@ test('final accepted turn completes the canonical level and awards server-owned 
   expect(update).toHaveBeenCalledWith(expect.objectContaining({'likesPractice.cursor':11}),
     {$inc:{'likesPractice.cursor':1},$set:{'likesPractice.failedAttemptIds':[]}})
   expect(complete).toHaveBeenCalledWith(actor.id,classId.toString(),levelId.toString(),70)
+
+  const completed={levels:[{levelId,status:'completed'}],likesPractice:state}
+  jest.mocked(Progress.findOne).mockReturnValue(query(completed))
+  const review=await likesPractice.readState(actor,'start')
+  expect(review).toMatchObject({complete:true,watched:true,cursor:0,sessionId:likesPrompts[0].id})
+  expect(review.attempt).not.toBe(state.attempt)
+  expect(update).toHaveBeenLastCalledWith(expect.objectContaining({'likesPractice.cursor':12}),
+    {$set:{likesReview:expect.objectContaining({cursor:0,attempt:review.attempt})}})
+  const replay={...state,attempt:review.attempt,cursor:11}
+  jest.mocked(Progress.findOne).mockReturnValue(query({...completed,likesReview:replay}))
+  await expect(likesPractice.readState(actor,'start')).resolves.toMatchObject({cursor:11,complete:true})
+  await expect(likesPractice.acknowledge(actor,'',id,ticket)).rejects.toThrow()
+  const replayTicket=await likesPractice.receipt(actor,id)
+  update.mockImplementationOnce((async()=>{replay.cursor++;return {modifiedCount:1}}) as never)
+  await likesPractice.acknowledge(actor,'',id,replayTicket)
+  expect(update).toHaveBeenLastCalledWith(expect.objectContaining({'likesReview.cursor':11}),
+    {$inc:{'likesReview.cursor':1},$set:{'likesReview.failedAttemptIds':[]}})
+  expect(complete).toHaveBeenCalledTimes(1)
+  expect(state.cursor).toBe(12)
 })
 
 test('three distinct evaluated misses allow a persisted non-mastery skip and reset for the next word',async()=>{
@@ -158,4 +177,13 @@ test('independent speaking assessment cannot be skipped after repeated unsuccess
     code:'FORBIDDEN',
   })
   expect(update).not.toHaveBeenCalled()
+})
+
+test('only approved playable activity lessons are eligible after the spoken release',()=>{
+  const approved={reviewStatus:'approved',studentPlayable:true}
+  expect(approvedClassFourActivity(approved)).toBe(true)
+  expect(approvedClassFourActivity(undefined)).toBe(false)
+  expect(approvedClassFourActivity({...approved,studentPlayable:false})).toBe(false)
+  expect(approvedClassFourActivity({...approved,reviewStatus:'pending'})).toBe(false)
+  expect(approvedClassFourActivity({...approved,spokenV2Release:'unsupported'})).toBe(false)
 })
