@@ -3,7 +3,7 @@ import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-in
 import { likesPractice } from '../services/likes-practice'
 import { likesId, likesFeedback, LIKES_SEMANTIC_REVISION } from '../curriculum/spoken-v2/likes'
 import { toysId, toyFeedback } from '../curriculum/spoken-v2/toys-and-play'
-import {homePractice,toysPractice} from '../services/my-home-practice'
+import {homePractice,toysPractice,homeReplayPractice,toysReplayPractice} from '../services/my-home-practice'
 import { homeFeedback, homeId, homeNarration, sentenceFeedback } from '../curriculum/spoken-v2/my-home'
 import {checkReviewTurn,reviewReceipt,retryGreeting} from '../services/greetings-review'
 import { Router } from 'express'
@@ -56,6 +56,7 @@ import { readSpokenNarration,prefetchSpokenNarration } from '../services/spoken-
 import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken-v2-teaching-access'
 import { greetingsId, greetingTurn, greetingFeedback } from '../curriculum/spoken-v2/greetings'
 const router=Router()
+const isReplayRequest=(req: {baseUrl?:string})=>req.baseUrl?.endsWith('/replay')===true
 const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g04-l01-s\d{2}|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
 function parse(body:unknown){
  const parsed=request.safeParse(body)
@@ -94,15 +95,17 @@ router.get('/availability',catchAsync(async(req,res)=>{
  checkProvider()
  const classTwo = ['greetings','home','toys','likes'].includes(String(req.query.lesson))
  const guidedState=!classTwo && await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
- res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),reviewVoiceRuntime:classTwo&&req.auth?.role==='STUDENT'&&reviewVoiceRuntimeEnabled(),reviewRealtime:classTwo&&req.auth?.role==='STUDENT'&&reviewRealtimeEnabled(),reviewProgressive:classTwo&&req.auth?.role==='STUDENT'&&reviewProgressiveEnabled(),...(guidedState?{guidedState}:{})})
+ res.setHeader('Cache-Control','no-store'); const replay=isReplayRequest(req)
+ ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),reviewVoiceRuntime:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewVoiceRuntimeEnabled(),reviewRealtime:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewRealtimeEnabled(),reviewProgressive:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewProgressiveEnabled(),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale,sessionId,greeting}=parse(req.body)
- const classTwoPractice=session.unit.levelId===toysId?toysPractice:session.unit.levelId===homeId?homePractice:null
+ const replay=isReplayRequest(req)
+ const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
  const review=likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
  if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
- else if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
+ else if(review)await (greeting ? checkReviewTurn(req.auth,sessionId,replay) : classTwoPractice!.checkTurn(req.auth,sessionId))
  const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
@@ -178,7 +181,8 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const upload=req as VoiceUploadRequest
  const fields=upload.voiceFields||{}
  const {sessionId,locale,session,greeting}=parse({sessionId:fields.sessionId,locale:fields.locale})
- const classTwoPractice=session.unit.levelId===toysId?toysPractice:session.unit.levelId===homeId?homePractice:null
+ const replay=isReplayRequest(req)
+ const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
  const review=likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
  const turnAttemptId=typeof fields.turnAttemptId==='string'?fields.turnAttemptId:''
@@ -186,7 +190,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   throw ApiError.badRequest('A microphone attempt identifier is required')
  }
  if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
- else if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
+ else if(review)await (greeting ? checkReviewTurn(req.auth,sessionId,replay) : classTwoPractice!.checkTurn(req.auth,sessionId))
  const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
@@ -335,11 +339,11 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   const audio=await reviewAudio(message,language,feedback.englishReturn||undefined,feedback.heard&&feedback.retry&&!feedback.advance&&!greeting.independent)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
-   if(review&&feedback.advance)await checkReviewTurn(req.auth,sessionId)
+   if(review&&feedback.advance)await checkReviewTurn(req.auth,sessionId,replay)
    if(res.destroyed||abort.signal.aborted)return
    const failedAttempts=review&&feedback.heard&&feedback.retry&&!greeting.independent&&turnAttemptId
-     ?await retryGreeting(req.auth,sessionId,turnAttemptId):undefined
-   ok(res,{...feedback,failedAttempts,message,language,...audio,ticket:review&&feedback.advance?reviewReceipt(sessionId,req.headers.authorization||''):undefined,teachingSource:sharedCoach||usable?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
+     ?await retryGreeting(req.auth,sessionId,turnAttemptId,replay):undefined
+   ok(res,{...feedback,failedAttempts,message,language,...audio,ticket:review&&feedback.advance?await reviewReceipt(req.auth,sessionId,req.headers.authorization||'',replay):undefined,teachingSource:sharedCoach||usable?'QWEN':'AUTHORED',...(decision?{evaluationSource:decision.evaluationSource,semanticSource:decision.semanticSource,semanticVerdict:decision.semanticVerdict}:{})})
   }
   return
  }

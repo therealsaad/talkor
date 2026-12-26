@@ -15,6 +15,6 @@ export function HomePreview() {
   return <StaffLesson lesson={home}/>
 }
 
-export function HomeLesson(props:{student?:boolean;cursor?:number}) {
+export function HomeLesson(props:{student?:boolean;cursor?:number;replay?:boolean}) {
   return <ClassTwoLesson lesson={home} {...props}/>
 }

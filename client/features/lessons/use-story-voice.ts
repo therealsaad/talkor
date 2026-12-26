@@ -27,6 +27,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const greetings=sessionId.startsWith('spoken-v2-g02-l01-')
  const home=sessionId.startsWith('spoken-v2-g02-l02-')
  const toys=sessionId.startsWith('spoken-v2-g02-l03-')
+ const replay=audience==='student'&&typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('mode')==='replay'
  const likes=sessionId.startsWith('spoken-v2-g04-l01-')
  const classTwo=likes||greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
@@ -35,7 +36,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const coloursReview=audience==='staff'&&staffRehearsal==='colours'
  const helloGuided=audience==='student'&&micro&&/^spoken-v2-g01-l01-s\d{2}-t\d{2}$/.test(sessionId)
  const coloursStudent=audience==='student'&&/^spoken-v2-g01-l02-s\d{2}(?:-t\d{2})?$/.test(sessionId)
- const baseEndpoint=audience==='student'?(coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'):universalReview?'/spoken-v2-staff-voice/universal':coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
+ const studentEndpoint=coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'
+ const baseEndpoint=audience==='student'?studentEndpoint+(replay?'/replay':''):universalReview?'/spoken-v2-staff-voice/universal':coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
  const endpoint=baseEndpoint+(micro?'/guided':'')
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
