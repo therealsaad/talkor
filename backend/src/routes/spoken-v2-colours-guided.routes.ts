@@ -1,3 +1,4 @@
+import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
 import {createTurnTimer,serverTimingHeader} from '../services/kg-turn-timing'
 import {logger} from '../utils/logger'
 import {Router} from 'express'
@@ -139,11 +140,12 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource:social.source})
   return
  }
- const semanticHelp=semanticHelpIntent(result.transcript)
+ const meaning=intelligenceEnabled()&&activeRubric?scopedMeaningQuestion(result.transcript,{targets:step.targets,grammar:activeRubric.grammar,independent:step.independent},observed):null
+ const semanticHelp=meaning?'REPEAT_QUESTION':semanticHelpIntent(result.transcript)
  if(process.env.TALKORA_ADAPTIVE_RETRY_ENABLED==='true'&&semanticMode()==='approve'&&universalSemanticEnabled()&&activeRubric&&!practice&&semanticHelp){
-  const reply=semanticTaskHelp(semanticHelp,observed,step.text,step.localized[observed],step.independent,activeRubric.grammar)
+  const reply=meaning?.kind==='DEFINE_TERM'?{message:meaning.message+' '+step.localized[observed],englishReturn:''}:semanticTaskHelp(semanticHelp,observed,step.text,step.localized[observed],step.independent,activeRubric.grammar)
   const language=spokenLanguage(observed),audio=await timer.time('tts',()=>azure(reply.message,language,abort.signal,reply.englishReturn||undefined))
-  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:step.independent?'REPEAT_QUESTION':semanticHelp})
+  if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,...reply,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED',retryStrategy:meaning?.kind??(step.independent?'REPEAT_QUESTION':semanticHelp)})
   return
  }
  const help=category==='accepted'?null:explicitPracticeHelp(practice,result.transcript,observed)

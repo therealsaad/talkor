@@ -1,4 +1,4 @@
-import {intelligenceEnabled} from '../services/semantic-intelligence'
+import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
 import { likesPractice } from '../services/likes-practice'
 import { likesId, likesFeedback, LIKES_SEMANTIC_REVISION } from '../curriculum/spoken-v2/likes'
 import { toysId, toyFeedback } from '../curriculum/spoken-v2/toys-and-play'
@@ -185,12 +185,13 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
    likesStudent||access?.audience==='staff',initial.heard)
   const taskLocale=intelligenceEnabled()?automaticSpokenLocale(result.transcript,result.languageCode,locale):locale
   const rubric=semanticEligible?registeredValidationRubric(likesId,LIKES_SEMANTIC_REVISION,step):undefined
-  const help=intelligenceEnabled()&&rubric?semanticHelpIntent(result.transcript):null
+  const meaning=intelligenceEnabled()&&rubric?scopedMeaningQuestion(result.transcript,{targets:step.targets,grammar:rubric.grammar,independent:step.independent},taskLocale):null
+  const help=intelligenceEnabled()&&rubric?(meaning?'REPEAT_QUESTION':semanticHelpIntent(result.transcript)):null
   if(help&&rubric){
-   const reply=semanticTaskHelp(help,taskLocale,step.text,taskLocale==='en'?step.text:session.prompt.locale[taskLocale],step.independent,rubric.grammar)
+   const reply=meaning?.kind==='DEFINE_TERM'?{message:meaning.message+' '+(taskLocale==='en'?step.text:session.prompt.locale[taskLocale]),englishReturn:''}:semanticTaskHelp(help,taskLocale,step.text,taskLocale==='en'?step.text:session.prompt.locale[taskLocale],step.independent,rubric.grammar)
    const language=spokenLanguage(taskLocale),audio=await azure(reply.message,language,abort.signal,reply.englishReturn||undefined)
    if(!res.destroyed&&!abort.signal.aborted){
-    res.setHeader('Cache-Control','no-store');ok(res,{...reply,...audio,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED_CLASSROOM_HELP',retryStrategy:step.independent?'REPEAT_QUESTION':help})
+    res.setHeader('Cache-Control','no-store');ok(res,{...reply,...audio,language,heard:true,retry:true,advance:false,teachingSource:'AUTHORED_CLASSROOM_HELP',retryStrategy:meaning?.kind??(step.independent?'REPEAT_QUESTION':help)})
    }
    return
   }

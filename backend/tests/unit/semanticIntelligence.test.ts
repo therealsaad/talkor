@@ -1,6 +1,6 @@
 import expressions from '../../src/curriculum/spoken-v2/semantic-intelligence-expressions.json'
 import likes from '../../src/curriculum/spoken-v2/semantic-likes-lesson-wide.json'
-import {capIncompleteVerdict,scopedIntelligenceCandidate} from '../../src/services/semantic-intelligence'
+import {capIncompleteVerdict,scopedIntelligenceCandidate,scopedMeaningQuestion} from '../../src/services/semantic-intelligence'
 import {semanticHelpIntent,semanticTaskHelp} from '../../src/services/semantic-adaptive-retry'
 describe('reviewed semantic intelligence policy',()=>{
  const before=process.env.TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED
@@ -17,6 +17,13 @@ describe('reviewed semantic intelligence policy',()=>{
   expect(capIncompleteVerdict('match',true)).toBe('partial')
   expect(capIncompleteVerdict('match',false)).toBe('match')
   expect(capIncompleteVerdict('retry',true)).toBe('retry')
+ })
+ test('factual help is scoped and does not disclose independent answers',()=>{
+  const scope={targets:['favourite'],grammar:'complete-opinion',independent:false}
+  expect(scopedMeaningQuestion('what does favorite mean?',scope,'en')?.message).toBe('Favourite means the one you like best.')
+  expect(scopedMeaningQuestion('favourite का मतलब क्या है',scope,'hi')?.kind).toBe('DEFINE_TERM')
+  expect(scopedMeaningQuestion('what does cricket mean?',scope,'en')).toBeNull()
+  expect(scopedMeaningQuestion('what does favourite mean?',{...scope,independent:true},'mr')).toEqual({kind:'REPEAT_QUESTION',message:''})
  })
  test('help is ungraded and independent questions never reveal the model',()=>{
   process.env.TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED='true'
