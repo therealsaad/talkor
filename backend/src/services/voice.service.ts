@@ -724,7 +724,7 @@ export const VoiceService = {
       if (session.metadata?.voiceTransport && !matchesVoiceTransport(session.metadata.voiceTransport, universalVoiceTransport(access))) throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
     }
     const provider = getSpeechProvider()
-    const result = await provider.transcribe(input)
+    const result = await provider.transcribe({...input,detectLanguage:Boolean(session?.metadata?.voiceTransport)})
     if (session && result.available && result.transcript?.trim()) {
       const language = (result as { languageCode?: string }).languageCode
       const saved = await VoiceSession.updateOne({ _id: session._id, studentId, status: 'active' }, { $set: {

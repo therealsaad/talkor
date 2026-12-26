@@ -17,6 +17,7 @@ import {guidedAccess,guidedPilotEligible,requireGuidedStep,verifyGuidedTicket} f
 import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
+import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
 import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
@@ -38,8 +39,8 @@ const WS = require('ws') as {
   }
 }
 type GuidedUnit='hello'|'colours'
-type Ticket = { token: string; studentId: string; sessionId: string; expires: number; timingId?: string; guidedPrompt?: string; guidedUnit?: GuidedUnit }
-type TicketScope=Pick<Ticket,'token'|'studentId'|'sessionId'|'guidedPrompt'|'guidedUnit'>
+type Ticket = { token: string; studentId: string; sessionId: string; expires: number; timingId?: string; guidedPrompt?: string; guidedUnit?: GuidedUnit; reviewPrompt?:string;reviewLocale?:ReviewLocale }
+type TicketScope=Pick<Ticket,'token'|'studentId'|'sessionId'|'guidedPrompt'|'guidedUnit'|'reviewPrompt'|'reviewLocale'>
 type UpstreamFactory=(url:string,options:{headers:Record<string,string>;maxPayload:number;handshakeTimeout:number})=>Peer
 const tickets = new Map<string, Ticket>()
 const activeStudents = new Set<string>()
@@ -65,6 +66,11 @@ async function authorize(ticket: TicketScope) {
   if (p.role !== 'STUDENT' || p.sub !== ticket.studentId) throw ApiError.forbidden()
   const student = await Student.findOne({ _id: p.sub, schoolId: p.schoolId, status: 'active' }).select('authVersion').lean()
   if (!student || (student.authVersion || 0) !== (p.sv || 0)) throw ApiError.unauthorized()
+  if(ticket.reviewPrompt){
+    if(!reviewRealtimeEnabled()||!ticket.reviewLocale)throw ApiError.forbidden()
+    const scope=await authorizeReviewVoice({id:p.sub,role:p.role,schoolId:p.schoolId},ticket.sessionId,'Bearer '+ticket.token,ticket.reviewLocale,ticket.reviewPrompt)
+    return {guidedScope:scope,session:null,schoolId:p.schoolId}
+  }
   if(ticket.guidedPrompt){
     const actor={id:p.sub,role:p.role,schoolId:p.schoolId}
     const unit=ticket.guidedUnit??'hello'
@@ -90,7 +96,7 @@ async function authorize(ticket: TicketScope) {
   if (!realtimeActivityAllowed(access.studentGrade, access.activity.activityKey, process.env.TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') &&
       !matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access)))
     throw ApiError.forbidden()
-  return {session,guidedScope:null,schoolId:p.schoolId}
+  return {session,guidedScope:null,schoolId:p.schoolId,autoLanguage:matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access))}
 }
 
 export async function issueRealtimeSttTicket(studentId: string, sessionId: string, token: string, correlation?: string) {
@@ -105,6 +111,12 @@ export async function issueGuidedRealtimeTicket(studentId:string,stepId:string,t
   const record={token,studentId,sessionId:stepId,guidedPrompt:promptTicket,guidedUnit:unit}
   await authorize(record)
   return reserveTicket(record,correlation)
+}
+export async function issueReviewRealtimeTicket(studentId:string,stepId:string,token:string,promptTicket:string,locale:ReviewLocale,correlation?:unknown){
+ if(!reviewRealtimeEnabled()||!promptTicket)throw ApiError.serviceUnavailable('Review realtime speech is not enabled')
+ const record={token,studentId,sessionId:stepId,reviewPrompt:promptTicket,reviewLocale:locale}
+ await authorize(record)
+ return reserveTicket(record,correlation)
 }
 function reserveTicket(record:TicketScope,correlation?:unknown){
   const studentId=record.studentId
@@ -170,13 +182,14 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
           if(!release){close(true);return}
           releaseGuided=release
         }
-        upstream = connectUpstream(sarvamRealtimeUrl(claimed.guidedPrompt?'auto':env.sarvamSttLanguage.trim(), claimed.guidedPrompt?'codemix':env.sarvamSttMode.trim()), {
+        const multilingual=Boolean(authorized.guidedScope||('autoLanguage' in authorized&&authorized.autoLanguage))
+        upstream = connectUpstream(sarvamRealtimeUrl(multilingual?'auto':env.sarvamSttLanguage.trim(), multilingual?'codemix':env.sarvamSttMode.trim()), {
           headers: { 'Api-Subscription-Key': env.sarvamApiKey }, maxPayload: 32_768, handshakeTimeout: 5_000,
         })
         // A provider may close immediately after its final frame. Do not erase
         // an already received guided final while Mongo rechecks its consent.
-        upstream.on('error', () => {if(!(claimed.guidedPrompt&&state==='saving'))close(true)})
-        upstream.on('close', () => {if(!(claimed.guidedPrompt&&state==='saving'))close(state !== 'closed')})
+        upstream.on('error', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(true)})
+        upstream.on('close', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(state !== 'closed')})
         upstream.on('message', (raw, isBinary) => {
           if (state === 'closed') return
           if (isBinary) { close(true); return }
@@ -190,7 +203,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             send(peer, { type: 'ready' })
           } else if (event.event === 'transcript.partial' && state === 'listening') {
             // No learner transcript is logged or persisted until the final.
-            if (!claimed.guidedPrompt && typeof event.text === 'string' && event.text.length <= 500)
+            if (!claimed.guidedPrompt && !claimed.reviewPrompt && typeof event.text === 'string' && event.text.length <= 500)
               send(peer, { type: 'partial', text: event.text })
           } else if (event.event === 'transcript.final' && state === 'finishing') {
             const final = finalTranscript(event)
@@ -201,13 +214,13 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
               if(guidedScope){
                 const receipt=guidedRecognitionReceipts.issue(guidedScope,final)
                 if(!receipt){close(true);return}
-                logger.info('Guided realtime STT completed',{unit:claimed.guidedUnit??'hello',durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,audioMs:bytes/32})
+                logger.info('Guided realtime STT completed',{unit:claimed.reviewPrompt?'review':claimed.guidedUnit??'hello',durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,audioMs:bytes/32})
                 recordVoiceTiming(claimed.timingId,'sarvamRealtime',{durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,success:true})
                 send(peer,{type:'final',recognitionReceipt:receipt})
                 close();return
               }
               if(!session){close(true);return}
-              const saved = await VoiceSession.updateOne({ _id: session._id, studentId: claimed.studentId, status: 'active' },
+              const saved = await VoiceSession.updateOne({ _id: session._id, studentId: claimed.studentId, status: 'active', ...(('autoLanguage' in authorized&&authorized.autoLanguage)?{'metadata.recognizedTranscript':{$exists:false}}:{}) },
                 { $set: { 'metadata.recognizedTranscript': final.transcript, 'metadata.recognitionProvider': 'sarvam',
                   'metadata.recognitionLanguage': final.languageCode || 'en-IN' } })
               if (state !== 'saving') return

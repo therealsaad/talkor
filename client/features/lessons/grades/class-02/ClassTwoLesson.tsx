@@ -1,5 +1,7 @@
 'use client'
 
+import { ReviewVoiceControls } from '../../ReviewVoiceControls'
+
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, House, Blocks, Mic, RotateCcw, Square } from 'lucide-react'
@@ -149,6 +151,7 @@ export function ClassTwoLesson({lesson,student=false,cursor=0}:{lesson:Lesson;st
             </div>}
             {status}
           </div>
+          <ReviewVoiceControls locale={locale} voice={voice}/>
           {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'??????':locale==='mr'?'????':'Skip'}</button>}
           <button disabled={!availabilityFailed && (!available || phase === 'feedback')}
             onClick={() => {
