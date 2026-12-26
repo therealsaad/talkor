@@ -203,7 +203,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             send(peer, { type: 'ready' })
           } else if (event.event === 'transcript.partial' && state === 'listening') {
             // No learner transcript is logged or persisted until the final.
-            if (!claimed.guidedPrompt && !claimed.reviewPrompt && typeof event.text === 'string' && event.text.length <= 500)
+            if (!claimed.guidedPrompt && typeof event.text === 'string' && !claimed.reviewPrompt && event.text.length <= 500)
               send(peer, { type: 'partial', text: event.text })
           } else if (event.event === 'transcript.final' && state === 'finishing') {
             const final = finalTranscript(event)

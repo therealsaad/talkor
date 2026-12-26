@@ -42,7 +42,7 @@ test('reopening is bounded, visible, online and never after advancement',()=>{
   assert.equal(canReopenReviewMic({...good,...patch}),false)
 })
 test('shared story, generic lesson and recorder use the runtime; KG untouched',async()=>{
- for(const path of ['../features/lessons/use-story-voice.ts','../components/lessons/lesson-experience.tsx','../hooks/use-audio-recorder.ts']){
+ for(const path of ['../features/lessons/use-story-voice.ts','../components/lessons/lesson-experience.tsx','../hooks/use-audio-recorder.ts','../components/lessons/conversation-engine.tsx']){
   const source=await readFile(new URL(path,import.meta.url),'utf8')
   assert.match(source,/monitorMicrophoneLoss/)
   assert.match(source,/requestKGMicrophone/)

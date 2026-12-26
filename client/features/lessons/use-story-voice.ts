@@ -321,7 +321,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     // A quiet/short word may be missed by local VAD. The two authorized Class 1
     // guided lessons may send this already captured recording to Sarvam for a
     // real decision; never credit the VAD signal, keep all size/time guards.
-    if((!heard&&!detectorUnavailable&&!guidedClass1&&!reviewStudent)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
+    if((!heard&&!detectorUnavailable&&!guidedClass1)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(classTwo&&audience==='student'&&turnAttemptId)form.append('turnAttemptId',turnAttemptId);if(guided)form.append('guided','1');if((micro||classTwo||universalReview)&&promptTicket)form.append('ticket',promptTicket);if((micro||universalReview)&&teacherContext)form.append('teacherContext',teacherContext);if((micro&&guidedProgressive||reviewStudent&&reviewProgressive)&&supportsSupportStream())form.append('progressive','1')
