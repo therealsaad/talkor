@@ -10,6 +10,7 @@ import { LanguageSelector, useLanguage } from '@/components/i18n/language-provid
 import { JulieGardenActor } from '../../JulieGardenActor'
 import { useStoryVoice } from '../../use-story-voice'
 import { Introduction, StudentFilm } from './level-01/GreetingsPreview'
+import { class2ReplayContinueHref } from './class2-replay-navigation'
 import styles from './level-02/home.module.css'
 
 
@@ -58,7 +59,7 @@ export function StaffLesson({lesson}:{lesson:Lesson}) {
   return <ClassTwoLesson key={lesson.level} lesson={lesson}/>
 }
 
-export function ClassTwoLesson({lesson,student=false,cursor=0}:{lesson:Lesson;student?:boolean;cursor?:number}) {
+export function ClassTwoLesson({lesson,student=false,cursor=0,replay=false}:{lesson:Lesson;student?:boolean;cursor?:number;replay?:boolean}) {
   const {level,title,movie,cards} = lesson
   const SymbolIcon = level === 3 ? Blocks : House
   const [film,setFilm] = useState(!student && !!movie)
@@ -97,12 +98,18 @@ export function ClassTwoLesson({lesson,student=false,cursor=0}:{lesson:Lesson;st
     }
   }, [available, availabilityFailed, phase, id])
 
-  if (film && movie && lesson.duration) return <StudentFilm source={movie} duration={lesson.duration} finish={async()=>{
+  if (student&&replay&&last&&phase==='feedback') return <main className={styles.room}>
+    <h1>Replay complete</h1>
+    <p>Your original Class 2 progress and rewards are unchanged.</p>
+    <Link href="/student/levels">Return to Learning Map</Link>
+    <Link href={class2ReplayContinueHref()}>Continue Learning</Link>
+  </main>
+  if (film && movie && lesson.duration) return <StudentFilm source={movie} duration={lesson.duration} mapHref={student?'/student/levels':undefined} finish={async()=>{
     narratePreview.current = true
     autoplay.current = true
     setFilm(false)
   }}/>
-  if (film && movie) return <Introduction source={movie} title={title} finish={()=>setFilm(false)}/>
+  if (film && movie) return <Introduction source={movie} title={title} mapHref={student?'/student/levels':'/school/teacher-dashboard#class2-learning-map'} finish={()=>setFilm(false)}/>
   const status = availabilityFailed ? t.offline : !available ? t.loading :
     retry && problem ? t[problem] : voice.messageKind === 'feedback' && voice.message ? voice.message :
     phase === 'error' ? t.service : phase === 'idle' && last ? t.independent : t[phase]
@@ -114,6 +121,7 @@ export function ClassTwoLesson({lesson,student=false,cursor=0}:{lesson:Lesson;st
     <header className={styles.bar}>
       {!student && <>
       <Link href="/school/curriculum-map?curriculum=spoken-v2" aria-label="Curriculum"><ArrowLeft size={21}/></Link>
+      <Link href="/school/teacher-dashboard#class2-learning-map">Learning Map</Link>
       <strong>{t.preview}</strong>
       {movie ? <button onClick={()=>{voice.stop();setFilm(true)}}>Introduction</button>
         : <span data-pending="true">{pending[locale]}</span>}
@@ -124,6 +132,7 @@ export function ClassTwoLesson({lesson,student=false,cursor=0}:{lesson:Lesson;st
       }}>
         {cards.map((c,i) => <option key={i} value={i}>{i+1}. {c.word}</option>)}
       </select></>}
+      {student && <Link href="/student/levels">Learning Map</Link>}
       <LanguageSelector/>
     </header>
     <div className={styles.stage} data-stage="">

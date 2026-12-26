@@ -2,7 +2,7 @@ import { Progress } from '../models/Progress'
 import { ApiError } from '../utils/ApiError'
 
 // Only the speech handler can add evidence. Skip never issues an accepted ticket.
-export async function practiceRetry(field:'greetingsReview'|'homePractice'|'toysPractice',
+export async function practiceRetry(field:'greetingsReview'|'homePractice'|'toysPractice'|'greetingsReplay'|'homeReplay'|'toysReplay',
   scope:Record<string,unknown>, cursor:number, id:string, attemptId?:string) {
   const failures=field+'.failedAttemptIds'
   const filter={...scope,[field+'.cursor']:cursor,[field+'.watched']:true}

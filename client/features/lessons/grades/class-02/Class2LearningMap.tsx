@@ -49,8 +49,7 @@ function studentState(unit: StudentCurriculumUnit | undefined): StudentState {
 
 function stateLabel(state: StudentState) {
   if (state === 'completed') return 'Completed'
-  if (state === 'in-progress') return 'In progress'
-  if (state === 'unlocked') return 'Unlocked'
+  if (state === 'in-progress' || state === 'unlocked') return 'Current'
   return 'Locked'
 }
 
@@ -62,6 +61,11 @@ export function Class2LearningMap({
   units?: readonly StudentCurriculumUnit[]
 }) {
   const staff = mode === 'staff'
+  const currentLevel = staff ? undefined : CLASS2_IMPLEMENTED_LEVELS.find((level) => {
+    const state = studentState(units.find((item) => item.unitNumber === level.number))
+    return state === 'unlocked' || state === 'in-progress'
+  })
+  const continueHref = currentLevel?.studentHref ?? '/student/levels'
 
   return (
     <section className={styles.map} aria-labelledby="class2-learning-map-title">
@@ -82,14 +86,18 @@ export function Class2LearningMap({
           const state = staff ? 'unlocked' : studentState(unit)
           const completed = state === 'completed'
           const locked = state === 'locked'
-          const href = staff ? level.staffHref : level.studentHref
+          const href = staff
+            ? level.staffHref
+            : completed
+              ? `${level.studentHref}?mode=replay&returnTo=${encodeURIComponent(continueHref)}`
+              : level.studentHref
           const action = staff
             ? `Preview Level ${level.number}`
             : completed
-              ? `Review Level ${level.number}`
+              ? 'Replay Lesson'
               : state === 'in-progress'
-                ? `Resume Level ${level.number}`
-                : `Start Level ${level.number}`
+                ? 'Continue Learning'
+                : 'Continue Learning'
 
           return (
             <article key={level.number} className={`${styles.card} ${styles[state]}`} aria-label={`Level ${level.number}: ${level.title}, ${staff ? 'preview unlocked' : stateLabel(state)}`}>
@@ -102,7 +110,7 @@ export function Class2LearningMap({
               <div className={styles.footer}>
                 <span className={styles.state}>{staff ? 'Preview unlocked' : stateLabel(state)}</span>
                 {locked ? (
-                  <span className={styles.lockedMessage}>Complete the previous level first</span>
+                  <span className={styles.lockedMessage}>Complete Previous Level</span>
                 ) : (
                   <Link className={styles.action} href={href}>
                     <Play size={15} aria-hidden="true" /> {action}

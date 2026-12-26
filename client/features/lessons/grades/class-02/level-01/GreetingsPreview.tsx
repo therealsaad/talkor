@@ -12,6 +12,7 @@ import { Mic } from 'lucide-react'
 import sequence from '../../../../../../backend/src/curriculum/spoken-v2/greetings-turns.json'
 import { useStoryVoice, type StoryVoicePhase } from '../../../use-story-voice'
 import { JulieGardenActor } from '../../../JulieGardenActor'
+import { class2ReplayContinueHref } from '../class2-replay-navigation'
 import draft from './greetings-draft.json'
 import s from './greetings.module.css'
 
@@ -31,7 +32,7 @@ const movie = '/lessons/spoken-v2/class-02/level-01/greetings-and-manners-introd
 
 type StaffFilmProps = { source?: string; title?: string; finish: () => void }
 
-export function Introduction(props: StaffFilmProps) {
+export function Introduction(props: StaffFilmProps & { mapHref?: string }) {
   const [status, setStatus] = useState<'loading'|'ready'|'error'>('loading')
   const {source = movie, title = 'Greetings and Manners', finish} = props
   return <section className={s.film}>
@@ -43,6 +44,7 @@ export function Introduction(props: StaffFilmProps) {
     <footer>
       <span role="status">{status === 'loading' ? 'Loading introduction…' :
         status === 'error' ? 'Video unavailable. Reload to retry.' : 'English introduction'}</span>
+      {props.mapHref && <Link className={s.back} href={props.mapHref}>Learning Map</Link>}
       <button onClick={finish}>Preview teaching →</button>
     </footer>
   </section>
@@ -71,7 +73,7 @@ const modes: Record<StoryVoicePhase, Mode> = {
 
 type Position = {index:number;part:number}
 const pictures = [[0],[1],[2],[3,4,4],[5],[6],[7],[8,9],[0,10,11],[7],[0],[0,6],[0,4]]
-export function StudentFilm({finish,source=movie,duration=90}:{finish:()=>Promise<void>;source?:string;duration?:number}) {
+export function StudentFilm({finish,source=movie,duration=90,mapHref}:{finish:()=>Promise<void>;source?:string;duration?:number;mapHref?:string}) {
   const ref=useRef<HTMLVideoElement>(null)
   const playedThrough=useRef(0)
   const [resume,setResume]=useState(false)
@@ -82,7 +84,9 @@ export function StudentFilm({finish,source=movie,duration=90}:{finish:()=>Promis
     if(v)void v.play().then(()=>setResume(false)).catch(()=>setResume(true))
   },[])
   useEffect(()=>{play()},[play])
+  useEffect(()=>()=>{const video=ref.current;if(video){video.pause();video.removeAttribute('src');video.load()}},[])
   return <section className={s.cinema}>
+    {mapHref && <Link className={s.back} href={mapHref}>Learning Map</Link>}
     <video ref={ref} className={s.video} controls={false} playsInline disablePictureInPicture disableRemotePlayback
       tabIndex={-1} src={source} lang="en" aria-label="English introduction" preload="auto"
       onContextMenu={e=>e.preventDefault()} onKeyDown={e=>e.preventDefault()} onWaiting={()=>setLoading(true)}
@@ -116,8 +120,8 @@ export function StudentFilm({finish,source=movie,duration=90}:{finish:()=>Promis
   </section>
 }
 
-export function Classroom({student=false,position,watched=false,finishFilm}:{
-  student?:boolean;position?:Position;watched?:boolean;finishFilm?:()=>Promise<void>
+export function Classroom({student=false,position,watched=false,finishFilm,replay=false}:{
+  student?:boolean;position?:Position;watched?:boolean;finishFilm?:()=>Promise<void>;replay?:boolean
 }={}) {
   const { locale } = useLanguage()
   const [intro, setIntro] = useState(!watched)
@@ -176,14 +180,20 @@ export function Classroom({student=false,position,watched=false,finishFilm}:{
   }, [available, correct, voice.skipped, intro, last, part, turns.length, locale, id])
 
   const picture=guided?pictures[state.index]?.[part]:undefined
-  if(student&&last&&correct)return <main className={s.page}>Practice saved. Pronunciation review pending.</main>
+  if(student&&replay&&last&&correct)return <main className={s.page}>
+    <h1>Replay complete</h1>
+    <p>Your original Class 2 progress and rewards are unchanged.</p>
+    <Link href="/student/levels">Return to Learning Map</Link>
+    <Link href={class2ReplayContinueHref()}>Continue Learning</Link>
+  </main>
   return <main className={s.page}>
     <header>
-      {student?<strong>Class 2 · Level 1</strong>:<> <Link href="/school/curriculum-map?curriculum=spoken-v2">← Curriculum</Link>
+      {student?<><strong>Class 2 · Level 1</strong><Link className={s.back} href="/student/levels">Learning Map</Link></>:<> <Link href="/school/curriculum-map?curriculum=spoken-v2">← Curriculum</Link>
+      <Link className={s.back} href="/school/teacher-dashboard#class2-learning-map">Learning Map</Link>
       <strong>Staff preview · No scores or saved progress</strong></>}
       <LanguageSelector />
     </header>
-    {intro && student ? <StudentFilm finish={async()=>{await finishFilm!();setIntro(false)}}/> : intro ? <Introduction finish={() => open(state.index)} /> :
+    {intro && student ? <StudentFilm mapHref="/student/levels" finish={async()=>{await finishFilm!();setIntro(false)}}/> : intro ? <Introduction mapHref="/school/teacher-dashboard#class2-learning-map" finish={() => open(state.index)} /> :
     <section className={s.stage}>
       <div className={s.scene}>
         <Entrance />

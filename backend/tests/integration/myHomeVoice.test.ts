@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { homePractice } from '../../src/services/my-home-practice'
+import { homePractice, homeReplayPractice, toysReplayPractice } from '../../src/services/my-home-practice'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Level } from '../../src/models/Level'
 import { Types } from 'mongoose'
@@ -21,6 +21,7 @@ import { classTwoPractice } from '../../src/services/class-two-practice'
 import { ProgressService } from '../../src/services/progress.service'
 import { toyPrompts } from '../../src/curriculum/spoken-v2/toys-and-play'
 import { homePrompts } from '../../src/curriculum/spoken-v2/my-home'
+import { reviewState, turns } from '../../src/services/greetings-review'
 
 const app = express()
 app.use(express.json())
@@ -245,4 +246,68 @@ test('final Level 2 acknowledgement completes the level and unlocks Level 3', as
   const saved=await Progress.findById(progress.id).lean()
   expect(saved?.levels.find(item=>item.levelId.equals(second.id))).toMatchObject({status:'completed'})
   expect(saved?.levels.find(item=>item.levelId.equals(third.id))).toMatchObject({status:'unlocked'})
+}, 60000)
+
+test('completed Class 2 replay uses a separate cursor and cannot change student progression', async () => {
+  const school=await School.create({name:'Replay isolation',code:'QA2REPLAY',passwordHash:'fixture'})
+  const student=await Student.create({schoolId:school.id,grade:2,fullName:'Replay Learner',rollNumber:'4',passwordHash:'fixture'})
+  const grade=await CurriculumClass.create({grade:2,name:'Class Two Replay',order:5,status:'active'})
+  const level=(number:number,title:string,requiredLevelId?:string)=>Level.create({
+    classId:grade.id,number,title,place:title,order:number,status:'active',availability:'PUBLISHED',
+    ...(requiredLevelId?{requiredLevelId}:{}),
+  })
+  const first=await level(1,'Greetings and Manners')
+  const second=await level(2,'My Home',first.id)
+  const third=await level(3,'Toys and Play',second.id)
+  const originalAttempt=randomUUID()
+  const progress=await Progress.create({studentId:student.id,classId:grade.id,xp:95,stars:4,levels:[
+    {levelId:first.id,status:'completed',completedAt:new Date()},
+    {levelId:second.id,status:'completed',completedAt:new Date()},
+    {levelId:third.id,status:'unlocked'},
+  ],homePractice:{levelId:second.id,started:new Date(),watched:true,cursor:homePrompts.length,attempt:originalAttempt}})
+  const actor={role:'STUDENT',id:student.id,schoolId:school.id}
+  const replay=await homeReplayPractice.readState(actor,'start')
+  expect(replay).toMatchObject({watched:false,cursor:0,sessionId:homePrompts[0].id})
+  expect(replay.attempt).not.toBe(originalAttempt)
+  await Progress.updateOne({_id:progress.id},{$set:{'homeReplay.started':new Date(Date.now()-81000)}})
+  const watched=await homeReplayPractice.readState(actor,'finish',replay.attempt)
+  expect(watched).toMatchObject({watched:true,cursor:0,sessionId:homePrompts[0].id})
+  const ticket=await homeReplayPractice.receiptFor(actor,homePrompts[0].id,'Bearer replay')
+  await homeReplayPractice.acknowledge(actor,'Bearer replay',homePrompts[0].id,ticket)
+  const saved=await Progress.findById(progress.id).lean()
+  expect(saved).toMatchObject({
+    xp:95,stars:4,
+    levels:[{status:'completed'},{status:'completed'},{status:'unlocked'}],
+    homePractice:{cursor:homePrompts.length,watched:true,attempt:originalAttempt},
+    homeReplay:{cursor:1,watched:true},
+  })
+  await expect(toysReplayPractice.readState(actor,'start')).rejects.toMatchObject({statusCode:403})
+  await expect(homeReplayPractice.readState({...actor,role:'TEACHER'},'start')).rejects.toMatchObject({statusCode:403})
+}, 60000)
+
+test('completed Greetings replay starts at its own introduction cursor without resetting saved progress', async () => {
+  const school=await School.create({name:'Greetings replay isolation',code:'QA2GREETREPLAY',passwordHash:'fixture'})
+  const student=await Student.create({schoolId:school.id,grade:2,fullName:'Greeting Learner',rollNumber:'5',passwordHash:'fixture'})
+  const grade=await CurriculumClass.create({grade:2,name:'Class Two Greetings Replay',order:6,status:'active'})
+  const first=await Level.create({classId:grade.id,number:1,title:'Greetings and Manners',place:'Greetings',order:1,status:'active',availability:'PUBLISHED'})
+  const second=await Level.create({classId:grade.id,number:2,title:'My Home',place:'Home',order:2,status:'active',availability:'PUBLISHED',requiredLevelId:first.id})
+  const originalCursor=turns.length
+  const progress=await Progress.create({studentId:student.id,classId:grade.id,xp:42,stars:2,levels:[
+    {levelId:first.id,status:'completed',completedAt:new Date()},
+    {levelId:second.id,status:'unlocked'},
+  ],greetingsReview:{started:new Date(),watched:true,cursor:originalCursor}})
+  const actor={role:'STUDENT',id:student.id,schoolId:school.id}
+  const replay=await reviewState(actor,'start',true)
+  expect(replay).toMatchObject({watched:false,cursor:0,turn:turns[0],replay:true})
+  await Progress.updateOne({_id:progress.id},{$set:{'greetingsReplay.started':new Date(Date.now()-91000)}})
+  await expect(reviewState(actor,'finish',true,randomUUID())).rejects.toMatchObject({statusCode:409})
+  await expect(reviewState(actor,'finish',true,replay.attempt)).resolves.toMatchObject({watched:true,cursor:0,turn:turns[0],replay:true})
+  const saved=await Progress.findById(progress.id).lean()
+  expect(saved).toMatchObject({
+    xp:42,stars:2,
+    levels:[{status:'completed'},{status:'unlocked'}],
+    greetingsReview:{watched:true,cursor:originalCursor},
+    greetingsReplay:{watched:true,cursor:0},
+  })
+  await expect(reviewState({...actor,role:'TEACHER'},'start',true)).rejects.toMatchObject({statusCode:403})
 }, 60000)
