@@ -105,7 +105,12 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
  const review=likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
  if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
- else if(review)await (greeting ? checkReviewTurn(req.auth,sessionId,replay) : classTwoPractice!.checkTurn(req.auth,sessionId))
+ else if(!replay){
+  if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
+ }else if(review){
+  if(greeting)await checkReviewTurn(req.auth,sessionId,true)
+  else await classTwoPractice!.checkTurn(req.auth,sessionId)
+ }
  const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
@@ -190,7 +195,12 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   throw ApiError.badRequest('A microphone attempt identifier is required')
  }
  if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
- else if(review)await (greeting ? checkReviewTurn(req.auth,sessionId,replay) : classTwoPractice!.checkTurn(req.auth,sessionId))
+ else if(!replay){
+  if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
+ }else if(review){
+  if(greeting)await checkReviewTurn(req.auth,sessionId,true)
+  else await classTwoPractice!.checkTurn(req.auth,sessionId)
+ }
  const access=review?null:await resolveTeachingAccess(session,req.auth)
  if(await guidedClassroomEligible(req.auth))throw ApiError.conflict('Resume the guided classroom')
  if(res.destroyed)return
