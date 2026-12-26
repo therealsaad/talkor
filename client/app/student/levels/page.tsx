@@ -7076,6 +7076,11 @@ import {
 import {
   Class2LearningMap,
 } from '@/features/lessons/grades/class-02/Class2LearningMap'
+import {
+  Class1JourneyModal,
+  earnedStarsForProgress,
+} from '@/features/lessons/grades/class-01/Class1JourneyModal'
+import { apiClient } from '@/lib/api-client'
 
 type MapStatus =
   | 'CURRENT'
@@ -7349,6 +7354,10 @@ export default function AdventureMapPage() {
     setEntering,
   ] =
     useState(false)
+
+  const [class1ModalWorld, setClass1ModalWorld] = useState<World | null>(null)
+  const [class1ModalBusy, setClass1ModalBusy] = useState(false)
+  const [class1ModalError, setClass1ModalError] = useState('')
 
   useEffect(() => {
     if (session?.student?.grade === 0) { setLoading(false); return }
@@ -7806,6 +7815,45 @@ export default function AdventureMapPage() {
     }
   }
 
+  function class1UnitFor(number: number) {
+    return curriculum?.units.find(item => Number(item.unitNumber) === number)
+  }
+
+  function class1ReplayEndpoint(unit: NonNullable<ReturnType<typeof class1UnitFor>>): string | null {
+    if (unit.curriculumVersion === 'spoken-v2-g01-l01') return '/spoken-v2-student/guided/replay/start'
+    if (unit.curriculumVersion === 'spoken-v2-g01-l02') return '/spoken-v2-student/colours/guided/replay/start'
+    return null
+  }
+
+  async function startClass1Replay(world: World) {
+    const unit = class1UnitFor(world.number)
+    const targetLesson = unit?.lessons[0]
+    if (!unit || !targetLesson?.id) {
+      setClass1ModalError('This level is not ready to replay yet. Please refresh and try again.')
+      return
+    }
+    setClass1ModalBusy(true)
+    setClass1ModalError('')
+    try {
+      const replayEndpoint = class1ReplayEndpoint(unit)
+      if (replayEndpoint) {
+        await apiClient(replayEndpoint, { method: 'POST' })
+      }
+      setClass1ModalWorld(null)
+      setEntering(true)
+      setSelected(world.number)
+      focusCamera(world, 1.48)
+      const message = `Let's replay ${world.name} from the beginning! Your saved progress is safe.`
+      setJulieMessage(message)
+      void speakJulie(message)
+      router.push(`/student/lesson/${encodeURIComponent(targetLesson.id)}?mode=replay`)
+    } catch (cause) {
+      setClass1ModalError(cause instanceof Error ? cause.message : 'Unable to start replay right now.')
+    } finally {
+      setClass1ModalBusy(false)
+    }
+  }
+
   function chooseWorld(
     world: World,
   ) {
@@ -7813,6 +7861,31 @@ export default function AdventureMapPage() {
       statusFor(world.number)
 
     setSelected(world.number)
+
+    // Class 1 game-style journey map: Completed levels always open replay/achievements;
+    // in-progress levels let students continue OR practise from the beginning safely.
+    if (student?.grade === 1) {
+      const unit = class1UnitFor(world.number)
+      const progress = unit?.progress ?? 0
+      if (status === 'COMPLETED' || (status === 'CURRENT' && progress > 0 && progress < 100)) {
+        setClass1ModalError('')
+        setClass1ModalWorld(world)
+        focusCamera(world, 1.13)
+        const prompt = status === 'COMPLETED'
+          ? `You completed ${world.name}! Would you like to replay it or see your stars?`
+          : `Welcome back to ${world.name}! Continue learning or practise from the beginning.`
+        setJulieMessage(prompt)
+        void speakJulie(prompt)
+        return
+      }
+      if (status === 'UPCOMING') {
+        focusCamera(world, 1.13)
+        const message = `${world.name} is coming soon! Miss Julie is preparing it for your class.`
+        setJulieMessage(message)
+        void speakJulie(message)
+        return
+      }
+    }
 
       if (
       status === 'CURRENT' ||
@@ -8072,6 +8145,37 @@ export default function AdventureMapPage() {
             </div>
 
             {/* ==================================================
+                CLASS 1 ADVENTURE PATH SVG
+            ================================================== */}
+
+            {student?.grade === 1 ? (
+              <svg
+                className="tk-class1-path"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {worlds.slice(0, -1).map((world, i) => {
+                  const next = worlds[i + 1]
+                  const done = statusFor(world.number) === 'COMPLETED'
+                  return (
+                    <line
+                      key={world.id + '-path'}
+                      x1={world.x}
+                      y1={world.y}
+                      x2={next.x}
+                      y2={next.y}
+                      stroke={done ? '#ffd44d' : 'rgba(255,255,255,0.68)'}
+                      strokeWidth={done ? '0.95' : '0.62'}
+                      strokeDasharray={done ? undefined : '1.4 1.4'}
+                      strokeLinecap="round"
+                    />
+                  )
+                })}
+              </svg>
+            ) : null}
+
+            {/* ==================================================
                 LEVEL DESTINATIONS
 
                 The Class 1 stops use the same uncropped artwork canvas as map.png.
@@ -8088,9 +8192,14 @@ export default function AdventureMapPage() {
                     world.number,
                   )
 
+                const unit = student?.grade === 1 ? class1UnitFor(world.number) : undefined
+                const unitProgress = Math.max(0, Math.min(100, Math.round(unit?.progress ?? 0)))
                 const current =
                   status ===
                   'CURRENT'
+                const inProgress = current && unitProgress > 0 && unitProgress < 100
+                const unlockedFresh = current && unitProgress === 0
+                const upcoming = status === 'UPCOMING'
 
                 const completed =
                   status ===
@@ -8106,12 +8215,27 @@ export default function AdventureMapPage() {
                   selected ===
                   world.number
 
+                const stars = student?.grade === 1 ? earnedStarsForProgress(unitProgress, completed) : 0
+                const class1StateBadge = student?.grade === 1
+                  ? completed
+                    ? 'Completed · Replay'
+                    : inProgress
+                      ? `In progress · ${unitProgress}%`
+                      : unlockedFresh
+                        ? 'Unlocked'
+                        : upcoming
+                          ? 'Coming soon'
+                          : 'Locked'
+                  : null
+
                 return (
                   <motion.button
                     key={
                       world.id
                     }
                     type="button"
+                    data-level-number={world.number}
+                    data-level-state={completed ? 'COMPLETED' : inProgress ? 'IN_PROGRESS' : unlockedFresh ? 'UNLOCKED' : upcoming ? 'UPCOMING' : 'LOCKED'}
                     className={[
                       'tk-level',
 
@@ -8121,6 +8245,14 @@ export default function AdventureMapPage() {
 
                       current
                         ? 'is-current'
+                        : '',
+
+                      inProgress
+                        ? 'is-in-progress'
+                        : '',
+
+                      upcoming
+                        ? 'is-upcoming'
                         : '',
 
                       completed
@@ -8245,6 +8377,12 @@ export default function AdventureMapPage() {
                           world.syllabus
                         }
                       </small>
+                      {student?.grade === 1 && class1StateBadge ? (
+                        <span className="tk-class1-state-chip" data-state={completed ? 'completed' : inProgress ? 'progress' : unlockedFresh ? 'unlocked' : upcoming ? 'upcoming' : 'locked'}>
+                          {class1StateBadge}
+                          {stars > 0 ? ` · ${'★'.repeat(stars)}` : ''}
+                        </span>
+                      ) : null}
                     </span>
                   </motion.button>
                 )
@@ -8521,6 +8659,28 @@ export default function AdventureMapPage() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+
+        {student?.grade === 1 && class1ModalWorld ? (() => {
+          const modalUnit = class1UnitFor(class1ModalWorld.number)
+          const modalStatus = statusFor(class1ModalWorld.number)
+          const isCompleted = modalStatus === 'COMPLETED'
+          const modalProgress = isCompleted ? 100 : (modalUnit?.progress ?? 0)
+          return (
+            <Class1JourneyModal
+              levelNumber={class1ModalWorld.number}
+              title={class1ModalWorld.syllabus}
+              worldName={class1ModalWorld.name}
+              state={isCompleted ? 'COMPLETED' : 'IN_PROGRESS'}
+              progress={modalProgress}
+              busy={class1ModalBusy}
+              error={class1ModalError}
+              onClose={() => { if (!class1ModalBusy) { setClass1ModalWorld(null); showWholeWorld() } }}
+              onContinue={!isCompleted ? () => { setClass1ModalWorld(null); beginWorld(class1ModalWorld) } : undefined}
+              onReplay={() => void startClass1Replay(class1ModalWorld)}
+              onAchievements={isCompleted ? () => { setClass1ModalWorld(null); router.push('/student/rewards') } : undefined}
+            />
+          )
+        })() : null}
       </section>
 
       <AdventureStyles />
@@ -8636,6 +8796,33 @@ function AdventureStyles() {
       }
 
       .tk-class1-map-notice strong { font-size: 15px; }
+      .tk-class1-path {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+        filter: drop-shadow(0 2px 6px rgba(16, 28, 42, 0.45));
+      }
+
+      .tk-class1-state-chip {
+        display: inline-block;
+        margin-top: 3px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.3;
+        background: rgba(255, 255, 255, 0.92);
+        color: #1f2b52;
+      }
+      .tk-class1-state-chip[data-state='completed'] { background: #d5f8e1; color: #0e6331; }
+      .tk-class1-state-chip[data-state='progress'] { background: #fff0b8; color: #7a4c00; }
+      .tk-class1-state-chip[data-state='unlocked'] { background: #d7f2ff; color: #0d4b75; }
+      .tk-class1-state-chip[data-state='upcoming'] { background: #ede8ff; color: #4d3790; }
+      .tk-class1-state-chip[data-state='locked'] { background: rgba(226, 232, 240, 0.9); color: #475569; }
+
       .tk-class1-map-notice button {
         justify-self: start;
         margin-top: 2px;

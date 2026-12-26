@@ -15,7 +15,7 @@ const copy={
 } as const
 /** No local completion or unlock. The same player and server-authorized cursor
  * are used; this page renders nothing interactive until the grant succeeds. */
-export function StudentColours({autoStart=false}:{autoStart?:boolean}){
+export function StudentColours({autoStart=false,runMode='learning'}:{autoStart?:boolean;runMode?:'learning'|'replay'}){
  const {status,role,student}=useAuth()
  const {locale}=useLanguage()
  const t=copy[locale]
@@ -27,7 +27,8 @@ export function StudentColours({autoStart=false}:{autoStart?:boolean}){
   if(!eligible){setState('locked');setInitialGuidedState(undefined);return}
   const abort=new AbortController()
   setState('checking')
-  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>('/spoken-v2-student/colours/availability',{signal:abort.signal}).then(r=>{
+  const query=runMode==='replay'?'?mode=replay':''
+  void apiClient<{available:boolean;guidedState?:GuidedClassroomState}>('/spoken-v2-student/colours/availability'+query,{signal:abort.signal}).then(r=>{
    if(!abort.signal.aborted){
     const ready=r.available&&r.guidedState?.revision==='v1-colours-guided-draft'
     setInitialGuidedState(ready?r.guidedState:undefined)
@@ -35,7 +36,7 @@ export function StudentColours({autoStart=false}:{autoStart?:boolean}){
    }
   }).catch(()=>{if(!abort.signal.aborted){setInitialGuidedState(undefined);setState('locked')}})
   return ()=>abort.abort()
- },[eligible,student,attempt])
- if(eligible&&state==='ready')return <Class1AdventurePlayer key={plan.levelId} plan={plan} presentation={coloursPresentation} initialGuidedState={initialGuidedState} autoStart={autoStart}/>
+ },[eligible,student,attempt,runMode])
+ if(eligible&&state==='ready')return <Class1AdventurePlayer key={plan.levelId+':'+runMode} plan={plan} presentation={coloursPresentation} initialGuidedState={initialGuidedState} autoStart={autoStart} runMode={runMode}/>
  return <main lang={locale} style={{padding:'2rem',display:'grid',gap:'1rem'}}><p role="status">{state==='checking'&&eligible?t.loading:t.locked}</p><Link href="/student/levels">{t.back}</Link>{eligible&&state==='locked'&&<button type="button" onClick={()=>setAttempt(i=>i+1)}>{t.retry}</button>}</main>
 }

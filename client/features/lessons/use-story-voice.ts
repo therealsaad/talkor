@@ -23,7 +23,10 @@ export type StoryVoiceAudience='staff'|'student'
 type Feedback=AudioReply&{streamTicket?:string;teacherContext?:string;teachingSource?:string;message:string;heard:boolean;retry:boolean;language?:string;englishReturn?:string;practice?:HelloPractice;advance?:boolean;ticket?:string;failedAttempts?:number}
 type RecoveryPayload={kind:'feedback';feedback:Feedback}|{kind:'taught';ticket:string}
 const stopTracks=(stream:MediaStream|null)=>stream?.getTracks().forEach(t=>t.stop())
-export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'|'universal',initialFailedAttempts=0){
+export type ClassroomRunMode='learning'|'resume'|'replay'
+export type CanonicalLessonProgress={cursor:number;total:number;complete:boolean;practisedSessionIds:string[]}
+export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVoiceAudience='staff',onPractice?:(practice:HelloPractice)=>void,enabled=true,guided=false,micro=false,onGuidedState?:(state:GuidedClassroomState)=>void,staffRehearsal?:'colours'|'universal',initialFailedAttempts=0,runMode:'learning'|'replay'='learning'){
+ const replayMode=audience==='student'&&runMode==='replay'
  const greetings=sessionId.startsWith('spoken-v2-g02-l01-')
  const home=sessionId.startsWith('spoken-v2-g02-l02-')
  const toys=sessionId.startsWith('spoken-v2-g02-l03-')
@@ -54,10 +57,12 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [canInterrupt,setCanInterrupt]=useState(false)
  const acousticOwner=useRef<string|null>(null)
  const [teachingSource,setTeachingSource]=useState<string|null>(null)
- const key=endpoint+':'+sessionId+':'+locale
+ const key=endpoint+':'+sessionId+':'+locale+':'+runMode
  const [availableFor,setAvailableFor]=useState<string|null>(null)
  const available=availableFor===key
  const [completedSession,setCompletedSession]=useState<string|null>(null)
+ const [replayCount,setReplayCount]=useState(0)
+ const [canonicalProgress,setCanonicalProgress]=useState<CanonicalLessonProgress|null>(null)
  const [failedAttempts,setFailedAttempts]=useState(initialFailedAttempts)
  const [availabilityAttempt,setAvailabilityAttempt]=useState(0)
  const [providerMissing,setProviderMissing]=useState(false)
@@ -95,7 +100,8 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setProviderMissing(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  void apiClient<{available:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean;reviewVoiceRuntime?:boolean;reviewRealtime?:boolean;reviewProgressive?:boolean}>(baseEndpoint+'/availability'+(likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':''),{signal:abort.signal}).then(r=>{if(alive){setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);setReviewVoiceRuntime(r.reviewVoiceRuntime===true);setReviewRealtime(r.reviewRealtime===true);setReviewProgressive(r.reviewProgressive===true);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
+  const query=likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':replayMode?'?mode=replay':''
+  void apiClient<{available:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean;reviewVoiceRuntime?:boolean;reviewRealtime?:boolean;reviewProgressive?:boolean;replayCount?:number;canonicalProgress?:CanonicalLessonProgress}>(baseEndpoint+'/availability'+query,{signal:abort.signal}).then(r=>{if(alive){setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);setReviewVoiceRuntime(r.reviewVoiceRuntime===true);setReviewRealtime(r.reviewRealtime===true);setReviewProgressive(r.reviewProgressive===true);if(typeof r.replayCount==='number')setReplayCount(r.replayCount);if(r.canonicalProgress)setCanonicalProgress(r.canonicalProgress);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
     if(!alive)return
     setProviderMissing(classTwo && error?.status===503)
     setAvailabilityFailed(true)
@@ -113,7 +119,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   window.addEventListener('talkora:auth-invalidated',halt)
   window.addEventListener('pagehide',halt)
   return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',halt);window.removeEventListener('pagehide',halt);window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
- },[sessionId,locale,endpoint,enabled,availabilityAttempt])
+ },[sessionId,locale,endpoint,enabled,availabilityAttempt,runMode])
  const start=async(mode:'practice'|'listen'='practice',preparePermission=true)=>{
   if(!enabled||!available||document.hidden||!navigator.onLine)return
   cleanup()
@@ -167,9 +173,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let teacherContext:string|undefined
   const reviewStudent=classTwo&&audience==='student'&&reviewVoiceRuntime
   const reviewCanListen=(reply:Feedback)=>canReopenReviewMic({enabled:reviewStudent,attempts,heard:reply.heard,retry:reply.retry,advanced:reply.advance===true,visible:!document.hidden,online:navigator.onLine})
+  const modeField=replayMode?{mode:'replay' as const}:{}
   const ack=async(ticket:string|undefined)=>{
    if(!ticket||!current())throw Error('missing teaching playback ticket')
-   const sendAck=()=>apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket}),signal:AbortSignal.any([abort.signal,AbortSignal.timeout(8000)])})
+   const sendAck=()=>apiClient<GuidedClassroomState>(endpoint+'/ack',{method:'POST',body:JSON.stringify({sessionId,locale,ticket,...modeField}),signal:AbortSignal.any([abort.signal,AbortSignal.timeout(8000)])})
    let state:GuidedClassroomState
    try{state=await sendAck()}
    catch(error){
@@ -208,7 +215,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     }
     try{
      mark('audioRequestStart')
-     const response=await fetch(getApiUrl(endpoint+(reviewStudent?'/review/progressive-reply':'/progressive-reply')),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sessionId,locale:spokenLocale(),ticket:promptTicket,streamTicket:reply.streamTicket}),cache:'no-store',signal:streamSignal})
+     const response=await fetch(getApiUrl(endpoint+(reviewStudent?'/review/progressive-reply':'/progressive-reply')),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sessionId,locale:spokenLocale(),ticket:promptTicket,streamTicket:reply.streamTicket,...modeField}),cache:'no-store',signal:streamSignal})
      if(!response.ok){handleUnauthorizedResponse(response.status,token);await response.body?.cancel();throw Error('Teacher audio unavailable')}
      if(!current()||!response.body||!response.headers.get('content-type')?.includes('application/x-ndjson')){await response.body?.cancel();throw Error('Invalid teacher audio')}
      const played=await playSupportStream({body:response.body,audio:r.audio!,signal:streamSignal,isCurrent:current,onSpeaking:()=>{
@@ -281,7 +288,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(classTwo)setProblem('silence')
    if(!guided){setPhase('retry');return}
    setPhase('thinking')
-   void apiClient<Feedback>(endpoint+'/retry',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale(),...(micro?{ticket:promptTicket}:{})}),signal:abort.signal}).then(handleReply).catch(fail)
+   void apiClient<Feedback>(endpoint+'/retry',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale(),...(micro?{ticket:promptTicket,...modeField}:{})}),signal:abort.signal}).then(handleReply).catch(fail)
   }
   const listen=async():Promise<void>=>{
    if(!current())return
@@ -324,7 +331,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     if((!heard&&!detectorUnavailable&&!guidedClass1)||durationMs<250||!chunks.length){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
     const audio=new Blob(chunks,{type:recorder.mimeType||chunks[0].type})
     if(!audio.size||audio.size>4*1024*1024){recognition?.cancel();r.cancelRecognition=null;silenceRetry();return}
-    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(classTwo&&audience==='student'&&turnAttemptId)form.append('turnAttemptId',turnAttemptId);if(guided)form.append('guided','1');if((micro||classTwo||universalReview)&&promptTicket)form.append('ticket',promptTicket);if((micro||universalReview)&&teacherContext)form.append('teacherContext',teacherContext);if((micro&&guidedProgressive||reviewStudent&&reviewProgressive)&&supportsSupportStream())form.append('progressive','1')
+    const form=new FormData();form.append('audio',audio,'preview-speech');form.append('durationMs',String(Math.min(durationMs,12000)));form.append('sessionId',sessionId);form.append('locale',spokenLocale());if(classTwo&&audience==='student'&&turnAttemptId)form.append('turnAttemptId',turnAttemptId);if(guided)form.append('guided','1');if((micro||classTwo||universalReview)&&promptTicket)form.append('ticket',promptTicket);if(replayMode)form.append('mode','replay');if((micro||universalReview)&&teacherContext)form.append('teacherContext',teacherContext);if((micro&&guidedProgressive||reviewStudent&&reviewProgressive)&&supportsSupportStream())form.append('progressive','1')
     if(timingId){
      const measuredLevel=coloursStudent?'class1-l2':'class1-l1'
      if(lastVoiceAt!==undefined)lessonTurnTelemetry.mark('speechEnd',measuredLevel,lastVoiceAt)
@@ -365,7 +372,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    const recovery=micro?recoverPending(pending.current,key,token):null
    if(recovery){promptTicket=recovery.promptTicket;if(recovery.reply.kind==='taught'){await ack(recovery.reply.ticket);if(current())clearPending()}else await handleReply(recovery.reply.feedback,recovery);return}
    clearPending()
-   const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale()}),signal:abort.signal})
+   const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale(),...(micro?modeField:{})}),signal:abort.signal})
    if(!current())return
    promptTicket=prompt.ticket
    if(micro&&(!promptTicket||typeof prompt.listenAfter!=='boolean'))throw Error('invalid teaching step')
@@ -403,5 +410,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(seq===generation.current){setProblem('service');setPhase('retry')}
   }
  }
- return {canSkip,skipPractice,skipped:skippedId===sessionId,phase,levels,problem,providerMissing,message,messageKind,messageLocale,activeSpokenLocale,guidedProgressive,reviewProgressive,acousticEnabled,acousticListening,canInterrupt,toggleAcoustic,interrupt:()=>resources.current.interrupt?.(),classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,failedAttempts,recheck:()=>{setPhase('idle');setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
+ const restartReplay=async()=>{
+  if(!micro||audience!=='student')return null
+  cleanup()
+  const r=await apiClient<{guidedState:GuidedClassroomState;replayCount?:number;canonicalProgress?:CanonicalLessonProgress}>(endpoint+'/replay/start',{method:'POST'})
+  if(typeof r.replayCount==='number')setReplayCount(r.replayCount)
+  if(r.canonicalProgress)setCanonicalProgress(r.canonicalProgress)
+  if(r.guidedState)onGuidedState?.(r.guidedState)
+  setAvailabilityAttempt(n=>n+1)
+  return r.guidedState
+ }
+ return {canSkip,skipPractice,skipped:skippedId===sessionId,phase,levels,problem,providerMissing,message,messageKind,messageLocale,activeSpokenLocale,guidedProgressive,reviewProgressive,acousticEnabled,acousticListening,canInterrupt,toggleAcoustic,interrupt:()=>resources.current.interrupt?.(),classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,failedAttempts,replayCount,canonicalProgress,restartReplay,recheck:()=>{setPhase('idle');setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
 }

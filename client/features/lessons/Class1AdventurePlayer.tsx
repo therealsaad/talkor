@@ -27,7 +27,7 @@ const replyLanguages={en:'English',hi:'हिंदी',mr:'मराठी'} as
 function ActivityIcon({kind}:{kind:'listen'|'speak'|'act'|'try'}){return <svg className={s.activityIcon} viewBox="0 0 96 96" fill="none" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">{kind==='listen'?<><path d="M19 52V43a29 29 0 0 1 58 0v9" stroke="#5148c8" strokeWidth="11"/><path d="M19 44a29 29 0 0 1 58 0" stroke="#c7b9ff" strokeWidth="4"/><rect x="11" y="44" width="22" height="33" rx="11" fill="#6555e8" stroke="#4430a6" strokeWidth="3"/><rect x="63" y="44" width="22" height="33" rx="11" fill="#6555e8" stroke="#4430a6" strokeWidth="3"/><path d="M20 51v15m52-15v15" stroke="#e8ddff" strokeWidth="4"/></>:kind==='speak'?<><rect x="33" y="12" width="30" height="48" rx="15" transform="rotate(20 48 36)" fill="#8950d9" stroke="#5530a5" strokeWidth="4"/><path d="M32 44a22 22 0 0 0 40 14M47 71v13m-13 0h28" stroke="#5f3eb5" strokeWidth="7"/><path d="m42 22 13 5m-16 5 13 5" stroke="#e7caff" strokeWidth="3"/></>:kind==='act'?<><rect x="17" y="36" width="62" height="44" rx="8" fill="#41415e" stroke="#25263f" strokeWidth="4"/><path d="m17 36-3-15 60-12 4 15Z" fill="#41415e" stroke="#25263f" strokeWidth="3"/><path d="m25 20 10 13m10-17 10 13m10-17 9 11" stroke="#fff1bf" strokeWidth="7"/><path d="m42 48 18 11-18 11Z" fill="#ffcd48"/></>:<><circle cx="46" cy="49" r="34" fill="#fff4f9" stroke="#a74cc3" strokeWidth="6"/><circle cx="46" cy="49" r="23" fill="#ed70bd"/><circle cx="46" cy="49" r="11" fill="#fff4f9"/><path d="m47 49 34-34" stroke="#ffbc41" strokeWidth="8"/><path d="m81 4 2 10 10 3-8 6-10-1-1-10Z" fill="#ffdf6a" stroke="#c9871b" strokeWidth="2"/></>}</svg>}
 function Mic(){return <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><rect x="15" y="4" width="10" height="21" rx="5"/><path d="M10 19a10 10 0 0 0 20 0M20 29v6M15 35h10"/></svg>}
 /** Shared presentation; the server must authorize each new lesson before it can use the student voice runtime. */
-export function Class1AdventurePlayer({plan,presentation,initialPractice,initialGuidedState,visualPreview=false,autoStart=false}:{plan:Class1AdventurePlan;presentation:Class1AdventurePresentation;initialPractice?:HelloPractice;initialGuidedState?:GuidedClassroomState;visualPreview?:boolean;autoStart?:boolean}){
+export function Class1AdventurePlayer({plan,presentation,initialPractice,initialGuidedState,visualPreview=false,autoStart=false,runMode='learning',onReplayStart}:{plan:Class1AdventurePlan;presentation:Class1AdventurePresentation;initialPractice?:HelloPractice;initialGuidedState?:GuidedClassroomState;visualPreview?:boolean;autoStart?:boolean;runMode?:'learning'|'replay';onReplayStart?:()=>void}){
  const router=useRouter()
  const display=useClassroomDisplay(!visualPreview)
  const {locale,setLocale}=useLanguage()
@@ -47,8 +47,24 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,initial
  const step=plan.sessions[currentIndex]
  const voiceId=microStep?.id??step.id
  const finished=guidedState?guidedState.step===null:state.finished
+ const replayMode=!visualPreview&&runMode==='replay'
+ const [replayBusy,setReplayBusy]=useState(false)
  // Starting spoken support follows the chosen language; detected speech can switch it automatically.
- const voice=useStoryVoice(voiceId,locale,'student',setPractice,!visualPreview&&(!guidedState||!!microStep),!visualPreview,!!microStep,setGuidedState)
+ const voice=useStoryVoice(voiceId,locale,'student',setPractice,!visualPreview&&(!guidedState||!!microStep),!visualPreview,!!microStep,setGuidedState,undefined,0,replayMode?'replay':'learning')
+ const startReplay=async()=>{
+  if(visualPreview||replayBusy)return
+  pause();setReplayBusy(true)
+  try{
+   const state=await voice.restartReplay()
+   if(state){
+    startedFor.current=null;manualIntent.current=false;setGuidedState(state);onReplayStart?.()
+    if(!replayMode){
+     const url=new URL(window.location.href);url.searchParams.set('mode','replay')
+     router.replace(url.pathname+url.search)
+    }
+   }
+  }finally{setReplayBusy(false)}
+ }
  const [running,setRunning]=useState(false)
  const startedFor=useRef<string|null>(null)
  const permissionChecked=useRef(false)
@@ -128,7 +144,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,initial
  const dialogue=voice.message||microStep?.text||step.instruction.en
  const showSupport=!microStep&&locale!=='en'&&!voice.messageKind
  return <main ref={display.root} className={s.world} data-immersive={!visualPreview} data-fullscreen={display.fullscreen} lang={locale}>
-  <section className={s.stage} data-art={artFailed?'unavailable':presentation.artId} data-lesson-level={plan.levelId} data-visual-preview={visualPreview} data-hands-free={!visualPreview} data-running={running} data-session-id={step.id} data-guided-step={microStep?.id} data-guided-kind={microStep?.kind} data-spoken-active={voice.activeSpokenLocale} data-classroom-mode={voice.classroomMode??'checking'} data-teaching-source={voice.teachingSource??'none'} data-phase={voice.phase} aria-label={presentation.title[locale]}>
+  <section className={s.stage} data-art={artFailed?'unavailable':presentation.artId} data-lesson-level={plan.levelId} data-run-mode={replayMode?'replay':'learning'} data-visual-preview={visualPreview} data-hands-free={!visualPreview} data-running={running} data-session-id={step.id} data-guided-step={microStep?.id} data-guided-kind={microStep?.kind} data-spoken-active={voice.activeSpokenLocale} data-classroom-mode={voice.classroomMode??'checking'} data-teaching-source={voice.teachingSource??'none'} data-phase={voice.phase} aria-label={presentation.title[locale]}>
    {!artFailed&&backdrop&&<Image className={s.backdrop} src={backdrop} alt="" fill sizes="100vw" unoptimized onError={()=>setArtFailed(true)} priority/>}
    {visualPreview&&<p className={s.previewNotice} role="status">{previewNotice}</p>}
    {artFailed&&<p className={s.artWarning} role="status">{design.art}</p>}
@@ -138,7 +154,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,initial
     <span className={s.pill}><span aria-hidden="true">✦</span> {presentation.gradeLevel[locale]}</span>
     <h1 className={s.lessonTitle}>{presentation.title[locale]}</h1>
     <span className={`${s.pill} ${s.progressPill}`}><span>{visualPreview?state.index+1:count} / {plan.sessions.length} {visualPreview?nav.sessions:t.sessions}</span><span className={s.progressDots} aria-hidden="true">{plan.sessions.map((item,i)=><i key={item.id} data-saved={practised.has(item.id)} data-current={i===currentIndex}/>)}</span><progress value={visualPreview?state.index+1:count} max={plan.sessions.length} aria-label={visualPreview?nav.sessions:t.progress}/></span>
-    <span className={`${s.pill} ${s.languagePill}`}><span aria-hidden="true">◈</span> {visualPreview?previewNotice:design.understands}</span>
+    <span className={`${s.pill} ${s.languagePill}`}><span aria-hidden="true">◈</span> {visualPreview?previewNotice:replayMode?({en:'Practice Replay · Saved progress safe',hi:'अभ्यास रीप्ले · प्रगति सुरक्षित',mr:'सराव रीप्ले · प्रगती सुरक्षित'}[locale]):design.understands}</span>
     {!visualPreview&&<button type="button" className={s.settings} data-classroom-fullscreen aria-label={display.fullscreen?({en:'Exit fullscreen',hi:'पूर्ण स्क्रीन से बाहर निकलें',mr:'पूर्ण स्क्रीन बंद करा'}[locale]):({en:'Enter fullscreen',hi:'पूर्ण स्क्रीन',mr:'पूर्ण स्क्रीन'}[locale])} aria-pressed={display.fullscreen} onClick={()=>void display.toggle()}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{display.fullscreen?<path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/>:<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>}</svg></button>}
     <button type="button" className={s.settings} aria-label={t.settings} aria-expanded={panel==='settings'} onClick={()=>open('settings')}><span aria-hidden="true">⚙</span></button>
    </header>
@@ -147,7 +163,7 @@ export function Class1AdventurePlayer({plan,presentation,initialPractice,initial
    <div className={s.teacher}><span className={s.teacherAura} aria-hidden="true"/><JulieGardenActor phase={voice.phase} pointing={point} teachingGesture={voice.messageKind==='prompt'?microStep?.gesture:undefined} coloursChoreography={plan.levelId==='spoken-v2-g01-l02'} activeColour={activeColour} faceRig={voice.guidedProgressive&&voice.messageKind==='feedback'&&process.env.NEXT_PUBLIC_TALKORA_JULIE_FACE_RIG_ENABLED==='true'}/></div>
    <div className={s.bubble} data-phase={voice.phase}>
     <div className={s.bubbleName}><span lang="en">✦ Miss Julie</span><span className={s.autoHelp}>{visualPreview?'':design.helper}</span><span className={s.waves} aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:i*90+'ms'}}/>)}</span></div>
-    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={finished?locale:voice.message?voice.messageLocale:'en'}>{finished?t.done:dialogue}</p>{!finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{finished&&<small>{visualPreview?previewNotice:t.saved}</small>}{!visualPreview&&finished&&guidedState&&guidedState.cursor===guidedState.total&&['spoken-v2-g01-l01','spoken-v2-g01-l02'].includes(plan.levelId)&&<button type="button" className={s.flowControl} data-next-approved-level onClick={()=>{pause();router.push('/student/continue')}}>{({en:'Continue to next lesson',hi:'अगले पाठ पर चलो',mr:'पुढील पाठाकडे चला'})[locale]}</button>}</div>
+    <div className={s.dialogue} role="status" aria-live="polite" aria-atomic="true">{voice.messageKind&&<span className={s.replyLanguage} lang={voice.messageLocale}>{replyLanguages[voice.messageLocale]}</span>}<p lang={finished?locale:voice.message?voice.messageLocale:'en'}>{finished?(replayMode?({en:'Replay complete! Your saved progress is safe.',hi:'रीप्ले पूरा हुआ! तुम्हारी सहेजी गई प्रगति सुरक्षित है।',mr:'रीप्ले पूर्ण झाले! तुमची जतन केलेली प्रगती सुरक्षित आहे.'}[locale]):t.done):dialogue}</p>{!finished&&showSupport&&<small lang={locale}>{step.instruction[locale]}</small>}{!finished&&voice.englishReturn&&<span className={s.englishReturn} lang="en">{voice.englishReturn}</span>}{finished&&<small>{visualPreview?previewNotice:replayMode?({en:'No duplicate rewards were added.',hi:'कोई अतिरिक्त इनाम दोबारा नहीं जोड़ा गया।',mr:'कोणतेही दुप्पट बक्षीस जोडलेले नाही.'}[locale]):t.saved}</small>}{!visualPreview&&finished&&guidedState&&guidedState.cursor===guidedState.total&&['spoken-v2-g01-l01','spoken-v2-g01-l02'].includes(plan.levelId)&&<div style={{display:'flex',flexWrap:'wrap',gap:'0.5rem',marginTop:'0.5rem'}}><button type="button" className={s.flowControl} data-replay-level disabled={replayBusy} onClick={()=>void startReplay()}>{({en:'Replay from beginning',hi:'शुरू से फिर खेलो',mr:'सुरुवातीपासून पुन्हा खेळा'})[locale]}</button><button type="button" className={s.flowControl} data-next-approved-level onClick={()=>{pause();router.push('/student/continue')}}>{({en:'Continue to next lesson',hi:'अगले पाठ पर चलो',mr:'पुढील पाठाकडे चला'})[locale]}</button><button type="button" className={s.flowControl} data-back-to-map onClick={()=>{pause();router.push('/student/levels')}}>{nav.allLevels}</button></div>}</div>
    </div>
    <div className={s.boardHeading}>{visualPreview?design.activities:handsFreeCopy.picture}</div>
    {visualPreview?<div className={s.board} data-phase={voice.phase}>

@@ -31,10 +31,13 @@ export default function StudentLessonPage() {
   const [errorReturnPath, setErrorReturnPath] = useState('/student/continue')
   const [hello,setHello]=useState<{token:string;practice:HelloPractice}|null>(null)
   const [autoStart, setAutoStart] = useState(false)
+  const [runMode, setRunMode] = useState<'learning' | 'replay'>('learning')
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get('autoStart') === '1'
+    const query = new URLSearchParams(window.location.search)
+    const requested = query.get('autoStart') === '1'
     setAutoStart(requested)
+    setRunMode(query.get('mode') === 'replay' ? 'replay' : 'learning')
     if (requested) window.sessionStorage.removeItem('talkora:auto-start-lesson')
   }, [])
 
@@ -82,9 +85,9 @@ export default function StudentLessonPage() {
       </button>
     </main>
   }
-  if(hello&&hello.token===token&&student?.grade===1&&hello.practice.lessonId===lessonId)return <StoryPlayer key={lessonId} audience="student" initialPractice={hello.practice}/>
+  if(hello&&hello.token===token&&student?.grade===1&&hello.practice.lessonId===lessonId)return <StoryPlayer key={lessonId+':'+runMode} audience="student" initialPractice={hello.practice} autoStart={autoStart} runMode={runMode}/>
   if (!lesson || !session?.student) return <TalkoraLoader message="Miss Julie is getting your lesson ready..." />
-  if (student?.grade===1 && lesson.grade===1 && lesson.lesson.id===lessonId && lesson.experienceId==='spoken-v2-g01-l02') return <StudentColours key={lessonId} autoStart={autoStart}/>
+  if (student?.grade===1 && lesson.grade===1 && lesson.lesson.id===lessonId && lesson.experienceId==='spoken-v2-g01-l02') return <StudentColours key={lessonId+':'+runMode} autoStart={autoStart} runMode={runMode}/>
   if (!lesson.activities.length) {
     return <main className="talkora-error"><h1>This lesson has no activities yet.</h1>
       <button type="button" onClick={() => router.replace('/student/home')}>Back to classroom</button>
