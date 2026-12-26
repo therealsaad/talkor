@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ActivityEngine } from '@/components/lessons/activity-engine'
@@ -142,6 +144,15 @@ export default function StudentLessonPage() {
         ? lesson.lesson.settings.lessonKey
         : undefined}
   />
+  if(student?.grade===4 && lesson.grade===4 && lesson.level.number>1 && lesson.previousLessonId){
+    return <>
+      <Link href={'/student/lesson/'+encodeURIComponent(lesson.previousLessonId)}
+        className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-semibold text-indigo-900 shadow-sm">
+        <ArrowLeft size={18} aria-hidden="true"/>Previous Level
+      </Link>
+      {experience}
+    </>
+  }
   return lesson.experienceId === 'g01-l01'
     ? <Class1Immersion voiceOnly={firstDayReady}>{experience}</Class1Immersion>
     : experience

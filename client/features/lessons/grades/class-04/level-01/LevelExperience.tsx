@@ -5,10 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, Mic, RotateCcw, SkipForward, Volume2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
-import { teacherPortalService } from '@/services/teacher-portal-service'
+import { StaffCurriculumPreviewGuard } from '../../../StaffCurriculumPreviewGuard'
 import type { LevelExperienceProps } from '../../../registry'
 import { JulieGardenActor } from '../../../JulieGardenActor'
 import { useStoryVoice } from '../../../use-story-voice'
+import { StudentFilm } from '../../class-02/level-01/GreetingsPreview'
+import intro from '../../../../../../backend/src/curriculum/spoken-v2/likes-intro.json'
+import { curriculumService } from '@/services/curriculum-service'
+import { useRouter } from 'next/navigation'
 import cards from '../../../../../../backend/src/curriculum/spoken-v2/likes.json'
 import { ClubScene } from './ClubScene'
 import styles from './club.module.css'
@@ -31,19 +35,15 @@ function emphasize(line:string,words:string[]) {
 }
 
 export default function LevelExperience({division}: LevelExperienceProps & {division?: 'A' | 'B' | 'C' | 'D'}) {
-  const {role,status,session} = useAuth()
-  const [allowed,setAllowed] = useState<boolean>()
-  useEffect(()=>{
-    let active=true
-    if(role==='TEACHER') void teacherPortalService.getClassrooms()
-      .then(list=>{if(active)setAllowed(list.some(item=>item.grade===4&&(!division||!item.division||item.division===division)))})
-      .catch(()=>{if(active)setAllowed(false)})
-    return ()=>{active=false}
-  },[division,role,session?.school?.id,session?.user?.id,status])
-  if(status!=='authenticated')return null
-  if(role==='TEACHER' && allowed===undefined)return <p>Checking classroom assignment…</p>
-  if(role!=='SCHOOL_ADMIN' && !(role==='TEACHER' && allowed))return <p role="alert">Class 4 is unavailable for this account.</p>
-  return <OpinionLesson/>
+  const {role,session} = useAuth()
+  const previewKey=JSON.stringify([role,session?.school?.id,session?.user?.id,division])
+  const [watched,setWatched]=useState<string>()
+  return <StaffCurriculumPreviewGuard key={previewKey} grade={4} division={division}>
+    {!intro.accepted || !intro.durationSeconds ? <p>Introduction pending.</p>
+      : watched===previewKey ? <OpinionLesson/>
+      : <StudentFilm source={intro.source} duration={intro.durationSeconds}
+          finish={async()=>setWatched(previewKey)}/>}
+  </StaffCurriculumPreviewGuard>
 }
 
 type SkipResult={cursor:number;failedAttempts:number}
@@ -93,6 +93,17 @@ export function OpinionLesson({student=false,cursor=0,failedAttempts=0,onSkip}:{
   useEffect(()=>{setIndex(cursor);auto.current=true},[cursor])
   useEffect(()=>{auto.current=true},[locale])
   const last=index===cards.length-1
+  const router=useRouter()
+  useEffect(()=>{
+    if(!student || !last || phase!=='feedback')return
+    let active=true
+    void curriculumService.getNextLesson().then(next=>{
+      if(active && next.grade===4 && !next.complete && !next.blocked && next.lessonId && next.activityId){
+        router.replace('/student/lesson/'+encodeURIComponent(next.lessonId))
+      }
+    }).catch(()=>{ /* The saved lesson remains available through the map. */ })
+    return ()=>{active=false}
+  },[student,last,phase,router])
   const [claim,reason]=card.model?.split(' because ')??[]
   useEffect(()=>{
     if(phase!=='feedback'||last)return

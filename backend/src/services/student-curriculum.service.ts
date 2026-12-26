@@ -23,7 +23,7 @@ import {
 } from './kg-pilot-access'
 import { spokenClass1Journey } from './spoken-class1-journey'
 import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
-import { publishedLikesForStudent } from './likes-practice'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
 import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
 import { publishedHelloForStudent,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
 import greetingsTurns from '../curriculum/spoken-v2/greetings-turns.json'
@@ -158,7 +158,7 @@ export const StudentCurriculumService = {
     const colours=journey?.colours
     const lessons = isClass1Demo
       ? preferClass1FirstDayLesson(lessonCandidates)
-      : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id))
+      : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id) || (!likes.levelId.equals(lesson.levelId) && approvedClassFourActivity(lesson.settings)))
       : lessonCandidates.filter(lesson=>lesson.settings?.experienceId===COLOURS_LEVEL?String(lesson._id)===colours?.lessonId:!lesson.settings?.spokenV2Release || (hello&&String(lesson._id)===String(hello.lessonId)))
 
     /* =====================================================
@@ -430,7 +430,8 @@ export const StudentCurriculumService = {
            * Anything other than explicitly PUBLISHED
            * must not become playable.
            */
-          if (likes && !likesUnit) {
+          if (likes && !likesUnit && (!hasCompletedLikes(progress,likes) || !unitLessons.length || !units.some(prior=>prior.number===unit.number-1 &&
+            prior.availability==='PUBLISHED' && (!unit.requiredLevelId || prior._id.equals(unit.requiredLevelId)) && progressByUnit.get(String(prior._id))?.status==='completed'))) {
             status='LOCKED'
           } else if (helloUnit) {
             status=journey?.helloComplete?'COMPLETED':'CURRENT'
@@ -509,7 +510,7 @@ export const StudentCurriculumService = {
                     lesson.xpReward,
 
                   completed:
-                    helloUnit?!!journey?.helloComplete:coloursUnit?!!colours?.complete:Boolean(
+                    likesUnit?status==='COMPLETED':helloUnit?!!journey?.helloComplete:coloursUnit?!!colours?.complete:Boolean(
                       lessonProgress
                         ?.completed,
                     ),
