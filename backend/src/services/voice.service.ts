@@ -1,5 +1,5 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { VoiceSession, type IVoiceSession } from '../models/VoiceSession'
 import { validatedAudioHandoff } from './validated-audio-handoff'
 import { prepareProgressiveSupport, takeProgressiveSupport, cancelProgressiveSupport, progressiveSupportEnabled } from './progressive-support-handoff'
@@ -307,7 +307,7 @@ export const VoiceService = {
             submittedSections.length===5&&submittedSections.every((part,index)=>
               typeof storedSections[index]?.digest==='string'&&
               storedSections[index]?.provider==='sarvam'&&
-              storedSections[index].digest===createHash('sha256').update(part,'utf8').digest('hex'))
+              storedSections[index].digest===createHmac('sha256',env.jwtSecret).update(part,'utf8').digest('hex'))
           if(!exactEvidence)throw ApiError.conflict('Record all five poem sections in order before submitting the finale.')
         }else if(session.metadata?.recognizedTranscript!==input.transcript.trim()||
                  session.metadata.recognitionProvider!=='sarvam'){
@@ -793,7 +793,7 @@ export const VoiceService = {
           ...sectionOrderFilter,
         },{
           $push:{'metadata.poemSections':{
-            digest:createHash('sha256').update(recognizedTranscript,'utf8').digest('hex'),
+            digest:createHmac('sha256',env.jwtSecret).update(recognizedTranscript,'utf8').digest('hex'),
             length:recognizedTranscript.length,provider:provider.name,
             ...(recognizedLanguage?{languageCode:recognizedLanguage}:{})
           }},
