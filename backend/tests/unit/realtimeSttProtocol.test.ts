@@ -47,6 +47,14 @@ test('all production realtime STT paths require voice guard, capacity approval a
  expect(realtimeSttReleaseAllowed(true,common)).toBe(true)
  expect(realtimeSttReleaseAllowed(true,{...common,TALKORA_VOICE_CAPACITY_ENABLED:'false'})).toBe(false)
  expect(realtimeSttReleaseAllowed(true,{...common,TALKORA_EXPECTED_BACKEND_REPLICAS:'2'})).toBe(false)
+ const sharedMultiReplica={
+  ...common,TALKORA_EXPECTED_BACKEND_REPLICAS:'3',
+  TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED:'true',
+  TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED:'true',
+  TALKORA_REDIS_STATE_ENCRYPTION_KEY:Buffer.alloc(32,1).toString('base64'),
+ }
+ expect(realtimeSttReleaseAllowed(true,sharedMultiReplica)).toBe(true)
+ expect(realtimeSttReleaseAllowed(true,{...sharedMultiReplica,TALKORA_REDIS_STATE_ENCRYPTION_KEY:'bad'})).toBe(false)
  expect(guidedRealtimeReleaseAllowed(true,common)).toBe(false)
  const guided={...common,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'YES'}
  expect(guidedRealtimeReleaseAllowed(true,guided)).toBe(true)
