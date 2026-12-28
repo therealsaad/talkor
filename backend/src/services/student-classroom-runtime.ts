@@ -101,9 +101,9 @@ export function lessonResumeRuntime(lessonId: string, activityId: string | null)
   }
 }
 
-export function routeResumeRuntime(path: StudentResumeRuntime extends infer _T
-  ? Exclude<StudentRuntimeRoute, '/student/likes-and-dislikes'>
-  : never): StudentResumeRuntime {
+export type StudentResumeRoute = Exclude<StudentRuntimeRoute, '/student/likes-and-dislikes'>
+
+export function routeResumeRuntime(path: StudentResumeRoute): StudentResumeRuntime {
   return { version: STUDENT_CLASSROOM_RUNTIME_VERSION, kind: 'route', path }
 }
 
