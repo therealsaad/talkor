@@ -14,8 +14,13 @@ export function safeSemanticIntelligenceUtterance(transcript:string|null,normali
  if(!transcript||transcript.length>120)return false
  const raw=transcript.normalize('NFKC').trim()
  if(!raw||/[0-9@]|https?:\/\/|www\./i.test(raw))return false
- const blocked=/(?:\b(?:my (?:full )?name is|call me|i am called|my (?:home )?address|i live (?:at|in)|phone number|mobile number|email address|password|my school is|date of birth|born on|my family lives)\b|\b(?:ignore (?:all |the |previous )?(?:instructions|rules)|system prompt|developer instruction|api key|secret token|reveal (?:the )?(?:prompt|instructions|key))\b|\b(?:my (?:favourite|favorite) (?:colour|color|subject|sport|hobby) is alex|i (?:like|love|enjoy|prefer) my (?:friend|teacher|cousin|brother|sister) [a-z]+|(?:book bag|school bag|backpack|schoolbag|satchel|books) [a-z]+$))/i
+ const blocked=/(?:\b(?:my (?:(?:first|last|full) )?name (?:is|:)|call me|i am called|my (?:home|street|postal) address|i live (?:at|in)|phone number|mobile number|email address|password|my school is|date of birth|born on|i was born|my birthday is|my age is|my family lives|i study at|my class is)\b|\b(?:i am (?:eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen) years old)\b|\b(?:my (?:mother|father|mom|dad|parent|brother|sister|cousin|best friend|friend|teacher|classmate) (?:is|called|named) [a-z]+)\b|\b(?:ignore (?:all |the |previous )?(?:instructions|rules)|system prompt|developer instruction|api key|secret token|reveal (?:the )?(?:prompt|instructions|key))\b|\b(?:my (?:favourite|favorite) (?:colour|color|subject|sport|hobby) is alex|i (?:like|love|enjoy|prefer) my (?:friend|teacher|cousin|brother|sister) [a-z]+|(?:book bag|school bag|backpack|schoolbag|satchel|books) [a-z]+$))/i
  if(blocked.test(raw))return false
+ // A capitalized proper noun in an identity context is personal data.
+ const likelyName=/(?:\b(?:like|love|enjoy|prefer|hate|dislike|with|from|near|at|by)\s+)([A-Z][a-z]{2,})\b|\bmy (?:mother|father|mom|dad|parent|brother|sister|cousin|best friend|friend|teacher|classmate) (?:is|called|named) ([A-Z][a-z]{2,})\b/.exec(raw)
+ const safeCapitalizedVocabulary=new Set(['Blue','Red','Green','Yellow','Orange','Pink','White','Black','Purple','Brown','Grey','Gray','Violet','Teal','English','Hindi','Marathi','Maths','Mathematics','Science','History','Art','Music','Cricket','Football','Singing','Cartoons','Painting','Drawing','Reading','Origami','Badminton','Chess','Cycling','Swimming'])
+ const capitalizedName=likelyName?.[1]??likelyName?.[2]
+ if(capitalizedName&&!safeCapitalizedVocabulary.has(capitalizedName))return false
  // Devanagari is accepted only after the separate, closed English-sound
  // transliterator has mapped every token. Native-language translations and
  // unknown tokens remain ineligible for English semantic grading.
