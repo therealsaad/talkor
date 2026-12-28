@@ -1,0 +1,56 @@
+name: Phase 4 distributed runtime coordination
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/services/distributed-voice-admission.ts'
+      - 'backend/src/services/guided-turn-admission.ts'
+      - 'backend/src/services/realtime-stt.service.ts'
+      - 'backend/src/server.ts'
+      - 'backend/tests/unit/distributedVoiceAdmission.test.ts'
+      - 'backend/tests/unit/guidedTurnAdmission.test.ts'
+      - 'backend/package.json'
+      - 'backend/pnpm-lock.yaml'
+      - 'backend/.env.example'
+      - '.github/workflows/phase4-distributed-runtime.yml'
+jobs:
+  distributed-voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TALKORA_REDIS_TEST_URL: redis://localhost:6379/0
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install frozen backend dependency graph
+        run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - name: Build complete backend
+        run: pnpm build
+        working-directory: backend
+      - name: Verify Redis admission across independent clients and voice paths
+        run: pnpm exec jest --runInBand tests/unit/distributedVoiceAdmission.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/realtimeSttProtocol.test.ts
+        working-directory: backend
+      - name: Confirm distributed coordination stays opt-in in example config
+        run: |
+          grep -q '^TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED=false$' .env.example
+          grep -q '^TALKORA_REDIS_URL=$' .env.example
+        working-directory: backend
