@@ -516,7 +516,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const activeRubric=semanticEligible?registeredValidationRubric(GUIDED_LEVEL,GUIDED_REVISION,step):undefined
  const singleRubric=activeRubric&&(!('targets' in activeRubric)||(Array.isArray(activeRubric.targets)&&activeRubric.targets.length===1))?activeRubric:undefined
  const practice=personalizedPractice(singleRubric,contextScope,fields.teacherContext,semanticEligible,step.independent)
- const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
+ const offerProgressive=async(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string):Promise<boolean>=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
   const streamTicket=await issueGuidedProgressiveReply(contextScope,{text:message,language,englishReturn})
   if(!streamTicket)return false
@@ -544,7 +544,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const socialRecall=!socialAccepted&&step.independent?independentRecallRetry(step,social.locale,spoken.reply):null
   let message=socialRecall?.message??spoken.reply,teachingSource:string=spoken.source
   const retainedContext=!socialAccepted&&!step.independent&&context&&fields.teacherContext?fields.teacherContext:undefined
-  if(!socialAccepted&&offerProgressive(message,language,'',teachingSource,retainedContext))return
+  if(!socialAccepted&&await offerProgressive(message,language,'',teachingSource,retainedContext))return
   let audio
   try{audio=await timer.time('tts',()=>azure(message,language,abort.signal,socialRecall?.englishReturn||undefined))}
   catch(error){
@@ -568,7 +568,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const verified=generated&&matchesTeacherIdentity(generated,identity)?generated:null
   const message=verified||teacherIdentityReply(identity),language=spokenLanguage(identity),teachingSource=verified?'QWEN_CONVERSATION':'AUTHORED_IDENTITY'
   const retainedContext=context&&fields.teacherContext?fields.teacherContext:undefined
-  if(offerProgressive(message,language,'',teachingSource,retainedContext))return
+  if(await offerProgressive(message,language,'',teachingSource,retainedContext))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal))
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
   return
