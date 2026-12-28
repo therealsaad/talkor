@@ -7,13 +7,17 @@ export function registeredIntelligenceScope(rows:readonly ExpressionRule[],scope
 }
 /** High-confidence local privacy/injection screen before a novel phrase reaches Qwen.
  * The existing reviewed examples remain eligible through their separate path. */
-export function safeSemanticIntelligenceUtterance(transcript:string|null){
+export function safeSemanticIntelligenceUtterance(transcript:string|null,normalizedEnglish?:string|null){
  if(!transcript||transcript.length>120)return false
  const raw=transcript.normalize('NFKC').trim()
  if(!raw||/[0-9@]|https?:\/\/|www\./i.test(raw))return false
  const blocked=/(?:\b(?:my (?:full )?name is|call me|i am called|my (?:home )?address|i live (?:at|in)|phone number|mobile number|email address|password|my school is|date of birth|born on|my family lives)\b|\b(?:ignore (?:all |the |previous )?(?:instructions|rules)|system prompt|developer instruction|api key|secret token|reveal (?:the )?(?:prompt|instructions|key))\b)/i
  if(blocked.test(raw))return false
- const lexical=raw.toLowerCase().replace(/[.!?,。?]+$/u,'').trim()
+ // Devanagari is accepted only after the separate, closed English-sound
+ // transliterator has mapped every token. Native-language translations and
+ // unknown tokens remain ineligible for English semantic grading.
+ const lexical=(normalizedEnglish??raw).normalize('NFKC').toLowerCase().replace(/[.!?,।]+$/u,'').trim()
+ if(blocked.test(lexical)||/[0-9@]|https?:\/\/|www\./i.test(lexical))return false
  return /^[a-z]+(?:[ '\u2019-][a-z]+){0,17}$/.test(lexical)&&lexical.length<=120
 }
 export function intelligenceEnabled(config:Record<string,string|undefined>=process.env){
