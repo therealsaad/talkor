@@ -73,6 +73,12 @@ test('release guard rejects unsafe config without exposing secrets', () => {
   const guidedRealtime={...baseRealtime,TALKORA_GUIDED_REALTIME_STT_ENABLED:'true',
     TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'YES'}
   expect(() => validateVoiceRelease(guidedRealtime)).not.toThrow()
+  expect(() => validateVoiceRelease({...config,TALKORA_REVIEW_REALTIME_STT_ENABLED:'true'}))
+    .toThrow(/TALKORA_REALTIME_STT_ENABLED/)
+  expect(() => validateVoiceRelease({...baseRealtime,TALKORA_REVIEW_REALTIME_STT_ENABLED:'true'}))
+    .toThrow(/TALKORA_REVIEW_VOICE_RUNTIME_ENABLED/)
+  expect(() => validateVoiceRelease({...baseRealtime,TALKORA_REVIEW_REALTIME_STT_ENABLED:'true',
+    TALKORA_REVIEW_VOICE_RUNTIME_ENABLED:'true'})).not.toThrow()
   expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_EXPECTED_BACKEND_REPLICAS:'2'}))
     .toThrow(/TALKORA_EXPECTED_BACKEND_REPLICAS=1/)
   expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'NO'}))
