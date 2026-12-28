@@ -1,3 +1,4 @@
+import type { ClientSession } from 'mongoose'
 import { Achievement, IAchievement } from '../models/Achievement'
 import { AchievementUnlock } from '../models/AchievementUnlock'
 import { ActivityAttempt } from '../models/ActivityAttempt'
@@ -8,25 +9,25 @@ import { LearningEvent } from '../models/LearningEvent'
  * Achievements are awarded server-side only. Each Achievement document's `criteria` is
  * interpreted here; the frontend only ever reads AchievementUnlock — it cannot unlock one itself.
  */
-async function computeProgressForCriteria(studentId: string, criteria: Record<string, unknown>): Promise<number> {
+async function computeProgressForCriteria(studentId: string, criteria: Record<string, unknown>, session?: ClientSession): Promise<number> {
   const type = criteria.type as string
 
   switch (type) {
     case 'activities_completed': {
       const target = Number(criteria.count ?? 1)
-      const completed = await ActivityAttempt.countDocuments({ studentId, correct: true })
+      const completed = await ActivityAttempt.countDocuments({ studentId, correct: true }).session(session ?? null)
       return Math.min(100, Math.round((completed / target) * 100))
     }
     case 'speaking_attempts': {
       const target = Number(criteria.count ?? 1)
-      const count = await ActivityAttempt.countDocuments({ studentId })
+      const count = await ActivityAttempt.countDocuments({ studentId }).session(session ?? null)
       // Speaking-type attempts are tagged via LearningEvent metadata at submission time in practice;
       // as a conservative proxy we count attempts on activities whose lesson used a speaking activity type.
-      const speakingEvents = await LearningEvent.countDocuments({ studentId, type: 'speaking_attempt' })
+      const speakingEvents = await LearningEvent.countDocuments({ studentId, type: 'speaking_attempt' }).session(session ?? null)
       return Math.min(100, Math.round((Math.max(speakingEvents, 0) / target) * 100)) || (count > 0 && target <= 0 ? 100 : 0)
     }
     case 'perfect_lesson': {
-      const progressDocs = await Progress.find({ studentId }).lean()
+      const progressDocs = await Progress.find({ studentId }).session(session ?? null).lean()
       const hasPerfect = progressDocs.some((p) => p.levels.some((l) => l.lessons.some((les) => les.completed && les.accuracy === 100)))
       return hasPerfect ? 100 : 0
     }
@@ -74,25 +75,25 @@ export const AchievementService = {
   },
 
   /** Recomputes progress for every achievement and unlocks any that just crossed 100%. Call after any attempt/progress change. */
-  async evaluateForStudent(studentId: string) {
-    const achievements = await Achievement.find().lean<IAchievement[]>()
+  async evaluateForStudent(studentId: string, session?: ClientSession) {
+    const achievements = await Achievement.find().session(session ?? null).lean<IAchievement[]>()
     const newlyUnlocked: IAchievement[] = []
 
     for (const achievement of achievements) {
-      const progressPct = await computeProgressForCriteria(studentId, achievement.criteria)
-      const existing = await AchievementUnlock.findOne({ studentId, achievementId: achievement._id })
+      const progressPct = await computeProgressForCriteria(studentId, achievement.criteria, session)
+      const existing = await AchievementUnlock.findOne({ studentId, achievementId: achievement._id }).session(session ?? null)
       const wasUnlocked = existing?.unlocked ?? false
       const isUnlocked = progressPct >= 100
 
       await AchievementUnlock.findOneAndUpdate(
         { studentId, achievementId: achievement._id },
         { progress: progressPct, unlocked: isUnlocked, ...(isUnlocked && !wasUnlocked ? { unlockedAt: new Date() } : {}) },
-        { upsert: true },
+        { upsert: true, session: session ?? undefined },
       )
 
       if (isUnlocked && !wasUnlocked) {
         newlyUnlocked.push(achievement)
-        await LearningEvent.create({ studentId, type: 'achievement_unlocked', metadata: { achievementKey: achievement.key } })
+        await LearningEvent.create([{ studentId, type: 'achievement_unlocked', metadata: { achievementKey: achievement.key } }], session ? { session } : {})
       }
     }
 
