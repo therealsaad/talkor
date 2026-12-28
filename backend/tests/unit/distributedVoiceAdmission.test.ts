@@ -89,6 +89,8 @@ describe('distributed voice capacity configuration',()=>{
   releaseB!()
   releaseC!()
   await waitFor(async()=>await clientB.zCard(namespace+':active')===0)
+  // Redis deletes an empty sorted set when its last member is removed.
+  expect(await clientB.keys(namespace+':school:*')).toHaveLength(0)
  })
 
  it('renews active leases beyond their initial expiry until the owner releases',async()=>{
