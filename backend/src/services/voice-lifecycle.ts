@@ -47,12 +47,17 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
   const guidedRealtimeRequested=config.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'||
     config.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED==='true'
   const realtimeRequested=config.TALKORA_REALTIME_STT_ENABLED==='true'||guidedRealtimeRequested
+  if(config.TALKORA_REVIEW_REALTIME_STT_ENABLED==='true'){
+    if(config.TALKORA_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_REALTIME_STT_ENABLED')
+    if(config.TALKORA_REVIEW_VOICE_RUNTIME_ENABLED!=='true')issues.push('TALKORA_REVIEW_VOICE_RUNTIME_ENABLED')
+  }
   if(realtimeRequested){
     if(config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED!=='YES')issues.push('TALKORA_REALTIME_STT_PRODUCTION_APPROVED')
     if(config.TALKORA_VOICE_CAPACITY_ENABLED!=='true')issues.push('TALKORA_VOICE_CAPACITY_ENABLED')
     if(config.TALKORA_EXPECTED_BACKEND_REPLICAS!=='1')issues.push('TALKORA_EXPECTED_BACKEND_REPLICAS=1 (realtime ticket/session affinity)')
   }
   if(guidedRealtimeRequested){
+    if(config.TALKORA_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_REALTIME_STT_ENABLED')
     if(config.TALKORA_GUIDED_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_GUIDED_REALTIME_STT_ENABLED')
     if(config.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED!=='YES')issues.push('TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED')
   }

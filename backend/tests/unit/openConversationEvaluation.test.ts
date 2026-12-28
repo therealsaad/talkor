@@ -14,6 +14,48 @@ import { getPronunciationProvider } from '../../src/providers/pronunciation'
 import { VoiceService } from '../../src/services/voice.service'
 
 describe('open conversation evaluation', () => {
+  beforeEach(() => jest.clearAllMocks())
+  it('rejects Class 1 microphone transcripts that are not bound to the server STT result',async()=>{
+    const session={
+      _id:'class1-voice-1',studentId:'student-1',activityId:'activity-1',
+      startedAt:new Date('2026-10-13T10:00:00.000Z'),metadata:{},
+      status:'active',save:jest.fn().mockResolvedValue(undefined),
+    }
+    const activity={_id:'activity-1',lessonId:'lesson-1',type:'CONVERSATION',
+      prompt:'Tell me about your day.',aiEnabled:true,activityKey:'class1-l01-v4-conversation',
+      metadata:{conversationMode:'OPEN'}}
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(Activity.findById as jest.Mock).mockReturnValue({select:async()=>activity})
+    await expect(VoiceService.submitTranscript('student-1',session._id,{
+      transcript:'I went to school.',inputMode:'MIC',detectedLanguage:'mr-IN',
+    })).rejects.toThrow('Record your answer in this voice session before submitting it')
+    expect(MissJulieService.converse).not.toHaveBeenCalled()
+  })
+
+  it('uses the authenticated Class 1 STT locale, never the browser-supplied hint',async()=>{
+    const session={
+      _id:'class1-voice-2',studentId:'student-1',activityId:'activity-1',
+      startedAt:new Date('2026-10-13T10:00:00.000Z'),
+      metadata:{recognizedTranscript:'I like playing cricket.',recognitionProvider:'sarvam',
+        recognitionLanguage:'mr-IN',recognitionAutoLanguage:true},
+      status:'active',markModified:jest.fn(),save:jest.fn().mockResolvedValue(undefined),
+    }
+    const activity={_id:'activity-1',lessonId:'lesson-1',type:'CONVERSATION',
+      prompt:'What do you like?',aiEnabled:true,activityKey:'class1-l01-v4-conversation',
+      metadata:{conversationMode:'OPEN'}}
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(Activity.findById as jest.Mock).mockReturnValue({select:async()=>activity})
+    ;(ActivityAttempt.exists as jest.Mock).mockResolvedValue(null)
+    ;(MissJulieService.converse as jest.Mock).mockResolvedValue({message:'That sounds lovely!',emotion:'curious'})
+    await VoiceService.submitTranscript('student-1',session._id,{
+      transcript:'I like playing cricket.',inputMode:'MIC',detectedLanguage:'en-IN',
+    })
+    expect(MissJulieService.converse).toHaveBeenCalledWith('student-1',expect.objectContaining({
+      preferredExplanationLanguage:'Marathi',
+      inputMode:'MIC',
+    }))
+  })
+
   it('keeps a spoken open response conversational instead of scoring it as pronunciation', async () => {
     const session = {
       _id: 'voice-open-1',

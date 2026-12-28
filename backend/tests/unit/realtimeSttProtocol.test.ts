@@ -1,4 +1,4 @@
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage } from '../../src/services/realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage, configuredAutoLanguage } from '../../src/services/realtime-stt-protocol'
 
 describe('Sarvam realtime STT protocol', () => {
   it('uses the same model with real PCM, manual boundaries and auto language', () => {
@@ -61,5 +61,13 @@ test('auto language stays unknown when Sarvam omits its detected language; fixed
  expect(canonicalDetectedLanguage('unknown',true)).toBeUndefined()
  expect(canonicalDetectedLanguage(undefined,false)).toBe('en-IN')
  expect(canonicalDetectedLanguage('unknown',false)).toBe('en-IN')
+ expect(canonicalDetectedLanguage(undefined,false,'hi-IN')).toBe('hi-IN')
+ expect(canonicalDetectedLanguage(undefined,false,'mr-IN')).toBe('mr-IN')
+ expect(canonicalDetectedLanguage(undefined,true,'mr-IN')).toBeUndefined()
+ expect(configuredAutoLanguage('unknown')).toBe(true)
+ expect(configuredAutoLanguage('auto')).toBe(true)
+ expect(configuredAutoLanguage('')).toBe(true)
+ expect(configuredAutoLanguage('en-IN')).toBe(false)
+ expect(configuredAutoLanguage('hi-IN')).toBe(false)
 })
 
