@@ -79,7 +79,10 @@ it('requires the introduction before voice and rejects early completion and staf
     await expect(likesPractice.readState({...actor,role},'start')).rejects.toThrow()
   }
   await expect(likesPractice.readState(actor)).resolves.toMatchObject(first)
-  await expect(StudentLessonFastService.next(student.id)).resolves.toMatchObject({blocked:true,lessonId:null})
+  await expect(StudentLessonFastService.next(student.id)).resolves.toMatchObject({
+    blocked:undefined,lessonId:null,studentRoute:'/student/likes-and-dislikes',
+    runtime:{version:1,kind:'route',path:'/student/likes-and-dislikes'},
+  })
 })
 
 // This synthetic course runs only in the disposable MongoMemoryServer above.
@@ -99,7 +102,10 @@ it('resolves the approved next activity only after completion and preserves rewa
   const answer=async(id:string)=>likesPractice.acknowledge(actor,'',id,await likesPractice.receipt(actor,id))
   await answer(likesPrompts[0].id)
   await expect(likesPractice.readState(actor,'start')).resolves.toMatchObject({cursor:1,watched:true})
-  await expect(StudentLessonFastService.next(student.id)).resolves.toMatchObject({blocked:true})
+  await expect(StudentLessonFastService.next(student.id)).resolves.toMatchObject({
+    lessonId:null,studentRoute:'/student/likes-and-dislikes',
+    runtime:{version:1,kind:'route',path:'/student/likes-and-dislikes'},
+  })
   for(const prompt of likesPrompts.slice(1))await answer(prompt.id)
   const result=await ProgressService.getForStudent(student.id,curriculumClass.id)
   expect(result.xp).toBe(70)
