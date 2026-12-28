@@ -8,12 +8,13 @@ import intro from '../../../../backend/src/curriculum/spoken-v2/toys-intro.json'
 
 type State = { watched: boolean; attempt: string; cursor: number; sessionId: string | null }
 type Eligibility = { eligible: boolean; complete?: boolean }
-const endpoint = '/spoken-v2-student/toys/'
 
 export default function ToysAndPlay() {
   const [state, setState] = useState<State>()
   const [unavailable, setUnavailable] = useState(false)
   const [failed, setFailed] = useState(false)
+  const replay=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('mode')==='replay'
+  const endpoint=replay?'/spoken-v2-student/replay/toys/':'/spoken-v2-student/toys/'
 
   useEffect(() => {
     const controller = new AbortController()
@@ -26,14 +27,14 @@ export default function ToysAndPlay() {
       })
       .catch(()=>{if(!controller.signal.aborted)setFailed(true)})
     return ()=>controller.abort()
-  },[])
+  },[endpoint])
 
   if(unavailable)return <p role="status">Toys and Play is unavailable for this account.</p>
   if(failed)return <p role="alert">Could not open Toys and Play. Check your connection and lesson access. <button onClick={()=>location.reload()}>Retry</button></p>
   if(!state)return <p role="status">Opening Toys and Play...</p>
   if(!state.watched){
     if(!intro.accepted || !intro.durationSeconds)return <p role="status">Toys and Play introduction is pending.</p>
-    return <StudentFilm source={intro.source} duration={intro.durationSeconds} finish={async()=>{
+    return <StudentFilm source={intro.source} duration={intro.durationSeconds} mapHref="/student/levels" finish={async()=>{
       const result=await apiClient<State>(endpoint+'finish',{
         method:'POST',body:JSON.stringify({attempt:state.attempt}),
       })
@@ -42,5 +43,5 @@ export default function ToysAndPlay() {
     }}/>
   }
   if(!state.sessionId)return <p role="status">Practice saved. Pronunciation review pending.</p>
-  return <ToysLesson student cursor={state.cursor}/>
+  return <ToysLesson student cursor={state.cursor} replay={replay}/>
 }

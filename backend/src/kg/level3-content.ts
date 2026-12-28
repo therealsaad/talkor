@@ -71,7 +71,7 @@ export function gradeLevel3Transcription(
     `the letter ${lowerLetter}`,
     `the letter ${spokenName}`,
   ])
-  // Short STT results can join the prefix and the letter (for example, LetterI).
   accepted.add('letter' + lowerLetter)
+  accepted.add('the letter' + lowerLetter)
   return accepted.has(normalized) ? 'correct' : 'incorrect'
 }

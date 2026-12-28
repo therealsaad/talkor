@@ -58,6 +58,9 @@ export interface IProgress extends Document {
   homePractice?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number; attempt: string; levelId: Types.ObjectId }
   toysPractice?: IProgress['homePractice']
   greetingsReview?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number }
+  homeReplay?: IProgress['homePractice']
+  toysReplay?: IProgress['homePractice']
+  greetingsReplay?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number; attempt: string }
   likesReview?: IProgress['likesPractice']
   likesPractice?: {
     lessonId: Types.ObjectId
@@ -163,6 +166,9 @@ const progressSchema = new Schema<IProgress>(
     homePractice: { type: classTwoCheckpoint, default: undefined },
     toysPractice: { type: classTwoCheckpoint, default: undefined },
     greetingsReview: { type: new Schema({ started: Date, watched: Boolean, cursor: Number, failedAttemptIds: [String], skippedSessionIds: [String] }, { _id: false }), default: undefined },
+    homeReplay: { type: classTwoCheckpoint, default: undefined },
+    toysReplay: { type: classTwoCheckpoint, default: undefined },
+    greetingsReplay: { type: new Schema({ started: Date, watched: Boolean, cursor: Number, attempt: String, failedAttemptIds: [String], skippedSessionIds: [String] }, { _id: false }), default: undefined },
     spokenV2HelloPractice: { type: new Schema({ practisedSessionIds: { type: [String], default: [] } }, { _id: false }), default: undefined },
     xp: { type: Number, default: 0 },
     stars: { type: Number, default: 0 },

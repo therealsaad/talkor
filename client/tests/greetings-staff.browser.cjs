@@ -66,39 +66,31 @@ async function run(){
       })
       return
     }
-    await page.waitForSelector('video[controls]',{timeout:8000})
+    await page.waitForSelector('video[lang="en"]:not([controls])')
     await page.waitForFunction(()=>document.querySelector('video')?.readyState>=2)
-    const video=await page.evaluate(async()=>{
+    await page.evaluate(async()=>{
       const v=document.querySelector('video')
       v.muted=true
       await v.play()
-      await new Promise(resolve=>setTimeout(resolve,600))
+      await new Promise(resolve=>setTimeout(resolve,800))
       v.pause()
-      const pausedAt=v.currentTime
-      await new Promise(resolve=>setTimeout(resolve,300))
-      const paused=v.paused && v.currentTime===pausedAt
-      const seeked=new Promise(resolve=>v.addEventListener('seeked',resolve,{once:true}))
       v.currentTime=v.duration/2
-      await seeked
-      const middle=v.currentTime
-      await v.play()
-      await new Promise(resolve=>setTimeout(resolve,600))
-      const resumed=v.currentTime>middle
-      v.currentTime=v.duration-.8
-      return {duration:v.duration,pausedAt,paused,middle,resumed}
+      v.playbackRate=2
     })
+    await wait(900)
+    const video=await page.$eval('video',v=>({duration:v.duration,time:v.currentTime,rate:v.playbackRate,paused:v.paused}))
     assert.ok(Math.abs(video.duration-90)<.2)
-    assert.ok(video.pausedAt>0 && video.paused)
-    assert.ok(Math.abs(video.middle-45)<.2 && video.resumed)
-    await page.waitForSelector('select[aria-label]',{timeout:6000})
+    assert.ok(video.time>0 && video.time<10 && !video.paused)
+    assert.equal(video.rate,1)
     assert.equal(await page.evaluate(()=>window.testCapture.tries),0)
+    await page.waitForSelector('select[aria-label]',{timeout:110000})
     await page.evaluate(()=>{const mark=document.createElement('div');mark.textContent='UI TEST · SYNTHETIC INPUT · MOCK VOICE';mark.style.cssText='position:fixed;bottom:0;left:0;background:#38245d;color:white;padding:6px 12px;z-index:99999';document.body.append(mark)})
     const phase=name=>page.waitForSelector('[data-phase="'+name+'"]',{timeout:11000})
     const tap=async()=>{const btn=await page.waitForSelector('[data-phase] > button:not(:disabled)',{timeout:5000});await btn.click()}
     const setMode=name=>page.evaluate(mode=>window.testCapture.mode=mode,name)
     const shot=name=>page.screenshot({path:path.join(out,'flow-'+name+'-mock.png')})
     assert.deepEqual(await page.$$eval('ol li',els=>els.map(el=>el.lastChild.textContent)),["Good morning, Ma'am!","Good afternoon, Ma'am!"])
-    await tap();await phase('error')
+    await phase('error')
     assert.match(await page.$eval('[role=status]',el=>el.innerText),/microphone/)
     await setMode('speech')
     await tap();await phase('listening');await wait(700);await shot('listening')

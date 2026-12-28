@@ -45,7 +45,7 @@ it('keeps the unpublished review isolated, video-first, sequential and unscored'
     await expect(checkReviewTurn(actor,turns[1].id)).rejects.toThrow()
     for(const [cursor,{id}] of turns.entries()){
       await checkReviewTurn(actor,id)
-      const ticket=reviewReceipt(id,'login')
+      const ticket=await reviewReceipt(actor,id,'login')
       await expect(acknowledgeReview(actor,'different',id,ticket)).rejects.toThrow()
       const ack=()=>acknowledgeReview(actor,'login',id,ticket)
       expect((await ack()).cursor).toBe(cursor+1)
@@ -84,7 +84,7 @@ it('requires the exact local acceptance fixture and an active published first le
     await reviewState(actor,'finish')
     for(const [cursor,{id}] of turns.entries()){
       await checkReviewTurn(actor,id)
-      const ticket=reviewReceipt(id,'login')
+      const ticket=await reviewReceipt(actor,id,'login')
       if(cursor===turns.length-1){
         const failure=jest.spyOn(ProgressService,'_unlockNextLevel').mockRejectedValueOnce(new Error('Interrupted after cursor write'))
         try{await expect(acknowledgeReview(actor,'login',id,ticket)).rejects.toThrow('Interrupted after cursor write')}

@@ -13,3 +13,10 @@ describe('KG Level 6 vowel content', () => {
     expect(gradeLevel6Transcription('A', 'A', true)).toBe('unclear')
   })
 })
+
+it.each(LEVEL6_LETTERS)("accepts joined labels for %s only when the transcript is certain", letter => {
+  expect(gradeLevel6Transcription('The letter' + letter, letter)).toBe('correct')
+  expect(gradeLevel6Transcription('Vowel' + letter, letter)).toBe('correct')
+  expect(gradeLevel6Transcription('Letter' + letter, letter, true)).toBe('unclear')
+  expect(gradeLevel6Transcription('Letter' + letter + ' or B', letter)).toBe('incorrect')
+})

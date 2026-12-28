@@ -1,5 +1,5 @@
 import { likesPractice } from '../services/likes-practice'
-import {homePractice, toysPractice} from '../services/my-home-practice'
+import {homePractice, toysPractice, homeReplayPractice, toysReplayPractice} from '../services/my-home-practice'
 import {reviewState,acknowledgeReview,retryGreeting} from '../services/greetings-review'
 import {ok} from '../utils/ApiResponse'
 import { Router } from 'express'
@@ -45,6 +45,40 @@ for(const [name,skip] of Object.entries({home:homePractice.retryPractice,toys:to
 router.post('/likes/skip',catchAsync(async(req,res)=>{
  ok(res,await likesPractice.skipUnmasteredPrompt(req.auth,req.body?.sessionId))
 }))
+const replayRouter=Router()
+for(const [name,practice] of Object.entries({home:homeReplayPractice,toys:toysReplayPractice})){
+ replayRouter.get('/'+name,catchAsync(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store')
+  try{const state=await practice.readState(req.auth);ok(res,{eligible:true,complete:state.sessionId===null})}
+  catch(error){if(!(error instanceof ApiError)||error.code!=='FORBIDDEN')throw error;ok(res,{eligible:false})}
+ }))
+ replayRouter.post('/'+name+'/start',catchAsync(async(req,res)=>{ok(res,await practice.readState(req.auth,'start'))}))
+ replayRouter.post('/'+name+'/finish',catchAsync(async(req,res)=>{ok(res,await practice.readState(req.auth,'finish',req.body?.attempt))}))
+ replayRouter.post('/'+name+'/ack',catchAsync(async(req,res)=>{
+  ok(res,await practice.acknowledge(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket))
+ }))
+ replayRouter.post('/'+name+'/skip',catchAsync(async(req,res)=>{
+  await practice.retryPractice(req.auth,req.body?.sessionId)
+  ok(res,{skipped:true})
+ }))
+}
+replayRouter.post('/greetings/start',catchAsync(async(req,res)=>{ok(res,await reviewState(req.auth,'start',true))}))
+replayRouter.post('/greetings/finish',catchAsync(async(req,res)=>{ok(res,await reviewState(req.auth,'finish',true,req.body?.attempt))}))
+replayRouter.post('/greetings/ack',catchAsync(async(req,res)=>{
+ ok(res,await acknowledgeReview(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket,true))
+}))
+replayRouter.post('/home/skip',catchAsync(async(req,res)=>{
+ await homeReplayPractice.retryPractice(req.auth,req.body?.sessionId)
+ ok(res,{skipped:true})
+}))
+replayRouter.post('/toys/skip',catchAsync(async(req,res)=>{
+ await toysReplayPractice.retryPractice(req.auth,req.body?.sessionId)
+ ok(res,{skipped:true})
+}))
+replayRouter.post('/greetings/skip',catchAsync(async(req,res)=>{
+ await retryGreeting(req.auth,req.body?.sessionId,undefined,true)
+ ok(res,{skipped:true})
+}))
 // Availability is an existing no-session capability check. Prompt/turn authorize the actual session.
 router.get('/availability',catchAsync(async(req,_res,next)=>{
  if(req.query.lesson==='likes'){
@@ -63,4 +97,6 @@ router.get('/availability',catchAsync(async(req,_res,next)=>{
 router.use('/learning-memory',guidedLearningMemory)
 router.use('/colours',guidedColours)
 router.use(handlers)
+router.use('/replay',replayRouter)
+router.use('/replay',handlers)
 export default router

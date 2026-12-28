@@ -52,7 +52,36 @@ test('Class 2 map exposes staff preview and server-authoritative student states'
   assert.match(map, /unit\.status === 'UPCOMING'/)
   assert.match(map, /unit\.status === 'COMPLETED'/)
   assert.match(map, /\(unit\.progress \?\? 0\) > 0/)
-  assert.match(map, /Complete the previous level first/)
+  assert.match(map, /Complete Previous Level/)
+  assert.match(map, /mode=replay/)
+  assert.match(map, /'Replay Lesson'/)
+  assert.match(map, /'Continue Learning'/)
+  assert.match(map, /return 'Current'/)
+})
+
+test('Class 2 lesson experiences expose the shared map and pass completed replays through isolated endpoints', async () => {
+  const [greetings, home, toys, voice, studentRoutes, progress, homePractice] = await Promise.all([
+    read('../../features/lessons/grades/class-02/level-01/GreetingsPreview.tsx'),
+    read('../../features/lessons/grades/class-02/ClassTwoLesson.tsx'),
+    read('../../app/student/toys-and-play/page.tsx'),
+    read('../../features/lessons/use-story-voice.ts'),
+    read('../../../backend/src/routes/spoken-v2-student.routes.ts'),
+    read('../../../backend/src/models/Progress.ts'),
+    read('../../../backend/src/services/class-two-practice.ts'),
+  ])
+  assert.match(greetings, /href="\/student\/levels">Learning Map/)
+  assert.match(greetings, /replay&&last&&correct/)
+  assert.match(home, /href="\/student\/levels">Learning Map/)
+  assert.match(home, /replay&&last&&phase==='feedback'/)
+  assert.match(toys, /\/spoken-v2-student\/replay\/toys\//)
+  assert.match(voice, /studentEndpoint\+\(replay\?'/)
+  assert.match(studentRoutes, /replayRouter\.post\('\/greetings\/start'/)
+  assert.match(studentRoutes, /replayRouter\.post\('\/'\+name\+'\/start'/)
+  assert.match(progress, /homeReplay:/)
+  assert.match(progress, /toysReplay:/)
+  assert.match(progress, /greetingsReplay:/)
+  assert.match(homePractice, /replayOnly\s*\? \['completed'\]/)
+  assert.match(homePractice, /if\(!replayOnly&&state\?\.watched/)
 })
 
 test('shared grade dashboards show ordered levels and grade-specific staff previews', () => {
@@ -77,6 +106,7 @@ test('principal, teacher and student surfaces retain their grade-specific learni
   assert.match(teacherDashboard, /Open curriculum previews/)
   assert.match(teacherDashboard, /\/school\/classes\/grade\/\$\{group\.grade\}/)
   assert.match(teacherDashboard, /Class2LearningMap mode="staff"/)
+  assert.match(teacherDashboard, /role === 'SCHOOL_ADMIN'/)
   assert.match(studentLevels, /student\?\.grade === 2 && curriculum/)
   assert.match(studentLevels, /Class2LearningMap mode="student" units=\{curriculum\.units\}/)
 })

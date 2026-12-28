@@ -236,7 +236,7 @@ it('resumes the published Class 2 spoken lessons in order when no generic lesson
   await reviewState(actor,'finish')
   for (const {id} of turns) {
     await checkReviewTurn(actor,id)
-    await acknowledgeReview(actor,authorization,id,reviewReceipt(id,authorization))
+    await acknowledgeReview(actor,authorization,id,await reviewReceipt(actor,id,authorization))
   }
 
   expect((await next().expect(200)).body.data).toMatchObject({

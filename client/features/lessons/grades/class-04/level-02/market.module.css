@@ -1,0 +1,126 @@
+.market {
+  --pine:#114943; --gold:#ffc65d;
+  color:var(--pine); background:#f7deb4 url('/lessons/class-04/level-02/bazaar.webp') center / cover;
+  min-height:100dvh; isolation:isolate; display:flex; flex-direction:column; line-height:1.35;
+}
+.toolbar,.toolbar a,.toolbar div,.heading,.steps,.voice,.voice button,.indicator {
+  display:flex; align-items:center; gap:10px;
+}
+.toolbar {
+  justify-content:space-between; padding:8px 3vw; background:#0a433ef7; color:#fff9dd;
+  box-shadow:0 3px 10px #673c2438; font-size:clamp(14px,1.1vw,19px);
+}
+.toolbar div {gap:18px}
+.toolbar div span {color:#ffdfa0;font-size:.9em}
+.toolbar fieldset {min-width:0;border:0;margin:0;padding:0}
+.toolbar select,.toolbar a,.voice button {
+  background:#fff9e9; color:var(--pine); border:0; border-radius:24px; font-weight:750;
+  padding:9px 16px; min-height:42px; cursor:pointer; text-decoration:none;
+}
+.toolbar a:hover,.voice button:hover {background:var(--gold)}
+.toolbar label>span {position:absolute;clip-path:inset(50%);width:1px}
+.stage {
+  flex:1; display:grid; grid-template-columns:48% 52%; align-items:center;
+  width:min(94%,1570px); margin:auto; padding:clamp(28px,6dvh,84px) 0 3dvh;
+}
+.stall {position:relative;align-self:stretch;min-height:450px}
+.actor {position:absolute;inset:1% 0 8%;pointer-events:none}
+.counter {
+  position:absolute; bottom:0; left:0; width:104%; height:19%; border:4px solid #7d391c;
+  border-radius:16px; display:grid;place-items:center; box-shadow:0 12px 16px #5829114a,inset 0 14px 10px #75361766;
+  background:repeating-linear-gradient(88deg,#a85628 0,#c87638 3px,#d88a4b 7px,#c8793b 87px,#954522 91px);
+}
+.counter::before {
+  content:'';position:absolute;top:-12px;width:104%;left:-2%;height:22px;
+  border:3px solid #8a401f;border-radius:10px;background:#f6b364;box-shadow:inset 0 5px #ffd891,0 6px #692f1e4d;
+}
+.counter strong {
+  background:#184f46; color:#fff4d1; padding:.23em 1.2em; border:3px solid #fbd68a;
+  border-radius:12px; font-size:clamp(18px,2vw,34px); box-shadow:0 4px 0 #713512; transform:rotate(-2deg)
+}
+.scale {position:absolute;width:29%;bottom:100%;left:1%;filter:drop-shadow(0 4px 3px #7d391c52)}
+.needle {transform-origin:90px 94px;animation:weigh 3s ease-in-out infinite}
+.board {
+  position:relative;background:#fffdf5;border:6px solid #ffdf9c; border-radius:32px;
+  box-shadow:0 0 0 4px #9b5427,0 10px 0 3px #763a22,0 24px 40px #4b281761;
+  align-self:center;display:flex;flex-direction:column;overflow:hidden;
+  min-height:min(77dvh,870px);text-align:center;
+}
+.heading {background:var(--pine);color:#fff5da;justify-content:space-between;padding:1.7dvh 5%;font-size:clamp(20px,2vw,34px)}
+.heading span {font-weight:750;font-size:.68em;color:var(--gold);font-variant-numeric:tabular-nums}
+.steps {padding:1.6dvh 6% 0;margin:0;list-style:none;gap:6px}
+.steps li {flex:1; color:#686457;font-size:clamp(13px,1vw,18px);font-weight:650}
+.steps li::after {content:'';display:block;height:6px;border-radius:6px;background:#e9e4d4;margin-top:6px}
+.steps li[data-filled=true]::after {background:#159674}
+.steps li[aria-current] {color:#a4400c;font-weight:850}
+.steps li[aria-current]::after {background:#f48731}
+.card {
+  padding:2dvh 5%;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;
+  gap:1.1dvh;animation:arrive .42s ease-out
+}
+.picture {
+  width:clamp(114px,21dvh,255px);aspect-ratio:1;flex-shrink:0;
+  background:no-repeat url('/lessons/class-04/level-02/illustrations.webp');
+  background-size:400% 300%;mix-blend-mode:multiply; border-radius:16%;
+  animation:float 4s ease-in-out infinite
+}
+.card h1 {font-size:clamp(29px,min(4vw,6.1dvh),66px);line-height:1.08;letter-spacing:-.035em;font-weight:850;text-wrap:balance}
+.card p {font-size:clamp(17px,min(1.6vw,2.65dvh),28px);color:#445a53;text-wrap:balance}
+.card blockquote {
+  color:#893914;background:#ffedc4;padding:.42em .8em;font-weight:750;border-radius:16px;
+  font-size:clamp(19px,min(2vw,3.1dvh),34px);text-wrap:balance;
+}
+.card :is(h1,p,blockquote) {margin:0}
+.voice {padding:1.35dvh 4%;background:#e4f4ec;justify-content:center;font-size:clamp(15px,1.3vw,22px);font-weight:750;min-height:76px}
+.voice button {font-size:.88em;box-shadow:0 2px 0 #24827044}
+.indicator {justify-content:center;flex:none;background:var(--pine);color:white;border-radius:50%;width:48px;height:48px}
+.market[data-phase=listening] .indicator {background:#078445;animation:pulse 1.4s infinite}
+.wave {height:19px;display:flex;justify-content:center;align-items:center;gap:4px}
+.wave i {border-radius:4px;width:4px;background:#078445}
+@keyframes pulse {50%{box-shadow:0 0 0 9px #0b9c4930}}
+@keyframes weigh {0%,100%{transform:rotate(24deg)}50%{transform:rotate(46deg)}}
+@keyframes arrive {from{opacity:0;transform:translateX(22px)}}
+@keyframes float {50%{transform:translateY(-4px)}}
+@media (max-aspect-ratio: 1/1) {
+  .stage {display:flex;flex-direction:column;width:94%;padding:1dvh 0 2dvh}
+  .stall {height:31dvh;min-height:160px;flex:1 0 29dvh;width:88%;align-self:center}
+  .actor {inset:0 0 5%}
+  .counter {height:13%;width:100%;bottom:0}
+  .counter strong {display:none}
+  .scale {width:min(23%,13dvh);left:6%}
+  .board {width:100%;min-height:0;flex:1 0 auto;border-width:4px;border-radius:22px}
+  .picture {width:clamp(84px,14dvh,175px)}
+  .heading {padding:1dvh 5%}
+  .card {padding:1.35dvh 4%}
+  .toolbar {padding:6px 2%;font-size:12px;gap:4px}
+  .toolbar div {flex-direction:column;gap:2px;text-align:center}
+  .toolbar a,.toolbar select {padding:6px 9px;gap:3px;font-size:12px}
+  .voice {min-height:62px;padding:8px 3%}
+  .indicator {width:40px;height:40px}
+}
+@media (max-width:450px) {
+  .toolbar div b {display:none}
+  .toolbar div span {max-width:94px}
+  .toolbar a {font-size:11px}
+  .steps {padding-top:8px}
+  .card h1 {font-size:27px}
+  .card p {font-size:16px}
+  .card blockquote {font-size:17px}
+}
+@media (max-height:600px) and (orientation:landscape) {
+  .stage {padding:12px 0 17px;grid-template-columns:39% 61%}
+  .stall {min-height:250px}
+  .board {border-radius:18px;border-width:3px;min-height:75dvh}
+  .card {display:grid;grid-template-columns:27% 1fr;gap:6px;padding:9px 3%}
+  .picture {width:100%;grid-row:1/4}
+  .card h1 {font-size:22px}
+  .card p,.card blockquote {font-size:15px}
+  .steps {padding-top:4px}
+  .heading {padding:5px 4%;font-size:18px}
+  .toolbar {font-size:12px;padding:4px 2%}
+  .toolbar div {gap:6px}
+  .voice {min-height:46px;padding:5px;font-size:14px}
+  .indicator {width:34px;height:34px}
+  .counter strong {font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.market * {animation:none!important}}

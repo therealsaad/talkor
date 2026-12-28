@@ -30,15 +30,18 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const greetings=sessionId.startsWith('spoken-v2-g02-l01-')
  const home=sessionId.startsWith('spoken-v2-g02-l02-')
  const toys=sessionId.startsWith('spoken-v2-g02-l03-')
+ const replay=audience==='student'&&typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('mode')==='replay'
  const likes=sessionId.startsWith('spoken-v2-g04-l01-')
- const classTwo=likes||greetings||home||toys
+ const market=audience==='staff'&&sessionId.startsWith('spoken-v2-g04-l02-')
+ const classTwo=market||likes||greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
  const universalReview=audience==='staff'&&staffRehearsal==='universal'
  const coloursReview=audience==='staff'&&staffRehearsal==='colours'
  const helloGuided=audience==='student'&&micro&&/^spoken-v2-g01-l01-s\d{2}-t\d{2}$/.test(sessionId)
  const coloursStudent=audience==='student'&&/^spoken-v2-g01-l02-s\d{2}(?:-t\d{2})?$/.test(sessionId)
- const baseEndpoint=audience==='student'?(coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'):universalReview?'/spoken-v2-staff-voice/universal':coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
+ const studentEndpoint=coloursStudent?'/spoken-v2-student/colours':'/spoken-v2-student'
+ const baseEndpoint=audience==='student'?studentEndpoint+(replay?'/replay':''):universalReview?'/spoken-v2-staff-voice/universal':coloursReview?'/spoken-v2-staff-voice/colours':'/spoken-v2-staff-voice'
  const endpoint=baseEndpoint+(micro?'/guided':'')
  const [phase,setPhase]=useState<StoryVoicePhase>('idle')
  const [message,setMessage]=useState('')
@@ -269,6 +272,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      if(likes)setFailedAttempts(0)
     }
     if(audience==='student'&&reply.failedAttempts!==undefined)setFailedAttempts(reply.failedAttempts)
+    if(market && reply.retry && attempts<3){await listen();return}
     if(reviewCanListen(reply)){await listen();return}
     if(likes&&audience==='student'&&!reviewStudent){
      if(reply.heard&&reply.retry){
@@ -352,10 +356,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     })().catch(fail)
    }
    recorder.start(150);interruptionTiming?.micReady();interruptionTiming=undefined;setPhase('listening')
-   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:likes?1800:universalReview?1500:(home||toys)&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:likes||micro||universalReview?9000:6500,sampleIntervalMs:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
+   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:1350,silenceAfterSpeechMs:market||likes?1800:universalReview?1500:(home||toys)&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:market||likes||micro||universalReview?9000:6500,sampleIntervalMs:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch
-   r.timer=window.setTimeout(stop,likes||micro||universalReview||toys&&sessionId.endsWith('-s16')?12000:10000)
+   r.timer=window.setTimeout(stop,market||likes||micro||universalReview||toys&&sessionId.endsWith('-s16')?12000:10000)
   }
   try{
    if(!micro&&mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw new DOMException('mic unavailable','NotSupportedError')
