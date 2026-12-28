@@ -53,6 +53,7 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
     if(config.TALKORA_EXPECTED_BACKEND_REPLICAS!=='1')issues.push('TALKORA_EXPECTED_BACKEND_REPLICAS=1 (realtime ticket/session affinity)')
   }
   if(guidedRealtimeRequested){
+    if(config.TALKORA_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_REALTIME_STT_ENABLED')
     if(config.TALKORA_GUIDED_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_GUIDED_REALTIME_STT_ENABLED')
     if(config.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED!=='YES')issues.push('TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED')
   }
