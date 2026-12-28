@@ -227,7 +227,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
                 'metadata.recognitionAutoLanguage':autoLanguage,
                 // Fixed-language lessons retain their configured English default.
                 // Auto-language sessions preserve "unknown" rather than claiming English.
-                ...(canonicalDetectedLanguage(final.languageCode,autoLanguage)?{'metadata.recognitionLanguage':canonicalDetectedLanguage(final.languageCode,autoLanguage)}:{})
+                ...(canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)?{'metadata.recognitionLanguage':canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)}:{})
               }
               const saved=await VoiceSession.updateOne({
                 _id:session._id,studentId:claimed.studentId,status:'active',
@@ -235,7 +235,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
               },{
                 $set:recognitionSet,
                 ...(!autoLanguage?{$unset:{'metadata.recognitionAutoLanguage':1}}:{}),
-                ...(autoLanguage&&!canonicalDetectedLanguage(final.languageCode,true)?{$unset:{'metadata.recognitionLanguage':1}}:{})
+                ...(autoLanguage&&!canonicalDetectedLanguage(final.languageCode,true,env.sarvamSttLanguage)?{$unset:{'metadata.recognitionLanguage':1}}:{})
               })
               if(state!=='saving')return
               if(!saved.matchedCount){close(true);return}
