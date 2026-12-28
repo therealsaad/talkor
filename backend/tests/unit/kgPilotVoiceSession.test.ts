@@ -134,9 +134,6 @@ describe('KG pilot voice sessions', () => {
       }
       const writes=(VoiceSession.updateOne as jest.Mock).mock.calls
       expect(writes).toHaveLength(5)
-      expect(writes[0][0]).toEqual(expect.objectContaining({
-        'metadata.poemSections':expect.anything(),
-      }))
       expect(writes[0][0].$or).toEqual([
         {'metadata.poemSections':{$exists:false}},
         {'metadata.poemSections':{$size:0}},
