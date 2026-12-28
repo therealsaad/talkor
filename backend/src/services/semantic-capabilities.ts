@@ -13,6 +13,8 @@ import {CANONICAL_QWEN_MODEL,canonicalQwenConfigured} from '../config/qwen-runti
 import {UNIVERSAL_SEMANTIC_VERSION} from './universal-semantic-answer'
 
 export const REQUIRED_SEMANTIC_EVALUATION_POLICY='semantic-answer-policy-8.16.6'
+export const REQUIRED_SEMANTIC_INPUT_POLICY='semantic-input-policy-v1'
+export const REQUIRED_SEMANTIC_INTELLIGENCE_POLICY='semantic-intelligence-policy-v1'
 const baseBrainFlags=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED','TALKORA_SEMANTIC_EVALUATION_ENABLED'] as const
 const scopedBrainFlags=['TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED','TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_HELLO_LESSON_WIDE_ENABLED','TALKORA_COLOURS_LESSON_WIDE_ENABLED','TALKORA_SEMANTIC_RECALL_ENABLED','TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED','TALKORA_CURRICULUM_SEMANTIC_STAFF_ENABLED','TALKORA_SEMANTIC_NEGATIVE_PROBE_ENABLED'] as const
 export function requiredBrainSemanticFlags(config:NodeJS.ProcessEnv=process.env):string[]{
@@ -61,6 +63,16 @@ export function verifySemanticCapabilities(value:unknown,expectedModel:string,ex
  if(result.model!==expectedModel)return {passed:false,reason:'configured_model_mismatch'}
  if(expectedPolicy!==undefined&&result.evaluationPolicy!==expectedPolicy)
   return {passed:false,reason:'evaluation_policy_mismatch',expectedPolicy}
+ // A registry can match while the independently implemented screen or model
+ // rubric has drifted. Require explicit versions whenever Phase 2 is requested.
+ if(requiredFlags.includes('TALKORA_GRADE4_SEMANTIC_ENABLED')||
+    requiredFlags.includes('TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED')){
+  if(result.semanticInputPolicy!==REQUIRED_SEMANTIC_INPUT_POLICY)
+   return {passed:false,reason:'semantic_input_policy_mismatch',expectedPolicy:REQUIRED_SEMANTIC_INPUT_POLICY}
+ }
+ if(requiredFlags.includes('TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED')&&
+    result.semanticIntelligencePolicy!==REQUIRED_SEMANTIC_INTELLIGENCE_POLICY)
+  return {passed:false,reason:'semantic_intelligence_policy_mismatch',expectedPolicy:REQUIRED_SEMANTIC_INTELLIGENCE_POLICY}
  if(!result.registries||typeof result.registries!=='object'||Array.isArray(result.registries))return {passed:false,reason:'missing_registries'}
  const remote=result.registries as Record<string,unknown>
  for(const [name,local] of Object.entries(semanticRegistryFingerprints())){
