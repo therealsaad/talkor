@@ -1,6 +1,6 @@
 import {createClient} from '@redis/client'
 import {randomBytes} from 'node:crypto'
-import {RedisVoiceAdmission} from '../../src/services/distributed-voice-admission'
+import {RedisVoiceAdmission,distributedVoiceCapacity} from '../../src/services/distributed-voice-admission'
 
 const redisUrl=process.env.TALKORA_REDIS_TEST_URL
 const integration=Boolean(redisUrl)
@@ -15,6 +15,23 @@ async function waitFor(predicate:()=>Promise<boolean>,timeoutMs=1_000){
  }
  throw new Error('Redis condition timed out')
 }
+
+describe('distributed voice capacity configuration',()=>{
+ it('uses one consistent global and per-school ceiling for every Redis voice path',()=>{
+  const previousActive=process.env.TALKORA_DISTRIBUTED_VOICE_MAX_ACTIVE
+  const previousSchool=process.env.TALKORA_DISTRIBUTED_VOICE_MAX_PER_SCHOOL
+  process.env.TALKORA_DISTRIBUTED_VOICE_MAX_ACTIVE='7'
+  process.env.TALKORA_DISTRIBUTED_VOICE_MAX_PER_SCHOOL='3'
+  try{
+   expect(distributedVoiceCapacity()).toEqual({maxActive:7,maxPerSchool:3})
+  }finally{
+   if(previousActive===undefined)delete process.env.TALKORA_DISTRIBUTED_VOICE_MAX_ACTIVE
+   else process.env.TALKORA_DISTRIBUTED_VOICE_MAX_ACTIVE=previousActive
+   if(previousSchool===undefined)delete process.env.TALKORA_DISTRIBUTED_VOICE_MAX_PER_SCHOOL
+   else process.env.TALKORA_DISTRIBUTED_VOICE_MAX_PER_SCHOOL=previousSchool
+  }
+ })
+})
 
 (integration?describe:describe.skip)('distributed guided voice admission',()=>{
  let clientA:ReturnType<typeof createClient>
