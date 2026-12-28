@@ -212,6 +212,74 @@ describe('distributed voice capacity configuration',()=>{
  })
 })
 
+
+;(integration?describe:describe.skip)('shared guided recognition receipt integration',()=>{
+ let observer:ReturnType<typeof createClient>
+ let namespace:string
+ const saved=new Map<string,string|undefined>()
+ const names=[
+  'TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED',
+  'TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED',
+  'TALKORA_REDIS_STATE_ENCRYPTION_KEY',
+  'TALKORA_REDIS_URL',
+  'TALKORA_REDIS_VOICE_NAMESPACE',
+ ] as const
+ beforeAll(async()=>{
+  for(const name of names)saved.set(name,process.env[name])
+  namespace=makeNamespace()
+  process.env.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED='true'
+  process.env.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED='true'
+  process.env.TALKORA_REDIS_STATE_ENCRYPTION_KEY=Buffer.alloc(32,91).toString('base64')
+  process.env.TALKORA_REDIS_URL=redisUrl!
+  process.env.TALKORA_REDIS_VOICE_NAMESPACE=namespace
+  observer=createClient({url:redisUrl,disableOfflineQueue:true})
+  observer.on('error',()=>undefined)
+  await observer.connect()
+  await prepareDistributedVoiceAdmission()
+ })
+ afterAll(async()=>{
+  await closeDistributedVoiceAdmission()
+  if(observer?.isReady){
+   const keys=await observer.keys(namespace+':state:*')
+   if(keys.length)await observer.del(keys)
+  }
+  if(observer?.isOpen)observer.destroy()
+  for(const name of names){
+   const previous=saved.get(name)
+   if(previous===undefined)delete process.env[name]
+   else process.env[name]=previous
+  }
+ })
+ it('binds encrypted receipts to the exact activity/session/auth/prompt and consumes once across Redis clients',async()=>{
+  const scope={
+   activity:'colours-guided-v1',step:'spoken-v2-g04-l01-s01',
+   authorization:'Bearer synthetic-student-token',promptTicket:'synthetic-signed-prompt',
+  }
+  const recognition={transcript:'मी लाल रंग पाहतो.',languageCode:'mr-IN' as const}
+  const key=await issueGuidedRecognitionReceipt(scope,recognition)
+  expect(key).toMatch(/^[a-f0-9]{48}$/)
+  const redisKeys=await observer.keys(namespace+':state:recognition:*')
+  expect(redisKeys).toHaveLength(1)
+  const sealed=await observer.get(redisKeys[0])
+  expect(sealed).toBeTruthy()
+  expect(sealed).not.toContain(recognition.transcript)
+  expect(sealed).not.toContain(scope.authorization)
+  expect(sealed).not.toContain(scope.promptTicket)
+  expect(await observer.pTTL(redisKeys[0])).toBeGreaterThan(0)
+
+  // A foreign bearer or prompt derives a different key and cannot burn the
+  // legitimate receipt. The exact scope can still consume it once.
+  expect(await consumeGuidedRecognitionReceipt({...scope,authorization:'Bearer foreign'},key)).toBeNull()
+  const consumers=await Promise.all([
+   consumeGuidedRecognitionReceipt(scope,key),
+   consumeGuidedRecognitionReceipt(scope,key),
+  ])
+  expect(consumers.filter(Boolean)).toHaveLength(1)
+  expect(consumers.filter(Boolean)[0]).toEqual(recognition)
+  expect(await consumeGuidedRecognitionReceipt(scope,key)).toBeNull()
+ })
+})
+
 describe('distributed realtime state startup contract',()=>{
  it('requires shared voice admission and a valid 32-byte encryption key',async()=>{
   const names=[
