@@ -4,6 +4,7 @@ import type {Request,Response,NextFunction} from 'express'
 import {env} from '../config/env'
 import {logger} from '../utils/logger'
 import {errorCategory} from '../utils/error-category'
+import {capacityInt} from '../providers/voice/azure-capacity'
 
 type Owner={id:string;schoolId?:string}
 type RedisClient=ReturnType<typeof createClient>
@@ -146,7 +147,8 @@ export async function prepareDistributedVoiceAdmission(){
  try{
   await instance.connect()
   await instance.ping()
-  admission=new RedisVoiceAdmission(instance)
+  admission=new RedisVoiceAdmission(instance,undefined,
+   capacityInt('TALKORA_GUIDED_ADMISSION_LEASE_MS',30_000,5_000,120_000))
   client=instance
   logger.info('Distributed voice admission ready')
   return {enabled:true,coordination:'redis-distributed'}
