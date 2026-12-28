@@ -1,5 +1,6 @@
 import {capacityInt} from '../providers/voice/azure-capacity'
 import {ApiError} from '../utils/ApiError'
+import {distributedGuidedTurnAdmission,distributedVoiceAdmissionEnabled} from './distributed-voice-admission'
 import type {Request,Response,NextFunction} from 'express'
 type Owner={id:string;schoolId?:string}
 export class GuidedTurnAdmission {
@@ -27,9 +28,17 @@ let admission:GuidedTurnAdmission|undefined
  * Fail quickly rather than queue student audio in memory. Process-local only;
  * horizontal deployment still requires routing and measured global capacity. */
 export function guidedTurnAdmission(req:Request,res:Response,next:NextFunction){
+ const maxActive=capacityInt('TALKORA_GUIDED_MAX_ACTIVE',8,1,32)
+ const maxPerSchool=capacityInt('TALKORA_GUIDED_MAX_PER_SCHOOL',4,1,32)
+ if(distributedVoiceAdmissionEnabled()){
+  if(req.auth?.role!=='STUDENT')return next(ApiError.forbidden())
+  return distributedGuidedTurnAdmission(req,res,next,maxActive,maxPerSchool,
+   ()=>next(ApiError.rateLimited('The classroom is busy. Please try again with your teacher.')),
+   ()=>next(ApiError.serviceUnavailable('Classroom capacity coordination is temporarily unavailable.')))
+ }
  if(process.env.TALKORA_VOICE_CAPACITY_ENABLED!=='true'&&process.env.TALKORA_GUIDED_SCHOOL_RELEASE_ENABLED!=='YES')return next()
  if(req.auth?.role!=='STUDENT')return next(ApiError.forbidden())
- admission??=new GuidedTurnAdmission(capacityInt('TALKORA_GUIDED_MAX_ACTIVE',8,1,32),capacityInt('TALKORA_GUIDED_MAX_PER_SCHOOL',4,1,32))
+ admission??=new GuidedTurnAdmission(maxActive,maxPerSchool)
  const release=admission.acquire(req.auth)
  if(!release)return next(ApiError.rateLimited('The classroom is busy. Please try again with your teacher.'))
  const done=()=>{res.off('finish',done);res.off('close',done);release()}
