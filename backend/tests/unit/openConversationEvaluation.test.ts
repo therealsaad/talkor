@@ -38,7 +38,7 @@ describe('open conversation evaluation', () => {
       startedAt:new Date('2026-10-13T10:00:00.000Z'),
       metadata:{recognizedTranscript:'I like playing cricket.',recognitionProvider:'sarvam',
         recognitionLanguage:'mr-IN',recognitionAutoLanguage:true},
-      status:'active',save:jest.fn().mockResolvedValue(undefined),
+      status:'active',markModified:jest.fn(),save:jest.fn().mockResolvedValue(undefined),
     }
     const activity={_id:'activity-1',lessonId:'lesson-1',type:'CONVERSATION',
       prompt:'What do you like?',aiEnabled:true,activityKey:'class1-l01-v4-conversation',
