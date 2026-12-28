@@ -28,6 +28,8 @@ on:
       - 'client/lib/acoustic-barge-in.ts'
       - 'client/features/lessons/guided-recognition-deadline.ts'
       - 'client/components/lessons/lesson-experience.tsx'
+      - 'client/features/lessons/grades/class-01/level-01/Class1SpokenHomework.tsx'
+      - 'client/tests/ui/class1-level1-experience.test.mjs'
       - 'client/tests/ui/guided-realtime-deadline.test.mjs'
       - 'client/tests/ui/acoustic-barge-in.test.mjs'
       - 'client/tests/ui/class1-voice-runtime-contract.test.mjs'
@@ -92,7 +94,7 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: client
       - name: Exercise realtime ticket paths, acoustic barge-in, mic safety and fallback
-        run: node --test tests/ui/guided-realtime-deadline.test.mjs tests/ui/acoustic-barge-in.test.mjs tests/ui/class1-voice-runtime-contract.test.mjs tests/voice-turn-safety.test.mjs tests/kg-voice-fallback.unit.test.mjs
+        run: node --test tests/ui/guided-realtime-deadline.test.mjs tests/ui/acoustic-barge-in.test.mjs tests/ui/class1-voice-runtime-contract.test.mjs tests/ui/class1-level1-experience.test.mjs tests/voice-turn-safety.test.mjs tests/kg-voice-fallback.unit.test.mjs
         working-directory: client
       - name: Build complete Next.js client
         run: pnpm build
