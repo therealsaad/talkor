@@ -81,6 +81,10 @@ test('release guard rejects unsafe config without exposing secrets', () => {
     TALKORA_REVIEW_VOICE_RUNTIME_ENABLED:'true'})).not.toThrow()
   expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_EXPECTED_BACKEND_REPLICAS:'2'}))
     .toThrow(/TALKORA_EXPECTED_BACKEND_REPLICAS=1/)
+  expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_EXPECTED_BACKEND_REPLICAS:'2',
+    TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED:'true',
+    TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED:'true',
+    TALKORA_REDIS_STATE_ENCRYPTION_KEY:Buffer.alloc(32,2).toString('base64')})).not.toThrow()
   expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'NO'}))
     .toThrow(/TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED/)
   expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED:'true',
