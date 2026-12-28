@@ -587,7 +587,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(res.destroyed||abort.signal.aborted)return
   const message=[acknowledgement,reply.message].filter(Boolean).join(' '),language=spokenLanguage(reply.locale)
   const teachingSource=acknowledgement?'QWEN_GROUNDED_PRACTICE':'AUTHORED'
-  if(offerProgressive(message,language,reply.englishReturn,teachingSource,reply.teacherContext))return
+  if(await offerProgressive(message,language,reply.englishReturn,teachingSource,reply.teacherContext))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal,reply.englishReturn||undefined))
   if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn:reply.englishReturn,heard:true,retry:true,advance:false,teachingSource,coachingStage:reply.stage,teacherContext:reply.teacherContext})
   return
@@ -609,7 +609,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const englishReturn=recall?.englishReturn??(meaning.locale==='en'?'':example)
   const language=spokenLanguage(meaning.locale)
   const contextToken=!step.independent&&meaning.words.length===1?issueTeacherContext(contextScope,{kind:'vocabulary',topic:meaning.words[0],attempts:Math.min(12,(context?.attempts??0)+1)},classroomVocabularyTopics):undefined
-  if(offerProgressive(message,language,englishReturn,acknowledgement?'QWEN_GROUNDED_VOCABULARY':'AUTHORED_VOCABULARY',contextToken))return
+  if(await offerProgressive(message,language,englishReturn,acknowledgement?'QWEN_GROUNDED_VOCABULARY':'AUTHORED_VOCABULARY',contextToken))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
   if(!res.destroyed&&!abort.signal.aborted){
    const timing=timer.finish().steps
@@ -667,7 +667,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const englishReturn=recall?.englishReturn??(personalized?personalized.englishReturn:adaptive?'':translation?.englishReturn??localized?.englishReturn??'')
  // If Azure rejects generated text, use the reviewed fallback rather than
  // break the lesson. Advancement depends only on server-side accepted evidence.
- if(!accepted&&category!=='silence'&&offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED',personalized?.teacherContext))return
+ if(!accepted&&category!=='silence'&&await offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED',personalized?.teacherContext))return
  let spokenMessage=message
  let usedGenerated=!!generated
  let audio
