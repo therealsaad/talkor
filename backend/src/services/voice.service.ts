@@ -246,6 +246,9 @@ export const VoiceService = {
   }) {
     const session = await VoiceSession.findOne({ _id: sessionId, studentId })
     if (!session) throw ApiError.notFound('Voice session not found')
+    // VoiceSession.metadata is optional in the persisted schema; read from a
+    // stable empty object and assign back only when an authorized field changes.
+    const sessionMetadata = session.metadata ?? {}
     if (session.status === 'completed') {
       if (!session.aiResponse && session.activityId) {
         const completedActivity = await Activity.findById(session.activityId).select('aiEnabled')
@@ -277,23 +280,23 @@ export const VoiceService = {
       if (!class2Contract) throw ApiError.activityUnavailable('The local Class 2 draft contract is unavailable')
       isAuthorizedClass2TeachingTurn = true
     }
-    const sessionExpected = typeof session.metadata?.expectedPhrase === 'string' ? session.metadata.expectedPhrase : undefined
+    const sessionExpected = typeof sessionMetadata.expectedPhrase === 'string' ? sessionMetadata.expectedPhrase : undefined
     const conversationMode = activity?.metadata?.conversationMode === 'OPEN' || activity?.type === 'CONVERSATION'
     const inputMode = input.inputMode || 'MIC'
-    if (session.metadata?.voiceTransport) {
-      if (!session.activityId || !matchesVoiceTransport(session.metadata.voiceTransport, universalVoiceTransport(await CurriculumAccessService.assertActivity(studentId, String(session.activityId))))) throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
-      if (inputMode === 'MIC' && (session.metadata.recognizedTranscript !== input.transcript.trim() || session.metadata.recognitionProvider !== 'sarvam')) throw ApiError.conflict('Record your answer in this voice session before submitting it')
+    if (sessionMetadata.voiceTransport) {
+      if (!session.activityId || !matchesVoiceTransport(sessionMetadata.voiceTransport, universalVoiceTransport(await CurriculumAccessService.assertActivity(studentId, String(session.activityId))))) throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
+      if (inputMode === 'MIC' && (sessionMetadata.recognizedTranscript !== input.transcript.trim() || sessionMetadata.recognitionProvider !== 'sarvam')) throw ApiError.conflict('Record your answer in this voice session before submitting it')
     }
     if (isAuthorizedClass2TeachingTurn && inputMode === 'MIC') {
-      if (session.metadata?.recognizedTranscript !== input.transcript.trim() ||
-          !(class2DraftAcceptance ? ['sarvam', 'python-faster-whisper'] : ['sarvam']).includes(String(session.metadata?.recognitionProvider))) {
+      if (sessionMetadata.recognizedTranscript !== input.transcript.trim() ||
+          !(class2DraftAcceptance ? ['sarvam', 'python-faster-whisper'] : ['sarvam']).includes(String(sessionMetadata.recognitionProvider))) {
         throw ApiError.conflict('Record your answer in this voice session before submitting it')
       }
       // Universal realtime sessions use Sarvam auto detection. A missing
       // provider language stays unknown; never trust a browser-supplied guess.
       input.detectedLanguage=canonicalDetectedLanguage(
-        session.metadata?.recognitionLanguage,
-        Boolean(session.metadata?.voiceTransport||session.metadata?.recognitionAutoLanguage),
+        sessionMetadata.recognitionLanguage,
+        Boolean(sessionMetadata.voiceTransport||sessionMetadata.recognitionAutoLanguage),
         env.sarvamSttLanguage)
     }
     const class1DemoTurn=activity?.activityKey?.startsWith('class1-l01-')===true
