@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { apiClient } from '@/lib/api-client'
 import { curriculumService } from '@/services/curriculum-service'
 import { useAuth } from '@/components/auth/auth-provider'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
@@ -33,13 +32,6 @@ export default function ResumeMyLesson() {
     }
 
     async function resume() {
-      if(student?.grade===4) {
-        const lesson=await apiClient<{eligible:boolean;complete?:boolean}>('/spoken-v2-student/likes')
-        if(lesson.eligible && !lesson.complete){
-          if(!cancelled)router.replace('/student/likes-and-dislikes')
-          return null
-        }
-      }
       return curriculumService.getNextLesson()
     }
     void resume()
