@@ -139,11 +139,20 @@ test('novel Qwen paraphrases require the reviewed Grade 4 scope and intelligence
 })
 
 test('Hinglish spoken-English variants are bounded transliterations, not native-language translations',()=>{
- const prompt=likesPrompts[0]
- const step={id:prompt.id,text:prompt.question,targets:prompt.words,listenAfter:true,independent:false}
- const rubric=registeredValidationRubric(likesId,LIKES_SEMANTIC_REVISION,step)!
- const candidate=boundedRubricCandidate(rubric,'आय एन्जॉय ब्लू द मोस्ट',true)
- expect(candidate).toEqual({phrase:'i enjoy blue the most',local:'uncertain'})
- expect(boundedRubricCandidate(rubric,'मुझे नीला रंग पसंद है',true)).toBeNull()
+ const keys=['TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED'] as const
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]))
+ try{
+  process.env.TALKORA_GRADE4_SEMANTIC_ENABLED='true'
+  process.env.TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED='true'
+  const prompt=likesPrompts[0]
+  const step={id:prompt.id,text:prompt.question,targets:prompt.words,listenAfter:true,independent:false}
+  const rubric=registeredValidationRubric(likesId,LIKES_SEMANTIC_REVISION,step)
+  expect(rubric).toBeDefined()
+  const candidate=boundedRubricCandidate(rubric!,'आय एन्जॉय ब्लू द मोस्ट',true)
+  expect(candidate).toEqual({phrase:'i enjoy blue the most',local:'uncertain'})
+  expect(boundedRubricCandidate(rubric!,'मुझे नीला रंग पसंद है',true)).toBeNull()
+ }finally{
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key]}
+ }
 })
 
