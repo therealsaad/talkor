@@ -17,7 +17,7 @@ import {guidedAccess,guidedPilotEligible,requireGuidedStep,verifyGuidedTicket} f
 import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
-import {acquireDistributedVoiceAdmission,distributedVoiceAdmissionEnabled} from './distributed-voice-admission'
+import {acquireDistributedVoiceAdmission,distributedVoiceAdmissionEnabled,distributedVoiceCapacity} from './distributed-voice-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
 import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage } from './realtime-stt-protocol'
 
@@ -194,11 +194,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       void authorize(claimed).then(async authorized => {
         if (state !== 'opening') return
         if(distributedVoiceAdmissionEnabled()){
-          const guided=Boolean(authorized.guidedScope)
-          const maxActive=guided?capacityInt('TALKORA_GUIDED_REALTIME_MAX_ACTIVE',8,1,32):MAX_CONNECTIONS
-          const maxPerSchool=guided
-            ?capacityInt('TALKORA_GUIDED_REALTIME_MAX_PER_SCHOOL',4,1,32)
-            :capacityInt('TALKORA_REALTIME_STT_MAX_PER_SCHOOL',16,1,64)
+          const {maxActive,maxPerSchool}=distributedVoiceCapacity()
           const release=await acquireDistributedVoiceAdmission(
             {id:claimed.studentId,schoolId:authorized.schoolId},maxActive,maxPerSchool,()=>close(true))
           if(!release){close(true);return}
