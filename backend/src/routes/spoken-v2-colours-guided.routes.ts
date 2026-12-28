@@ -3,7 +3,7 @@ import {createTurnTimer,serverTimingHeader} from '../services/kg-turn-timing'
 import {logger} from '../utils/logger'
 import {Router} from 'express'
 import {once} from 'node:events'
-import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
+import {guidedProgressiveEnabled,issueGuidedProgressiveReply,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import {guidedRealtimeEnabled,issueGuidedRealtimeTicket} from '../services/realtime-stt.service'
 import {consumeGuidedRecognitionReceipt} from '../services/guided-recognition-receipts'
 import {acceptedVoiceTimingId} from '../services/voice-latency-context'
@@ -186,7 +186,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const current=await coloursStudentAccess(req.auth)
   if(current.id!==access.id||current.cursor!==access.cursor)throw ApiError.conflict('Teaching step changed')
   if(res.destroyed||abort.signal.aborted)return
-  const streamTicket=guidedProgressiveReplies.issue(scope,{text:message,language,englishReturn})
+  const streamTicket=await issueGuidedProgressiveReply(scope,{text:message,language,englishReturn})
   if(streamTicket){
    res.setHeader('Server-Timing',serverTimingHeader(timer.finish().steps))
    ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource:coached?'QWEN':'AUTHORED',streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:'',evaluationSource,
