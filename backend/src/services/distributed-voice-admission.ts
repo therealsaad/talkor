@@ -158,6 +158,7 @@ return value
 
 function realtimeStateKeyMaterial():Buffer{
  const encoded=(process.env.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
+ if(encoded.length!==44)throw new Error('TALKORA_REDIS_STATE_ENCRYPTION_KEY must be a base64-encoded 32-byte key')
  const key=Buffer.from(encoded,'base64')
  if(key.length!==32||key.toString('base64')!==encoded)
   throw new Error('TALKORA_REDIS_STATE_ENCRYPTION_KEY must be a base64-encoded 32-byte key')
