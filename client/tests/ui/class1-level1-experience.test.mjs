@@ -112,8 +112,11 @@ test('lesson narration prefers authorized S3 audio and Qwen turns remain dynamic
 test('the completion scene exposes replayable spoken homework', () => {
   assert.match(studentRoute, /Homework: say/)
   assert.match(homework, /useAudioRecorder\(\{ maxDurationMs: 12000/)
-  assert.match(homework, /voiceService\.transcribeAudio/)
+  assert.match(homework, /voiceService\.transcribeAudioDetailed/)
   assert.match(homework, /voiceService\.startSession\(\{ lessonId, activityId \}\)/)
+  assert.match(homework, /activeVoiceSessionId/,
+    'STT metadata and the optional coaching reply must reuse one authenticated session')
+  assert.match(homework, /activeVoiceSessionId,\s*\)/)
   assert.match(homework, /saveHomePractice\([\s\S]*'class1-first-day'/)
   assert.doesNotMatch(homework, /activityComplete|xpAwarded|completeLocalActivity|submitAttempt/)
   assert.match(lessonEngine, /Hear homework/)
