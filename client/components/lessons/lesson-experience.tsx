@@ -781,7 +781,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           if (live && (realtimeStt.current !== live || getStoredToken() !== liveToken)) return
           if (live) realtimeStt.current = null
           const voiceResult = streamed ?? (universalLevel || experienceId === 'g01-l01' || experienceId === 'g02-l01'
-            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast', (universalLevel || experienceId === 'g02-l01') ? currentSessionId || undefined : undefined, telemetryTurnId)
+            ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast',
+              (universalLevel || experienceId === 'g01-l01' || experienceId === 'g02-l01') ? currentSessionId || undefined : undefined,
+              telemetryTurnId)
             : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined })
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
