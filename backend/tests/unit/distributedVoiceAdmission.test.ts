@@ -7,7 +7,6 @@ import {
 } from '../../src/services/distributed-voice-admission'
 import {issueGuidedRecognitionReceipt,consumeGuidedRecognitionReceipt} from '../../src/services/guided-recognition-receipts'
 import {issueGuidedProgressiveReply,consumeGuidedProgressiveReply} from '../../src/services/guided-progressive-reply'
-import {issueGuidedProgressiveReply,consumeGuidedProgressiveReply} from '../../src/services/guided-progressive-reply'
 
 const redisUrl=process.env.TALKORA_REDIS_TEST_URL
 const integration=Boolean(redisUrl)
@@ -272,13 +271,19 @@ describe('distributed voice capacity configuration',()=>{
   // A foreign bearer or prompt derives a different key and cannot burn the
   // legitimate receipt. The exact scope can still consume it once.
   expect(await consumeGuidedRecognitionReceipt({...scope,authorization:'Bearer foreign'},key)).toBeNull()
-  const consumers=await Promise.all([
-   consumeGuidedRecognitionReceipt(scope,key),
-   consumeGuidedRecognitionReceipt(scope,key),
-  ])
-  expect(consumers.filter(Boolean)).toHaveLength(1)
-  expect(consumers.filter(Boolean)[0]).toEqual(recognition)
+  const replacement={transcript:'मी निळा चेंडू पाहतो.',languageCode:'mr-IN' as const}
+  const replacementKey=await issueGuidedRecognitionReceipt(scope,replacement)
+  expect(replacementKey).toMatch(/^[a-f0-9]{48}$/)
+  expect(replacementKey).not.toBe(key)
+  // Issuing another result for the same step invalidates the previous receipt.
   expect(await consumeGuidedRecognitionReceipt(scope,key)).toBeNull()
+  const consumers=await Promise.all([
+   consumeGuidedRecognitionReceipt(scope,replacementKey),
+   consumeGuidedRecognitionReceipt(scope,replacementKey),
+  ])
+  expect(consumers.filter(Boolean)).toHaveLength(1)
+  expect(consumers.filter(Boolean)[0]).toEqual(replacement)
+  expect(await consumeGuidedRecognitionReceipt(scope,replacementKey)).toBeNull()
  })
 
  it('stores progressive reply payloads encrypted and consumes their tickets once across workers',async()=>{
@@ -300,42 +305,20 @@ describe('distributed voice capacity configuration',()=>{
   expect(await observer.pTTL(keys[0])).toBeGreaterThan(0)
 
   expect(await consumeGuidedProgressiveReply({...scope,step:'another-step'},ticket)).toBeNull()
+  const replacement={text:'Try saying the blue ball.',language:'mr-IN',englishReturn:'The blue ball.'}
+  const replacementTicket=await issueGuidedProgressiveReply(scope,replacement)
+  expect(replacementTicket).toMatch(/^[a-f0-9]{48}$/)
+  expect(replacementTicket).not.toBe(ticket)
+  expect(await consumeGuidedProgressiveReply(scope,ticket)).toBeNull()
   const consumers=await Promise.all([
-   consumeGuidedProgressiveReply(scope,ticket),
-   consumeGuidedProgressiveReply(scope,ticket),
+   consumeGuidedProgressiveReply(scope,replacementTicket),
+   consumeGuidedProgressiveReply(scope,replacementTicket),
   ])
   expect(consumers.filter(Boolean)).toHaveLength(1)
-  expect(consumers.filter(Boolean)[0]).toEqual(reply)
-  expect(await consumeGuidedProgressiveReply(scope,ticket)).toBeNull()
+  expect(consumers.filter(Boolean)[0]).toEqual(replacement)
+  expect(await consumeGuidedProgressiveReply(scope,replacementTicket)).toBeNull()
  })
 
- it('stores progressive reply payloads encrypted and consumes their tickets once across workers',async()=>{
-  const scope={
-   activity:'colours-guided-v1',step:'spoken-v2-g04-l01-s02',
-   authorization:'Bearer synthetic-student-token-2',promptTicket:'synthetic-signed-prompt-2',
-  }
-  const reply={text:'Great work! Now say the red ball.',language:'mr-IN',englishReturn:'The red ball.'}
-  const ticket=await issueGuidedProgressiveReply(scope,reply)
-  expect(ticket).toMatch(/^[a-f0-9]{48}$/)
-  const keys=await observer.keys(namespace+':state:progressive:*')
-  expect(keys).toHaveLength(1)
-  const sealed=await observer.get(keys[0])
-  expect(sealed).toBeTruthy()
-  expect(sealed).not.toContain(reply.text)
-  expect(sealed).not.toContain(reply.englishReturn)
-  expect(sealed).not.toContain(scope.authorization)
-  expect(sealed).not.toContain(scope.promptTicket)
-  expect(await observer.pTTL(keys[0])).toBeGreaterThan(0)
-
-  expect(await consumeGuidedProgressiveReply({...scope,step:'another-step'},ticket)).toBeNull()
-  const consumers=await Promise.all([
-   consumeGuidedProgressiveReply(scope,ticket),
-   consumeGuidedProgressiveReply(scope,ticket),
-  ])
-  expect(consumers.filter(Boolean)).toHaveLength(1)
-  expect(consumers.filter(Boolean)[0]).toEqual(reply)
-  expect(await consumeGuidedProgressiveReply(scope,ticket)).toBeNull()
- })
 })
 
 describe('distributed realtime state startup contract',()=>{
