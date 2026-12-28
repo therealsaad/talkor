@@ -18,7 +18,7 @@ import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed } from './realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, resolvedRecognitionLanguage, finalPersistenceInProgress, type RealtimeSttState } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
 interface Peer {
@@ -134,7 +134,7 @@ function send(peer: Peer, message: object) {
 }
 
 function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
-  let state: 'ticket' | 'opening' | 'listening' | 'finishing' | 'saving' | 'closed' = 'ticket'
+  let state: RealtimeSttState = 'ticket'
   let ticket: Ticket | undefined
   let upstream: Peer | undefined
   let ownsStudent = false
@@ -188,8 +188,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
         })
         // A provider may close immediately after its final frame. Do not erase
         // an already received guided final while Mongo rechecks its consent.
-        upstream.on('error', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(true)})
-        upstream.on('close', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(state !== 'closed')})
+        // A validated final transcript is now owned by our authorization +
+        // persistence path. Provider teardown after that point cannot revoke it.
+        upstream.on('error', () => {if(!finalPersistenceInProgress(state))close(true)})
+        upstream.on('close', () => {if(!finalPersistenceInProgress(state))close(state !== 'closed')})
         upstream.on('message', (raw, isBinary) => {
           if (state === 'closed') return
           if (isBinary) { close(true); return }
@@ -220,9 +222,22 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
                 close();return
               }
               if(!session){close(true);return}
-              const saved = await VoiceSession.updateOne({ _id: session._id, studentId: claimed.studentId, status: 'active', ...(('autoLanguage' in authorized&&authorized.autoLanguage)?{'metadata.recognizedTranscript':{$exists:false}}:{}) },
-                { $set: { 'metadata.recognizedTranscript': final.transcript, 'metadata.recognitionProvider': 'sarvam',
-                  'metadata.recognitionLanguage': final.languageCode || 'en-IN' } })
+              const autoDetected='autoLanguage' in authorized&&authorized.autoLanguage===true
+              const recognizedLanguage=resolvedRecognitionLanguage(
+                final.languageCode,env.sarvamSttLanguage.trim(),autoDetected)
+              const set:Record<string,unknown>={
+                'metadata.recognizedTranscript':final.transcript,
+                'metadata.recognitionProvider':'sarvam',
+                ...(recognizedLanguage?{'metadata.recognitionLanguage':recognizedLanguage}:{})
+              }
+              const update={
+                $set:set,
+                ...(recognizedLanguage?{}:{$unset:{'metadata.recognitionLanguage':1}})
+              }
+              const saved = await VoiceSession.updateOne({
+                _id:session._id,studentId:claimed.studentId,status:'active',
+                ...(autoDetected?{'metadata.recognizedTranscript':{$exists:false}}:{})
+              },update)
               if (state !== 'saving') return
               if (!saved.matchedCount) { close(true); return }
               logger.info('Sarvam realtime STT completed', { durationMs: Date.now() - started,
