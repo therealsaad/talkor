@@ -47,7 +47,7 @@ TALKORA_VOICE_CAPACITY_ENABLED=true
 TALKORA_EXPECTED_BACKEND_REPLICAS=1
 ```
 
-Colours guided realtime additionally requires `TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED=true`. These flags do not replace the existing student allowlist or the school publication/consent and prompt-ticket authorization checks. The one-replica requirement is intentional: realtime tickets, active-socket admission and guided receipts are process-local today. Do not scale this path horizontally until ticket/receipt state and socket routing are moved to a tested shared design.
+Colours guided realtime additionally requires `TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED=true`. Published review adapters additionally require `TALKORA_REVIEW_VOICE_RUNTIME_ENABLED=true` and `TALKORA_REVIEW_REALTIME_STT_ENABLED=true`; they use the same global production realtime approval and do not use the guided-school approval. These flags do not replace the existing student allowlist or the school publication/consent and prompt-ticket authorization checks. The one-replica requirement is intentional: realtime tickets, active-socket admission and guided receipts are process-local today. Do not scale this path horizontally until ticket/receipt state and socket routing are moved to a tested shared design.
 
 ## Acceptance
 
