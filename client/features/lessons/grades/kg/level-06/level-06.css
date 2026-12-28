@@ -171,3 +171,33 @@
 @media (prefers-reduced-motion: reduce) {
   .kg-level6-preview * { animation: none !important; transition: none !important; }
 }
+
+.kg-level6-preview__board > .kg-vowel-intro:has(video):not(:has([role="alert"])) {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  height: 100dvh;
+  background: #15132a;
+  place-content: center;
+}
+.kg-vowel-intro:not(:has([role="alert"])) video {
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+}
+.kg-vowel-intro:has(video):not(:has([role="alert"])) button { position: absolute; top: 65%; }
+.kg-level6-preview__status.kg-vowel-mic {
+  color: white;
+  background: #08784f;
+  border-radius: 2rem;
+  padding: 6px 16px;
+}
+.kg-level6-preview__letter small { color: #116885; }
+@media (prefers-reduced-motion: no-preference) {
+  .kg-vowel-mic svg { animation: vowel-bounce .85s infinite alternate ease-in-out; }
+  .kg-level6-preview__letter > span { animation: vowel-bounce 1.8s infinite alternate ease-in-out; }
+  .kg-level6-preview__letter small { animation: vowel-bounce 1.8s infinite alternate-reverse ease-in-out; }
+}
+@keyframes vowel-bounce { to { transform: translateY(-.06em) scale(1.06); } }
