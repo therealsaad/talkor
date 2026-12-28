@@ -80,13 +80,15 @@ describe('distributed voice capacity configuration',()=>{
   await waitFor(async()=>await clientB.zCard(namespace+':active')===1)
   const releaseC=await gateB.acquire({id:'student-b',schoolId:'school-a'},2,1)
   expect(releaseC).toEqual(expect.any(Function))
+  // Per-school keys must carry bounded TTLs while leases are active. Check
+  // before release so the 2x lease cleanup window cannot naturally elapse.
+  const schoolKeys=await clientB.keys(namespace+':school:*')
+  expect(schoolKeys.length).toBe(2)
+  const schoolTtls=await Promise.all(schoolKeys.map(key=>clientB.pTTL(key)))
+  expect(schoolTtls.every(ttl=>ttl>0&&ttl<=10_000)).toBe(true)
   releaseB!()
   releaseC!()
   await waitFor(async()=>await clientB.zCard(namespace+':active')===0)
-  const schoolKeys=await clientB.keys(namespace+':school:*')
-  expect(schoolKeys.length).toBeGreaterThan(0)
-  const schoolTtls=await Promise.all(schoolKeys.map(key=>clientB.pTTL(key)))
-  expect(schoolTtls.every(ttl=>ttl>0)).toBe(true)
  })
 
  it('renews active leases beyond their initial expiry until the owner releases',async()=>{
