@@ -18,7 +18,7 @@ import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed } from './realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, canonicalDetectedLanguage } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
 interface Peer {
@@ -220,15 +220,14 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
                 'metadata.recognitionProvider':'sarvam',
                 // Fixed-language lessons retain their configured English default.
                 // Auto-language sessions preserve "unknown" rather than claiming English.
-                ...(!autoLanguage?{'metadata.recognitionLanguage':final.languageCode||'en-IN'}:
-                  final.languageCode?{'metadata.recognitionLanguage':final.languageCode}:{})
+                ...(canonicalDetectedLanguage(final.languageCode,autoLanguage)?{'metadata.recognitionLanguage':canonicalDetectedLanguage(final.languageCode,autoLanguage)}:{})
               }
               const saved=await VoiceSession.updateOne({
                 _id:session._id,studentId:claimed.studentId,status:'active',
                 ...(autoLanguage?{'metadata.recognizedTranscript':{$exists:false}}:{})
               },{
                 $set:recognitionSet,
-                ...(autoLanguage&&!final.languageCode?{$unset:{'metadata.recognitionLanguage':1}}:{})
+                ...(autoLanguage&&!canonicalDetectedLanguage(final.languageCode,true)?{$unset:{'metadata.recognitionLanguage':1}}:{})
               })
               if(state!=='saving')return
               if(!saved.matchedCount){close(true);return}
