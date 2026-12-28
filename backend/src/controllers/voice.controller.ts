@@ -114,12 +114,15 @@ export const VoiceController = {
       }
       const modeRaw = String(upload.voiceFields?.mode || '').trim().toLowerCase()
       const mode = modeRaw === 'accurate' || modeRaw === 'fast' ? modeRaw : undefined
+      const sectionRaw=upload.voiceFields?.sectionIndex
+      if(sectionRaw!==undefined&&!/^[0-4]$/.test(String(sectionRaw)))throw ApiError.badRequest('Invalid Class 1 finale section')
       ok(res, await VoiceService.transcribeAudio({
         audioBase64: file.buffer.toString('base64'),
         mimeType: file.mimetype,
         durationMs: Number.isFinite(durationMs) ? durationMs : undefined,
         mode,
         sessionId: upload.voiceFields?.sessionId,
+        ...(sectionRaw!==undefined?{sectionIndex:Number(sectionRaw)}:{})
       }, req.auth.id))
       return
     }
