@@ -669,7 +669,7 @@ export interface NextLessonLocation {
   activityId: string | null
   unitTitle: string | null
   complete: boolean
-  studentRoute?: '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
+  studentRoute?: '/student/likes-and-dislikes' | '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
 }
 
 export const curriculumService = {
