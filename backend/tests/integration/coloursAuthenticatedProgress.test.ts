@@ -161,7 +161,15 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    const message=JSON.parse(raw)
    if(message.event==='audio_input')this.sample=Buffer.from(message.audio,'base64')[0]
    if(message.event==='speech_end'){
-    this.emit('message',Buffer.from(JSON.stringify({event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'})),false)
+    const final=()=>this.emit('message',Buffer.from(JSON.stringify({
+     event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'
+    })),false)
+    const ended=()=>this.emit('message',Buffer.from(JSON.stringify({
+     event:'session.end',audio_duration_s:0.3
+    })),false)
+    // Cover both provider event orders; the client must receive one final only
+    // after the final transcript AND the Sarvam terminal session event.
+    if(this.sample===1){final();ended()}else{ended();final()}
     this.close()
    }
   }
