@@ -11,6 +11,7 @@ import { errorCategory } from './utils/error-category'
 import { env } from './config/env'
 import { logger } from './utils/logger'
 import { prepareSharedRateLimitStore } from './middleware/mongo-rate-limit-store'
+import { requireMongoTransactionSupport } from './config/mongo-transaction-support'
 import { prepareDistributedVoiceAdmission,closeDistributedVoiceAdmission } from './services/distributed-voice-admission'
 import { KGFeedbackAudioService } from './services/kg-feedback-audio.service'
 
@@ -18,6 +19,9 @@ async function main() {
   validateCloudDeployment()
   validateVoiceRelease()
   await connectDatabase()
+  // Production learner attempts and progress are transactionally committed.
+  // Never fall back to read/modify/save on a standalone MongoDB topology.
+  if (env.isProd) await requireMongoTransactionSupport()
   // Production must not serve requests with local/uninitialized limiter data.
   // This also fails startup if MongoDB cannot create/read the shared TTL index.
   await prepareSharedRateLimitStore()
