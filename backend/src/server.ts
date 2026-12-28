@@ -11,6 +11,7 @@ import { errorCategory } from './utils/error-category'
 import { env } from './config/env'
 import { logger } from './utils/logger'
 import { prepareSharedRateLimitStore } from './middleware/mongo-rate-limit-store'
+import { prepareDistributedVoiceAdmission,closeDistributedVoiceAdmission } from './services/distributed-voice-admission'
 import { KGFeedbackAudioService } from './services/kg-feedback-audio.service'
 
 async function main() {
@@ -20,6 +21,9 @@ async function main() {
   // Production must not serve requests with local/uninitialized limiter data.
   // This also fails startup if MongoDB cannot create/read the shared TTL index.
   await prepareSharedRateLimitStore()
+  // The distributed voice flag is OFF by default. If explicitly enabled,
+  // Redis is a startup dependency and a process-local fallback is forbidden.
+  await prepareDistributedVoiceAdmission()
 
   const lifecycle = new VoiceLifecycle(() => mongoose.connection.readyState === 1, () => probeLocalBrain())
   const app = createApp(lifecycle)
@@ -50,6 +54,7 @@ async function main() {
       closeProgressiveSupport()
       validatedAudioHandoff.close()
       azureSpeechPool.close()
+      await closeDistributedVoiceAdmission()
       await disconnectDatabase()
       logger.info('Backend drain completed', { clean })
       clearTimeout(deadline)
