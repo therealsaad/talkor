@@ -18,7 +18,7 @@ export function processLocalProgressiveHandoffEnabled(config:Record<string,strin
  * progressive handoffs to stay disabled. */
 export function distributedRealtimeStateConfigured(config:Record<string,string|undefined>=process.env){
   const key=(config.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
-  const decoded=Buffer.from(key,'base64')
+  const decoded=key.length===44?Buffer.from(key,'base64'):Buffer.alloc(0)
   const validKey=decoded.length===32&&decoded.toString('base64')===key
   return config.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED==='true'&&
     config.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED==='true'&&validKey&&
