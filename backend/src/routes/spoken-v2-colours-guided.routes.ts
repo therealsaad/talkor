@@ -5,7 +5,7 @@ import {Router} from 'express'
 import {once} from 'node:events'
 import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import {guidedRealtimeEnabled,issueGuidedRealtimeTicket} from '../services/realtime-stt.service'
-import {guidedRecognitionReceipts} from '../services/guided-recognition-receipts'
+import {consumeGuidedRecognitionReceipt} from '../services/guided-recognition-receipts'
 import {acceptedVoiceTimingId} from '../services/voice-latency-context'
 import {z} from 'zod'
 import {voiceMediaLimiter,guidedSchoolVoiceLimiter} from '../middleware/rateLimit'
@@ -114,7 +114,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const scope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:p.ticket||''}
  // Same bounded recording is always available for REST fallback. Only the
  // server-issued, exact-scope final receipt can skip the duplicate STT call.
- const realtime=guidedRealtimeEnabled('colours')&&guidedPilotEligible(req.auth)?guidedRecognitionReceipts.consume(scope,fields.recognitionReceipt):null
+ const realtime=guidedRealtimeEnabled('colours')&&guidedPilotEligible(req.auth)?await consumeGuidedRecognitionReceipt(scope,fields.recognitionReceipt):null
  const result=await timer.time('stt',async():Promise<Awaited<ReturnType<typeof provider.transcribe>>>=>realtime?{...realtime,available:true}:provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,detectLanguage:true,signal:abort.signal}))
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
