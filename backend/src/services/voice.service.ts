@@ -21,7 +21,7 @@ import { GroqVoiceProvider } from '../providers/voice/GroqVoiceProvider'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { PythonVoiceProvider } from '../providers/voice/PythonVoiceProvider'
 import { S3Service } from './S3Service'
-import { canonicalDetectedLanguage, configuredAutoLanguage } from './realtime-stt-protocol'
+import { canonicalDetectedLanguage, configuredAutoLanguage, processLocalValidatedAudioPrefetchAllowed } from './realtime-stt-protocol'
 import { class1SupportFromSarvam } from '../providers/ai/class1-stt-language'
 import { CLASS2_L01_ACTIVITY_PREFIX, assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
 import { class2ExplanationLanguage, validateTeacherResponseForSynthesis } from './grade-teaching-profile'
@@ -430,8 +430,11 @@ export const VoiceService = {
     const scope = { ...visit, studentId, sessionId: String(session._id),
       activityId: String(session.activityId), text: teacherFeedbackText(session.aiResponse), language: savedTeacherLanguage(session) }
     if (progressive && progressiveSupportEnabled()) prepareProgressiveSupport(scope)
-    else validatedAudioHandoff.prepare(scope)
-    // Even if the bounded prefetch queue is full, use the authoritative saved-turn route.
+    else if (processLocalValidatedAudioPrefetchAllowed()) validatedAudioHandoff.prepare(scope)
+    // With multiple replicas, skip the worker-local audio prefetch. The next
+    // request synthesizes from this authenticated saved teacher turn on its
+    // current worker; correctness never depends on another process's Map.
+    // Even if a single-replica bounded prefetch is full, use the same fallback.
     return true
   },
 
