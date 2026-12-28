@@ -729,8 +729,8 @@ export const VoiceService = {
       if (session.metadata?.voiceTransport && !matchesVoiceTransport(session.metadata.voiceTransport, universalVoiceTransport(access))) throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
     }
     const provider = getSpeechProvider()
-    const autoLanguage=Boolean(session?.metadata?.voiceTransport)||configuredAutoLanguage(env.sarvamSttLanguage)
-    const result = await provider.transcribe({...input,detectLanguage:autoLanguage})
+    const autoLanguage=Boolean(session&&(session.metadata?.voiceTransport||configuredAutoLanguage(env.sarvamSttLanguage)))
+    const result = await provider.transcribe({...input,...(session?{detectLanguage:autoLanguage}:{})})
     if (session && result.available && result.transcript?.trim()) {
       const language=(result as {languageCode?:string}).languageCode
       const recognizedLanguage=canonicalDetectedLanguage(language,autoLanguage,env.sarvamSttLanguage)
