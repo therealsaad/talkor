@@ -93,7 +93,10 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
     expect(afterFirst.levels.find((p) => p.levelId.equals(second.level._id))?.status).toBe('unlocked')
     expect(afterFirst.levels.find((p) => p.levelId.equals(fourth.level._id))?.status).toBe('locked')
     const resumed = await StudentLessonFastService.next(id)
-    expect(resumed).toMatchObject({ lessonId: second.lesson._id.toString(), complete: false })
+    expect(resumed).toMatchObject({
+      lessonId: second.lesson._id.toString(), complete: false,
+      runtime:{version:1,kind:'lesson',lessonId:second.lesson._id.toString(),activityId:expect.any(String)},
+    })
 
     await ProgressService.submitAttempt({
       studentId: id, activityId: second.activity._id.toString(),
@@ -104,7 +107,10 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
     expect(afterSecond.levels.find((p) => p.levelId.equals(second.level._id))?.status).toBe('completed')
     expect(afterSecond.levels.find((p) => p.levelId.equals(fourth.level._id))?.status).toBe('locked')
     const waiting = await StudentLessonFastService.next(id)
-    expect(waiting).toMatchObject({ lessonId: null, complete: false, blocked: true })
+    expect(waiting).toMatchObject({
+      lessonId: null, complete: false, blocked: true,
+      runtime:{version:1,kind:'blocked',reason:'awaiting-approved-content'},
+    })
     await request(app).get('/api/students/me/lessons/' + fourth.lesson._id)
       .set('Authorization', authorization).expect(422)
     expect((await Progress.findOne({ studentId: student._id, classId: klass._id }))?.levels
@@ -224,6 +230,7 @@ it('resumes the published Class 2 spoken lessons in order when no generic lesson
   const actor = {role:'STUDENT',id:student.id,schoolId:student.schoolId.toString()}
   expect((await next().expect(200)).body.data).toMatchObject({
     grade:2, lessonId:null, studentRoute:'/student/greetings', complete:false,
+    runtime:{version:1,kind:'route',path:'/student/greetings'},
   })
   await start('greetings').expect(200)
   await start('home').expect(403)
@@ -241,6 +248,7 @@ it('resumes the published Class 2 spoken lessons in order when no generic lesson
 
   expect((await next().expect(200)).body.data).toMatchObject({
     grade:2, lessonId:null, studentRoute:'/student/my-home', complete:false,
+    runtime:{version:1,kind:'route',path:'/student/my-home'},
   })
   await start('toys').expect(403)
   const home = await homePractice.readState(actor,'start')
@@ -257,6 +265,7 @@ it('resumes the published Class 2 spoken lessons in order when no generic lesson
 
   expect((await next().expect(200)).body.data).toMatchObject({
     grade:2, lessonId:null, studentRoute:'/student/toys-and-play', complete:false,
+    runtime:{version:1,kind:'route',path:'/student/toys-and-play'},
   })
   await start('toys').expect(200)
   expect((await Progress.findOne({studentId:student.id, classId:klass.id}))?.levels
