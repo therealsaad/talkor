@@ -27,6 +27,13 @@ export function validPcmFrame(bytes: number, total: number): boolean {
     bytes <= MAX_FRAME_BYTES && total + bytes <= MAX_PCM_BYTES
 }
 
+/** Preserve the absence of Sarvam auto-language metadata. Fixed-language
+ * lesson sessions may retain their configured English default. */
+export function canonicalDetectedLanguage(value:unknown,autoLanguage:boolean):'en-IN'|'hi-IN'|'mr-IN'|undefined{
+  if(value==='en-IN'||value==='hi-IN'||value==='mr-IN')return value
+  return autoLanguage?undefined:'en-IN'
+}
+
 export function finalTranscript(event: { event?: unknown; text?: unknown; language?: unknown }) {
   if (event.event !== 'transcript.final' || typeof event.text !== 'string' ||
       !event.text.trim() || event.text.trim().length > 500) return null
