@@ -19,7 +19,7 @@ import {reviewedStaffEncouragement} from '../services/reviewed-staff-encourageme
 import {qwenFirstApplies,evaluateQwenFirstAnswer,resolveQwenFirstDecision} from '../services/qwen-first-validation'
 import {requestSemanticVerdict,semanticMode} from '../services/semantic-answer-evaluator'
 import {guidedTurnAdmission} from '../services/guided-turn-admission'
-import {guidedProgressiveEnabled,guidedProgressiveReplies,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
+import {guidedProgressiveEnabled,issueGuidedProgressiveReply,withGuidedProgressiveReply} from '../services/guided-progressive-reply'
 import { z } from 'zod'
 import { voiceMediaLimiter,guidedSchoolVoiceLimiter } from '../middleware/rateLimit'
 import { parseVoiceUpload, type VoiceUploadRequest } from '../middleware/voice-upload'
@@ -226,7 +226,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  // ticket returns to ordinary recording and never mints progress evidence.
  const reviewAudio=async(text:string,language:string,englishReturn:string|undefined,optional:boolean)=>{
   if(optional&&reviewScope&&fields.progressive==='1'&&reviewProgressiveEnabled()&&!abort.signal.aborted){
-   const streamTicket=guidedProgressiveReplies.issue(reviewScope,{text,language,englishReturn})
+   const streamTicket=await issueGuidedProgressiveReply(reviewScope,{text,language,englishReturn})
    if(streamTicket)return {streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:''}
   }
   return azure(text,language,abort.signal,englishReturn)
@@ -518,7 +518,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const practice=personalizedPractice(singleRubric,contextScope,fields.teacherContext,semanticEligible,step.independent)
  const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
-  const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
+  const streamTicket=await issueGuidedProgressiveReply(contextScope,{text:message,language,englishReturn})
   if(!streamTicket)return false
   res.setHeader('Cache-Control','no-store');res.setHeader('Server-Timing',serverTimingHeader(timer.finish().steps))
   ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource,streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:'',...(teacherContext?{teacherContext}:{})})
