@@ -31,6 +31,16 @@ import { likesId } from '../curriculum/spoken-v2/likes'
 import { reviewState } from './greetings-review'
 import { homePractice, toysPractice } from './my-home-practice'
 import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import {
+  activityEngineRuntime,
+  blockedResumeRuntime,
+  class1ColoursRuntime,
+  completeResumeRuntime,
+  lessonResumeRuntime,
+  likesRedirectRuntime,
+  routeResumeRuntime,
+  spokenStoryRuntime,
+} from './student-classroom-runtime'
 
 type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
 
@@ -79,9 +89,9 @@ export const StudentLessonFastService = {
     const hello=await publishedHelloForStudent(studentId)
     if(hello){
       const journey=await spokenClass1Journey(studentId,hello)
-      if(!journey.helloComplete)return {grade:1,lessonId:String(hello.lessonId),unitTitle:'Hello and Me',activityId:null,complete:false}
-      if(journey.colours&&!journey.colours.complete)return {grade:1,lessonId:journey.colours.lessonId,unitTitle:'Colours',activityId:null,complete:false}
-      return {grade:1,lessonId:null,unitTitle:null,activityId:null,complete:false,blocked:true,blockedMessage:'Your completed practice is saved. Miss Julie is preparing your next approved lesson.'}
+      if(!journey.helloComplete)return {grade:1,lessonId:String(hello.lessonId),unitTitle:'Hello and Me',activityId:null,complete:false,runtime:lessonResumeRuntime(String(hello.lessonId),null)}
+      if(journey.colours&&!journey.colours.complete)return {grade:1,lessonId:journey.colours.lessonId,unitTitle:'Colours',activityId:null,complete:false,runtime:lessonResumeRuntime(journey.colours.lessonId,null)}
+      return {grade:1,lessonId:null,unitTitle:null,activityId:null,complete:false,blocked:true,blockedMessage:'Your completed practice is saved. Miss Julie is preparing your next approved lesson.',runtime:blockedResumeRuntime()}
     }
     const access = await CurriculumAccessService.context(studentId)
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
@@ -118,6 +128,7 @@ export const StudentLessonFastService = {
         unitTitle: level.title,
         activityId: activity?._id.toString() ?? null,
         complete: !activity,
+        runtime: lessonResumeRuntime(lesson._id.toString(),activity?._id.toString()??null),
       }
     }
     const contentStatus = isKGPilot || isClass1Demo ? 'draft' : 'active'
@@ -174,6 +185,7 @@ export const StudentLessonFastService = {
             unitTitle: unit.title,
             complete: false,
             studentRoute,
+            runtime: routeResumeRuntime(studentRoute),
           }
         }
       }
@@ -197,7 +209,8 @@ export const StudentLessonFastService = {
         const activity = playableActivities.find(item => !done.has(item._id.toString()))
         if (activity) {
           return { grade: student.grade, lessonId: lesson._id.toString(), unitTitle: unit.title,
-            activityId: activity._id.toString(), complete: false }
+            activityId: activity._id.toString(), complete: false,
+            runtime: lessonResumeRuntime(lesson._id.toString(),activity._id.toString()) }
         }
       }
       if(spokenClassFour)break
@@ -213,6 +226,7 @@ export const StudentLessonFastService = {
     }) || (!isKGPilot && !isClass1Demo && (units[units.length - 1]?.number ?? 0) < 10)
     return { grade: student.grade, lessonId: null, activityId: null, unitTitle: null,
       complete: !blocked, blocked,
+      runtime: blocked ? blockedResumeRuntime() : completeResumeRuntime(),
       ...(blocked ? { blockedMessage: 'Miss Julie is preparing your next published lesson. Your progress is saved.' } : {}) }
   },
 
@@ -222,7 +236,7 @@ export const StudentLessonFastService = {
     if(hello){
       const [level,lesson,practice]=await Promise.all([Level.findById(hello.levelId).lean(),Lesson.findById(hello.lessonId).lean(),helloPracticeState(studentId,hello)])
       if(!level||!lesson)throw ApiError.activityUnavailable('Hello and Me is no longer published')
-      return {grade:1,experienceId:HELLO_EXPERIENCE,curriculumClass:{id:String(hello.classId),grade:1,name:'Class 1',order:1},level:{...level,title:'Hello and Me',place:'Hello and Me',id:String(level._id),classId:String(level.classId)},lesson:{...lesson,id:String(lesson._id),levelId:String(lesson.levelId)},activities:[],completedActivityIds:[],spokenV2Practice:practice}
+      return {grade:1,experienceId:HELLO_EXPERIENCE,runtime:spokenStoryRuntime(),curriculumClass:{id:String(hello.classId),grade:1,name:'Class 1',order:1},level:{...level,title:'Hello and Me',place:'Hello and Me',id:String(level._id),classId:String(level.classId)},lesson:{...lesson,id:String(lesson._id),levelId:String(lesson.levelId)},activities:[],completedActivityIds:[],spokenV2Practice:practice}
     }
     const access = await CurriculumAccessService.context(studentId)
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
@@ -239,6 +253,7 @@ export const StudentLessonFastService = {
         grade: student.grade,
         experienceId: likesId,
         studentRoute: '/student/likes-and-dislikes',
+        runtime: likesRedirectRuntime(),
         curriculumClass: {
           id: curriculumClass._id.toString(),
           grade: student.grade,
@@ -264,6 +279,7 @@ export const StudentLessonFastService = {
       return {
         grade: student.grade,
         experienceId: 'g02-l01',
+        runtime: activityEngineRuntime('g02-l01'),
         class2ChapterIntroduction: access.class2DraftContract.chapterIntroduction,
         class2Homework: access.class2DraftContract.homework,
         localDraftAcceptance: true,
@@ -293,7 +309,7 @@ export const StudentLessonFastService = {
       if(helloRelease||requested.lesson.settings?.experienceId===COLOURS_LEVEL){
         const colours=helloRelease?(await spokenClass1Journey(studentId,helloRelease,String(student.schoolId))).colours:null
         if(!colours||colours.lessonId!==lessonId||colours.levelId!==String(level._id))throw ApiError.activityUnavailable('Colours is not approved for this student')
-        return {grade:1,experienceId:COLOURS_LEVEL,curriculumClass:{id:String(curriculumClass._id),grade:1,name:curriculumClass.name,order:curriculumClass.order},level:{...level,title:'Colours',place:'Rainbow Workshop',id:String(level._id),classId:String(level.classId)},lesson:{...requested.lesson,id:lessonId,levelId:String(level._id)},activities:[],completedActivityIds:[]}
+        return {grade:1,experienceId:COLOURS_LEVEL,runtime:class1ColoursRuntime(),curriculumClass:{id:String(curriculumClass._id),grade:1,name:curriculumClass.name,order:curriculumClass.order},level:{...level,title:'Colours',place:'Rainbow Workshop',id:String(level._id),classId:String(level.classId)},lesson:{...requested.lesson,id:lessonId,levelId:String(level._id)},activities:[],completedActivityIds:[]}
       }
     }
     // A published URL is not itself permission to skip an unfinished level.
@@ -360,6 +376,7 @@ export const StudentLessonFastService = {
     return {
       grade: student.grade,
       experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      runtime: activityEngineRuntime(class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined),
       ...(previousLessonId ? {previousLessonId} : {}),
       ...(class2Contract ? { class2ChapterIntroduction: class2Contract.chapterIntroduction,
         class2Homework: class2Contract.homework } : {}),
