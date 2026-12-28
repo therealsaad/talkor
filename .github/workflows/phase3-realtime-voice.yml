@@ -6,7 +6,10 @@ on:
       - 'backend/src/services/realtime-stt-protocol.ts'
       - 'backend/src/services/review-voice-transport.ts'
       - 'backend/src/services/voice.service.ts'
+      - 'backend/src/services/gentle-first-day-poem.ts'
       - 'backend/src/services/voice-latency-context.ts'
+      - 'backend/src/controllers/voice.controller.ts'
+      - 'backend/src/schemas/voice.schema.ts'
       - 'backend/src/services/voice-lifecycle.ts'
       - 'backend/tests/unit/realtimeSttProtocol.test.ts'
       - 'backend/tests/unit/reviewVoiceTransport.test.ts'
@@ -30,6 +33,7 @@ on:
       - 'client/components/lessons/lesson-experience.tsx'
       - 'client/features/lessons/grades/class-01/level-01/Class1SpokenHomework.tsx'
       - 'client/tests/ui/class1-level1-experience.test.mjs'
+      - 'client/tests/ui/class1-poem-recitation.test.mjs'
       - 'client/tests/ui/guided-realtime-deadline.test.mjs'
       - 'client/tests/ui/acoustic-barge-in.test.mjs'
       - 'client/tests/ui/class1-voice-runtime-contract.test.mjs'
@@ -60,7 +64,7 @@ jobs:
         run: pnpm build
         working-directory: backend
       - name: Run realtime protocol, release guard, receipts, admission and progressive Azure tests
-        run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/voiceLifecycle.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/kgPilotVoiceSession.test.ts tests/unit/openConversationEvaluation.test.ts tests/unit/class1SttLanguage.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/azureProgressiveAudio.test.ts
+        run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/voiceLifecycle.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/kgPilotVoiceSession.test.ts tests/unit/openConversationEvaluation.test.ts tests/unit/firstDayEvidence.test.ts tests/unit/class1SttLanguage.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/azureProgressiveAudio.test.ts
         working-directory: backend
       - name: Run authenticated synthetic Sarvam WebSocket and Mongo integration test
         run: pnpm exec jest --runInBand tests/integration/coloursAuthenticatedProgress.test.ts
@@ -94,7 +98,7 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: client
       - name: Exercise realtime ticket paths, acoustic barge-in, mic safety and fallback
-        run: node --test tests/ui/guided-realtime-deadline.test.mjs tests/ui/acoustic-barge-in.test.mjs tests/ui/class1-voice-runtime-contract.test.mjs tests/ui/class1-level1-experience.test.mjs tests/voice-turn-safety.test.mjs tests/kg-voice-fallback.unit.test.mjs
+        run: node --test tests/ui/guided-realtime-deadline.test.mjs tests/ui/acoustic-barge-in.test.mjs tests/ui/class1-voice-runtime-contract.test.mjs tests/ui/class1-level1-experience.test.mjs tests/ui/class1-poem-recitation.test.mjs tests/voice-turn-safety.test.mjs tests/kg-voice-fallback.unit.test.mjs
         working-directory: client
       - name: Build complete Next.js client
         run: pnpm build
