@@ -23,6 +23,44 @@ import { publishedHelloForStudent,resolveHelloBookmark,helloPracticeState,HELLO_
 import { spokenClass1Journey } from './spoken-class1-journey'
 import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
 import { VoiceSession } from '../models/VoiceSession'
+import { greetingsId } from '../curriculum/spoken-v2/greetings'
+import { homeId } from '../curriculum/spoken-v2/my-home'
+import { toysId } from '../curriculum/spoken-v2/toys-and-play'
+import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registry'
+import { likesId } from '../curriculum/spoken-v2/likes'
+import { reviewState } from './greetings-review'
+import { homePractice, toysPractice } from './my-home-practice'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+
+type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
+
+const class2SpokenRoutes: Record<number, { levelId: string; path: Class2StudentRoute }> = {
+  1: { levelId: greetingsId, path: '/student/greetings' },
+  2: { levelId: homeId, path: '/student/my-home' },
+  3: { levelId: toysId, path: '/student/toys-and-play' },
+}
+
+async function availableClass2SpokenRoute(
+  levelNumber: number,
+  studentId: string,
+  schoolId: string | undefined,
+): Promise<Class2StudentRoute | null> {
+  const route = class2SpokenRoutes[levelNumber]
+  const release = route && spokenTeachingRegistry.getUnit(route.levelId)
+  if (!route || !release || release.grade !== 2 || release.level !== levelNumber || !schoolId) return null
+
+  const actor = { role: 'STUDENT', id: studentId, schoolId }
+  try {
+    if (levelNumber === 1) await reviewState(actor)
+    else if (levelNumber === 2) await homePractice.readState(actor)
+    else await toysPractice.readState(actor)
+    return route.path
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'FORBIDDEN') return null
+    throw error
+  }
+}
+
 import { resolveGrade3StudentExperience } from './grade3-student-lesson-contract'
 
 async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
@@ -96,7 +134,7 @@ export const StudentLessonFastService = {
             ? { curriculumVersion: CLASS1_DEMO_VERSION, number: 1, status: 'draft', availability: 'UPCOMING' }
             : { status: 'active', availability: 'PUBLISHED' }),
       })
-        .select('_id number order title status availability').sort('order').lean(),
+        .select('_id number order title requiredLevelId status availability').sort('order').lean(),
     ])
 
     const spokenClassFour=student.grade===4 && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
@@ -142,6 +180,7 @@ export const StudentLessonFastService = {
         }
       }
       for (const lesson of lessons) {
+        if(spokenClassFour && !approvedClassFourActivity(lesson.settings))continue
         const isGrade3LessonPackage = ['g03-l01', 'g03-l02'].includes(
           String(lesson.settings?.experienceId || ''),
         )
@@ -155,15 +194,15 @@ export const StudentLessonFastService = {
         })
           .select('_id order type content choices activityKey status stage core required voiceEnabled aiEnabled allowMic conversationGoal metadata')
           .sort('order').lean()
-          const grade3ExperienceId = resolveGrade3StudentExperience({
-            grade: student.grade,
-            levelNumber: unit.number,
-            levelStatus: unit.status,
-            levelAvailability: unit.availability,
-            lessonStatus: lesson.status,
-            lessonSettings: lesson.settings,
-            activities,
-          })
+        resolveGrade3StudentExperience({
+          grade: student.grade,
+          levelNumber: unit.number,
+          levelStatus: unit.status,
+          levelAvailability: unit.availability,
+          lessonStatus: lesson.status,
+          lessonSettings: lesson.settings,
+          activities,
+        })
         const studentActivities = isGrade3LessonPackage
           ? activities.filter((item) => item.core !== false && item.required !== false)
           : activities
@@ -348,8 +387,8 @@ export const StudentLessonFastService = {
     const lessonProgress = levelProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
     return {
       grade: student.grade,
-      experienceId: class2Contract ? 'g02-l01' : grade3ExperienceId ||
-        ((isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined),
+      experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : grade3ExperienceId,
+      ...(previousLessonId ? {previousLessonId} : {}),
       ...(class2Contract ? { class2ChapterIntroduction: class2Contract.chapterIntroduction,
         class2Homework: class2Contract.homework } : {}),
       curriculumClass: { id: curriculumClass._id.toString(), grade: student.grade, name: curriculumClass.name, order: curriculumClass.order },
