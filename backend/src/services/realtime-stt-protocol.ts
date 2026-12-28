@@ -5,6 +5,13 @@ export const MIN_PCM_BYTES = 8_000
 /** Multiple replicas are allowed only when Redis admission and encrypted
  * one-use ticket/receipt state are both configured. Startup separately proves
  * the Redis connection and encryption key before accepting requests. */
+/** The prepared Class 2 audio buffer is only a best-effort local cache.
+ * Keep it on one replica; a replica hop should use the ordinary saved-turn
+ * synthesis path instead of depending on another worker's memory. */
+export function processLocalValidatedAudioPrefetchAllowed(config:Record<string,string|undefined>=process.env){
+  const replicas=config.TALKORA_EXPECTED_BACKEND_REPLICAS
+  return replicas===undefined||replicas==='1'
+}
 export function processLocalProgressiveHandoffEnabled(config:Record<string,string|undefined>=process.env){
   // Guided, review and Colours progressive reply capabilities use encrypted
   // Redis tickets when distributed realtime state is on. The validated Class 2
