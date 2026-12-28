@@ -194,9 +194,9 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       try { key = JSON.parse(data.toString()).ticket } catch { close(true); return }
       if (typeof key !== 'string' || !/^[a-f0-9]{48}$/.test(key)) { close(true); return }
       try{
-        ticket=distributedRealtimeStateEnabled()
+        ticket=(distributedRealtimeStateEnabled()
           ?await consumeDistributedRealtimeState<Ticket>('ticket',key)
-          :tickets.get(key)??undefined
+          :tickets.get(key))??undefined
       }catch{close(true);return}
       tickets.delete(key)
       const expiredLocally=!distributedRealtimeStateEnabled()&&ticket?.expires!==undefined&&ticket.expires<=Date.now()
