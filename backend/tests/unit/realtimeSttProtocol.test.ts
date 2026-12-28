@@ -1,4 +1,4 @@
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed } from '../../src/services/realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, resolvedRecognitionLanguage, finalPersistenceInProgress } from '../../src/services/realtime-stt-protocol'
 
 describe('Sarvam realtime STT protocol', () => {
   it('uses the same model with real PCM, manual boundaries and auto language', () => {
@@ -14,6 +14,19 @@ describe('Sarvam realtime STT protocol', () => {
     expect(validPcmFrame(3201, 0)).toBe(false)
     expect(validPcmFrame(6402, 0)).toBe(false)
     expect(validPcmFrame(3200, 319000)).toBe(false)
+  })
+  it('preserves Sarvam language truth and never fabricates English for auto-detected turns',()=>{
+    expect(resolvedRecognitionLanguage('hi-IN','en-IN',true)).toBe('hi-IN')
+    expect(resolvedRecognitionLanguage('mr-IN','unknown',true)).toBe('mr-IN')
+    expect(resolvedRecognitionLanguage(undefined,'hi-IN',false)).toBe('hi-IN')
+    expect(resolvedRecognitionLanguage(undefined,'unknown',true)).toBeUndefined()
+    expect(resolvedRecognitionLanguage('und','unknown',true)).toBeUndefined()
+    expect(resolvedRecognitionLanguage('en-US','unknown',true)).toBeUndefined()
+  })
+  it('does not cancel a valid final transcript when Sarvam closes during persistence',()=>{
+    for(const state of ['ticket','opening','listening','finishing','closed'] as const)
+      expect(finalPersistenceInProgress(state)).toBe(false)
+    expect(finalPersistenceInProgress('saving')).toBe(true)
   })
   it('never treats partial or blank transcripts as final evidence', () => {
     expect(finalTranscript({ event: 'transcript.partial', text: 'hello' })).toBeNull()
