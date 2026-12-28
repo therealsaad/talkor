@@ -46,7 +46,7 @@ export type StudentResumeRuntime =
   | {
       version: typeof STUDENT_CLASSROOM_RUNTIME_VERSION
       kind: 'route'
-      path: Exclude<StudentRuntimeRoute, '/student/likes-and-dislikes'>
+      path: StudentRuntimeRoute
     }
   | {
       version: typeof STUDENT_CLASSROOM_RUNTIME_VERSION
@@ -103,7 +103,7 @@ export function resolveStudentResumeRuntime(
 ): StudentResumeRuntime {
   const runtime = current.runtime
   if (runtime && runtime.version === STUDENT_CLASSROOM_RUNTIME_VERSION) return runtime
-  if (current.studentRoute && current.studentRoute !== '/student/likes-and-dislikes') {
+  if (current.studentRoute) {
     return { version: STUDENT_CLASSROOM_RUNTIME_VERSION, kind: 'route', path: current.studentRoute }
   }
   if (current.lessonId) {
