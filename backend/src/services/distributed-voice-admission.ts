@@ -155,6 +155,22 @@ local value=redis.call('GET',KEYS[1])
 if value then redis.call('DEL',KEYS[1]) end
 return value
 `
+const STATE_PUT_SCOPED=`
+if redis.call('SET',KEYS[1],ARGV[1],'PX',ARGV[2],'NX') then
+ local previous=redis.call('GET',KEYS[2])
+ if previous then redis.call('DEL',previous) end
+ redis.call('SET',KEYS[2],KEYS[1],'PX',ARGV[2])
+ return 1
+end
+return 0
+`
+const STATE_TAKE_SCOPED=`
+if redis.call('GET',KEYS[2])~=KEYS[1] then return nil end
+local value=redis.call('GET',KEYS[1])
+redis.call('DEL',KEYS[1],KEYS[2])
+return value
+`
+
 
 function realtimeStateKeyMaterial():Buffer{
  const encoded=(process.env.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
@@ -200,6 +216,12 @@ export class RedisRealtimeState{
    .update(scopeBinding).update('\\0').update(id).digest('hex')
   return this.prefix+kind+':'+reference
  }
+ scopeRedisKey(kind:'ticket'|'recognition'|'progressive',scopeBinding:string){
+  if(!scopeBinding||scopeBinding.length>2048)throw new Error('Invalid realtime state scope')
+  const reference=createHmac('sha256',this.indexKey).update(kind).update('\\0')
+   .update('scope').update('\\0').update(scopeBinding).digest('hex')
+  return this.prefix+kind+':scope:'+reference
+ }
  async put(kind:'ticket'|'recognition'|'progressive',id:string,value:unknown,ttlMs:number,scopeBinding=''){
   if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
   if(!Number.isSafeInteger(ttlMs)||ttlMs<1000||ttlMs>120_000)throw new Error('Invalid realtime state TTL')
@@ -218,6 +240,27 @@ export class RedisRealtimeState{
    return decryptRealtimeState(sealed,this.key) as T
   }catch{throw new DistributedVoiceAdmissionUnavailable()}
  }
+ async putScoped(kind:'ticket'|'recognition'|'progressive',id:string,value:unknown,ttlMs:number,scopeBinding:string){
+  if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
+  if(!Number.isSafeInteger(ttlMs)||ttlMs<1000||ttlMs>120_000)throw new Error('Invalid realtime state TTL')
+  const keys=[this.redisKey(kind,id,scopeBinding),this.scopeRedisKey(kind,scopeBinding)]
+  try{
+   const result=Number(await this.redis.eval(STATE_PUT_SCOPED,{
+    keys,arguments:[encryptRealtimeState(value,this.key),String(ttlMs)],
+   }))
+   if(result!==1)throw new Error('Realtime state reference collision')
+  }catch{throw new DistributedVoiceAdmissionUnavailable()}
+ }
+ async takeScoped<T=unknown>(kind:'ticket'|'recognition'|'progressive',id:string,scopeBinding:string):Promise<T|null>{
+  if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
+  const keys=[this.redisKey(kind,id,scopeBinding),this.scopeRedisKey(kind,scopeBinding)]
+  try{
+   const sealed=await this.redis.eval(STATE_TAKE_SCOPED,{keys,arguments:[]})
+   if(typeof sealed!=='string')return null
+   return decryptRealtimeState(sealed,this.key) as T
+  }catch{throw new DistributedVoiceAdmissionUnavailable()}
+ }
+
 }
 
 let realtimeState:RedisRealtimeState|undefined
@@ -230,6 +273,15 @@ export async function consumeDistributedRealtimeState<T=unknown>(kind:'ticket'|'
  if(!distributedRealtimeStateEnabled()||!realtimeState)throw new DistributedVoiceAdmissionUnavailable()
  return realtimeState.take<T>(kind,id,scopeBinding)
 }
+export async function storeScopedDistributedRealtimeState(kind:'ticket'|'recognition'|'progressive',id:string,value:unknown,ttlMs:number,scopeBinding:string){
+ if(!distributedRealtimeStateEnabled()||!realtimeState)throw new DistributedVoiceAdmissionUnavailable()
+ await realtimeState.putScoped(kind,id,value,ttlMs,scopeBinding)
+}
+export async function consumeScopedDistributedRealtimeState<T=unknown>(kind:'ticket'|'recognition'|'progressive',id:string,scopeBinding:string):Promise<T|null>{
+ if(!distributedRealtimeStateEnabled()||!realtimeState)throw new DistributedVoiceAdmissionUnavailable()
+ return realtimeState.takeScoped<T>(kind,id,scopeBinding)
+}
+
 
 /** One deterministic limit set for every distributed voice path. A shared
  * Redis counter must never be incremented with route-dependent ceilings. */
