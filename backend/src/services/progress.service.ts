@@ -927,6 +927,7 @@ export const ProgressService = {
         .select(
           '+answer +answerConfig',
         )
+        .session(session ?? null)
 
     if (
       !activity ||
@@ -941,7 +942,7 @@ export const ProgressService = {
     const lesson =
       await Lesson.findById(
         activity.lessonId,
-      )
+      ).session(session ?? null)
 
     if (!lesson) {
       throw ApiError.notFound(
@@ -952,7 +953,7 @@ export const ProgressService = {
     const level =
       await Level.findById(
         lesson.levelId,
-      )
+      ).session(session ?? null)
 
     if (!level) {
       throw ApiError.notFound(
@@ -970,6 +971,7 @@ export const ProgressService = {
       level.classId.toString(),
 
       level._id.toString(),
+      session,
     )
 
     /* =====================================================
@@ -988,7 +990,7 @@ export const ProgressService = {
             idempotencyKey:
               input.idempotencyKey,
           },
-        )
+        ).session(session ?? null)
 
       if (existing) {
         const progress =
@@ -996,6 +998,7 @@ export const ProgressService = {
             input.studentId,
 
             level.classId.toString(),
+            session,
           )
 
         return {
@@ -1092,7 +1095,7 @@ export const ProgressService = {
             activityId:
               activity._id,
           },
-        )
+        ).session(session ?? null)
       ) +
       1
 
@@ -1136,114 +1139,29 @@ export const ProgressService = {
        PERSIST ATTEMPT
        ===================================================== */
 
-    let attempt
-
-    try {
-      attempt =
-        await ActivityAttempt.create(
-          {
-            studentId:
-              input.studentId,
-
-            activityId:
-              activity._id,
-
-            lessonId:
-              lesson._id,
-
-            levelId:
-              level._id,
-
-            classId:
-              level.classId,
-
-            answer:
-              input.answer,
-
-            normalizedAnswer,
-
-            correct,
-
-            score,
-
-            attemptNumber,
-
-            startedAt:
-              input.startedAt,
-
-            submittedAt,
-
-            timeTakenMs:
-              safeTimeTakenMs,
-
-            hintsUsed:
-              input.hintsUsed,
-
-            feedback:
-              input.evaluation
-                ?.feedback,
-
-            idempotencyKey:
-              input.idempotencyKey,
-          },
-        )
-    } catch (
-      error
-    ) {
-      if (
-        typeof error ===
-          'object' &&
-        error !==
-          null &&
-        (
-          error as {
-            code?: number
-          }
-        ).code ===
-          11000 &&
-        input.idempotencyKey
-      ) {
-        const existing =
-          await ActivityAttempt.findOne(
-            {
-              studentId:
-                input.studentId,
-
-              idempotencyKey:
-                input.idempotencyKey,
-            },
-          )
-
-        const progress =
-          await this.ensureProgress(
-            input.studentId,
-
-            level.classId.toString(),
-          )
-
-        if (!existing) {
-          throw error
-        }
-
-        return {
-          attempt:
-            existing,
-
-          progress,
-
-          alreadyProcessed:
-            true,
-
-          xpAwarded:
-            0,
-
-          score:
-            existing.score,
-        }
-      }
-
-      throw error
-    }
+    const insertedAttempts = await ActivityAttempt.create(
+      [{
+        studentId: input.studentId,
+        activityId: activity._id,
+        lessonId: lesson._id,
+        levelId: level._id,
+        classId: level.classId,
+        answer: input.answer,
+        normalizedAnswer,
+        correct,
+        score,
+        attemptNumber,
+        startedAt: input.startedAt,
+        submittedAt,
+        timeTakenMs: safeTimeTakenMs,
+        hintsUsed: input.hintsUsed,
+        feedback: input.evaluation?.feedback,
+        idempotencyKey: input.idempotencyKey,
+      }],
+      session ? { session } : {},
+    )
+    const attempt = insertedAttempts[0]
+    if (!attempt) throw new Error('Activity attempt insert returned no document')
 
     /* =====================================================
        XP
@@ -1286,6 +1204,7 @@ export const ProgressService = {
 
           xpAwarded,
         },
+        session,
       )
 
     /* =====================================================
@@ -1293,30 +1212,15 @@ export const ProgressService = {
        ===================================================== */
 
     await LearningEvent.create(
-      {
-        studentId:
-          input.studentId,
-
-        type:
-          'activity_completed',
-
-        lessonId:
-          lesson._id,
-
-        levelId:
-          level._id,
-
-        activityId:
-          activity._id,
-
-        metadata: {
-          correct,
-
-          score,
-
-          xpAwarded,
-        },
-      },
+      [{
+        studentId: input.studentId,
+        type: 'activity_completed',
+        lessonId: lesson._id,
+        levelId: level._id,
+        activityId: activity._id,
+        metadata: { correct, score, xpAwarded },
+      }],
+      session ? { session } : {},
     )
 
     /* =====================================================
@@ -1395,6 +1299,7 @@ export const ProgressService = {
           resolved:
             true,
         },
+        { session: session ?? undefined },
       )
     }
 
@@ -1418,7 +1323,7 @@ export const ProgressService = {
           $setOnInsert: { studentId: input.studentId, key: `vocab:${vocabulary}`, firstLearnedAt: new Date() },
           $inc: { timesObserved: 1 },
         },
-        { upsert: true, runValidators: true },
+        { upsert: true, runValidators: true, session: session ?? undefined },
       )
     }
 
@@ -1428,6 +1333,7 @@ export const ProgressService = {
 
     await AchievementService.evaluateForStudent(
       input.studentId,
+      session,
     )
 
     return {
