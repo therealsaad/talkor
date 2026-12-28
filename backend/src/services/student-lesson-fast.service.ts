@@ -148,6 +148,17 @@ export const StudentLessonFastService = {
 
     const spokenClassFour=student.grade===4 && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
     const likes=spokenClassFour ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const classFourLikesLevel=units.find(unit=>unit.number===1 && unit.title==='Likes and Dislikes')
+    // The former client-side /spoken-v2-student/likes precheck is now resolved
+    // here, under the same approved-release and saved-progress checks. The
+    // descriptor cannot grant access if the release or level authorization is absent.
+    if(spokenClassFour&&likes&&classFourLikesLevel&&likes.levelId.equals(classFourLikesLevel._id)&&!hasCompletedLikes(progress,likes)){
+      return {
+        grade:student.grade,lessonId:null,activityId:null,unitTitle:classFourLikesLevel.title,
+        complete:false,studentRoute:'/student/likes-and-dislikes' as const,
+        runtime:routeResumeRuntime('/student/likes-and-dislikes'),
+      }
+    }
     let previousId:Types.ObjectId|undefined
     let expected=1
     for (const unit of units) {
