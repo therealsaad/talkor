@@ -57,7 +57,7 @@ const glossary:Readonly<Record<string,Record<HelpLocale,string>>>={
 export function scopedMeaningQuestion(transcript:string|null,scope:{targets:readonly string[];grammar:string;independent:boolean},locale:HelpLocale){
  if(!transcript||transcript.length>100)return null
  const normalized=transcript.normalize('NFKC').toLowerCase().trim().replace(/[.!?।]+$/u,'').trim()
- const term=(/^(?:what does ([a-z]+) mean|what is the meaning of ([a-z]+)|meaning of ([a-z]+)|([a-z]+) (?:ka matlab(?: kya hai)?|meaning kya hai|mhanje kay|का मतलब क्या है|म्हणजे काय))$/u.exec(normalized)?.slice(1).find(Boolean))
+ const term=(/^(?:what does ([a-z]+) mean|what is the meaning of ([a-z]+)|meaning of ([a-z]+)|what do you mean by ([a-z]+)|what is ([a-z]+)|can you explain ([a-z]+)|please explain ([a-z]+)|([a-z]+) (?:ka matlab(?: kya hai)?|ka meaning kya hai|meaning kya hai|mhanje kay|का मतलब क्या है|का अर्थ क्या है|म्हणजे काय))$/u.exec(normalized)?.slice(1).find(Boolean))
  if(!term)return null
  const canonical=term==='favorite'?'favourite':term==='color'?'colour':term==='cartoons'?'cartoon':term
  const known=Object.prototype.hasOwnProperty.call(glossary,canonical)
