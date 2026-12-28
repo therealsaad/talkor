@@ -51,6 +51,7 @@ The less advanced `validatedAudioHandoff` is a best-effort 15-second prefetch ca
 - Realtime `activeStudents` Set remains a per-worker socket backstop. When distributed admission is ON, the Redis lease is authoritative for global active capacity, per-school capacity and one active lease per student; the local set can only impose an additional conservative per-process cap.
 - `GuidedTurnAdmission`'s student/school Maps are used only by the single-process fallback. The distributed path delegates admission and release to Redis.
 - Recognition-receipt and progressive-reply Maps are the OFF-mode compatibility stores. In shared-state mode both use encrypted scope-keyed Redis records with one-use replacement/consume.
+- `validatedAudioHandoff` is a 15-second best-effort prefetch cache for a saved Class 2 teacher reply. It is used only when one replica is expected; with multiple replicas, prefetch is skipped and the receiving worker synthesizes from the authenticated saved turn. A cache miss on a single replica follows the same buffered synthesis fallback.
 - Static narration/audio caches and reviewed-media digest caches are process-local performance caches; a cache miss reloads or regenerates the immutable asset and does not change authorization, progress or session state.
 - The Class 2 progressive audio/viseme stream and cancellation Maps are the remaining correctness-sensitive worker-local handoff. Keep that feature OFF for multi-replica deployments until it has a shared streaming transport.
 
