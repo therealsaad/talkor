@@ -1281,6 +1281,7 @@ export const ProgressService = {
 
           new:
             true,
+          session: session ?? undefined,
         },
       )
     } else if (
@@ -1374,11 +1375,13 @@ export const ProgressService = {
 
       xpAwarded: number
     },
+    session?: ClientSession,
   ) {
     const progress =
       await this.ensureProgress(
         input.studentId,
         input.classId,
+        session,
       )
     const { isKGPilot, isClass1Demo } = await CurriculumAccessService.context(input.studentId)
     const curriculumStatus = isKGPilot || isClass1Demo ? 'draft' : 'active'
@@ -1565,6 +1568,7 @@ export const ProgressService = {
         },
       )
         .select('_id')
+        .session(session ?? null)
         .lean()
     const requiredActivityIds = requiredActivities.map((item) =>
       item._id.toString(),
@@ -1589,19 +1593,13 @@ export const ProgressService = {
         new Date()
 
       await LearningEvent.create(
-        {
-          studentId:
-            input.studentId,
-
-          type:
-            'lesson_completed',
-
-          lessonId:
-            input.lessonId,
-
-          levelId:
-            input.levelId,
-        },
+        [{
+          studentId: input.studentId,
+          type: 'lesson_completed',
+          lessonId: input.lessonId,
+          levelId: input.levelId,
+        }],
+        session ? { session } : {},
       )
     }
 
@@ -1622,6 +1620,7 @@ export const ProgressService = {
         .select(
           'correct',
         )
+        .session(session ?? null)
         .lean()
 
     if (
@@ -1660,7 +1659,7 @@ export const ProgressService = {
             curriculumStatus,
           'settings.spokenV2Release':{$exists:false},
         },
-      )
+      ).session(session ?? null)
 
     const completedLessons =
       levelProgress.lessons.filter(
@@ -1735,16 +1734,12 @@ export const ProgressService = {
         !wasLevelComplete
       ) {
         await LearningEvent.create(
-          {
-            studentId:
-              input.studentId,
-
-            type:
-              'level_completed',
-
-            levelId:
-              input.levelId,
-          },
+          [{
+            studentId: input.studentId,
+            type: 'level_completed',
+            levelId: input.levelId,
+          }],
+          session ? { session } : {},
         )
 
         await this._unlockNextLevel(
@@ -1755,6 +1750,7 @@ export const ProgressService = {
           input.levelId,
           isKGPilot,
           isClass1Demo,
+          session,
         )
       }
     }
@@ -1791,7 +1787,7 @@ export const ProgressService = {
     )
     progress.lastActivityAt = nextLastActivityAt
 
-    await progress.save()
+    await progress.save(session ? { session } : undefined)
 
     return progress
   },
@@ -1845,6 +1841,8 @@ export const ProgressService = {
     isKGPilot = false,
 
     isClass1Demo = false,
+
+    session?: ClientSession,
   ) {
     // Completing the isolated draft demo must never unlock any other draft or
     // published Class 1 unit. Normal progression resumes only after publication.
@@ -1871,6 +1869,7 @@ export const ProgressService = {
         .sort({
           order: 1,
         })
+        .session(session ?? null)
         .lean()
 
     const index =
