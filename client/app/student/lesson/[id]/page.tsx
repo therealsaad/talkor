@@ -13,6 +13,7 @@ import { StudentColours } from '@/features/lessons/grades/class-01/level-02/Stud
 import { StoryPlayer } from '@/features/lessons/grades/class-01/level-01/HelloAndMePreview'
 import type { HelloPractice } from '@/features/lessons/use-story-voice'
 import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Class1Immersion'
+import { resolveStudentLessonRuntime } from '@/services/classroom-runtime'
 
 /** A single grade-authoritative request replaces the old five-request waterfall.
  * The server checks student grade and unit unlock status; URL parameters never
@@ -42,17 +43,20 @@ export default function StudentLessonPage() {
     const load=async()=>{
       const data=await curriculumService.getLessonPackage(lessonId)
       if(!live)return
-      if(student.grade===4&&data.grade===4&&data.studentRoute==='/student/likes-and-dislikes'){
-        router.replace(data.studentRoute)
+      const runtime=resolveStudentLessonRuntime(data)
+      if(runtime.kind==='redirect'){
+        if(data.grade!==student.grade)throw Error('The lesson belongs to a different class')
+        router.replace(runtime.path)
         return
       }
-      if(student.grade===1&&data.grade===1&&data.experienceId==='spoken-v2-g01-l01'){
+      if(runtime.kind==='spoken-story'){
+        if(data.grade!==student.grade)throw Error('The speaking classroom belongs to a different class')
         const practice=data.spokenV2Practice
-        if(!practice||practice.experienceId!==data.experienceId||practice.lessonId!==data.lesson.id)throw Error('The speaking classroom is not ready')
+        if(!practice||practice.experienceId!==runtime.experienceId||practice.lessonId!==data.lesson.id)throw Error('The speaking classroom is not ready')
         if(practice.lessonId!==lessonId){router.replace('/student/lesson/'+encodeURIComponent(practice.lessonId));return}
         setHello({token,practice});return
       }
-      if(live)setLesson(data)
+      if(live)setLesson({...data,runtime})
     }
     void load()
       .catch(err => {
@@ -77,22 +81,32 @@ export default function StudentLessonPage() {
   }
   if(hello&&hello.token===token&&student?.grade===1&&hello.practice.lessonId===lessonId)return <StoryPlayer key={lessonId} audience="student" initialPractice={hello.practice}/>
   if (!lesson || !session?.student) return <TalkoraLoader message="Miss Julie is getting your lesson ready..." />
-  if (student?.grade===1 && lesson.grade===1 && lesson.lesson.id===lessonId && lesson.experienceId==='spoken-v2-g01-l02') return <StudentColours key={lessonId}/>
+  const runtime=resolveStudentLessonRuntime(lesson)
+  if(runtime.kind==='dedicated-page'&&runtime.page==='class1-colours'){
+    if(lesson.grade!==student?.grade||lesson.lesson.id!==lessonId)return <main className="talkora-error">This classroom does not match your current lesson.</main>
+    return <StudentColours key={lessonId}/>
+  }
+  if(runtime.kind!=='activity-engine'){
+    return <main className="talkora-error"><h1>Miss Julie could not open this classroom.</h1>
+      <button type="button" onClick={() => router.replace('/student/continue')}>Back to my lessons</button>
+    </main>
+  }
+  const experienceId=runtime.experienceId
   if (!lesson.activities.length) {
     return <main className="talkora-error"><h1>This lesson has no activities yet.</h1>
       <button type="button" onClick={() => router.replace('/student/home')}>Back to classroom</button>
     </main>
   }
-  const firstDayV3 = lesson.experienceId === 'g01-l01' &&
+  const firstDayV3 = runtime.presentation === 'class1-first-day' &&
     lesson.activities.length === 10 &&
     lesson.activities.every(activity => activity.activityKey?.startsWith('class1-l01-v3-'))
-  const firstDayPoem = lesson.experienceId === 'g01-l01' &&
+  const firstDayPoem = runtime.presentation === 'class1-first-day' &&
     lesson.activities.length === 6 &&
     lesson.activities.every(activity => activity.activityKey?.startsWith('class1-l01-v4-poem-'))
   const firstDayReady = firstDayV3 || firstDayPoem
   // The old two-letter-word draft is NOT Balbharati 1.1. Do not put a child
   // through the outdated intro or award credit for the wrong chapter.
-  if (lesson.experienceId === 'g01-l01' && !firstDayReady) {
+  if (runtime.presentation === 'class1-first-day' && !firstDayReady) {
     return <main className="talkora-error" role="alert" style={{ minHeight: '75vh', display: 'grid', placeContent: 'center', gap: 18, textAlign: 'center', padding: 32 }}>
       <h1>Miss Julie is preparing your First Day adventure</h1>
       <p>This lesson is not installed on Talkora yet. Your earlier learning and progress are safely preserved.</p>
@@ -105,30 +119,30 @@ export default function StudentLessonPage() {
     levelTitle={lesson.level.place || lesson.level.title}
     syllabusName={lesson.level.title}
     levelNumber={lesson.level.unitNumber ?? lesson.level.number}
-    chapterIntroduction={lesson.experienceId === 'g02-l01' ? lesson.class2ChapterIntroduction : undefined}
+    chapterIntroduction={experienceId === 'g02-l01' ? lesson.class2ChapterIntroduction : undefined}
     localDraftAcceptance={lesson.localDraftAcceptance === true}
-    class2Homework={lesson.experienceId === 'g02-l01' ? lesson.class2Homework : undefined}
+    class2Homework={experienceId === 'g02-l01' ? lesson.class2Homework : undefined}
     avatarType={session.student.avatarType}
     studentName={student?.fullName?.trim() || 'Explorer'}
     completedActivityIds={lesson.completedActivityIds}
-    experienceId={lesson.experienceId}
-    backgroundSrc={lesson.experienceId === 'g01-l01' && !firstDayReady
+    experienceId={experienceId}
+    backgroundSrc={runtime.presentation === 'class1-first-day' && !firstDayReady
       ? '/lessons/class-01/level-01/two-letter-word-meadow.webp'
       : undefined}
-    completionMessage={lesson.experienceId === 'g01-l01'
+    completionMessage={runtime.presentation === 'class1-first-day'
       ? firstDayPoem
         ? 'Hurray! You listened to, practised and recited My First Day, the Grade One poem.'
         : firstDayV3
         ? 'Wonderful! You learnt about skipping, running, walking, smiling, the school bell, jumping and playing on your first day at school.'
         : `You did it, ${student?.fullName?.trim() || 'Explorer'}! You practised am, an, at, in, is, it, on, and up, then began learning about your first day at school. Your progress is saved.`
-      : lesson.experienceId === 'g02-l01' && lesson.localDraftAcceptance
+      : experienceId === 'g02-l01' && lesson.localDraftAcceptance
       ? 'You explored Holidays Are Over with Miss Julie. Your practice is saved. Let us share these words at home!'
       : undefined}
-    homeworkMessage={lesson.experienceId === 'g02-l01'
+    homeworkMessage={experienceId === 'g02-l01'
       ? lesson.class2Homework?.length
         ? `Homework: ${lesson.class2Homework.join(' ')}`
         : undefined
-      : lesson.experienceId === 'g01-l01'
+      : runtime.presentation === 'class1-first-day'
       ? firstDayPoem
         ? 'Homework: recite the My First Day poem with actions for someone at home.'
         : firstDayV3
@@ -138,7 +152,7 @@ export default function StudentLessonPage() {
     class1IntroVideoUrl={firstDayReady && typeof lesson.lesson.settings?.introVideoUrl === 'string'
       ? lesson.lesson.settings.introVideoUrl
       : undefined}
-    introVideoKey={lesson.experienceId === 'g01-l01' && (firstDayReady || lesson.completedActivityIds.length === 0)
+    introVideoKey={runtime.presentation === 'class1-first-day' && (firstDayReady || lesson.completedActivityIds.length === 0)
       ? 'class1-g01-l01'
       : lesson.grade === 0 && typeof lesson.lesson.settings?.lessonKey === 'string'
         ? lesson.lesson.settings.lessonKey
@@ -153,7 +167,7 @@ export default function StudentLessonPage() {
       {experience}
     </>
   }
-  return lesson.experienceId === 'g01-l01'
+  return runtime.presentation === 'class1-first-day'
     ? <Class1Immersion voiceOnly={firstDayReady}>{experience}</Class1Immersion>
     : experience
 }
