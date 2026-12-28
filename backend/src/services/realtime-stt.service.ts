@@ -187,6 +187,9 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
           const release=await acquireDistributedVoiceAdmission(
             {id:claimed.studentId,schoolId:authorized.schoolId},maxActive,maxPerSchool,()=>close(true))
           if(!release){close(true);return}
+          // The browser may close while Redis admission is pending. Never
+          // start a provider socket after the owner has already gone away.
+          if(state!=='opening'){release();return}
           releaseGuided=release
         }else if(authorized.guidedScope){
           const release=guidedSocketAdmission.acquire({id:claimed.studentId,schoolId:authorized.schoolId})
