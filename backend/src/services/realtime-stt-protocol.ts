@@ -2,14 +2,24 @@ export const MAX_PCM_BYTES = 320_000 // 10 seconds, mono 16kHz signed 16-bit
 export const MAX_FRAME_BYTES = 6_400
 export const MIN_PCM_BYTES = 8_000
 
-/** Process-local tickets and active socket state require one replica until
- * a shared, affinity-aware realtime session service has been implemented. */
+/** Multiple replicas are allowed only when Redis admission and encrypted
+ * one-use ticket/receipt state are both configured. Startup separately proves
+ * the Redis connection and encryption key before accepting requests. */
+export function distributedRealtimeStateConfigured(config:Record<string,string|undefined>=process.env){
+  const key=(config.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
+  const decoded=Buffer.from(key,'base64')
+  const validKey=decoded.length===32&&decoded.toString('base64')===key
+  return config.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED==='true'&&
+    config.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED==='true'&&validKey
+}
 export function realtimeSttReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
   if(!production)return true
+  const replicas=Number(config.TALKORA_EXPECTED_BACKEND_REPLICAS)
+  const replicaContract=replicas===1||
+    (Number.isInteger(replicas)&&replicas>1&&distributedRealtimeStateConfigured(config))
   return config.TALKORA_PRODUCTION_VOICE_GUARD==='true'&&
     config.TALKORA_VOICE_CAPACITY_ENABLED==='true'&&
-    config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED==='YES'&&
-    config.TALKORA_EXPECTED_BACKEND_REPLICAS==='1'
+    config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED==='YES'&&replicaContract
 }
 /** The guided school pilot has one additional explicit approval gate. */
 export function guidedRealtimeReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
