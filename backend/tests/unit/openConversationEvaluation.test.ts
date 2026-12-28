@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 jest.mock('../../src/models/VoiceSession', () => ({ VoiceSession: { findOne: jest.fn() } }))
 jest.mock('../../src/models/Activity', () => ({ Activity: { findById: jest.fn() } }))
 jest.mock('../../src/models/ActivityAttempt', () => ({ ActivityAttempt: { exists: jest.fn() } }))
@@ -62,7 +63,10 @@ describe('open conversation evaluation', () => {
       _id:'class1-poem-session',studentId:'student-1',activityId:'activity-1',
       startedAt:new Date('2026-10-13T10:00:00.000Z'),
       metadata:{
-        poemSections:sections.map(transcript=>({transcript,provider:'sarvam'})),
+        poemSections:sections.map(transcript=>({
+          digest:createHash('sha256').update(transcript,'utf8').digest('hex'),
+          length:transcript.length,provider:'sarvam',
+        })),
         recognitionProvider:'sarvam',recognitionLanguage:'mr-IN',recognitionAutoLanguage:true,
       },
       status:'active',markModified:jest.fn(),save:jest.fn().mockResolvedValue(undefined),
@@ -87,7 +91,10 @@ describe('open conversation evaluation', () => {
     const session={
       _id:'class1-poem-session-invalid',studentId:'student-1',activityId:'activity-1',
       startedAt:new Date('2026-10-13T10:00:00.000Z'),
-      metadata:{poemSections:sections.map(transcript=>({transcript,provider:'sarvam'}))},
+      metadata:{poemSections:sections.map(transcript=>({
+        digest:createHash('sha256').update(transcript,'utf8').digest('hex'),
+        length:transcript.length,provider:'sarvam',
+      }))},
       status:'active',markModified:jest.fn(),save:jest.fn().mockResolvedValue(undefined),
     }
     const activity={_id:'activity-1',lessonId:'lesson-1',type:'CONVERSATION',
