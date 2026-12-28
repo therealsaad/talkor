@@ -7,6 +7,7 @@ import {
 } from '../../src/services/distributed-voice-admission'
 import {issueGuidedRecognitionReceipt,consumeGuidedRecognitionReceipt} from '../../src/services/guided-recognition-receipts'
 import {issueGuidedProgressiveReply,consumeGuidedProgressiveReply} from '../../src/services/guided-progressive-reply'
+import {issueGuidedProgressiveReply,consumeGuidedProgressiveReply} from '../../src/services/guided-progressive-reply'
 
 const redisUrl=process.env.TALKORA_REDIS_TEST_URL
 const integration=Boolean(redisUrl)
@@ -278,6 +279,34 @@ describe('distributed voice capacity configuration',()=>{
   expect(consumers.filter(Boolean)).toHaveLength(1)
   expect(consumers.filter(Boolean)[0]).toEqual(recognition)
   expect(await consumeGuidedRecognitionReceipt(scope,key)).toBeNull()
+ })
+
+ it('stores progressive reply payloads encrypted and consumes their tickets once across workers',async()=>{
+  const scope={
+   activity:'colours-guided-v1',step:'spoken-v2-g04-l01-s02',
+   authorization:'Bearer synthetic-student-token-2',promptTicket:'synthetic-signed-prompt-2',
+  }
+  const reply={text:'Great work! Now say the red ball.',language:'mr-IN',englishReturn:'The red ball.'}
+  const ticket=await issueGuidedProgressiveReply(scope,reply)
+  expect(ticket).toMatch(/^[a-f0-9]{48}$/)
+  const keys=await observer.keys(namespace+':state:progressive:*')
+  expect(keys).toHaveLength(1)
+  const sealed=await observer.get(keys[0])
+  expect(sealed).toBeTruthy()
+  expect(sealed).not.toContain(reply.text)
+  expect(sealed).not.toContain(reply.englishReturn)
+  expect(sealed).not.toContain(scope.authorization)
+  expect(sealed).not.toContain(scope.promptTicket)
+  expect(await observer.pTTL(keys[0])).toBeGreaterThan(0)
+
+  expect(await consumeGuidedProgressiveReply({...scope,step:'another-step'},ticket)).toBeNull()
+  const consumers=await Promise.all([
+   consumeGuidedProgressiveReply(scope,ticket),
+   consumeGuidedProgressiveReply(scope,ticket),
+  ])
+  expect(consumers.filter(Boolean)).toHaveLength(1)
+  expect(consumers.filter(Boolean)[0]).toEqual(reply)
+  expect(await consumeGuidedProgressiveReply(scope,ticket)).toBeNull()
  })
 
  it('stores progressive reply payloads encrypted and consumes their tickets once across workers',async()=>{
