@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 jest.mock('../../src/models/VoiceSession', () => ({ VoiceSession: { findOne: jest.fn() } }))
 jest.mock('../../src/models/Activity', () => ({ Activity: { findById: jest.fn() } }))
 jest.mock('../../src/models/ActivityAttempt', () => ({ ActivityAttempt: { exists: jest.fn() } }))
@@ -13,6 +13,7 @@ import { ProgressService } from '../../src/services/progress.service'
 import { MissJulieService } from '../../src/services/missJulie.service'
 import { getPronunciationProvider } from '../../src/providers/pronunciation'
 import { VoiceService } from '../../src/services/voice.service'
+import { env } from '../../src/config/env'
 
 describe('open conversation evaluation', () => {
   beforeEach(() => jest.clearAllMocks())
@@ -64,7 +65,7 @@ describe('open conversation evaluation', () => {
       startedAt:new Date('2026-10-13T10:00:00.000Z'),
       metadata:{
         poemSections:sections.map(transcript=>({
-          digest:createHash('sha256').update(transcript,'utf8').digest('hex'),
+          digest:createHmac('sha256',env.jwtSecret).update(transcript,'utf8').digest('hex'),
           length:transcript.length,provider:'sarvam',
         })),
         recognitionProvider:'sarvam',recognitionLanguage:'mr-IN',recognitionAutoLanguage:true,
@@ -92,7 +93,7 @@ describe('open conversation evaluation', () => {
       _id:'class1-poem-session-invalid',studentId:'student-1',activityId:'activity-1',
       startedAt:new Date('2026-10-13T10:00:00.000Z'),
       metadata:{poemSections:sections.map(transcript=>({
-        digest:createHash('sha256').update(transcript,'utf8').digest('hex'),
+        digest:createHmac('sha256',env.jwtSecret).update(transcript,'utf8').digest('hex'),
         length:transcript.length,provider:'sarvam',
       }))},
       status:'active',markModified:jest.fn(),save:jest.fn().mockResolvedValue(undefined),
