@@ -5,12 +5,24 @@ export const MIN_PCM_BYTES = 8_000
 /** Multiple replicas are allowed only when Redis admission and encrypted
  * one-use ticket/receipt state are both configured. Startup separately proves
  * the Redis connection and encryption key before accepting requests. */
+export function processLocalProgressiveHandoffEnabled(config:Record<string,string|undefined>=process.env){
+  return [
+    'TALKORA_PROGRESSIVE_SUPPORT_ENABLED',
+    'TALKORA_GUIDED_PROGRESSIVE_ENABLED',
+    'TALKORA_REVIEW_PROGRESSIVE_ENABLED',
+    'TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED',
+  ].some(name=>config[name]==='true')
+}
+/** Shared ticket/receipt state is not sufficient while a live Azure stream
+ * remains in a process-local map. Multi-replica release requires all such
+ * progressive handoffs to stay disabled. */
 export function distributedRealtimeStateConfigured(config:Record<string,string|undefined>=process.env){
   const key=(config.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
   const decoded=Buffer.from(key,'base64')
   const validKey=decoded.length===32&&decoded.toString('base64')===key
   return config.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED==='true'&&
-    config.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED==='true'&&validKey
+    config.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED==='true'&&validKey&&
+    !processLocalProgressiveHandoffEnabled(config)
 }
 export function realtimeSttReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
   if(!production)return true
