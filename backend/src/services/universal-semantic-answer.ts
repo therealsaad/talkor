@@ -103,6 +103,8 @@ export function boundedRubricCandidate(r:Rubric|LessonWideRubric|DraftPracticeRo
  if(!raw||! /^[a-z '’.,!]+$/.test(raw))return null
  const phrase=raw.replace(/[.,!]+$/,'').replace(/['’]/g,' ').replace(/ +/g,' ').trim()
  if(!phrase||phrase.length>120||phrase.split(' ').length>12)return null
+ // Explicit adversarial fixtures are never allowed through the student answer path.
+ if('negativeProbe' in r&&r.negativeProbe===phrase)return null
  if(r.matches.includes(phrase))return {phrase,local:tentative?'uncertain' as const:'match' as const}
  if((r.candidates as readonly string[]).includes(phrase))return {phrase,local:'uncertain' as const}
  if((r.partials as readonly string[]).includes(phrase))return {phrase,local:'partial' as const}
