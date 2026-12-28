@@ -10,6 +10,7 @@ import {ActivityAttempt} from '../../src/models/ActivityAttempt'
 import {LearningEvent} from '../../src/models/LearningEvent'
 import {hashPassword} from '../../src/utils/password'
 import {ProgressService} from '../../src/services/progress.service'
+import {requireMongoTransactionSupport} from '../../src/config/mongo-transaction-support'
 
 jest.setTimeout(90_000)
 
@@ -52,6 +53,10 @@ async function seed(){
 }
 
 describe('transactional progress under concurrent replicas',()=>{
+ it('confirms the test Mongo topology supports transactions',async()=>{
+  await expect(requireMongoTransactionSupport()).resolves.toBeUndefined()
+ })
+
  it('preserves two different activity completions and XP when writes race on one Progress document',async()=>{
   const {student,klass,level,lesson,first,second,submit}=await seed()
   const results=await Promise.all([
