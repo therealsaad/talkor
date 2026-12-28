@@ -300,7 +300,7 @@ export const VoiceService = {
     if(class1DemoTurn){
       if(inputMode==='MIC'){
         if(activity?.activityKey==='class1-l01-v4-poem-full'){
-          const submittedSections=input.transcript.split('\\n').map(part=>part.replace(/\\s+/g,' ').trim())
+          const submittedSections=input.transcript.split('\n').map(part=>part.replace(/\s+/g,' ').trim())
           const storedSections=session.metadata?.poemSections as Array<{transcript?:unknown;provider?:unknown}>|undefined
           const exactEvidence=Array.isArray(storedSections)&&storedSections.length===5&&
             submittedSections.length===5&&submittedSections.every((part,index)=>
@@ -778,7 +778,7 @@ export const VoiceService = {
         // The finale's five independent short clips remain attached to one
         // authenticated voice session. Persist only opaque transcript evidence,
         // no audio, and accept each index once in strict order.
-        const recognizedTranscript=result.transcript.trim().replace(/\\s+/g,' ')
+        const recognizedTranscript=result.transcript.trim().replace(/\s+/g,' ')
         if (!recognizedTranscript || recognizedTranscript.length > 240) {
           throw ApiError.badRequest('Please keep each poem section short and try again.')
         }
