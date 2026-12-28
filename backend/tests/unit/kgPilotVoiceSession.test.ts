@@ -1,4 +1,4 @@
-jest.mock('../../src/models/VoiceSession', () => ({ VoiceSession: { create: jest.fn() } }))
+jest.mock('../../src/models/VoiceSession', () => ({ VoiceSession: { create: jest.fn(), findOne: jest.fn(), updateOne: jest.fn() } }))
 jest.mock('../../src/models/Activity', () => ({ Activity: { findById: jest.fn() } }))
 jest.mock('../../src/services/curriculum-access.service', () => ({
   CurriculumAccessService: { assertActivity: jest.fn(), context: jest.fn() },
@@ -42,6 +42,66 @@ describe('KG pilot voice sessions', () => {
       status: 'active',
       metadata: { expectedPhrase: 'Apple.' },
     }))
+  })
+
+
+  it('uses configured auto language for the REST fallback and saves the trusted Sarvam language', async () => {
+    const previousLanguage=env.sarvamSttLanguage
+    const session={_id:'voice-session',activityId,metadata:{}}
+    const configuredTranscribe=jest.fn().mockResolvedValue({
+      transcript:'शाळा',available:true,provider:'sarvam',languageCode:'mr-IN',
+    })
+    ;(env as any).sarvamSttLanguage='unknown'
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(VoiceSession.updateOne as jest.Mock).mockResolvedValue({matchedCount:1})
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({isClass1Demo:true})
+    ;(CurriculumAccessService.context as jest.Mock).mockResolvedValue({})
+    ;(getSpeechProvider as jest.Mock).mockReturnValue({name:'sarvam',transcribe:configuredTranscribe})
+    try {
+      const result=await VoiceService.transcribeAudio({
+        audioBase64:'YXVkaW8=',sessionId:'voice-session',
+      },studentId)
+      expect(configuredTranscribe).toHaveBeenCalledWith({audioBase64:'YXVkaW8=',sessionId:'voice-session',detectLanguage:true})
+      expect(VoiceSession.updateOne).toHaveBeenCalledWith(
+        {_id:'voice-session',studentId,status:'active'},
+        expect.objectContaining({$set:expect.objectContaining({
+          'metadata.recognitionAutoLanguage':true,
+          'metadata.recognitionLanguage':'mr-IN',
+          'metadata.recognitionProvider':'sarvam',
+          'metadata.recognizedTranscript':'शाळा',
+        })})
+      )
+      expect(result).toMatchObject({languageCode:'mr-IN'})
+    } finally {
+      ;(env as any).sarvamSttLanguage=previousLanguage
+    }
+  })
+
+  it('keeps configured fixed Hindi when the provider omits a language code', async () => {
+    const previousLanguage=env.sarvamSttLanguage
+    const session={_id:'voice-session-fixed',activityId,metadata:{}}
+    const configuredTranscribe=jest.fn().mockResolvedValue({
+      transcript:'नमस्ते',available:true,provider:'sarvam',
+    })
+    ;(env as any).sarvamSttLanguage='hi-IN'
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(VoiceSession.updateOne as jest.Mock).mockResolvedValue({matchedCount:1})
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({isClass1Demo:true})
+    ;(CurriculumAccessService.context as jest.Mock).mockResolvedValue({})
+    ;(getSpeechProvider as jest.Mock).mockReturnValue({name:'sarvam',transcribe:configuredTranscribe})
+    try {
+      await VoiceService.transcribeAudio({audioBase64:'YXVkaW8=',sessionId:'voice-session-fixed'},studentId)
+      expect(configuredTranscribe).toHaveBeenCalledWith({audioBase64:'YXVkaW8=',sessionId:'voice-session-fixed',detectLanguage:false})
+      expect(VoiceSession.updateOne).toHaveBeenCalledWith(
+        {_id:'voice-session-fixed',studentId,status:'active'},
+        expect.objectContaining({$set:expect.objectContaining({
+          'metadata.recognitionAutoLanguage':false,
+          'metadata.recognitionLanguage':'hi-IN',
+        })})
+      )
+    } finally {
+      ;(env as any).sarvamSttLanguage=previousLanguage
+    }
   })
 
   it('does not create a session if the pilot access guard rejects the student or activity', async () => {
