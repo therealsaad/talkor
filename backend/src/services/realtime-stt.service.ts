@@ -15,10 +15,10 @@ import { CurriculumAccessService } from './curriculum-access.service'
 import { universalVoiceTransport, matchesVoiceTransport } from './universal-voice-policy'
 import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
 import {guidedAccess,guidedPilotEligible,requireGuidedStep,verifyGuidedTicket} from './guided-classroom-access'
-import {guidedRecognitionReceipts} from './guided-recognition-receipts'
+import {guidedRecognitionReceipts,issueGuidedRecognitionReceipt} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
-import {acquireDistributedVoiceAdmission,distributedVoiceAdmissionEnabled,distributedVoiceCapacity} from './distributed-voice-admission'
+import {acquireDistributedVoiceAdmission,consumeDistributedRealtimeState,distributedRealtimeStateEnabled,distributedVoiceAdmissionEnabled,distributedVoiceCapacity,storeDistributedRealtimeState} from './distributed-voice-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
 import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage, configuredAutoLanguage } from './realtime-stt-protocol'
 
@@ -123,15 +123,19 @@ export async function issueReviewRealtimeTicket(studentId:string,stepId:string,t
  await authorize(record)
  return reserveTicket(record,correlation)
 }
-function reserveTicket(record:TicketScope,correlation?:unknown){
-  const studentId=record.studentId
-  const now = Date.now()
-  for (const [key, t] of tickets) if (t.expires <= now || t.studentId === studentId) tickets.delete(key)
-  if (tickets.size >= 256 || activeStudents.size >= MAX_CONNECTIONS || activeStudents.has(studentId)) throw ApiError.rateLimited()
-  const ticket = randomBytes(24).toString('hex')
-  tickets.set(ticket, { ...record, expires: now + TICKET_TTL, timingId: acceptedVoiceTimingId(correlation) })
-  const expiry=setTimeout(()=>tickets.delete(ticket),TICKET_TTL);expiry.unref?.()
-  return { ticket }
+async function reserveTicket(record:TicketScope,correlation?:unknown){
+  const studentId=record.studentId,now=Date.now()
+  for(const [key,t] of tickets)if(t.expires<=now||t.studentId===studentId)tickets.delete(key)
+  if((!distributedRealtimeStateEnabled()&&tickets.size>=256)||
+    activeStudents.size>=MAX_CONNECTIONS||activeStudents.has(studentId))throw ApiError.rateLimited()
+  const ticket=randomBytes(24).toString('hex')
+  const payload:Ticket={...record,expires:now+TICKET_TTL,timingId:acceptedVoiceTimingId(correlation)}
+  if(distributedRealtimeStateEnabled())await storeDistributedRealtimeState('ticket',ticket,payload,TICKET_TTL)
+  else{
+    tickets.set(ticket,payload)
+    const expiry=setTimeout(()=>tickets.delete(ticket),TICKET_TTL);expiry.unref?.()
+  }
+  return {ticket}
 }
 
 function send(peer: Peer, message: object) {
@@ -182,16 +186,21 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
   timer = setTimeout(() => close(true), 3_000)
   peer.on('close', () => close())
   peer.on('error', () => close())
-  peer.on('message', (data, binary) => {
+  peer.on('message', async (data, binary) => {
     if (state === 'closed') return
     if (state === 'ticket') {
       if (binary || data.length > 256) { close(true); return }
       let key: unknown
       try { key = JSON.parse(data.toString()).ticket } catch { close(true); return }
       if (typeof key !== 'string' || !/^[a-f0-9]{48}$/.test(key)) { close(true); return }
-      ticket = tickets.get(key)
+      try{
+        ticket=distributedRealtimeStateEnabled()
+          ?await consumeDistributedRealtimeState<Ticket>('ticket',key)
+          :tickets.get(key)??undefined
+      }catch{close(true);return}
       tickets.delete(key)
-      if (!ticket || ticket.expires <= Date.now() || activeStudents.has(ticket.studentId) || activeStudents.size >= MAX_CONNECTIONS || !enabled()) { close(true); return }
+      if(!ticket||ticket.expires<=Date.now()||activeStudents.has(ticket.studentId)||
+        activeStudents.size>=MAX_CONNECTIONS||!enabled()){close(true);return}
       activeStudents.add(ticket.studentId)
       ownsStudent = true
       state = 'opening'
@@ -227,7 +236,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             if(state!=='saving')return
             let finalMessage:object
             if(authorizedFinal.guidedScope){
-              const receipt=guidedRecognitionReceipts.issue(authorizedFinal.guidedScope,final)
+              const receipt=await issueGuidedRecognitionReceipt(authorizedFinal.guidedScope,final)
               if(!receipt){close(true);return}
               finalMessage={type:'final',recognitionReceipt:receipt}
             }else{
