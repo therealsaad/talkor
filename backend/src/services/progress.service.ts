@@ -1,6 +1,7 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import mongoose, {
   Types,
+  type ClientSession,
 } from 'mongoose'
 
 import {
@@ -271,6 +272,30 @@ async function assertStudentClass(
    PROGRESS SERVICE
    ========================================================= */
 
+
+type SubmitAttemptInput = {
+  studentId: string
+  activityId: string
+  answer: string
+  startedAt: Date
+  hintsUsed: number
+  idempotencyKey?: string
+  evaluation?: { score: number; feedback?: string }
+}
+
+function isMongoDuplicateKeyError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const value = error as { code?: number; writeErrors?: Array<{ code?: number }> }
+  return value.code === 11000 || Boolean(value.writeErrors?.some((item) => item.code === 11000))
+}
+
+function isMongoTransactionUnsupported(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const value = error as { code?: number; codeName?: string; message?: string }
+  return value.code === 20 || value.codeName === 'IllegalOperation' ||
+    /transactions are not supported|Transaction numbers are only allowed/i.test(value.message || '')
+}
+
 export const ProgressService = {
   /* =======================================================
      ENSURE PROGRESS
@@ -287,6 +312,7 @@ export const ProgressService = {
   async ensureProgress(
     studentId: string,
     classId: string,
+    session?: ClientSession,
   ): Promise<
     mongoose.Document &
       IProgress
@@ -334,6 +360,7 @@ export const ProgressService = {
         .sort({
           order: 1,
         })
+        .session(session ?? null)
         .lean()
 
     if (
@@ -435,6 +462,7 @@ export const ProgressService = {
 
             runValidators:
               true,
+            session: session ?? undefined,
           },
         ) as
           | (
@@ -449,6 +477,7 @@ export const ProgressService = {
        * Concurrent ensureProgress requests may race.
        */
       if (
+        session ||
         (
           error as {
             code?: number
@@ -467,7 +496,7 @@ export const ProgressService = {
             classId:
               curriculumClass._id,
           },
-        )
+        ).session(session ?? null)
 
       if (
         !progress
@@ -558,6 +587,7 @@ export const ProgressService = {
       ...(curriculumClass.grade===1?{'settings.spokenV2Release':{$exists:false}}:{}),
     })
       .select('_id levelId settings')
+      .session(session ?? null)
       .lean()
     // Keep archived/v2 learner records intact. A complete v3 lesson becomes
     // the only current teaching goal; historic IDs remain in their old lesson.
@@ -570,6 +600,7 @@ export const ProgressService = {
           ...(isClass1Demo ? CLASS1_DEMO_ACTIVITY_FILTER : { status: levelStatus }),
         })
           .select('_id lessonId required core type content')
+          .session(session ?? null)
           .lean()
       : []
     const activeIdsByLesson = new Map<string, Set<string>>()
@@ -710,7 +741,7 @@ export const ProgressService = {
     }
 
     if (changed) {
-      await progress.save()
+      await progress.save(session ? { session } : undefined)
     }
 
     return progress
