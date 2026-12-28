@@ -224,8 +224,8 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
               const recognitionSet:Record<string,unknown>={
                 'metadata.recognizedTranscript':final.transcript,
                 'metadata.recognitionProvider':'sarvam',
-                'metadata.recognitionAutoLanguage':autoLanguage,
-                // Fixed-language lessons retain their configured English default.
+                ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
+                // Fixed-language lessons retain their configured configured locale.
                 // Auto-language sessions preserve "unknown" rather than claiming English.
                 ...(canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)?{'metadata.recognitionLanguage':canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)}:{})
               }
