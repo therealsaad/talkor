@@ -10,6 +10,8 @@ on:
       - 'backend/tests/integration/sequential110Levels.test.ts'
       - 'backend/tests/integration/likesStudentRouting.test.ts'
       - 'backend/tests/integration/coloursAuthenticatedProgress.test.ts'
+      - 'backend/tests/integration/class2DraftAcceptance.test.ts'
+      - 'backend/tests/integration/class1PublishedLevel1Journey.test.ts'
       - 'client/services/classroom-runtime.ts'
       - 'client/services/curriculum-service.ts'
       - 'client/app/student/lesson/[id]/page.tsx'
@@ -58,7 +60,7 @@ jobs:
         run: pnpm exec jest --runInBand tests/unit/studentClassroomRuntime.test.ts tests/unit/kgLessonResume.test.ts
         working-directory: backend
       - name: Verify sequential level unlock, direct-route authorization and Class 1 adapters
-        run: pnpm exec jest --runInBand tests/integration/sequential110Levels.test.ts tests/integration/likesStudentRouting.test.ts tests/integration/coloursAuthenticatedProgress.test.ts
+        run: pnpm exec jest --runInBand tests/integration/sequential110Levels.test.ts tests/integration/likesStudentRouting.test.ts tests/integration/coloursAuthenticatedProgress.test.ts tests/integration/class2DraftAcceptance.test.ts tests/integration/class1PublishedLevel1Journey.test.ts
         working-directory: backend
 
   client-runtime:
