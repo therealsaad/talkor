@@ -221,13 +221,14 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
               const session=authorizedFinal.session
               if(!session){close(true);return}
               const autoLanguage='autoLanguage' in authorizedFinal&&authorizedFinal.autoLanguage===true
+              const recognitionLanguage=canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)
               const recognitionSet:Record<string,unknown>={
                 'metadata.recognizedTranscript':final.transcript,
                 'metadata.recognitionProvider':'sarvam',
                 ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
-                // Fixed-language lessons retain their configured configured locale.
+                // Fixed-language lessons retain their configured locale.
                 // Auto-language sessions preserve "unknown" rather than claiming English.
-                ...(canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)?{'metadata.recognitionLanguage':canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)}:{})
+                ...(recognitionLanguage?{'metadata.recognitionLanguage':recognitionLanguage}:{})
               }
               const saved=await VoiceSession.updateOne({
                 _id:session._id,studentId:claimed.studentId,status:'active',
@@ -235,11 +236,11 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
               },{
                 $set:recognitionSet,
                 ...(!autoLanguage?{$unset:{'metadata.recognitionAutoLanguage':1}}:{}),
-                ...(autoLanguage&&!canonicalDetectedLanguage(final.languageCode,true,env.sarvamSttLanguage)?{$unset:{'metadata.recognitionLanguage':1}}:{})
+                ...(autoLanguage&&!recognitionLanguage?{$unset:{'metadata.recognitionLanguage':1}}:{})
               })
               if(state!=='saving')return
               if(!saved.matchedCount){close(true);return}
-              finalMessage={type:'final',...final}
+              finalMessage={type:'final',transcript:final.transcript,...(recognitionLanguage?{languageCode:recognitionLanguage}:{})}
             }
             if(state!=='saving')return
             logger.info('Sarvam realtime STT completed',{
@@ -297,8 +298,9 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             upstreamEndSent=true
             completeFinal()
           }else if(event.event==='session.end'&&(state==='finishing'||state==='saving')){
-            // Saaras v4 emits session.end after the explicit end message.
-            // Drain it before closing the upstream socket and finalizing.
+            // Saaras v4 must first return transcript.final; Node then sends end
+            // and only then accepts session.end. Any other order is incomplete.
+            if(state!=='saving'||!upstreamEndSent||!pendingFinal){close(true);return}
             if(upstreamSessionEnded)return
             upstreamSessionEnded=true
             if(typeof event.audio_duration_s==='number'&&Number.isFinite(event.audio_duration_s)&&
