@@ -15,11 +15,11 @@ import {requireMongoTransactionSupport} from '../../src/config/mongo-transaction
 jest.setTimeout(90_000)
 
 type CurriculumFixture={
- klass:Awaited<ReturnType<typeof CurriculumClass.create>>
- level:Awaited<ReturnType<typeof Level.create>>
- lesson:Awaited<ReturnType<typeof Lesson.create>>
- first:Awaited<ReturnType<typeof Activity.create>>
- second:Awaited<ReturnType<typeof Activity.create>>
+ klass:Awaited<ReturnType<typeof CurriculumClass.create>>[number]
+ level:Awaited<ReturnType<typeof Level.create>>[number]
+ lesson:Awaited<ReturnType<typeof Lesson.create>>[number]
+ first:Awaited<ReturnType<typeof Activity.create>>[number]
+ second:Awaited<ReturnType<typeof Activity.create>>[number]
 }
 let curriculum:CurriculumFixture
 
