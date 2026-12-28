@@ -1,0 +1,43 @@
+name: Phase 4 branch lockfile refresh
+
+on:
+  push:
+    branches:
+      - feat/phase4-distributed-runtime-coordination
+    paths:
+      - 'backend/package.json'
+      - 'backend/pnpm-lock.yaml'
+      - '.github/workflows/phase4-lockfile-refresh.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve the exact backend dependency lock
+        working-directory: backend
+        run: pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+      - name: Commit lockfile only to this feature branch
+        run: |
+          if git diff --quiet -- backend/pnpm-lock.yaml; then
+            echo "Backend lockfile already matches package.json."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/pnpm-lock.yaml
+          git commit -m "build(deps): refresh backend lockfile for Phase 4"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
