@@ -56,6 +56,52 @@ describe('open conversation evaluation', () => {
     }))
   })
 
+  it('accepts the finale only when all five submitted sections exactly match the same session STT evidence',async()=>{
+    const sections=['See me skip.','See me run.','I walk to school.','I hear the bell.','Hip hip hooray!']
+    const session={
+      _id:'class1-poem-session',studentId:'student-1',activityId:'activity-1',
+      startedAt:new Date('2026-10-13T10:00:00.000Z'),
+      metadata:{
+        poemSections:sections.map(transcript=>({transcript,provider:'sarvam'})),
+        recognitionProvider:'sarvam',recognitionLanguage:'mr-IN',recognitionAutoLanguage:true,
+      },
+      status:'active',markModified:jest.fn(),save:jest.fn().mockResolvedValue(undefined),
+    }
+    const activity={_id:'activity-1',lessonId:'lesson-1',type:'CONVERSATION',
+      prompt:'Recite the whole poem.',aiEnabled:true,activityKey:'class1-l01-v4-poem-full',
+      metadata:{conversationMode:'OPEN'}}
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(Activity.findById as jest.Mock).mockReturnValue({select:async()=>activity})
+    ;(ActivityAttempt.exists as jest.Mock).mockResolvedValue(null)
+    ;(MissJulieService.converse as jest.Mock).mockResolvedValue({message:'Wonderful trying!',emotion:'celebrating'})
+    await VoiceService.submitTranscript('student-1',session._id,{
+      transcript:sections.join('\\n'),inputMode:'MIC',detectedLanguage:'en-IN',
+    })
+    expect(MissJulieService.converse).toHaveBeenCalledWith('student-1',expect.objectContaining({
+      message:sections.join('\\n'),preferredExplanationLanguage:'Marathi',inputMode:'MIC',
+    }))
+  })
+
+  it('rejects a modified, reordered or incomplete Class 1 finale transcript',async()=>{
+    const sections=['See me skip.','See me run.','I walk to school.','I hear the bell.','Hip hip hooray!']
+    const session={
+      _id:'class1-poem-session-invalid',studentId:'student-1',activityId:'activity-1',
+      startedAt:new Date('2026-10-13T10:00:00.000Z'),
+      metadata:{poemSections:sections.map(transcript=>({transcript,provider:'sarvam'}))},
+      status:'active',markModified:jest.fn(),save:jest.fn().mockResolvedValue(undefined),
+    }
+    const activity={_id:'activity-1',lessonId:'lesson-1',type:'CONVERSATION',
+      prompt:'Recite the whole poem.',aiEnabled:true,activityKey:'class1-l01-v4-poem-full',
+      metadata:{conversationMode:'OPEN'}}
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(Activity.findById as jest.Mock).mockReturnValue({select:async()=>activity})
+    await expect(VoiceService.submitTranscript('student-1',session._id,{
+      transcript:['See me skip.','See me run.','I hear the bell.','I walk to school.','Hip hip hooray!'].join('\\n'),
+      inputMode:'MIC',
+    })).rejects.toThrow('Record all five poem sections in order')
+    expect(MissJulieService.converse).not.toHaveBeenCalled()
+  })
+
   it('keeps a spoken open response conversational instead of scoring it as pronunciation', async () => {
     const session = {
       _id: 'voice-open-1',
