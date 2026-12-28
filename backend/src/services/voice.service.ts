@@ -755,7 +755,7 @@ export const VoiceService = {
         $set:{
           'metadata.recognizedTranscript':result.transcript.trim(),
           'metadata.recognitionProvider':provider.name,
-          'metadata.recognitionAutoLanguage':autoLanguage,
+          ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
           ...(recognizedLanguage?{'metadata.recognitionLanguage':recognizedLanguage}:{})
         },
         ...(!autoLanguage?{$unset:{'metadata.recognitionAutoLanguage':1}}:{}),
