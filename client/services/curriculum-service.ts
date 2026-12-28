@@ -1,3 +1,4 @@
+import type { StudentLessonRuntime, StudentResumeRuntime } from './classroom-runtime'
 import {
   apiClient,
 } from '@/lib/api-client'
@@ -641,6 +642,8 @@ function hasDemoData(): boolean {
 }
 
 export interface FastLessonPackage {
+  /** Server-selected renderer descriptor. Optional only for pre-contract backend compatibility. */
+  runtime?: StudentLessonRuntime
   previousLessonId?: string
   spokenV2Practice?: {lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
   studentRoute?: '/student/likes-and-dislikes'
@@ -657,6 +660,8 @@ export interface FastLessonPackage {
 }
 
 export interface NextLessonLocation {
+  /** Server-selected resume destination, versioned independently of the legacy fields. */
+  runtime?: StudentResumeRuntime
   blocked?: boolean
   blockedMessage?: string
   grade: number
