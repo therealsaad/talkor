@@ -156,19 +156,16 @@ if value then redis.call('DEL',KEYS[1]) end
 return value
 `
 const STATE_PUT_SCOPED=`
-if redis.call('SET',KEYS[1],ARGV[1],'PX',ARGV[2],'NX') then
- local previous=redis.call('GET',KEYS[2])
- if previous then redis.call('DEL',previous) end
- redis.call('SET',KEYS[2],KEYS[1],'PX',ARGV[2])
- return 1
-end
-return 0
+redis.call('SET',KEYS[1],ARGV[1]..':'..ARGV[2],'PX',ARGV[3])
+return 1
 `
 const STATE_TAKE_SCOPED=`
-if redis.call('GET',KEYS[2])~=KEYS[1] then return nil end
 local value=redis.call('GET',KEYS[1])
-redis.call('DEL',KEYS[1],KEYS[2])
-return value
+if not value then return nil end
+local separator=string.find(value,':',1,true)
+if not separator or string.sub(value,1,separator-1)~=ARGV[1] then return nil end
+redis.call('DEL',KEYS[1])
+return string.sub(value,separator+1)
 `
 
 
@@ -243,19 +240,20 @@ export class RedisRealtimeState{
  async putScoped(kind:'ticket'|'recognition'|'progressive',id:string,value:unknown,ttlMs:number,scopeBinding:string){
   if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
   if(!Number.isSafeInteger(ttlMs)||ttlMs<1000||ttlMs>120_000)throw new Error('Invalid realtime state TTL')
-  const keys=[this.redisKey(kind,id,scopeBinding),this.scopeRedisKey(kind,scopeBinding)]
   try{
    const result=Number(await this.redis.eval(STATE_PUT_SCOPED,{
-    keys,arguments:[encryptRealtimeState(value,this.key),String(ttlMs)],
+    keys:[this.scopeRedisKey(kind,scopeBinding)],
+    arguments:[id,encryptRealtimeState(value,this.key),String(ttlMs)],
    }))
-   if(result!==1)throw new Error('Realtime state reference collision')
+   if(result!==1)throw new Error('Realtime state write failed')
   }catch{throw new DistributedVoiceAdmissionUnavailable()}
  }
  async takeScoped<T=unknown>(kind:'ticket'|'recognition'|'progressive',id:string,scopeBinding:string):Promise<T|null>{
   if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
-  const keys=[this.redisKey(kind,id,scopeBinding),this.scopeRedisKey(kind,scopeBinding)]
   try{
-   const sealed=await this.redis.eval(STATE_TAKE_SCOPED,{keys,arguments:[]})
+   const sealed=await this.redis.eval(STATE_TAKE_SCOPED,{
+    keys:[this.scopeRedisKey(kind,scopeBinding)],arguments:[id],
+   })
    if(typeof sealed!=='string')return null
    return decryptRealtimeState(sealed,this.key) as T
   }catch{throw new DistributedVoiceAdmissionUnavailable()}
