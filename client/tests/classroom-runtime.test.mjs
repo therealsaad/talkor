@@ -114,3 +114,25 @@ test('student resume uses server runtime descriptors and retains KG-specific res
   assert.doesNotMatch(resumePage,/spoken-v2-student\/likes/)
   assert.doesNotMatch(resumePage,/student\?\.grade===4/)
 })
+
+test('malformed lesson descriptors cannot introduce an external or unapproved redirect',()=>{
+  assert.deepEqual(runtime.resolveStudentLessonRuntime({
+    experienceId:'g02-l01',
+    runtime:{version:1,kind:'redirect',path:'//evil.example',experienceId:'spoken-v2-g04-l01'},
+  }),{version:1,kind:'activity-engine',presentation:'standard',experienceId:'g02-l01'})
+  assert.equal(runtime.resolveStudentLessonRuntime({
+    studentRoute:'/student/likes-and-dislikes',
+    runtime:{version:1,kind:'redirect',path:'https://evil.example',experienceId:'spoken-v2-g04-l01'},
+  }).path,'/student/likes-and-dislikes')
+})
+
+test('malformed resume descriptors fall back to safe server lesson fields',()=>{
+  assert.deepEqual(runtime.resolveStudentResumeRuntime({
+    lessonId:'lesson-1',activityId:'activity-2',complete:false,
+    runtime:{version:1,kind:'route',path:'https://evil.example'},
+  }),{version:1,kind:'lesson',lessonId:'lesson-1',activityId:'activity-2'})
+  assert.equal(runtime.resolveStudentResumeRuntime({
+    lessonId:null,activityId:null,complete:false,
+    runtime:{version:1,kind:'route',path:'//evil.example'},
+  }).kind,'complete')
+})
