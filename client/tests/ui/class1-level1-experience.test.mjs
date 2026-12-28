@@ -117,6 +117,8 @@ test('the completion scene exposes replayable spoken homework', () => {
   assert.match(homework, /activeVoiceSessionId/,
     'STT metadata and the optional coaching reply must reuse one authenticated session')
   assert.match(homework, /activeVoiceSessionId,\s*\)/)
+  assert.match(homework, /spokenWords = recognition\.transcript\.trim\(\)/)
+  assert.match(homework, /spokenWords\.slice\(0, 850\)/)
   assert.match(homework, /saveHomePractice\([\s\S]*'class1-first-day'/)
   assert.doesNotMatch(homework, /activityComplete|xpAwarded|completeLocalActivity|submitAttempt/)
   assert.match(lessonEngine, /Hear homework/)
