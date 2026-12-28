@@ -37,7 +37,7 @@ import {teacherIdentityQuestion,teacherIdentityReply,matchesTeacherIdentity,dire
 import { classroomGreeting } from '../curriculum/spoken-v2/classroom-greetings'
 import {guidedRealtimeEnabled,issueGuidedRealtimeTicket,issueReviewRealtimeTicket} from '../services/realtime-stt.service'
 import {acceptedVoiceTimingId} from '../services/voice-latency-context'
-import {guidedRecognitionReceipts} from '../services/guided-recognition-receipts'
+import {consumeGuidedRecognitionReceipt} from '../services/guided-recognition-receipts'
 import {issueTeacherContext,readTeacherContext} from '../services/teacher-turn-context'
 import {classTwoTeachingHelp} from '../curriculum/spoken-v2/class-two-teaching-help'
 import { vocabularyQuestion,deferVocabularyQuestion,vocabularyFollowUp,classroomVocabularyTopics } from '../curriculum/spoken-v2/vocabulary-questions'
@@ -218,7 +218,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
  const published=access?.audience==='published'
  const reviewScope=review&&(reviewRealtimeEnabled()||reviewProgressiveEnabled())?await authorizeReviewVoice(req.auth,sessionId,req.headers.authorization||'',locale,fields.ticket):null
- const realtime=reviewScope&&reviewRealtimeEnabled()?guidedRecognitionReceipts.consume(reviewScope,fields.recognitionReceipt):null
+ const realtime=reviewScope&&reviewRealtimeEnabled()?await consumeGuidedRecognitionReceipt(reviewScope,fields.recognitionReceipt):null
  const result=realtime?{...realtime,available:true}:await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published||review?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
@@ -498,7 +498,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const context=step.independent?null:readTeacherContext(contextScope,fields.teacherContext,classroomVocabularyTopics)
  const file=upload.voiceFile,durationMs=Number(fields.durationMs)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid guided recording')
- const realtime=guidedRealtimeEnabled()&&guidedPilotEligible(req.auth)?guidedRecognitionReceipts.consume(contextScope,fields.recognitionReceipt):null
+ const realtime=guidedRealtimeEnabled()&&guidedPilotEligible(req.auth)?await consumeGuidedRecognitionReceipt(contextScope,fields.recognitionReceipt):null
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
