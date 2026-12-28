@@ -83,6 +83,10 @@ describe('distributed voice capacity configuration',()=>{
   releaseB!()
   releaseC!()
   await waitFor(async()=>await clientB.zCard(namespace+':active')===0)
+  const schoolKeys=await clientB.keys(namespace+':school:*')
+  expect(schoolKeys.length).toBeGreaterThan(0)
+  const schoolTtls=await Promise.all(schoolKeys.map(key=>clientB.pTTL(key)))
+  expect(schoolTtls.every(ttl=>ttl>0)).toBe(true)
  })
 
  it('renews active leases beyond their initial expiry until the owner releases',async()=>{
