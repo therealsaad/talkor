@@ -3,7 +3,7 @@ import {env} from '../config/env'
 import {AzureVoiceProvider} from '../providers/voice/AzureVoiceProvider'
 import {ApiError} from '../utils/ApiError'
 import {reviewProgressiveEnabled} from './review-voice-transport'
-import {distributedRealtimeStateEnabled,storeDistributedRealtimeState,consumeDistributedRealtimeState} from './distributed-voice-admission'
+import {distributedRealtimeStateEnabled,storeScopedDistributedRealtimeState,consumeScopedDistributedRealtimeState} from './distributed-voice-admission'
 import type {RecognitionScope} from './guided-recognition-receipts'
 type Reply={text:string;language:string;englishReturn?:string}
 const scopeKey=(scope:RecognitionScope)=>createHash('sha256').update(JSON.stringify([scope.activity,scope.step,scope.authorization,scope.promptTicket])).digest('hex')
@@ -50,7 +50,7 @@ export async function issueGuidedProgressiveReply(scope:RecognitionScope,reply:R
  if(!distributedRealtimeStateEnabled())return guidedProgressiveReplies.issue(scope,reply)
  const key=randomBytes(24).toString('hex'),binding=scopeKey(scope),expires=Date.now()+15_000
  try{
-  await storeDistributedRealtimeState('progressive',key,{
+  await storeScopedDistributedRealtimeState('progressive',key,{
    binding,reply:{text:reply.text,language:reply.language,englishReturn:reply.englishReturn},expires,
   },15_000,binding)
   return key
@@ -65,7 +65,7 @@ export async function consumeGuidedProgressiveReply(scope:RecognitionScope,key:u
  const binding=scopeKey(scope)
  let saved:{binding:string;reply:Reply;expires:number}|null
  try{
-  saved=await consumeDistributedRealtimeState('progressive',key,binding)
+  saved=await consumeScopedDistributedRealtimeState('progressive',key,binding)
  }catch{
   throw ApiError.serviceUnavailable('Progressive teacher speech coordination unavailable')
  }
