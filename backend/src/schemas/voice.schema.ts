@@ -122,6 +122,7 @@ export const transcribeVoiceSchema =
     body:
       z.object({
         sessionId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+        sectionIndex: z.coerce.number().int().min(0).max(4).optional(),
         audioBase64:
           z.string()
             .min(1)
