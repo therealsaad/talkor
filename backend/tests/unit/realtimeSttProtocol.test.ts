@@ -1,4 +1,4 @@
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage, configuredAutoLanguage } from '../../src/services/realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage, configuredAutoLanguage, processLocalValidatedAudioPrefetchAllowed } from '../../src/services/realtime-stt-protocol'
 
 describe('Sarvam realtime STT protocol', () => {
   it('uses the same model with real PCM, manual boundaries and auto language', () => {
@@ -70,6 +70,14 @@ test('all production realtime STT paths require voice guard, capacity approval a
  const guided={...common,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'YES'}
  expect(guidedRealtimeReleaseAllowed(true,guided)).toBe(true)
  expect(guidedRealtimeReleaseAllowed(true,{...guided,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'NO'})).toBe(false)
+})
+
+test('validated Azure prefetch is not treated as cross-replica session state',()=>{
+ expect(processLocalValidatedAudioPrefetchAllowed({})).toBe(true)
+ expect(processLocalValidatedAudioPrefetchAllowed({TALKORA_EXPECTED_BACKEND_REPLICAS:'1'})).toBe(true)
+ expect(processLocalValidatedAudioPrefetchAllowed({TALKORA_EXPECTED_BACKEND_REPLICAS:'2'})).toBe(false)
+ expect(processLocalValidatedAudioPrefetchAllowed({TALKORA_EXPECTED_BACKEND_REPLICAS:'8'})).toBe(false)
+ expect(processLocalValidatedAudioPrefetchAllowed({TALKORA_EXPECTED_BACKEND_REPLICAS:'invalid'})).toBe(false)
 })
 
 test('auto language stays unknown when Sarvam omits its detected language; fixed lessons retain configured English default',()=>{
