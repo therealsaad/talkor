@@ -145,6 +145,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
   let endedAt = 0
   let timer: ReturnType<typeof setTimeout>
   let upstreamSessionEnded = false
+  let upstreamEndSent = false
   let finalHandled = false
   let finalizing = false
   let pendingFinal: ReturnType<typeof finalTranscript> = null
@@ -161,7 +162,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
     releaseGuided?.();releaseGuided=undefined
     if (upstream) {
       if (upstream.readyState === OPEN) {
-        if(!upstreamComplete&&!upstreamSessionEnded)send(upstream, { event: 'end' })
+        if(!upstreamComplete&&!upstreamSessionEnded&&!upstreamEndSent){
+          send(upstream, { event: 'end' })
+          upstreamEndSent=true
+        }
         upstream.close(1000)
       } else upstream.terminate()
     }
@@ -281,10 +285,16 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             finalHandled=true
             state='saving'
             armTimeout(4_000)
+            // Saaras v4 manual mode has two distinct boundaries:
+            // speech_end finalizes this utterance; end finishes the session.
+            // Drain session.end only after asking the provider to end.
+            if(!upstream||upstream.readyState!==OPEN){close(true);return}
+            send(upstream,{event:'end'})
+            upstreamEndSent=true
             completeFinal()
           }else if(event.event==='session.end'&&(state==='finishing'||state==='saving')){
-            // SaaraS v4 emits session.end after speech_end. Drain it before
-            // closing the upstream socket; accept either terminal-event order.
+            // Saaras v4 emits session.end after the explicit end message.
+            // Drain it before closing the upstream socket and finalizing.
             if(upstreamSessionEnded)return
             upstreamSessionEnded=true
             if(typeof event.audio_duration_s==='number'&&Number.isFinite(event.audio_duration_s)&&
