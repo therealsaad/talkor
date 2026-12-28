@@ -260,10 +260,9 @@ describe('distributed voice capacity configuration',()=>{
   const key=await issueGuidedRecognitionReceipt(scope,recognition)
   expect(key).toMatch(/^[a-f0-9]{48}$/)
   const redisKeys=await observer.keys(namespace+':state:recognition:*')
-  const receiptDataKeys=redisKeys.filter(key=>!key.includes(':scope:'))
-  expect(receiptDataKeys).toHaveLength(1)
-  expect(redisKeys.filter(key=>key.includes(':scope:'))).toHaveLength(1)
-  const sealed=await observer.get(receiptDataKeys[0])
+  expect(redisKeys).toHaveLength(1)
+  expect(redisKeys[0]).toContain(':scope:')
+  const sealed=await observer.get(redisKeys[0])
   expect(sealed).toBeTruthy()
   expect(sealed).not.toContain(recognition.transcript)
   expect(sealed).not.toContain(scope.authorization)
@@ -277,8 +276,10 @@ describe('distributed voice capacity configuration',()=>{
   const replacementKey=await issueGuidedRecognitionReceipt(scope,replacement)
   expect(replacementKey).toMatch(/^[a-f0-9]{48}$/)
   expect(replacementKey).not.toBe(key)
-  // Issuing another result for the same step invalidates the previous receipt.
+  // Issuing another result for the same step replaces the scoped record.
   expect(await consumeGuidedRecognitionReceipt(scope,key)).toBeNull()
+  const replacementStored=await observer.get(redisKeys[0])
+  expect(replacementStored?.startsWith(replacementKey+':')).toBe(true)
   const consumers=await Promise.all([
    consumeGuidedRecognitionReceipt(scope,replacementKey),
    consumeGuidedRecognitionReceipt(scope,replacementKey),
@@ -297,10 +298,9 @@ describe('distributed voice capacity configuration',()=>{
   const ticket=await issueGuidedProgressiveReply(scope,reply)
   expect(ticket).toMatch(/^[a-f0-9]{48}$/)
   const keys=await observer.keys(namespace+':state:progressive:*')
-  const progressiveDataKeys=keys.filter(key=>!key.includes(':scope:'))
-  expect(progressiveDataKeys).toHaveLength(1)
-  expect(keys.filter(key=>key.includes(':scope:'))).toHaveLength(1)
-  const sealed=await observer.get(progressiveDataKeys[0])
+  expect(keys).toHaveLength(1)
+  expect(keys[0]).toContain(':scope:')
+  const sealed=await observer.get(keys[0])
   expect(sealed).toBeTruthy()
   expect(sealed).not.toContain(reply.text)
   expect(sealed).not.toContain(reply.englishReturn)
@@ -314,6 +314,8 @@ describe('distributed voice capacity configuration',()=>{
   expect(replacementTicket).toMatch(/^[a-f0-9]{48}$/)
   expect(replacementTicket).not.toBe(ticket)
   expect(await consumeGuidedProgressiveReply(scope,ticket)).toBeNull()
+  const replacementStored=await observer.get(keys[0])
+  expect(replacementStored?.startsWith(replacementTicket+':')).toBe(true)
   const consumers=await Promise.all([
    consumeGuidedProgressiveReply(scope,replacementTicket),
    consumeGuidedProgressiveReply(scope,replacementTicket),
