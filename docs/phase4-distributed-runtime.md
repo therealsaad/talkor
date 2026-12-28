@@ -7,7 +7,7 @@ Status: implementation candidate on `feat/phase4-distributed-runtime-coordinatio
 - The Node API already uses the MongoDB-backed shared request-rate-limit store. Keep that mechanism; Redis does not replace it.
 - MongoDB remains the canonical store for students, sessions, progress, mastery, activity state and history.
 - The Python Qwen brain now has an optional Redis lease queue that bounds inference globally across Python workers.
-- Node now has an optional Redis lease admission for guided HTTP turns and realtime speech sockets. It enforces a global voice limit, a per-school limit and one active lease per student, with hashed owner keys.
+- Node now has an optional Redis lease admission for guided HTTP turns and realtime speech sockets. Both paths use exactly the same configured global voice limit, per-school limit and one-active-lease-per-student rule, with hashed owner keys.
 - Both implementations use expiring leases and renewal. If a worker dies, capacity recovers after lease expiry. A lease that has already expired cannot be renewed after another worker claims capacity.
 - When either distributed feature flag is enabled, Redis is a startup/request dependency. Missing credentials, failed connection or lost lease must fail closed, never fall back to independent per-process counters.
 
@@ -19,6 +19,8 @@ TALKORA_REDIS_URL=
 TALKORA_REDIS_PRIVATE_NETWORK_APPROVED=NO
 TALKORA_REDIS_VOICE_NAMESPACE=talkora:{voice}:v1
 TALKORA_GUIDED_ADMISSION_LEASE_MS=30000
+TALKORA_DISTRIBUTED_VOICE_MAX_ACTIVE=8
+TALKORA_DISTRIBUTED_VOICE_MAX_PER_SCHOOL=4
 ```
 
 When enabled, production must use `rediss://` unless the operator explicitly attests to an approved private network, and must supply a non-default environment-specific namespace. Use network ACLs and a dedicated Redis service/namespace per environment. Do not put Redis credentials in browser variables or logs.
