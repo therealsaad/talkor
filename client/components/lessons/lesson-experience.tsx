@@ -629,8 +629,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       setExperience('recoverable_error')
       return
     }
-    if (!activity || julie.isSpeaking || julie.state === 'loading' || audioBlocked ||
-      isGrade3Experience && !isGrade3MicReady()) return
+    if (!activity || julie.isSpeaking || julie.state === 'loading' || audioBlocked) return
+    if (isGrade3Experience && !isGrade3MicReady()) return
     if (experience === 'julie_audio_pending' || experience === 'julie_speaking' || experience === 'julie_thinking' || experience === 'activity_complete') return
     if (startingMic.current || recorder.current?.state === 'recording') return
     startingMic.current = true
