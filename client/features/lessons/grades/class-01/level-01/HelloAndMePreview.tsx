@@ -38,8 +38,8 @@ function Playground({children}:SceneProps){return <div className={styles.playgro
 function Showcase({children}:SceneProps){return <div className={styles.showcase}><SceneBackdrop scene="showcase"/><div className={styles.showcaseLight} aria-hidden="true"/>{children}</div>}
 const sceneLayouts:Record<string,ComponentType<SceneProps>>={gate:Gate,classroom:Classroom,playground:Playground,showcase:Showcase}
 
-export function StoryPlayer({audience='staff',initialPractice}:{audience?:StoryVoiceAudience;initialPractice?:HelloPractice}){
- return audience==='student'?<StudentHelloCinematic initialPractice={initialPractice}/>:<LegacyStoryPlayer audience={audience} initialPractice={initialPractice}/>
+export function StoryPlayer({audience='staff',initialPractice,autoStart=false,runMode='learning'}:{audience?:StoryVoiceAudience;initialPractice?:HelloPractice;autoStart?:boolean;runMode?:'learning'|'replay'}){
+ return audience==='student'?<StudentHelloCinematic initialPractice={initialPractice} autoStart={autoStart} runMode={runMode}/>:<LegacyStoryPlayer audience={audience} initialPractice={initialPractice}/>
 }
 function LegacyStoryPlayer({audience='staff',initialPractice}:{audience?:StoryVoiceAudience;initialPractice?:HelloPractice}){
  const {locale}=useLanguage()

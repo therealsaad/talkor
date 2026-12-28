@@ -47,8 +47,9 @@ import { guidedTranslation } from '../curriculum/spoken-v2/guided-teaching-bridg
 import { createTurnTimer,serverTimingHeader } from '../services/kg-turn-timing'
 import { logger } from '../utils/logger'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
-import { classifyGuidedAnswer,guidedAnswerEvidence,guidedPictureRetryHint,guidedSteps,GUIDED_LEVEL,GUIDED_REVISION } from '../curriculum/spoken-v2/guided-classroom'
+import { classifyGuidedAnswer,guidedAnswerEvidence,guidedPictureRetryHint,guidedPublicState,guidedSteps,GUIDED_LEVEL,GUIDED_REVISION } from '../curriculum/spoken-v2/guided-classroom'
 import { guidedAccess,guidedClassroomEligible,guidedPilotEligible,requireGuidedStep,guidedTicket,verifyGuidedTicket,acknowledgeGuided,verifyGuidedAudio } from '../services/guided-classroom-access'
+import { acknowledgeGuidedReplay,deriveRunMode,isReplayMode,issueModeTicket,readGuidedReplay,startGuidedReplay,verifyModeTicket } from '../services/guided-replay-progress'
 import { guidedResponseAccepted } from '../curriculum/spoken-v2/guided-response'
 import { teachingFeedback,adaptiveTeachingFeedback,teachingSpeechLocale } from '../curriculum/spoken-v2/teaching-feedback'
 import { spokenTeachingRegistry,teachingNarrationLine } from '../curriculum/spoken-v2/teaching-registry'
@@ -97,10 +98,16 @@ router.get('/availability',catchAsync(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
  }
  checkProvider()
- const classTwo = ['greetings','home','toys','likes','market'].includes(String(req.query.lesson))
- const guidedState=!classTwo && await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
- res.setHeader('Cache-Control','no-store'); const replay=isReplayRequest(req)
- ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),reviewVoiceRuntime:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewVoiceRuntimeEnabled(),reviewRealtime:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewRealtimeEnabled(),reviewProgressive:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewProgressiveEnabled(),...(guidedState?{guidedState}:{})})
+ const classTwo = ['greetings','home','toys','likes'].includes(String(req.query.lesson))
+ async function resolveHelloRun(access:Awaited<ReturnType<typeof guidedAccess>>,requestedMode:unknown){
+  if(!isReplayMode(requestedMode))return {active:access,mode:deriveRunMode(requestedMode,access.cursor,guidedSteps.length),replayCount:0}
+  const replay=await readGuidedReplay(access.id,guidedSteps.length)
+  return {active:{...access,cursor:replay.cursor,step:guidedSteps[replay.cursor],state:guidedPublicState(replay.cursor)},mode:'replay' as const,replayCount:replay.replayCount}
+ }
+ const canonicalHelloAccess=!classTwo && await guidedClassroomEligible(req.auth)?await guidedAccess(req.auth):undefined
+ const helloRun=canonicalHelloAccess?await resolveHelloRun(canonicalHelloAccess,req.query.mode):undefined
+ const guidedState=helloRun?.active.state
+ res.setHeader('Cache-Control','no-store');ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),reviewVoiceRuntime:classTwo&&req.auth?.role==='STUDENT'&&reviewVoiceRuntimeEnabled(),reviewRealtime:classTwo&&req.auth?.role==='STUDENT'&&reviewRealtimeEnabled(),reviewProgressive:classTwo&&req.auth?.role==='STUDENT'&&reviewProgressiveEnabled(),...(helloRun&&canonicalHelloAccess?{mode:helloRun.mode,replayCount:helloRun.replayCount,canonicalProgress:{cursor:canonicalHelloAccess.cursor,total:canonicalHelloAccess.state.total,complete:canonicalHelloAccess.state.step===null,practisedSessionIds:canonicalHelloAccess.state.practisedSessionIds},guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const {session,locale,sessionId,greeting,market}=parse(req.body)
@@ -432,15 +439,29 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(!res.destroyed){res.setHeader('Cache-Control','no-store');ok(res,{...feedback,...(guided?{advance:accepted&&!!practice}:{}),message,teachingSource:usableCoach?'QWEN':'AUTHORED',...audio,...(practice?{practice}: {})})}
 }))
 // Pilot endpoints share the existing authenticated student router and quotas.
-const guidedRequest=z.object({sessionId:z.string().max(80),locale:z.enum(['en','mr','hi']),ticket:z.string().max(4096).optional()}).strict()
+const guidedRequest=z.object({sessionId:z.string().max(80),locale:z.enum(['en','mr','hi']),ticket:z.string().max(4096).optional(),mode:z.enum(['learning','resume','replay']).optional()}).strict()
 function guidedInput(body:unknown){
  const parsed=guidedRequest.safeParse(body)
  if(!parsed.success)throw ApiError.badRequest('Invalid teaching step request')
  return parsed.data
 }
+async function resolveHelloRunForRoute(access:Awaited<ReturnType<typeof guidedAccess>>,requestedMode:unknown){
+ if(!isReplayMode(requestedMode))return {active:access,mode:deriveRunMode(requestedMode,access.cursor,guidedSteps.length),replayCount:0}
+ const replay=await readGuidedReplay(access.id,guidedSteps.length)
+ return {active:{...access,cursor:replay.cursor,step:guidedSteps[replay.cursor],state:guidedPublicState(replay.cursor)},mode:'replay' as const,replayCount:replay.replayCount}
+}
+router.post('/guided/replay/start',catchAsync(async(req,res)=>{
+ const access=await guidedAccess(req.auth);checkProvider()
+ const parts=access.id.split(':')
+ const replay=await startGuidedReplay({canonicalId:access.id,schoolId:parts[0]||access.actor.schoolId||'',studentId:access.actor.id,lessonId:parts[3]||'',revision:GUIDED_REVISION},guidedSteps.length)
+ res.setHeader('Cache-Control','no-store')
+ ok(res,{available:true,classroomMode:'guided',mode:'replay',guidedState:guidedPublicState(replay.cursor),replayCount:replay.replayCount,canonicalProgress:{cursor:access.cursor,total:access.state.total,complete:access.state.step===null,practisedSessionIds:access.state.practisedSessionIds}})
+}))
 router.post('/guided/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
- const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
+ const canonical=await guidedAccess(req.auth)
+ const {active:access,mode}=await resolveHelloRunForRoute(canonical,input.mode)
+ const step=requireGuidedStep(access,input.sessionId)
  const audio=await readSpokenNarration(step.line)
  verifyGuidedAudio(access,step,audio.audioBase64)
  const next=guidedSteps[access.cursor+1]
@@ -449,20 +470,27 @@ router.post('/guided/prompt',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsy
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
  const supportText=input.locale!=='en'?guidedSpokenSupport(step,input.locale):null
  const supportAudio=supportText?await azure(supportText,spokenLanguage(input.locale),abort.signal):null
- if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{...audio,...(supportAudio?{support:{...supportAudio,text:supportText,language:spokenLanguage(input.locale)}}:{}),listenAfter:step.listenAfter,ticket:guidedTicket(access,step.listenAfter?'prompt':'taught')})}
+ if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{...audio,...(supportAudio?{support:{...supportAudio,text:supportText,language:spokenLanguage(input.locale)}}:{}),listenAfter:step.listenAfter,mode,ticket:issueModeTicket(access,step.listenAfter?'prompt':'taught',mode)})}
 }))
 router.post('/guided/ack',catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
  const access=await guidedAccess(req.auth)
+ if(isReplayMode(input.mode)){
+  const state=await acknowledgeGuidedReplay(guidedSteps,access.id,input.sessionId,input.ticket,guidedPublicState)
+  res.setHeader('Cache-Control','no-store');ok(res,state)
+  return
+ }
  const state=await acknowledgeGuided(access,input.sessionId,input.ticket)
  await rememberAcknowledgedStep(access,state.cursor,input.sessionId,GUIDED_LEVEL,GUIDED_REVISION,process.env.TALKORA_GUIDED_PILOT_REVIEW_HASH||'','hello')
  res.setHeader('Cache-Control','no-store');ok(res,state)
 }))
 router.post('/guided/retry',voiceMediaLimiter,guidedSchoolVoiceLimiter,catchAsync(async(req,res)=>{
  const input=guidedInput(req.body)
- const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
+ const canonical=await guidedAccess(req.auth)
+ const {active:access,mode}=await resolveHelloRunForRoute(canonical,input.mode)
+ const step=requireGuidedStep(access,input.sessionId)
  if(!step.listenAfter)throw ApiError.badRequest('This teaching step does not request speech')
- verifyGuidedTicket(access,input.ticket,['prompt'])
+ verifyModeTicket(access,input.ticket,['prompt'],mode)
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
@@ -482,9 +510,11 @@ router.post('/guided/realtime-ticket',voiceMediaLimiter,guidedSchoolVoiceLimiter
 router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,catchAsync(async(req,res)=>{
  const parsed=guidedRequest.extend({streamTicket:z.string().regex(/^[a-f0-9]{48}$/)}).safeParse(req.body)
  if(!parsed.success||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))throw ApiError.forbidden()
- const input=parsed.data,access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
+ const input=parsed.data,canonical=await guidedAccess(req.auth)
+ const {active:access,mode}=await resolveHelloRunForRoute(canonical,input.mode)
+ const step=requireGuidedStep(access,input.sessionId)
  if(!step.listenAfter||step.independent)throw ApiError.forbidden()
- verifyGuidedTicket(access,input.ticket,['prompt'])
+ verifyModeTicket(access,input.ticket,['prompt'],mode)
  const scope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:input.ticket||''}
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
@@ -505,12 +535,15 @@ router.post('/guided/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimit
 router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurnAdmission,parseVoiceUpload,catchAsync(async(req,res)=>{
  const timer=createTurnTimer()
  const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
- const input=guidedInput({sessionId:fields.sessionId,locale:fields.locale,ticket:fields.ticket})
- const access=await guidedAccess(req.auth),step=requireGuidedStep(access,input.sessionId)
+ const input=guidedInput({sessionId:fields.sessionId,locale:fields.locale,ticket:fields.ticket,mode:fields.mode})
+ const canonical=await guidedAccess(req.auth)
+ const {active:access,mode:runMode}=await resolveHelloRunForRoute(canonical,input.mode)
+ const step=requireGuidedStep(access,input.sessionId)
  if(!step.listenAfter)throw ApiError.badRequest('This teaching step does not request speech')
- verifyGuidedTicket(access,input.ticket,['prompt'])
+ verifyModeTicket(access,input.ticket,['prompt'],runMode)
  const contextScope={activity:access.id,step:step.id,authorization:req.headers.authorization||'',promptTicket:input.ticket||''}
- const context=step.independent?null:readTeacherContext(contextScope,fields.teacherContext,classroomVocabularyTopics)
+ const turnTeacherContext=runMode==='replay'&&access.cursor===0?undefined:fields.teacherContext
+ const context=step.independent?null:readTeacherContext(contextScope,turnTeacherContext,classroomVocabularyTopics)
  const file=upload.voiceFile,durationMs=Number(fields.durationMs)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid guided recording')
  const realtime=guidedRealtimeEnabled()&&guidedPilotEligible(req.auth)?guidedRecognitionReceipts.consume(contextScope,fields.recognitionReceipt):null
@@ -530,7 +563,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,GUIDED_LEVEL,GUIDED_REVISION)
  const activeRubric=semanticEligible?registeredValidationRubric(GUIDED_LEVEL,GUIDED_REVISION,step):undefined
  const singleRubric=activeRubric&&(!('targets' in activeRubric)||(Array.isArray(activeRubric.targets)&&activeRubric.targets.length===1))?activeRubric:undefined
- const practice=personalizedPractice(singleRubric,contextScope,fields.teacherContext,semanticEligible,step.independent)
+ const practice=personalizedPractice(singleRubric,contextScope,turnTeacherContext,semanticEligible,step.independent)
  const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
   const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
@@ -572,7 +605,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
    res.setHeader('Server-Timing',serverTimingHeader(timing))
    if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted:socialAccepted})
    res.setHeader('Cache-Control','no-store')
-   ok(res,{message,language,englishReturn:socialRecall?.englishReturn??'',heard:true,retry:!socialAccepted,advance:socialAccepted,teachingSource,...(socialPrimary?{evaluationSource:socialHybrid?.evaluationSource,semanticSource:socialSemantic?.source??'NONE',semanticVerdict:socialSemantic?.verdict??null,semanticPath:semanticDecisionPath(socialSemantic)}:{}),...audio,...(retainedContext?{teacherContext:retainedContext}:{}),...(socialAccepted?{ticket:guidedTicket(access,'accepted')}:{})})
+   ok(res,{message,language,englishReturn:socialRecall?.englishReturn??'',heard:true,retry:!socialAccepted,advance:socialAccepted,teachingSource,mode:runMode,...(socialPrimary?{evaluationSource:socialHybrid?.evaluationSource,semanticSource:socialSemantic?.source??'NONE',semanticVerdict:socialSemantic?.verdict??null,semanticPath:semanticDecisionPath(socialSemantic)}:{}),...audio,...(retainedContext?{teacherContext:retainedContext}:{}),...(socialAccepted?{ticket:issueModeTicket(access,'accepted',runMode)}:{})})
   }
   return
  }
@@ -698,7 +731,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   res.setHeader('Server-Timing',serverTimingHeader(timing))
   if(process.env.TALKORA_GUIDED_TURN_TIMING==='true')logger.info('Class1 guided turn timing',{...timing,language,teachingSource,accepted,translation:!!translation})
   res.setHeader('Cache-Control','no-store')
-  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,...(primary?{semanticSource:universal?.source??'NONE',semanticVerdict:universal?.verdict??null,semanticPath:semanticDecisionPath(universal)}:{}),...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext}:{}),...audio,...(accepted?{ticket:guidedTicket(access,'accepted')}:{})})
+  ok(res,{message:spokenMessage,language,englishReturn,heard:category!=='silence',retry:!accepted,advance:accepted,teachingSource,evaluationSource,mode:runMode,...(primary?{semanticSource:universal?.source??'NONE',semanticVerdict:universal?.verdict??null,semanticPath:semanticDecisionPath(universal)}:{}),...(adaptive?{retryStrategy:adaptive.strategy}:{}),...(personalized?{coachingStage:personalized.stage,teacherContext:personalized.teacherContext}:{}),...audio,...(accepted?{ticket:issueModeTicket(access,'accepted',runMode)}:{})})
  }
 }))
 export default router

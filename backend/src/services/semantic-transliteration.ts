@@ -4,9 +4,9 @@
 const englishSounds:Readonly<Record<string,string>>=Object.freeze({
  'बैग':'bag','बॅग':'bag','बैकपैक':'backpack','बॅकपॅक':'backpack',
  'बॉय':'boy','गर्ल':'girl','स्टूडेंट':'student','स्टूडेंट्स':'students','फ्रेंड्स':'friends','चिल्ड्रन':'children','फ्रेंड':'friend','हेलो':'hello','हॅलो':'hello','हाय':'hi','टैग':'tag','लुक':'look','एंड':'and','नेम':'name',
- 'बुक':'book','स्कूल':'school','टीचर':'teacher','रेड':'red','ब्लू':'blue','ग्रीन':'green',
- 'येलो':'yellow','येल्लो':'yellow','ब्लैक':'black','ब्लॅक':'black','व्हाइट':'white','वाइट':'white',
- 'पिंक':'pink','ब्राउन':'brown','ऑरेंज':'orange','पर्पल':'purple',
+ 'बुक':'book','स्कूल':'school','टीचर':'teacher','रेड':'red','ब्लू':'blue','ब्लु':'blue','ग्रीन':'green',
+ 'येलो':'yellow','येल्लो':'yellow','ब्लैक':'black','ब्लॅक':'black','व्हाइट':'white','व्हाईट':'white','वाइट':'white',
+ 'पिंक':'pink','ब्राउन':'brown','ब्राऊन':'brown','ऑरेंज':'orange','ऑरेन्ज':'orange','पर्पल':'purple',
  'दिस':'this','धिस':'this','इज़':'is','इज':'is','इट':'it','दैट':'that',
  'लुक्स':'looks','अ':'a','द':'the','आय':'i','सी':'see','कैन':'can','कॅन':'can',
  'हॅव':'have','हैव':'have','माय':'my','गुड':'good','मॉर्निंग':'morning','आफ्टरनून':'afternoon',

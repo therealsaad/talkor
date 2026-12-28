@@ -104,7 +104,7 @@ test('cinematic student experience preserves localized curriculum and authentica
  const voice=read(root+'use-story-voice.ts')
  const style=read(root+'hello-cinematic.module.css')
  assert.match(entry,/audience==='student'\?<StudentHelloCinematic/)
- assert.match(player,/useStoryVoice\(voiceId,locale,'student',setPractice,!visualPreview&&\(!guidedState\|\|!!microStep\),!visualPreview,!!microStep,setGuidedState\)/)
+ assert.match(player,/useStoryVoice\(voiceId,locale,'student',setPractice,!visualPreview&&\(!guidedState\|\|!!microStep\),!visualPreview,!!microStep,setGuidedState(?:,undefined,0,replayMode\?'replay':'learning')?\)/)
  assert.match(player,/voice.message\|\|microStep\?\.text\|\|step.instruction.en/)
  assert.match(player,/step.instruction\[locale\]/)
  assert.match(player,/voice.messageLocale/)
@@ -157,7 +157,7 @@ test('new garden art is packaged and old landing artwork is never used for the s
 
 test('Class 1 presentation is parameterized, My Journey uses the real class map and progress remains server-owned',()=>{
  const player=readPlayer()
- assert.match(player,/<Class1AdventurePlayer key=\{plan.levelId\} plan=\{plan\} presentation=\{helloPresentation\}/)
+ assert.match(player,/Class1AdventurePlayer key=\{plan\.levelId(?:\+':'\+runMode)?\} plan=\{plan\} presentation=\{helloPresentation\}/)
  const shared=player.slice(player.indexOf('export function Class1AdventurePlayer'))
  assert.match(shared,/backdrop=presentation.backdrop/)
  assert.match(shared,/presentation.title\[locale\]/)
@@ -348,7 +348,7 @@ test('both classroom routes answer vocabulary doubts before grading or issuing a
  assert.match(guided,/const meaning=answerMatches\?null:directMeaning/)
  assert.ok(guided.indexOf('const primary=qwenFirstApplies')>=0)
  assert.ok(guided.indexOf('if(meaning)')<guided.indexOf('const primary=qwenFirstApplies'))
- assert.match(guided,/accepted\?\{ticket:guidedTicket\(access,'accepted'\)\}/)
+ assert.match(guided,/accepted\?\{ticket:(?:guidedTicket|issueModeTicket)\(access,'accepted'(?:,runMode)?\)\}/)
 })
 
 test('guided social turns consult Qwen, speak the reply and gate advancement',()=>{
@@ -362,7 +362,7 @@ test('guided social turns consult Qwen, speak the reply and gate advancement',()
  assert.match(social,/resolveQwenFirstDecision\(socialRuleAccepted,socialSemantic\)/)
  assert.match(social,/azure\(message,language,abort.signal\)/)
  assert.match(social,/advance:socialAccepted/)
- assert.match(social,/socialAccepted\?\{ticket:guidedTicket\(access,'accepted'\)\}/)
+ assert.match(social,/socialAccepted\?\{ticket:(?:guidedTicket|issueModeTicket)\(access,'accepted'(?:,runMode)?\)\}/)
  assert.match(social,/teachingSource='AUTHORED_GREETING'/)
  assert.match(readPlayer(),/data-teaching-source=\{voice.teachingSource/)
 })

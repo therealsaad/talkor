@@ -32,6 +32,12 @@ const glossary:Readonly<Record<string,Record<HelpLocale,string>>>={
  blue:{en:'Blue is a colour, like a clear sky.',hi:'Blue यानी नीला रंग, जैसे साफ़ आसमान।',mr:'Blue म्हणजे निळा रंग, जसा निरभ्र आकाशाचा.'},
  green:{en:'Green is a colour, like many leaves.',hi:'Green यानी हरा रंग, जैसे बहुत से पत्ते।',mr:'Green म्हणजे हिरवा रंग, जसा अनेक पानांचा.'},
  yellow:{en:'Yellow is a colour, like a ripe banana.',hi:'Yellow यानी पीला रंग, जैसे पका केला।',mr:'Yellow म्हणजे पिवळा रंग, जसा पिकलेल्या केळ्याचा.'},
+ black:{en:'Black is a dark colour, like the night sky.',hi:'Black यानी काला रंग, जैसे रात का आसमान।',mr:'Black म्हणजे काळा रंग, जसा रात्रीच्या आकाशाचा.'},
+ white:{en:'White is a bright colour, like fluffy clouds or snow.',hi:'White यानी सफेद रंग, जैसे रुई जैसे बादल या बर्फ।',mr:'White म्हणजे पांढरा रंग, जसा कापसासारखा ढग किंवा बर्फ.'},
+ pink:{en:'Pink is a soft colour, like a lotus flower.',hi:'Pink यानी गुलाबी रंग, जैसे कमल का फूल।',mr:'Pink म्हणजे गुलाबी रंग, जसा कमळाच्या फुलाचा.'},
+ orange:{en:'Orange is a bright colour, like the orange fruit.',hi:'Orange यानी नारंगी रंग, जैसे संतरा।',mr:'Orange म्हणजे नारिंगी रंग, जसा संत्र्याचा.'},
+ brown:{en:'Brown is a warm colour, like chocolate or tree bark.',hi:'Brown यानी भूरा रंग, जैसे चॉकलेट या पेड़ का तना।',mr:'Brown म्हणजे तपकिरी रंग, जसा चॉकलेट किंवा झाडाच्या खोडाचा.'},
+ purple:{en:'Purple is a colour, like ripe grapes.',hi:'Purple यानी बैंगनी रंग, जैसे पके अंगूर।',mr:'Purple म्हणजे जांभळा रंग, जसा पिकलेल्या द्राक्षांचा.'},
 }
 /** Bounded factual questions are handled locally with the current reviewed
  * curriculum. Unknown terms never receive invented definitions, or get sent
