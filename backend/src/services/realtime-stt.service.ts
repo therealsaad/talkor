@@ -294,8 +294,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             // speech_end finalizes this utterance; end finishes the session.
             // Drain session.end only after asking the provider to end.
             if(!upstream||upstream.readyState!==OPEN){close(true);return}
-            send(upstream,{event:'end'})
+            // Set the guard before send(): test peers may synchronously emit
+            // session.end from send(), while real WebSocket peers are async.
             upstreamEndSent=true
+            send(upstream,{event:'end'})
             completeFinal()
           }else if(event.event==='session.end'&&(state==='finishing'||state==='saving')){
             // Saaras v4 must first return transcript.final; Node then sends end
