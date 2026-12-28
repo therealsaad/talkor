@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import ts from 'typescript'
 
+const lessonPage=await readFile(new URL('../app/student/lesson/[id]/page.tsx',import.meta.url),'utf8')
+const resumePage=await readFile(new URL('../app/student/continue/page.tsx',import.meta.url),'utf8')
+
 const source=await readFile(new URL('../services/classroom-runtime.ts',import.meta.url),'utf8')
 const compiled=ts.transpileModule(source,{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
@@ -88,4 +91,25 @@ test('an unsupported descriptor version falls back to the existing safe package 
   assert.deepEqual(runtime.resolveStudentLessonRuntime({
     experienceId:'g02-l01',runtime:{version:99,kind:'future-renderer'},
   }),{version:1,kind:'activity-engine',presentation:'standard',experienceId:'g02-l01'})
+})
+
+test('student lesson UI dispatches from the API contract while preserving approved visuals',()=>{
+  assert.match(lessonPage,/resolveStudentLessonRuntime\(data\)/)
+  assert.match(lessonPage,/runtime\.kind==='spoken-story'/)
+  assert.match(lessonPage,/runtime\.kind==='dedicated-page'/)
+  assert.match(lessonPage,/runtime\.kind!=='activity-engine'/)
+  assert.match(lessonPage,/runtime\.presentation === 'class1-first-day'/)
+  assert.match(lessonPage,/<Class1Immersion voiceOnly=\{firstDayReady\}>/)
+  assert.match(lessonPage,/<ActivityEngine/)
+  assert.match(lessonPage,/<StudentColours key=\{lessonId\}\/>/)
+  assert.doesNotMatch(lessonPage,/student\.grade===4&&data\.grade===4&&data\.studentRoute/)
+})
+
+test('student resume uses server runtime descriptors and retains KG-specific resume',()=>{
+  assert.match(resumePage,/resolveStudentResumeRuntime\(current\)/)
+  assert.match(resumePage,/runtime\.kind==='route'/)
+  assert.match(resumePage,/runtime\.kind==='lesson'/)
+  assert.match(resumePage,/runtime\.kind==='blocked'/)
+  assert.match(resumePage,/nextKGStudentRoute\(\)/)
+  assert.match(resumePage,/student\?\.grade===4/)
 })
