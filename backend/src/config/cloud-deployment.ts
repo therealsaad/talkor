@@ -38,10 +38,15 @@ export function cloudDeploymentChecks(config:NodeJS.ProcessEnv):Check[]{
  add('voice_guard',config.TALKORA_PRODUCTION_VOICE_GUARD==='true')
  add('voice_capacity',config.TALKORA_VOICE_CAPACITY_ENABLED==='true')
  add('no_demo_or_local_bypass',config.TALKORA_CLASS1_DEMO_ALL_STUDENTS!=='true'&&config.TALKORA_CLASS1_STUDENT_DEMO!=='true'&&config.CLASS2_LOCAL_QWEN_ENABLED!=='true')
- // Process-local progressive playback/realtime handoffs are not horizontally
- // transferable. Require an explicit single-replica deployment contract until
- // the operator measures and certifies distributed session routing.
- add('backend_replica_contract',config.TALKORA_EXPECTED_BACKEND_REPLICAS==='1')
+ // Realtime can use multiple replicas only with both shared Redis features
+ // enabled and the exact shared AES-256 state key configured.
+ const stateKey=(config.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
+ const decodedStateKey=Buffer.from(stateKey,'base64')
+ const sharedRealtimeState=config.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED==='true'&&
+  config.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED==='true'&&
+  decodedStateKey.length===32&&decodedStateKey.toString('base64')===stateKey
+ const replicas=Number(config.TALKORA_EXPECTED_BACKEND_REPLICAS)
+ add('backend_replica_contract',replicas===1||(Number.isInteger(replicas)&&replicas>1&&sharedRealtimeState))
  add('port',/^[0-9]+$/.test(config.PORT||'5000')&&Number(config.PORT||5000)>0&&Number(config.PORT||5000)<=65535)
  try{
   buildCorsOptions({clientUrl:config.CLIENT_URL||'',extraClientUrls:config.CLIENT_URLS,isProd:true})
