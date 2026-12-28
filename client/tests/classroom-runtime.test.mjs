@@ -111,5 +111,6 @@ test('student resume uses server runtime descriptors and retains KG-specific res
   assert.match(resumePage,/runtime\.kind==='lesson'/)
   assert.match(resumePage,/runtime\.kind==='blocked'/)
   assert.match(resumePage,/nextKGStudentRoute\(\)/)
-  assert.match(resumePage,/student\?\.grade===4/)
+  assert.doesNotMatch(resumePage,/spoken-v2-student\/likes/)
+  assert.doesNotMatch(resumePage,/student\?\.grade===4/)
 })
