@@ -54,6 +54,7 @@ it('routes a direct legacy Class 4 Level 1 link to the approved spoken lesson', 
     grade: 4,
     experienceId: likesId,
     studentRoute: '/student/likes-and-dislikes',
+    runtime:{version:1,kind:'redirect',path:'/student/likes-and-dislikes',experienceId:'spoken-v2-g04-l01'},
     activities: [],
   })
 })
