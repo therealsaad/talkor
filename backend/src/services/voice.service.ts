@@ -299,8 +299,17 @@ export const VoiceService = {
     const class1DemoTurn=activity?.activityKey?.startsWith('class1-l01-')===true
     if(class1DemoTurn){
       if(inputMode==='MIC'){
-        if(session.metadata?.recognizedTranscript!==input.transcript.trim()||
-           session.metadata.recognitionProvider!=='sarvam'){
+        if(activity?.activityKey==='class1-l01-v4-poem-full'){
+          const submittedSections=input.transcript.split('\\n').map(part=>part.replace(/\\s+/g,' ').trim())
+          const storedSections=session.metadata?.poemSections as Array<{transcript?:unknown;provider?:unknown}>|undefined
+          const exactEvidence=Array.isArray(storedSections)&&storedSections.length===5&&
+            submittedSections.length===5&&submittedSections.every((part,index)=>
+              typeof storedSections[index]?.transcript==='string'&&
+              storedSections[index]?.provider==='sarvam'&&
+              storedSections[index].transcript===part)
+          if(!exactEvidence)throw ApiError.conflict('Record all five poem sections in order before submitting the finale.')
+        }else if(session.metadata?.recognizedTranscript!==input.transcript.trim()||
+                 session.metadata.recognitionProvider!=='sarvam'){
           throw ApiError.conflict('Record your answer in this voice session before submitting it')
         }
         // The language hint is read from authenticated server-side STT metadata,
