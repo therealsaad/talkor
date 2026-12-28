@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Award, BookOpen, RotateCcw, Sparkles, Trophy } from 'lucide-react'
 import type { ActivityItem } from '@/services/curriculum-service'
-import { voiceService, type VoiceAIResponse, type VoicePriority } from '@/services/voice-service'
+import { voiceService, type VoiceAIResponse, type VoicePriority, type VoiceSessionData } from '@/services/voice-service'
 import { useMissJulieVoice } from '@/hooks/use-miss-julie-voice'
 import { useAcousticBargeIn } from '@/hooks/use-acoustic-barge-in'
 import { LessonHud } from '@/components/student/lesson/lesson-hud'
@@ -646,9 +646,9 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       })
       const poemFinale=activity.activityKey==='class1-l01-v4-poem-full'
       const existingPoemSessionId=poemFinale&&poemRecitalParts.current.length>0?sessionId.current:null
-      const sessionPromise = voiceChoiceMode ? Promise.resolve(null) : (
+      const sessionPromise: Promise<VoiceSessionData | null> = voiceChoiceMode ? Promise.resolve(null) : (
         existingPoemSessionId
-          ? Promise.resolve({_id:existingPoemSessionId})
+          ? Promise.resolve<VoiceSessionData>({_id:existingPoemSessionId})
           : voiceService.startSession({
               lessonId: activity.lessonId,
               activityId: activity.id,
