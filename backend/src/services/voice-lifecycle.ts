@@ -6,6 +6,7 @@ import { capacityInt } from '../providers/voice/azure-capacity'
 import { CANONICAL_QWEN_MODEL } from '../config/qwen-runtime'
 import { productionClassroomSemanticConfiguration } from '../config/semantic-runtime'
 import { REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,expectedCloudProviderChain,verifySemanticCapabilities } from './semantic-capabilities'
+import {distributedRealtimeStateConfigured} from './realtime-stt-protocol'
 
 export const productionVoiceGuard = () => process.env.TALKORA_PRODUCTION_VOICE_GUARD === 'true'
 
@@ -44,14 +45,9 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
     if (config.TALKORA_SHARED_BRAIN_ENABLED !== 'true' || config.TALKORA_REALTIME_STT_ENABLED !== 'true') issues.push('universal voice requires shared brain and realtime STT')
     if ([...voice,...brain].some(key => !canonical.test(key)) || voice.some(key => !brain.includes(key))) issues.push('universal voice requires exact reviewed level allowlists')
   }
-  const distributedStateKey=(config.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
-  const decodedDistributedStateKey=Buffer.from(distributedStateKey,'base64')
-  const distributedStateReady=config.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED==='true'&&
-    config.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED==='true'&&
-    decodedDistributedStateKey.length===32&&decodedDistributedStateKey.toString('base64')===distributedStateKey
   const expectedReplicas=Number(config.TALKORA_EXPECTED_BACKEND_REPLICAS)
   const replicaContract=expectedReplicas===1||
-    (Number.isInteger(expectedReplicas)&&expectedReplicas>1&&distributedStateReady)
+    (Number.isInteger(expectedReplicas)&&expectedReplicas>1&&distributedRealtimeStateConfigured(config))
   const guidedRealtimeRequested=config.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'||
     config.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED==='true'
   const realtimeRequested=config.TALKORA_REALTIME_STT_ENABLED==='true'||guidedRealtimeRequested
