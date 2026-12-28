@@ -143,15 +143,30 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
   const started = Date.now()
   let endedAt = 0
   let timer: ReturnType<typeof setTimeout>
-  const close = (failure = false) => {
+  let upstreamSessionEnded = false
+  let finalHandled = false
+  let finalResponse: object | undefined
+  let sessionAudioMs: number | undefined
+
+  const armTimeout=(ms:number)=>{clearTimeout(timer);timer=setTimeout(()=>close(true),ms)}
+  const completeIfReady=()=>{
+    if(state!=='saving'||!upstreamSessionEnded||!finalResponse)return
+    send(peer,finalResponse)
+    close(false,true)
+  }
+  // Browser cancellation is immediate. Normal completion passes
+  // upstreamComplete=true only after Sarvam confirms session.end.
+  const close = (failure = false,upstreamComplete = false) => {
     if (state === 'closed') return
     state = 'closed'
     clearTimeout(timer)
     if (ownsStudent && ticket) activeStudents.delete(ticket.studentId)
     releaseGuided?.();releaseGuided=undefined
     if (upstream) {
-      if (upstream.readyState === OPEN) { send(upstream, { event: 'end' }); upstream.close(1000) }
-      else upstream.terminate()
+      if (upstream.readyState === OPEN) {
+        if(!upstreamComplete&&!upstreamSessionEnded)send(upstream, { event: 'end' })
+        upstream.close(1000)
+      } else upstream.terminate()
     }
     if (failure) send(peer, { type: 'unavailable' })
     if (peer.readyState === OPEN) peer.close(failure ? 1011 : 1000)
@@ -172,8 +187,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       activeStudents.add(ticket.studentId)
       ownsStudent = true
       state = 'opening'
-      clearTimeout(timer)
-      timer = setTimeout(() => close(true), 22_000)
+      armTimeout(22_000)
       const claimed = ticket
       void authorize(claimed).then(authorized => {
         if (state !== 'opening') return
@@ -186,14 +200,22 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
         upstream = connectUpstream(sarvamRealtimeUrl(multilingual?'auto':env.sarvamSttLanguage.trim(), multilingual?'codemix':env.sarvamSttMode.trim()), {
           headers: { 'Api-Subscription-Key': env.sarvamApiKey }, maxPayload: 32_768, handshakeTimeout: 5_000,
         })
-        // A provider may close immediately after its final frame. Do not erase
-        // an already received guided final while Mongo rechecks its consent.
-        upstream.on('error', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(true)})
-        upstream.on('close', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(state !== 'closed')})
+        upstream.on('error', () => {
+          if(state==='closed')return
+          if(upstreamSessionEnded&&state==='saving')return
+          close(true)
+        })
+        upstream.on('close', () => {
+          if(state==='closed')return
+          // Sarvam can close after session.end while Node is finishing its
+          // final authorization/database write. Keep the bounded save alive.
+          if(upstreamSessionEnded&&state==='saving')return
+          close(true)
+        })
         upstream.on('message', (raw, isBinary) => {
           if (state === 'closed') return
           if (isBinary) { close(true); return }
-          let event: { event?: unknown; text?: unknown; language?: unknown }
+          let event: { event?: unknown; text?: unknown; language?: unknown; audio_duration_s?: unknown }
           try { event = JSON.parse(raw.toString()) } catch { close(true); return }
           if (!event || typeof event !== 'object') { close(true); return }
           if (event.event === 'error') { close(true); return }
@@ -205,31 +227,59 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             // No learner transcript is logged or persisted until the final.
             if (!claimed.guidedPrompt && typeof event.text === 'string' && !claimed.reviewPrompt && event.text.length <= 500)
               send(peer, { type: 'partial', text: event.text })
+          } else if(event.event==='session.end'&&(state==='finishing'||state==='saving')){
+            // SaaraS v4 requires the caller to drain the terminal event after
+            // speech_end. Never close the provider socket before this arrives.
+            upstreamSessionEnded=true
+            if(typeof event.audio_duration_s==='number'&&Number.isFinite(event.audio_duration_s)&&
+               event.audio_duration_s>=0&&event.audio_duration_s<=10){
+              sessionAudioMs=Math.round(event.audio_duration_s*1000)
+            }
+            armTimeout(4_000)
+            completeIfReady()
           } else if (event.event === 'transcript.final' && state === 'finishing') {
+            if(finalHandled){close(true);return}
             const final = finalTranscript(event)
             if (!final) { close(true); return }
+            finalHandled=true
             state = 'saving'
-            void authorize(claimed).then(async ({session,guidedScope}) => {
+            armTimeout(4_000)
+            void authorize(claimed).then(async authorizedFinal => {
               if (state !== 'saving') return
-              if(guidedScope){
-                const receipt=guidedRecognitionReceipts.issue(guidedScope,final)
+              if(authorizedFinal.guidedScope){
+                const receipt=guidedRecognitionReceipts.issue(authorizedFinal.guidedScope,final)
                 if(!receipt){close(true);return}
-                logger.info('Guided realtime STT completed',{unit:claimed.reviewPrompt?'review':claimed.guidedUnit??'hello',durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,audioMs:bytes/32})
-                recordVoiceTiming(claimed.timingId,'sarvamRealtime',{durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,success:true})
-                send(peer,{type:'final',recognitionReceipt:receipt})
-                close();return
+                logger.info('Guided realtime STT completed',{
+                  unit:claimed.reviewPrompt?'review':claimed.guidedUnit??'hello',
+                  durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,
+                  audioMs:sessionAudioMs??bytes/32
+                })
+                recordVoiceTiming(claimed.timingId,'sarvamRealtime',{
+                  durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,
+                  success:true,audioMs:sessionAudioMs??bytes/32
+                })
+                finalResponse={type:'final',recognitionReceipt:receipt}
+                completeIfReady()
+                return
               }
+              const session=authorizedFinal.session
               if(!session){close(true);return}
-              const saved = await VoiceSession.updateOne({ _id: session._id, studentId: claimed.studentId, status: 'active', ...(('autoLanguage' in authorized&&authorized.autoLanguage)?{'metadata.recognizedTranscript':{$exists:false}}:{}) },
+              const saved = await VoiceSession.updateOne({ _id: session._id, studentId: claimed.studentId, status: 'active',
+                ...(('autoLanguage' in authorizedFinal&&authorizedFinal.autoLanguage)?{'metadata.recognizedTranscript':{$exists:false}}:{}) },
                 { $set: { 'metadata.recognizedTranscript': final.transcript, 'metadata.recognitionProvider': 'sarvam',
                   'metadata.recognitionLanguage': final.languageCode || 'en-IN' } })
               if (state !== 'saving') return
               if (!saved.matchedCount) { close(true); return }
-              logger.info('Sarvam realtime STT completed', { durationMs: Date.now() - started,
-                finalizationMs: Date.now() - endedAt, audioMs: bytes / 32 })
-              recordVoiceTiming(claimed.timingId, 'sarvamRealtime', { durationMs: Date.now() - started, finalizationMs: Date.now() - endedAt, success: true })
-              send(peer, { type: 'final', ...final })
-              close()
+              logger.info('Sarvam realtime STT completed', {
+                durationMs: Date.now() - started,finalizationMs: Date.now() - endedAt,
+                audioMs:sessionAudioMs??bytes/32
+              })
+              recordVoiceTiming(claimed.timingId, 'sarvamRealtime', {
+                durationMs: Date.now() - started,finalizationMs: Date.now() - endedAt,
+                success: true,audioMs:sessionAudioMs??bytes/32
+              })
+              finalResponse={type:'final',...final}
+              completeIfReady()
             }).catch(() => close(true))
           }
         })
@@ -244,13 +294,11 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
     } else if (data.toString() === 'finish' && bytes >= MIN_PCM_BYTES) {
       state = 'finishing'
       endedAt = Date.now()
-      clearTimeout(timer)
-      timer = setTimeout(() => close(true), 5_000)
+      armTimeout(5_000)
       send(upstream, { event: 'speech_end' })
     } else { close(true) }
   })
 }
-
 /** The ticket endpoint uses the existing authenticated per-student rate limits.
  * Browser socket upgrades also require an allowed origin and a single-use ticket.
  * Single Node process pilot only: keep the issuer and upgrade on the same instance. */
