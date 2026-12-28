@@ -10,6 +10,7 @@ import { verifyToken } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
 import { capacityInt } from '../providers/voice/azure-capacity'
 import { logger } from '../utils/logger'
+import {errorCategory} from '../utils/error-category'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { universalVoiceTransport, matchesVoiceTransport } from './universal-voice-policy'
 import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
@@ -153,7 +154,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
   let pendingFinal: ReturnType<typeof finalTranscript> = null
   let sessionAudioMs: number | undefined
 
-  const armTimeout=(ms:number)=>{clearTimeout(timer);timer=setTimeout(()=>close(true),ms)}
+  const armTimeout=(ms:number)=>{clearTimeout(timer);timer=setTimeout(()=>{
+    logger.warn('Realtime STT stage timed out',{stage:state,sessionEnded:upstreamSessionEnded,finalReceived:!!pendingFinal})
+    close(true)
+  },ms)}
   // Browser cancellation is immediate. Normal completion only closes the
   // provider socket after the documented Sarvam session.end event.
   const close = (failure = false,upstreamComplete = false) => {
@@ -209,7 +213,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
           const final=pendingFinal
           // Re-authorize only after both provider terminal events are received.
           // This prevents a late final or provider close from writing partial state.
-          armTimeout(10_000)
+          armTimeout(15_000)
           void authorize(claimed).then(async authorizedFinal=>{
             if(state!=='saving')return
             let finalMessage:object
@@ -254,7 +258,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             })
             send(peer,finalMessage)
             close(false,true)
-          }).catch(()=>close(true))
+          }).catch(error=>{
+            logger.warn('Realtime STT finalization failed',{errorCategory:errorCategory(error),sessionEnded:upstreamSessionEnded})
+            close(true)
+          })
         }
         upstream.on('error',()=>{
           if(state==='closed')return
