@@ -141,13 +141,14 @@ test('novel Qwen paraphrases require the reviewed Grade 4 scope and intelligence
 test('Hinglish spoken-English variants are bounded transliterations, not native-language translations',async()=>{
  const keys=['TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED',
   'TALKORA_SEMANTIC_MULTILINGUAL_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED',
-  'TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY'] as const
+  'TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY'] as const
  const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]))
  try{
   Object.assign(process.env,{
    TALKORA_GRADE4_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED:'true',
    TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',
-   TALKORA_SEMANTIC_EVALUATION_MODE:'approve',TALKORA_SERVICE_KEY:'synthetic-semantic-bridge-key-000000',
+   TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'approve',
+   TALKORA_SERVICE_KEY:'synthetic-semantic-bridge-key-000000',
   })
   const prompt=likesPrompts[0]
   const step={id:prompt.id,text:prompt.question,targets:prompt.words,listenAfter:true,independent:false}
