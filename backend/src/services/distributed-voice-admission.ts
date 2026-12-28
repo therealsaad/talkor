@@ -7,7 +7,15 @@ import {errorCategory} from '../utils/error-category'
 import {capacityInt} from '../providers/voice/azure-capacity'
 
 type Owner={id:string;schoolId?:string}
-type RedisClient=ReturnType<typeof createClient>
+type RedisClient={
+ isReady:boolean
+ isOpen:boolean
+ connect:()=>Promise<unknown>
+ ping:()=>Promise<unknown>
+ eval:(script:string,options:{keys:string[];arguments:string[]})=>Promise<unknown>
+ on:(event:'error',listener:(error:Error)=>void)=>unknown
+ destroy:()=>void
+}
 type Release=()=>void
 
 const ACQUIRE=`
@@ -156,11 +164,14 @@ export async function prepareDistributedVoiceAdmission(){
    connectTimeout:1_000,
    reconnectStrategy:retries=>retries>5?new Error('Redis reconnect limit reached'):Math.min(200*retries,1_000),
   },
- })
+ }) as unknown as RedisClient
  instance.on('error',error=>logger.warn('Redis voice admission client error',{errorCategory:errorCategory(error)}))
  try{
   await instance.connect()
   await instance.ping()
+  // Exercise script permissions at startup, before the first classroom turn.
+  if(Number(await instance.eval('return 1',{keys:[],arguments:[]}))!==1)
+   throw new Error('Redis voice admission script preflight failed')
   admission=new RedisVoiceAdmission(instance,undefined,
    capacityInt('TALKORA_GUIDED_ADMISSION_LEASE_MS',30_000,5_000,120_000))
   client=instance
