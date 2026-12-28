@@ -34,6 +34,27 @@ describe('open conversation evaluation', () => {
     expect(MissJulieService.converse).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['class1-l01-v4-conversation', 'Record your answer in this voice session'],
+    ['class1-l01-v4-poem-full', 'Record all five poem sections in order'],
+  ])('fails closed when %s has no recognition metadata', async(activityKey, errorMessage)=>{
+    const session={
+      _id:'class1-missing-metadata',studentId:'student-1',activityId:'activity-1',
+      startedAt:new Date('2026-10-13T10:00:00.000Z'),
+      status:'active',save:jest.fn().mockResolvedValue(undefined),
+    }
+    const activity={_id:'activity-1',lessonId:'lesson-1',type:'CONVERSATION',
+      prompt:'Speak your answer.',aiEnabled:true,activityKey,metadata:{conversationMode:'OPEN'}}
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(Activity.findById as jest.Mock).mockReturnValue({select:async()=>activity})
+    await expect(VoiceService.submitTranscript('student-1',session._id,{
+      transcript:'I am ready.',inputMode:'MIC',detectedLanguage:'mr-IN',
+    })).rejects.toThrow(errorMessage)
+    expect(MissJulieService.converse).not.toHaveBeenCalled()
+    expect(ProgressService.submitAttempt).not.toHaveBeenCalled()
+    expect(session.save).not.toHaveBeenCalled()
+  })
+
   it('uses the authenticated Class 1 STT locale, never the browser-supplied hint',async()=>{
     const session={
       _id:'class1-voice-2',studentId:'student-1',activityId:'activity-1',
