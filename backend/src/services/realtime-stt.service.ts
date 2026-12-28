@@ -197,7 +197,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       state = 'opening'
       armTimeout(22_000)
       const claimed = ticket
-      void authorize(claimed).then(authorized => {
+      void authorize(claimed).then(async authorized => {
         if (state !== 'opening') return
         if(distributedVoiceAdmissionEnabled()){
           const {maxActive,maxPerSchool}=distributedVoiceCapacity()
