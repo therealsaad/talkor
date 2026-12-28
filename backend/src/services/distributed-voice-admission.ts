@@ -187,7 +187,7 @@ export class RedisRealtimeState{
  private readonly indexKey:Buffer
  constructor(private readonly redis:RedisClient,private readonly key:Buffer,namespace=redisNamespace()){
   if(key.length!==32)throw new Error('Realtime state encryption key must be 32 bytes')
-  if((namespace.match(/\\{/g)||[]).length!==1||(namespace.match(/\\}/g)||[]).length!==1||
+  if(namespace.split('{').length!==2||namespace.split('}').length!==2||
     namespace.indexOf('{')>namespace.indexOf('}'))throw new Error('Realtime state keys must share one Redis hash slot')
   this.prefix=namespace+':state:'
   // Separate the lookup-key derivation from the AES-GCM encryption key.
