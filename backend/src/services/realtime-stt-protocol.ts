@@ -6,16 +6,13 @@ export const MIN_PCM_BYTES = 8_000
  * one-use ticket/receipt state are both configured. Startup separately proves
  * the Redis connection and encryption key before accepting requests. */
 export function processLocalProgressiveHandoffEnabled(config:Record<string,string|undefined>=process.env){
-  return [
-    'TALKORA_PROGRESSIVE_SUPPORT_ENABLED',
-    'TALKORA_GUIDED_PROGRESSIVE_ENABLED',
-    'TALKORA_REVIEW_PROGRESSIVE_ENABLED',
-    'TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED',
-  ].some(name=>config[name]==='true')
+  // Guided, review and Colours progressive reply capabilities use encrypted
+  // Redis tickets when distributed realtime state is on. The validated Class 2
+  // audio/viseme handoff still uses process-local buffers and cancellation state.
+  return config.TALKORA_PROGRESSIVE_SUPPORT_ENABLED==='true'
 }
-/** Shared ticket/receipt state is not sufficient while a live Azure stream
- * remains in a process-local map. Multi-replica release requires all such
- * progressive handoffs to stay disabled. */
+/** Multi-replica release is permitted for the Redis-backed guided/review/Colours
+ * reply tickets. The separate validated Class 2 audio/viseme handoff stays local. */
 export function distributedRealtimeStateConfigured(config:Record<string,string|undefined>=process.env){
   const key=(config.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
   const decoded=key.length===44?Buffer.from(key,'base64'):Buffer.alloc(0)
