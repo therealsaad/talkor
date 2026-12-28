@@ -111,6 +111,9 @@ test('novel Qwen paraphrases require the reviewed Grade 4 scope and intelligence
    phrase:'i enjoy blue the most',local:'uncertain'
   })
   expect(boundedRubricCandidate(rubric,'my name is alice',true)).toBeNull()
+  expect(boundedRubricCandidate(rubric,'my favourite colour is alex',true)).toBeNull()
+  expect(boundedRubricCandidate(rubric,'i like my friend alex',true)).toBeNull()
+  expect(boundedRubricCandidate(rubric,rubric.negativeProbe,true)).toBeNull()
   expect(boundedRubricCandidate({...rubric,stepId:'spoken-v2-g04-l01-s13'},'i enjoy blue the most',true)).toBeNull()
 
   const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
