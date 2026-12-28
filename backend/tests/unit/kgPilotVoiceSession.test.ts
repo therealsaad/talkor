@@ -107,6 +107,83 @@ describe('KG pilot voice sessions', () => {
     }
   })
 
+  it('stores five finale clips as ordered, one-time evidence on a single authenticated session',async()=>{
+    const previousLanguage=env.sarvamSttLanguage
+    const session={_id:'voice-session-finale',activityId,metadata:{}}
+    const transcripts=['See me skip.','See me run.','I walk to school.','I hear the bell.','Hip hip hooray!']
+    const configuredTranscribe=jest.fn()
+    transcripts.forEach((transcript,index)=>configuredTranscribe.mockResolvedValueOnce({
+      transcript,available:true,provider:'sarvam',languageCode:index===4?'mr-IN':'en-IN',
+    }))
+    ;(env as any).sarvamSttLanguage='unknown'
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(VoiceSession.updateOne as jest.Mock).mockResolvedValue({matchedCount:1})
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({
+      activity:{activityKey:'class1-l01-v4-poem-full'},
+    })
+    ;(getSpeechProvider as jest.Mock).mockReturnValue({name:'sarvam',transcribe:configuredTranscribe})
+    try{
+      for(let index=0;index<5;index++){
+        const result=await VoiceService.transcribeAudio({
+          audioBase64:'YXVkaW8=',sessionId:'voice-session-finale',sectionIndex:index,
+        },studentId)
+        expect(result.transcript).toBe(transcripts[index])
+        expect(configuredTranscribe).toHaveBeenNthCalledWith(index+1,{
+          audioBase64:'YXVkaW8=',sessionId:'voice-session-finale',sectionIndex:index,detectLanguage:true,
+        })
+      }
+      const writes=(VoiceSession.updateOne as jest.Mock).mock.calls
+      expect(writes).toHaveLength(5)
+      expect(writes[0][0]).toEqual(expect.objectContaining({
+        'metadata.poemSections':expect.anything(),
+      }))
+      expect(writes[0][0].$or).toEqual([
+        {'metadata.poemSections':{$exists:false}},
+        {'metadata.poemSections':{$size:0}},
+      ])
+      for(let index=1;index<5;index++){
+        expect(writes[index][0]['metadata.poemSections']).toEqual({$size:index})
+      }
+      for(let index=0;index<5;index++){
+        expect(writes[index][1].$push['metadata.poemSections']).toMatchObject({
+          transcript:transcripts[index],provider:'sarvam',
+        })
+      }
+      expect(writes[4][1].$set['metadata.recognitionLanguage']).toBe('mr-IN')
+    }finally{
+      ;(env as any).sarvamSttLanguage=previousLanguage
+    }
+  })
+
+  it('rejects finale section writes for a different activity or out-of-order index',async()=>{
+    const previousLanguage=env.sarvamSttLanguage
+    const session={_id:'voice-session-wrong-order',activityId,metadata:{}}
+    const configuredTranscribe=jest.fn().mockResolvedValue({
+      transcript:'See me skip.',available:true,provider:'sarvam',languageCode:'en-IN',
+    })
+    ;(env as any).sarvamSttLanguage='unknown'
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({
+      activity:{activityKey:'class1-l01-v4-poem-pair-1'},
+    })
+    ;(getSpeechProvider as jest.Mock).mockReturnValue({name:'sarvam',transcribe:configuredTranscribe})
+    try{
+      await expect(VoiceService.transcribeAudio({
+        audioBase64:'YXVkaW8=',sessionId:'voice-session-wrong-order',sectionIndex:0,
+      },studentId)).rejects.toThrow()
+      expect(configuredTranscribe).not.toHaveBeenCalled()
+      ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({
+        activity:{activityKey:'class1-l01-v4-poem-full'},
+      })
+      ;(VoiceSession.updateOne as jest.Mock).mockResolvedValue({matchedCount:0})
+      await expect(VoiceService.transcribeAudio({
+        audioBase64:'YXVkaW8=',sessionId:'voice-session-wrong-order',sectionIndex:2,
+      },studentId)).rejects.toThrow(/already recorded or is out of order/)
+    }finally{
+      ;(env as any).sarvamSttLanguage=previousLanguage
+    }
+  })
+
   it('keeps configured fixed Hindi when the provider omits a language code', async () => {
     const previousLanguage=env.sarvamSttLanguage
     const session={_id:'voice-session-fixed',activityId,metadata:{}}
