@@ -13,6 +13,7 @@ import { Activity } from '../../src/models/Activity'
 import { CurriculumAccessService } from '../../src/services/curriculum-access.service'
 import { VoiceService } from '../../src/services/voice.service'
 import { getSpeechProvider } from '../../src/providers/speech'
+import { env } from '../../src/config/env'
 
 const studentId = '64b000000000000000000001'
 const lessonId = '64b000000000000000000002'
