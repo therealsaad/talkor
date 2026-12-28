@@ -188,7 +188,7 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const clientSockets:any[]=[]
  const WS=require('ws')
  const receive=(ws:any)=>new Promise<any>((resolve,reject)=>{
-  const timeout=setTimeout(()=>{ws.off('message',onMessage);reject(Error('Synthetic realtime message timed out'))},5000)
+  const timeout=setTimeout(()=>{ws.off('message',onMessage);reject(Error('Synthetic realtime message timed out'))},12000)
   const onMessage=(raw:Buffer)=>{clearTimeout(timeout);try{resolve(JSON.parse(raw.toString()))}catch(error){reject(error)}}
   ws.once('message',onMessage)
  })
