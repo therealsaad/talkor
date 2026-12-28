@@ -435,8 +435,12 @@ test('only nonfinal guided replies can use progressive audio or local interrupti
  const route=read('backend/src/routes/spoken-v2-voice-handlers.ts')
  const voice=read('client/features/lessons/use-story-voice.ts')
  const view=readPlayer()
- assert.match(route,/if\(!accepted&&category!=='silence'&&offerProgressive/)
- assert.match(route,/if\(!socialAccepted&&offerProgressive/)
+ // This draft issues handoff tickets asynchronously: await the result while
+ // preserving the same non-final/non-silence and social acceptance boundaries.
+ assert.match(route,/const offerProgressive=async\(/)
+ assert.match(route,/const streamTicket=await guidedProgressiveReplies\.issue\(contextScope,/)
+ assert.match(route,/if\(!accepted&&category!=='silence'&&await offerProgressive/)
+ assert.match(route,/if\(!socialAccepted&&await offerProgressive/)
  assert.match(route,/if\(!step.listenAfter\|\|step.independent\)throw ApiError.forbidden/)
  assert.match(route,/advance:false,teachingSource,streamTicket/)
  assert.match(voice,/reply.advance!==false\|\|!reply.retry/)
