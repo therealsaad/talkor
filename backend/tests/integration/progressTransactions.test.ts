@@ -14,7 +14,39 @@ import {requireMongoTransactionSupport} from '../../src/config/mongo-transaction
 
 jest.setTimeout(90_000)
 
-beforeAll(async()=>connectReplicaSetTestDatabase())
+type CurriculumFixture={
+ klass:Awaited<ReturnType<typeof CurriculumClass.create>>
+ level:Awaited<ReturnType<typeof Level.create>>
+ lesson:Awaited<ReturnType<typeof Lesson.create>>
+ first:Awaited<ReturnType<typeof Activity.create>>
+ second:Awaited<ReturnType<typeof Activity.create>>
+}
+let curriculum:CurriculumFixture
+
+beforeAll(async()=>{
+ await connectReplicaSetTestDatabase()
+ const klass=await CurriculumClass.create({
+  grade:4,name:'Transaction Class',order:4,status:'active',
+ })
+ const level=await Level.create({
+  classId:klass._id,number:1,order:1,title:'Atomic Level',place:'School',
+  availability:'PUBLISHED',status:'active',
+ })
+ const lesson=await Lesson.create({
+  levelId:level._id,title:'Atomic Lesson',order:1,status:'active',
+ })
+ const [first,second]=await Promise.all([
+  Activity.create({
+   lessonId:lesson._id,type:'MCQ',stage:'FINAL_CHALLENGE',title:'Atomic Activity A',
+   prompt:'Choose YES',order:1,answer:'YES',xp:10,required:true,core:true,status:'active',
+  }),
+  Activity.create({
+   lessonId:lesson._id,type:'MCQ',stage:'FINAL_CHALLENGE',title:'Atomic Activity B',
+   prompt:'Choose YES',order:2,answer:'YES',xp:10,required:true,core:true,status:'active',
+  }),
+ ])
+ curriculum={klass,level,lesson,first,second}
+})
 afterAll(async()=>disconnectTestDatabase())
 
 async function seed(){
@@ -27,23 +59,7 @@ async function seed(){
   grade:4,passwordHash:await hashPassword('student-password'),
   avatarType:'BOY',status:'active',
  })
- const klass=await CurriculumClass.create({
-  grade:4,name:'Transaction Class',order:4,status:'active',
- })
- const level=await Level.create({
-  classId:klass._id,number:1,order:1,title:'Atomic Level',place:'School',
-  availability:'PUBLISHED',status:'active',
- })
- const lesson=await Lesson.create({
-  levelId:level._id,title:'Atomic Lesson',order:1,status:'active',
- })
- const makeActivity=(title:string,order:number)=>Activity.create({
-  lessonId:lesson._id,type:'MCQ',stage:'FINAL_CHALLENGE',title,prompt:'Choose YES',
-  order,answer:'YES',xp:10,required:true,core:true,status:'active',
- })
- const [first,second]=await Promise.all([
-  makeActivity('Atomic Activity A',1),makeActivity('Atomic Activity B',2),
- ])
+ const {klass,level,lesson,first,second}=curriculum
  await ProgressService.ensureProgress(student._id.toString(),klass._id.toString())
  const submit=(activityId:string,idempotencyKey:string)=>ProgressService.submitAttempt({
   studentId:student._id.toString(),activityId,answer:'YES',
