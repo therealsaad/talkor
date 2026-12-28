@@ -5,6 +5,9 @@
   "description": "Talkora backend engine — auth, curriculum, progress, AI (Miss Julie) and voice service boundaries",
   "main": "dist/server.js",
   "scripts": {
+    "check:colours:qwen": "tsx src/scripts/check-colours-qwen.ts",
+    "check:colours:production": "tsx src/scripts/check-colours-production.ts",
+    "narration:colours": "tsx src/scripts/spoken-v2-hello-narration.ts --colours-draft --all",
     "smoke:class1-azure-voice": "tsx src/scripts/smoke-class1-azure-voice-e2e.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
@@ -13,6 +16,7 @@
     "migrate:student-pins": "tsx src/scripts/migrate-student-pins.ts",
     "migrate:student-avatars": "tsx src/scripts/migrate-student-avatar-type.ts",
     "migrate:curriculum-v1": "tsx src/scripts/migrate-curriculum-v1.ts",
+    "migrate:school-class-divisions": "tsx src/scripts/migrate-school-class-divisions.ts",
     "db:ensure-indexes": "tsx src/scripts/ensure-indexes.ts",
     "reports:export": "tsx src/scripts/export-school-reports.ts",
     "reports:reconcile-completions": "tsx src/scripts/reconcile-level-completions.ts",
@@ -20,6 +24,7 @@
     "audit:kg-assets": "tsx src/scripts/audit-kg-picture-assets.ts",
     "curriculum:kg": "tsx src/scripts/kg-curriculum-publisher.ts",
     "kg:audio": "tsx src/scripts/kg-level1-audio.ts",
+    "class2:audio": "tsx src/scripts/kg-level1-audio.ts --class2",
     "kg:audio:manifest": "tsx src/scripts/export-kg-alphabet-lines.ts",
     "kg:audio:upload": "tsx src/scripts/upload-kg-alphabet-audio.ts",
     "kg:audio:verify": "tsx src/scripts/kg-level1-audio.ts --verify",
@@ -34,13 +39,26 @@
     "kg:azure:warm": "tsx src/scripts/prewarm-kg-azure-audio.ts",
     "test:kg-azure-audio": "node --test tests/kg-azure-narration.node.test.cjs",
     "test:synthetic-teaching-harness": "jest --runInBand tests/unit/syntheticTeachingHarness.test.ts",
-    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts"
+    "dev:synthetic-teaching-demo": "tsx src/scripts/check-synthetic-teaching-harness.ts",
+    "check:cloud:qwen": "node scripts/check-cloud-qwen.mjs",
+    "check:cloud:config": "tsx src/scripts/check-cloud-config.ts",
+    "check:ai:launch": "tsx src/scripts/check-ai-launch.ts",
+    "check:phase9:live": "tsx -r dotenv/config src/scripts/check-phase9-live.ts",
+    "check:semantic:runtime": "tsx src/scripts/check-semantic-runtime.ts",
+    "check:semantic:universal-drafts": "tsx src/scripts/check-semantic-universal-drafts.ts",
+    "check:semantic:reviewed": "tsx src/scripts/check-semantic-reviewed.ts",
+    "check:semantic:all": "tsx src/scripts/check-semantic-all.ts",
+    "check:semantic:hello": "tsx src/scripts/check-semantic-hello.ts",
+    "check:semantic:expanded": "tsx src/scripts/check-semantic-expanded.ts",
+    "check:semantic:live": "tsx src/scripts/check-semantic-live.ts",
+    "check:semantic:curriculum": "tsx src/scripts/check-semantic-curriculum.ts"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1142.0",
+    "@aws-sdk/client-s3": "^3.1188.0",
+    "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -52,7 +70,8 @@
     "mongoose": "^8.5.2",
     "morgan": "^1.10.0",
     "nodemailer": "^6.10.1",
-    "zod": "^3.23.8"
+    "zod": "^3.23.8",
+    "ws": "8.21.3"
   },
   "devDependencies": {
     "@jest/globals": "^29.7.0",
@@ -73,3 +92,5 @@
     "typescript": "^5.5.4"
   }
 }
+
+

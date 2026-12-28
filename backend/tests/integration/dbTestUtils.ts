@@ -12,18 +12,22 @@ let mongoReplSet: MongoMemoryReplSet | null = null
  * sandboxes this download will fail — run these tests in a normal dev machine or CI runner.
  */
 export async function connectTestDatabase() {
+  process.env.MONGOMS_STARTUP_TIMEOUT_MS ??= '60000'
   // MONGOMS_VERSION lets a developer pin an older binary; 7.0.x is the default
   // because MongoDB stopped shipping 6.x binaries for Debian 12+ build hosts.
   mongod = await MongoMemoryServer.create({
     binary: { version: process.env.MONGOMS_VERSION ?? '7.0.14' },
+    instance: { launchTimeout: 60_000 },
   })
   await mongoose.connect(mongod.getUri())
 }
 
 export async function connectReplicaSetTestDatabase() {
+  process.env.MONGOMS_STARTUP_TIMEOUT_MS ??= '60000'
   mongoReplSet = await MongoMemoryReplSet.create({
     binary: { version: process.env.MONGOMS_VERSION ?? '7.0.14' },
     replSet: { count: 1 },
+    instanceOpts: [{ launchTimeout: 60_000 }],
   })
   await mongoose.connect(mongoReplSet.getUri())
 }

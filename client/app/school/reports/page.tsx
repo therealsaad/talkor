@@ -34,6 +34,7 @@ import {
   type LearningProgressStudentDetail,
 } from '@/services/school-service'
 import { gradeLabel } from '@/lib/grade-label'
+import { GuidedLearningInsights } from '@/components/school/guided-learning-insights'
 import { KGAlphabetReport } from '@/components/school/kg-alphabet-report'
 import { ReportCsvDownload } from '@/components/school/report-csv-download'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -167,6 +168,10 @@ function LearningProgressReportsContent() {
   const stateParam = searchParams.get('state') as LearningProgressState | null
   const studentParam = searchParams.get('studentId')
   const classNameParam = searchParams.get('className') || ''
+  const divisionParam = searchParams.get('division')
+  const initialDivision: 'A' | 'B' | 'C' | 'D' | '' = divisionParam === 'A' || divisionParam === 'B' || divisionParam === 'C' || divisionParam === 'D'
+    ? divisionParam
+    : ''
   const fromParam = searchParams.get('from') || ''
   const toParam = searchParams.get('to') || ''
 
@@ -186,6 +191,7 @@ function LearningProgressReportsContent() {
   const [to, setTo] = useState(toParam)
   const [datePreset, setDatePreset] = useState<DatePreset>(fromParam || toParam ? 'custom' : 'all')
   const [className, setClassName] = useState(classNameParam)
+  const [division, setDivision] = useState<'A' | 'B' | 'C' | 'D' | ''>(initialDivision)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [recentSearch, setRecentSearch] = useState('')
@@ -234,13 +240,14 @@ function LearningProgressReportsContent() {
     const filters = {
       grade: selectedGrade,
       className: className.trim() || undefined,
+      division: division || undefined,
       from: from || undefined,
       to: to || undefined,
     }
     Promise.all([
       schoolService.getLearningProgressOverview(filters),
-      schoolService.getAnalytics({ grade: selectedGrade }).catch(() => null),
-      schoolService.getWeakestSkills({ grade: selectedGrade }).catch(() => []),
+      schoolService.getAnalytics({ grade: selectedGrade, division: division || undefined }).catch(() => null),
+      schoolService.getWeakestSkills({ grade: selectedGrade, division: division || undefined }).catch(() => []),
     ])
       .then(([ov, analytics, skills]) => {
         if (!active) return
@@ -258,7 +265,7 @@ function LearningProgressReportsContent() {
     return () => {
       active = false
     }
-  }, [selectedGrade, className, from, to, reload])
+  }, [selectedGrade, className, division, from, to, reload])
 
   useEffect(() => {
     if (!comparePrevious || !previousRange) {
@@ -274,6 +281,7 @@ function LearningProgressReportsContent() {
     schoolService.getLearningProgressOverview({
       grade: selectedGrade,
       className: className.trim() || undefined,
+      division: division || undefined,
       from: previousRange.from,
       to: previousRange.to,
     })
@@ -281,7 +289,7 @@ function LearningProgressReportsContent() {
       .catch(() => { if (active) setComparisonError('Previous-period comparison could not be loaded.') })
       .finally(() => { if (active) setComparisonLoading(false) })
     return () => { active = false }
-  }, [comparePrevious, previousRange, selectedGrade, className, reload])
+  }, [comparePrevious, previousRange, selectedGrade, className, division, reload])
 
   useEffect(() => {
     if (selectedGrade === undefined || Number.isNaN(selectedGrade)) {
@@ -313,6 +321,7 @@ function LearningProgressReportsContent() {
       .getLearningProgressLevelReport(levelParam, {
         grade: selectedGrade,
         className: className.trim() || undefined,
+        division: division || undefined,
         from: from || undefined,
         to: to || undefined,
         state: selectedState,
@@ -332,7 +341,7 @@ function LearningProgressReportsContent() {
     return () => {
       active = false
     }
-  }, [levelParam, selectedGrade, className, from, to, selectedState, debouncedSearch, page, reload])
+  }, [levelParam, selectedGrade, className, division, from, to, selectedState, debouncedSearch, page, reload])
 
   useEffect(() => {
     if (!studentParam) {
@@ -482,6 +491,7 @@ function LearningProgressReportsContent() {
       const blob = await schoolService.downloadLearningProgressLevelCsv(levelParam, {
         grade: selectedGrade,
         className: className.trim() || undefined,
+        division: division || undefined,
         from: from || undefined,
         to: to || undefined,
         state: selectedState,
@@ -516,6 +526,7 @@ function LearningProgressReportsContent() {
     setTo('')
     setDatePreset('all')
     setClassName('')
+    setDivision('')
     setSearch('')
     setRecentSearch('')
     setPage(1)
@@ -526,6 +537,7 @@ function LearningProgressReportsContent() {
       to: null,
       grade: null,
       className: null,
+      division: null,
       levelId: null,
       state: null,
       studentId: null,
@@ -545,6 +557,7 @@ function LearningProgressReportsContent() {
         ['Report section', 'Field', 'Value', 'Details'],
         ['Filters', 'Period', currentPeriodLabel, 'UTC'],
         ['Filters', 'Grade', selectedGrade === undefined ? 'All grades' : gradeLabel(selectedGrade), ''],
+        ['Filters', 'Division', division ? `Division ${division}` : 'All divisions', ''],
         ['Filters', 'Section', className.trim() || 'All sections', ''],
         ['Filters', 'Category', reportCategory, ''],
       ]
@@ -763,9 +776,11 @@ function LearningProgressReportsContent() {
               value={selectedGrade === undefined ? '' : String(selectedGrade)}
               onChange={(event) => {
                 const value = event.target.value
+                setDivision('')
                 setPage(1)
                 setQuery({
                   grade: value === '' ? null : value,
+                  division: null,
                   levelId: null,
                   state: null,
                   studentId: null,
@@ -780,6 +795,22 @@ function LearningProgressReportsContent() {
               ))}
             </select>
           </label>
+          {selectedGrade !== undefined && selectedGrade > 0 ? <label>
+            <span>Division</span>
+            <select
+              value={division}
+              onChange={(event) => {
+                const value = event.target.value
+                const nextDivision = value === 'A' || value === 'B' || value === 'C' || value === 'D' ? value : ''
+                setDivision(nextDivision)
+                setPage(1)
+                setQuery({ division: nextDivision || null })
+              }}
+            >
+              <option value="">All divisions</option>
+              {['A', 'B', 'C', 'D'].map((value) => <option key={value} value={value}>Division {value}</option>)}
+            </select>
+          </label> : null}
           <label>
             <span>Class / section</span>
             <input
@@ -1422,8 +1453,9 @@ function LearningProgressReportsContent() {
                 <p className="school-reports__empty-note">No unresolved skill gaps recorded.</p>
               )}
             </div>
+            {(selectedGrade === undefined || selectedGrade === 1) && <GuidedLearningInsights division={division || undefined} />}
             <KGAlphabetReport />
-            <ReportCsvDownload />
+            <ReportCsvDownload grade={selectedGrade} division={division || undefined} />
           </div>
         ) : null}
       </section>

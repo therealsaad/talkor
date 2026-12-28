@@ -1,0 +1,124 @@
+[
+  {
+    "word": "Favourite",
+    "words": [
+      "favourite"
+    ],
+    "model": "My favourite colour is blue.",
+    "en": "Favourite means the one you like best. Tell me yours.",
+    "hi": "सबसे ज़्यादा पसंद का रंग बताओ।",
+    "mr": "सर्वात आवडता रंग सांग."
+  },
+  {
+    "word": "Enjoy",
+    "words": [
+      "enjoy"
+    ],
+    "model": "I enjoy singing.",
+    "en": "Stress the second beat in en-JOY. Finish singing with a clear ing.",
+    "hi": "en-JOY में दूसरे हिस्से पर ज़ोर दो। singing का अंत साफ़ बोलो।",
+    "mr": "en-JOY मध्ये दुसऱ्या भागावर जोर दे. singing चा शेवट स्पष्ट म्हण."
+  },
+  {
+    "word": "Hate",
+    "words": [
+      "hate"
+    ],
+    "model": "I do not like loud music.",
+    "en": "Hate is a strong word. Talk kindly about things you dislike, never about people.",
+    "hi": "Hate बहुत कड़ा शब्द है। किसी चीज़ की नापसंदगी नरमी से बताओ।",
+    "mr": "Hate हा तीव्र शब्द आहे. एखादी गोष्ट आवडत नसल्यास नम्रपणे सांग."
+  },
+  {
+    "word": "Sport · Cricket",
+    "words": [
+      "sport",
+      "cricket"
+    ],
+    "model": "I like cricket because it is fun.",
+    "en": "Cricket is a sport. Stress the first beat in CRICK-et. Give a reason.",
+    "hi": "Cricket एक खेल है। पहले हिस्से पर ज़ोर दो और अपनी वजह बताओ।",
+    "mr": "Cricket हा खेळ आहे. पहिल्या भागावर जोर दे आणि कारण सांग."
+  },
+  {
+    "word": "Music",
+    "words": [
+      "music"
+    ],
+    "model": "I enjoy listening to music.",
+    "en": "Say MU-sic. Keep the ing sound clear in listening.",
+    "hi": "पहले हिस्से पर ज़ोर दो। listening का अंत साफ़ बोलो।",
+    "mr": "पहिल्या भागावर जोर दे. listening चा शेवट स्पष्ट म्हण."
+  },
+  {
+    "word": "Cartoon",
+    "words": [
+      "cartoon"
+    ],
+    "model": "I like cartoons because they make me laugh.",
+    "en": "Stress the last beat in car-TOON. What makes you laugh?",
+    "hi": "दूसरे हिस्से पर ज़ोर दो। तुम्हें किस बात पर हँसी आती है?",
+    "mr": "दुसऱ्या भागावर जोर दे. तुला कशामुळे हसू येते?"
+  },
+  {
+    "word": "Subject",
+    "words": [
+      "subject"
+    ],
+    "model": "My favourite subject is art.",
+    "en": "A subject is something you study. Which one do you like best?",
+    "hi": "तुम्हें कौन सा विषय सबसे ज़्यादा पसंद है?",
+    "mr": "तुला कोणता विषय सर्वात जास्त आवडतो?"
+  },
+  {
+    "word": "Colour · Hobby",
+    "words": [
+      "colour",
+      "hobby"
+    ],
+    "model": "I like painting because I love mixing colours.",
+    "en": "A hobby is something you enjoy in your free time. Say painting with a clear ending.",
+    "hi": "खाली समय का शौक बताओ। painting का अंत साफ़ बोलो।",
+    "mr": "फावल्या वेळचा छंद सांग. painting चा शेवट स्पष्ट म्हण."
+  },
+  {
+    "word": "Opinion 1 of 4",
+    "words": [
+      "sport"
+    ],
+    "model": null,
+    "en": "Give your own opinion about a sport. Explain why using because.",
+    "hi": "खेल पर अपनी राय दो। because से कारण बताओ।",
+    "mr": "खेळ यावर मत मांड. because वापरून कारण सांग."
+  },
+  {
+    "word": "Opinion 2 of 4",
+    "words": [
+      "subject"
+    ],
+    "model": null,
+    "en": "Give your own opinion about a subject. Explain why using because.",
+    "hi": "विषय पर अपनी राय दो। because से कारण बताओ।",
+    "mr": "विषय यावर मत मांड. because वापरून कारण सांग."
+  },
+  {
+    "word": "Opinion 3 of 4",
+    "words": [
+      "colour"
+    ],
+    "model": null,
+    "en": "Give your own opinion about a colour. Explain why using because.",
+    "hi": "रंग पर अपनी राय दो। because से कारण बताओ।",
+    "mr": "रंग यावर मत मांड. because वापरून कारण सांग."
+  },
+  {
+    "word": "Opinion 4 of 4",
+    "words": [
+      "hobby"
+    ],
+    "model": null,
+    "en": "Give your own opinion about a hobby. Explain why using because.",
+    "hi": "शौक पर अपनी राय दो। because से कारण बताओ।",
+    "mr": "छंद यावर मत मांड. because वापरून कारण सांग."
+  }
+]

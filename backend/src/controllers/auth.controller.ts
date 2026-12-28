@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import { catchAsync } from '../utils/catchAsync'
 import { ok } from '../utils/ApiResponse'
-import { AuthService } from '../services/auth.service'
+import { AuthService, greetingsReviewFlag } from '../services/auth.service'
 import { School } from '../models/School'
 import { Teacher } from '../models/Teacher'
 import { Student } from '../models/Student'
@@ -9,6 +9,8 @@ import { ApiError } from '../utils/ApiError'
 import { LearningEvent } from '../models/LearningEvent'
 import { revokeKGIntroTicketsForStudent } from '../services/kg-student-visit.service'
 import { VoiceWarmupService } from '../services/voice-warmup.service'
+import { scheduleQwenWarmup } from '../services/qwen-warmup.service'
+import { prewarmAzureSpeech } from '../providers/voice/azure-speech-pool'
 import { KGTeacherAccountService } from '../services/kg-teacher-account.service'
 import { KGClassAssignment } from '../models/KGClassAssignment'
 
@@ -43,6 +45,8 @@ export const AuthController = {
     }
     ok(res, result)
     void LearningEvent.create({ studentId: result.student.id, type: 'login' }).catch(() => undefined)
+    scheduleQwenWarmup()
+    prewarmAzureSpeech()
     VoiceWarmupService.schedule(result.student.id)
   }),
 
@@ -55,6 +59,8 @@ export const AuthController = {
     ok(res, result)
     void LearningEvent.create({ studentId: result.student.id, type: 'login' }).catch(() => undefined)
     // Warm likely-next audio after the login response is already sent. Login never waits for TTS.
+    scheduleQwenWarmup()
+    prewarmAzureSpeech()
     VoiceWarmupService.schedule(result.student.id)
   }),
 
@@ -81,7 +87,7 @@ export const AuthController = {
     if (!student) throw ApiError.notFound('Student not found')
     const school = await School.findById(schoolId).select('name code')
     if (!school) throw ApiError.notFound('School not found')
-    ok(res, { role, student: { ...student.toObject(), avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' }, school })
+    ok(res, { role, student: { ...student.toObject(), ...greetingsReviewFlag(student.id, school.id, student.grade), avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' }, school })
   }),
 
   logout: catchAsync(async (req: Request, res: Response) => {

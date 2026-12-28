@@ -74,9 +74,9 @@ export function KGRewardCelebration({
         <p>{champion
           ? 'You completed all five levels and earned your golden trophy!'
           : `Miss Julie is proud of you. You earned a star for Level ${level}!`}</p>
-        <div className="kg-reward-celebration__stars" aria-label={`${reward.totalStars} of 5 stars earned`}>
+        <div className="kg-reward-celebration__stars" aria-label={`${reward.totalStars} of ${reward.maxStars} stars earned`}>
           <motion.span initial={reducedMotion ? false : { scale: 0, rotate: -35 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 250, damping: 14 }}><Star size={25} fill="currentColor" /></motion.span>
-          <strong>{reward.totalStars}<small>/5 stars</small></strong>
+          <strong>{reward.totalStars}<small>/{reward.maxStars} stars</small></strong>
           {champion ? <Trophy className="kg-reward-celebration__trophy" size={31} aria-label="KG Champion trophy unlocked" /> : null}
         </div>
         <div className="kg-reward-celebration__actions">

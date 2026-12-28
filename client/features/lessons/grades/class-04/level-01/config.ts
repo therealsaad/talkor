@@ -6,13 +6,14 @@ export const config = {
   "grade": 4,
   "level": 1,
   "gradeLabel": "Class 4",
-  "title": "Favourite Things",
+  "roadmapTitle": "Favourite Things",
+  "title": "Likes and Dislikes",
   "editorialStatus": "draft",
   "studentPlayable": false,
-  "description": "Favourite Things — a distinct petal garden adventure for Class 4 learners.",
+  "description": "Likes and Dislikes — A1 speaking practice with Miss Julie.",
   "syllabus": {
     "objectives": [
-      "Understand, practise, and communicate confidently about favourite things."
+      "Give four opinions with because. Practise two-syllable stress and clear -ing endings."
     ],
     "skills": [
       "listening",
@@ -21,14 +22,14 @@ export const config = {
       "writing"
     ],
     "boardReviewRequired": true,
-    "sourceBook": null,
-    "sourcePages": [],
+    "sourceBook": "English Speaking Syllabus: Grades 1 to 8 (Maharashtra), supplied syllabus",
+    "sourcePages": [5],
     "syllabusVerified": false
   },
   "experience": {
     "themeId": "class-04-01-favourite-things",
-    "world": "Petal Garden",
-    "sceneDescription": "flowers and gently floating butterflies",
+    "world": "Hobby Club",
+    "sceneDescription": "teal classroom with a wooden teaching board",
     "layout": "dialogue-stage",
     "palette": {
       "background": "#c2fccd",
@@ -49,10 +50,10 @@ export const config = {
     "voiceFirst": true,
     "invisibleAdaptive": true,
     "autoResume": true,
-    "introRequired": false,
-    "introMustComplete": false,
+    "introRequired": true,
+    "introMustComplete": true,
     "speechLanguage": "en-IN",
-    "beginnerHindiSupport": false,
+    "beginnerHindiSupport": true,
     "spontaneousFeedbackTTS": "azure-uncached",
     "staticAudioStrategy": "s3-first-with-azure-fallback",
     "sendMicrophoneAudioToBackend": true,

@@ -1,0 +1,526 @@
+[
+  {
+    "id": "spoken-v2-g02-l01-s01",
+    "words": [
+      "good morning"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "You enter your classroom in the morning. What will you say to your teacher?",
+        "hi": "तुम सुबह कक्षा में आते हो। शिक्षक से क्या कहोगे?",
+        "mr": "तू सकाळी वर्गात येतोस. शिक्षकांना काय म्हणशील?",
+        "model": "Good morning, teacher.",
+        "teach": {
+          "en": "Good morning! We say Good morning when we meet someone in the morning.",
+          "hi": "सुबह मिलने पर हम Good morning कहते हैं।",
+          "mr": "सकाळी भेटल्यावर आपण Good morning म्हणतो."
+        },
+        "options": [
+          "Good morning, Ma'am!",
+          "Good afternoon, Ma'am!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s02",
+    "words": [
+      "good morning"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "You meet your teacher after lunch. What will you say?",
+        "hi": "दोपहर में शिक्षक का अभिवादन करो।",
+        "mr": "दुपारी शिक्षकांना अभिवादन कर.",
+        "model": "Good afternoon, teacher.",
+        "teach": {
+          "en": "Good afternoon! We use this greeting after noon.",
+          "hi": "दोपहर में हम Good afternoon कहते हैं।",
+          "mr": "दुपारी आपण Good afternoon म्हणतो."
+        },
+        "options": [
+          "Good morning, Ma'am!",
+          "Good afternoon, Ma'am!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s03",
+    "words": [
+      "please"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "I have two pencils. Ask me for one kindly.",
+        "hi": "मुझसे एक पेंसिल विनम्रता से माँगो।",
+        "mr": "माझ्याकडे नम्रपणे एक पेन्सिल माग.",
+        "model": "Can I have a pencil, please?",
+        "teach": {
+          "en": "Please makes a request sound kind. Put it at the end of your question.",
+          "hi": "कुछ माँगते समय Please कहो।",
+          "mr": "काही मागताना Please म्हण."
+        },
+        "options": [
+          "Can I have a pencil, please?",
+          "I am sorry."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s04",
+    "words": [
+      "thank you",
+      "welcome"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "Here is your book. What do you say?",
+        "hi": "किताब मिलने पर आभार व्यक्त करो।",
+        "mr": "पुस्तक मिळाल्यावर आभार मान.",
+        "model": "Thank you.",
+        "teach": {
+          "en": "Say Thank you when someone gives you something.",
+          "hi": "कोई कुछ दे तो Thank you कहो।",
+          "mr": "कोणी काही दिले की Thank you म्हण."
+        },
+        "options": [
+          "Thank you.",
+          "Welcome!"
+        ]
+      },
+      {
+        "question": "I say thank you. How do you reply?",
+        "hi": "मेरे धन्यवाद का जवाब दो।",
+        "mr": "माझ्या आभारांना उत्तर दे.",
+        "model": "You’re welcome!",
+        "teach": {
+          "en": "Say You’re welcome when someone thanks you.",
+          "hi": "धन्यवाद के जवाब में You’re welcome कहो।",
+          "mr": "आभार मानल्यावर You’re welcome म्हण."
+        },
+        "options": [
+          "Thank you.",
+          "You're welcome!"
+        ]
+      },
+      {
+        "question": "A new classmate comes in. Make them feel at home.",
+        "hi": "नए दोस्त का स्वागत करो।",
+        "mr": "नव्या मित्राचे स्वागत कर.",
+        "model": "Welcome to our class!",
+        "teach": {
+          "en": "Welcome also helps a new friend feel at home.",
+          "hi": "नए दोस्त का स्वागत करने के लिए Welcome कहो।",
+          "mr": "नव्या मित्राच्या स्वागतासाठी Welcome म्हण."
+        },
+        "options": [
+          "Welcome to our class!",
+          "Goodbye!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s05",
+    "words": [
+      "sorry"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "You bumped my bag by accident. What can you say?",
+        "hi": "गलती से मेरे बैग से टकरा गए। क्या कहोगे?",
+        "mr": "चुकून माझ्या दप्तराला धक्का लागला. काय म्हणशील?",
+        "model": "I am sorry.",
+        "teach": {
+          "en": "Say Sorry when you make a mistake. Listen to the two beats in sorry.",
+          "hi": "गलती होने पर Sorry कहो।",
+          "mr": "चूक झाल्यावर Sorry म्हण."
+        },
+        "options": [
+          "Thank you.",
+          "I am sorry."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s06",
+    "words": [
+      "excuse me",
+      "sorry"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "I am talking. How can you politely get my attention?",
+        "hi": "मैं बात कर रही हूँ। मेरा ध्यान कैसे खींचोगे?",
+        "mr": "मी बोलत आहे. माझे लक्ष नम्रपणे कसे वेधशील?",
+        "model": "Excuse me, Miss Julie.",
+        "teach": {
+          "en": "Say Excuse me before you interrupt someone.",
+          "hi": "किसी का ध्यान खींचने से पहले Excuse me कहो।",
+          "mr": "लक्ष वेधण्याआधी Excuse me म्हण."
+        },
+        "options": [
+          "Excuse me, Miss Julie.",
+          "Good night!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s07",
+    "words": [
+      "help",
+      "please"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "Pretend to lift a heavy box. Ask me for help.",
+        "hi": "भारी डिब्बा उठाने के लिए मदद माँगो।",
+        "mr": "जड खोका उचलण्यासाठी मदत माग.",
+        "model": "Can you help me, please?",
+        "teach": {
+          "en": "Ask for help when a job is too hard. Hear the short e in help.",
+          "hi": "काम मुश्किल लगे तो Help कहकर मदद माँगो।",
+          "mr": "काम अवघड असेल तर Help म्हणत मदत माग."
+        },
+        "options": [
+          "No, thank you.",
+          "Can you help me, please?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s08",
+    "words": [
+      "yes",
+      "no",
+      "thank you",
+      "please"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "Would you like an apple? Accept politely.",
+        "hi": "सेब लेना है। विनम्रता से जवाब दो।",
+        "mr": "सफरचंद हवे आहे. नम्रपणे उत्तर दे.",
+        "model": "Yes, please.",
+        "teach": {
+          "en": "Yes means you agree. Add please to accept kindly.",
+          "hi": "हाँ कहने के लिए Yes बोलो।",
+          "mr": "होकार देताना Yes म्हण."
+        },
+        "options": [
+          "Yes, please.",
+          "No, thank you."
+        ]
+      },
+      {
+        "question": "Another apple? You are full. Refuse politely.",
+        "hi": "पेट भर गया। अब मना करो।",
+        "mr": "पोट भरले. आता नम्रपणे नकार दे.",
+        "model": "No, thank you.",
+        "teach": {
+          "en": "No means you do not want something. Add thank you to be polite.",
+          "hi": "प्यार से मना करने के लिए No, thank you कहो।",
+          "mr": "नम्रपणे नकार देताना No, thank you म्हण."
+        },
+        "options": [
+          "Yes, please.",
+          "No, thank you."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s09",
+    "words": [
+      "good morning",
+      "good night"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "The sun is up. Greet me!",
+        "hi": "सुबह का अभिवादन करो।",
+        "mr": "सकाळचे अभिवादन कर.",
+        "model": "Good morning!",
+        "teach": {
+          "en": "When the sun rises, it is morning. Remember our first greeting.",
+          "hi": "सूरज निकलने पर सुबह का अभिवादन याद करो।",
+          "mr": "सूर्य उगवला की सकाळचे अभिवादन आठव."
+        },
+        "options": [
+          "Good morning!",
+          "Good night!"
+        ]
+      },
+      {
+        "question": "It is bedtime. What do you say?",
+        "hi": "सोने से पहले क्या कहोगे?",
+        "mr": "झोपताना काय म्हणशील?",
+        "model": "Good night!",
+        "teach": {
+          "en": "Good night is what we say before going to sleep.",
+          "hi": "सोने से पहले Good night कहो।",
+          "mr": "झोपण्याआधी Good night म्हण."
+        },
+        "options": [
+          "Good morning!",
+          "Good night!"
+        ]
+      },
+      {
+        "question": "School is over. Say goodbye to a friend.",
+        "hi": "छुट्टी हो गई। दोस्त से विदा लो।",
+        "mr": "शाळा सुटली. मित्राचा निरोप घे.",
+        "model": "Goodbye! Bye!",
+        "teach": {
+          "en": "We say Goodbye when we leave. Bye is a shorter way to say it.",
+          "hi": "विदा लेते समय Goodbye या Bye कहो।",
+          "mr": "निरोप घेताना Goodbye किंवा Bye म्हण."
+        },
+        "options": [
+          "Goodbye!",
+          "Welcome!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s10",
+    "words": [
+      "yes",
+      "help",
+      "good morning"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "We are clapping a short vowel chant. Which line will you sing?",
+        "hi": "छोटी ध्वनियों पर ताली बजाओ और मेरे साथ बोलो।",
+        "mr": "लहान स्वरांवर टाळी दे आणि माझ्यासोबत म्हण.",
+        "model": "Yes, yes, help! • Good book, good book!",
+        "teach": {
+          "en": "Say yes and help with a short e. Keep good and book short too.",
+          "hi": "छोटी ध्वनियों का अभ्यास करो।",
+          "mr": "लहान स्वरांचा सराव कर."
+        },
+        "options": [
+          "No, no, stop!",
+          "Yes, yes, help! Good book, good book!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s11",
+    "words": [
+      "excuse me",
+      "please"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "Knock gently. Ask your teacher for permission to enter.",
+        "hi": "दरवाज़ा खटखटाकर अंदर आने की अनुमति माँगो।",
+        "mr": "दार ठोठावून आत येण्याची परवानगी माग.",
+        "model": "May I come in?",
+        "teach": {
+          "en": "May I come in? We ask before stepping through the door. Hear the short i in in.",
+          "hi": "अंदर आने से पहले अनुमति माँगो।",
+          "mr": "आत येण्यापूर्वी परवानगी माग."
+        },
+        "options": [
+          "May I come in?",
+          "Can I sit here?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s12",
+    "words": [
+      "please",
+      "good morning"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "Knock gently. Ask your teacher for permission to enter.",
+        "hi": "दरवाज़ा खटखटाकर अंदर आने की अनुमति माँगो।",
+        "mr": "दार ठोठावून आत येण्याची परवानगी माग.",
+        "model": "May I come in?",
+        "teach": {
+          "en": "Use May I to ask permission at the door.",
+          "hi": "दरवाज़े पर May I से अनुमति माँगो।",
+          "mr": "दारात May I वापरून परवानगी माग."
+        },
+        "options": [
+          "Can I sit here?",
+          "May I come in?"
+        ]
+      },
+      {
+        "question": "Ask to sit here using Can I.",
+        "hi": "बैठने की अनुमति माँगो।",
+        "mr": "बसण्याची परवानगी माग.",
+        "model": "Can I sit here, please?",
+        "teach": {
+          "en": "Use Can I to ask before taking a seat.",
+          "hi": "बैठने के लिए Can I से पूछो।",
+          "mr": "बसण्यासाठी Can I वापरून विचार."
+        },
+        "options": [
+          "Can I sit here, please?",
+          "May I come in?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s13",
+    "words": [
+      "good morning",
+      "welcome",
+      "yes"
+    ],
+    "independent": false,
+    "turns": [
+      {
+        "question": "First greet me and ask to enter.",
+        "hi": "अभिवादन करके अंदर आने की अनुमति माँगो।",
+        "mr": "अभिवादन करून आत येण्याची परवानगी माग.",
+        "model": "Good morning, teacher. May I come in?",
+        "teach": {
+          "en": "First greet the teacher. Then ask permission to enter.",
+          "hi": "पहले अभिवादन करो और फिर अनुमति माँगो।",
+          "mr": "आधी अभिवादन कर आणि मग परवानगी माग."
+        },
+        "options": [
+          "Goodbye, teacher.",
+          "Good morning, teacher. May I come in?"
+        ]
+      },
+      {
+        "question": "Now be the teacher. Invite me in!",
+        "hi": "अब शिक्षक बनकर मुझे अंदर बुलाओ।",
+        "mr": "आता शिक्षक होऊन मला आत बोलाव.",
+        "model": "Yes, welcome in!",
+        "teach": {
+          "en": "The teacher can say Yes and welcome you into class.",
+          "hi": "शिक्षक हाँ कहकर स्वागत करते हैं।",
+          "mr": "शिक्षक होकार देऊन स्वागत करतात."
+        },
+        "options": [
+          "Yes, welcome in!",
+          "May I come in?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s14",
+    "words": [
+      "sorry",
+      "excuse me",
+      "help"
+    ],
+    "independent": true,
+    "turns": [
+      {
+        "question": "You bumped a bag. Respond.",
+        "hi": "बैग से टकरा गए। क्या कहोगे?",
+        "mr": "दप्तराला धक्का लागला. काय म्हणशील?",
+        "model": null
+      },
+      {
+        "question": "I am busy. Get my attention.",
+        "hi": "मेरा ध्यान खींचो।",
+        "mr": "माझे लक्ष वेध.",
+        "model": null
+      },
+      {
+        "question": "The box is heavy. Ask a friend for assistance.",
+        "hi": "डिब्बा उठाने में दोस्त का साथ माँगो।",
+        "mr": "खोका उचलण्यासाठी मित्राला बोलाव.",
+        "model": null
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s15",
+    "words": [
+      "good morning",
+      "please"
+    ],
+    "independent": true,
+    "turns": [
+      {
+        "question": "Arrive at school. Greet your teacher and ask to come in on your own.",
+        "hi": "शिक्षक का अभिवादन करो और अंदर आने की अनुमति माँगो।",
+        "mr": "शिक्षकांना अभिवादन कर आणि आत येण्याची परवानगी माग.",
+        "model": null
+      }
+    ]
+  },
+  {
+    "id": "spoken-v2-g02-l01-s16",
+    "words": [
+      "please",
+      "thank you",
+      "sorry",
+      "excuse me",
+      "help"
+    ],
+    "independent": true,
+    "turns": [
+      {
+        "question": "Ask politely for a pencil.",
+        "hi": "एक पेंसिल माँगो।",
+        "mr": "पेन्सिल माग.",
+        "model": null
+      },
+      {
+        "question": "Someone hands you a book. Respond.",
+        "hi": "तुम्हें किताब मिली। क्या कहोगे?",
+        "mr": "पुस्तक मिळाले. काय म्हणशील?",
+        "model": null
+      },
+      {
+        "question": "You accidentally step on a shoe. Respond.",
+        "hi": "किसी के जूते पर पैर पड़ गया। क्या कहोगे?",
+        "mr": "चुकून बुटावर पाय पडला. काय म्हणशील?",
+        "model": null
+      },
+      {
+        "question": "Your teacher is busy. Get her attention politely.",
+        "hi": "शिक्षक का ध्यान खींचो।",
+        "mr": "शिक्षकांचे लक्ष वेध.",
+        "model": null
+      },
+      {
+        "question": "Your bag is stuck. Ask a friend for assistance.",
+        "hi": "बैग फँस गया है। दोस्त को बुलाओ।",
+        "mr": "दप्तर अडकले. मित्राला बोलाव.",
+        "model": null
+      },
+      {
+        "question": "Arrive at school. Greet your teacher and ask to come in on your own.",
+        "hi": "शिक्षक का अभिवादन करो और अंदर आने की अनुमति माँगो।",
+        "mr": "शिक्षकांना अभिवादन कर आणि आत येण्याची परवानगी माग.",
+        "model": null
+      }
+    ]
+  }
+]

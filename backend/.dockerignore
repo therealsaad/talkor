@@ -1,0 +1,14 @@
+.env
+.env.*
+node_modules
+dist
+.git
+coverage
+.local-media
+private-media
+logs
+*.log
+.venv
+**/.venv
+tmp
+.temp

@@ -1,0 +1,130 @@
+[
+  {
+    "word": "Ball",
+    "scene": "ball",
+    "model": "I have a ball.",
+    "en": "Hold the round ball. Start with “I have”.",
+    "hi": "गेंद पकड़ो। “I have” से शुरू करो।",
+    "mr": "चेंडू धर. “I have” ने सुरुवात कर."
+  },
+  {
+    "word": "Doll",
+    "scene": "doll",
+    "model": "I have a doll.",
+    "en": "Look at the doll in her arms.",
+    "hi": "उसकी बाँहों में गुड़िया देखो।",
+    "mr": "तिच्या हातातली बाहुली बघ."
+  },
+  {
+    "word": "Kite",
+    "scene": "kite",
+    "model": "I have a kite.",
+    "en": "Watch the kite climb high.",
+    "hi": "पतंग को ऊपर उड़ते देखो।",
+    "mr": "पतंग उंच उडताना बघ."
+  },
+  {
+    "word": "Car",
+    "scene": "car",
+    "model": "I have a toy car.",
+    "en": "Watch the little toy car roll.",
+    "hi": "खिलौने की गाड़ी को चलते देखो।",
+    "mr": "खेळण्यातली गाडी चालताना बघ."
+  },
+  {
+    "word": "Top",
+    "scene": "top",
+    "model": "I have a top.",
+    "en": "See the top spin on its point.",
+    "hi": "लट्टू को अपनी नोक पर घूमते देखो।",
+    "mr": "भोवरा टोकावर फिरताना बघ."
+  },
+  {
+    "word": "Bat",
+    "scene": "bat",
+    "model": "I play with a bat.",
+    "en": "She holds a cricket bat. Start with “I play”.",
+    "hi": "उसने बल्ला पकड़ा है। “I play” से शुरू करो।",
+    "mr": "तिने बॅट धरली आहे. “I play” ने सुरुवात कर."
+  },
+  {
+    "word": "Game",
+    "scene": "game",
+    "model": "I play a game.",
+    "en": "Two friends are playing together.",
+    "hi": "दो दोस्त साथ खेल रहे हैं।",
+    "mr": "दोन मैत्रिणी एकत्र खेळत आहेत."
+  },
+  {
+    "word": "Swing",
+    "scene": "swing",
+    "model": "I play on the swing.",
+    "en": "The swing goes back and forth.",
+    "hi": "झूला आगे और पीछे जाता है।",
+    "mr": "झोका पुढे आणि मागे जातो."
+  },
+  {
+    "word": "Slide",
+    "scene": "slide",
+    "model": "I play on the slide.",
+    "en": "Watch her slide down.",
+    "hi": "उसे फिसलपट्टी से नीचे आते देखो।",
+    "mr": "ती घसरगुंडीवरून खाली येतेय, बघ."
+  },
+  {
+    "word": "Balloon",
+    "scene": "balloon",
+    "model": "I have a balloon.",
+    "en": "Hold the string of the balloon.",
+    "hi": "गुब्बारे की डोरी पकड़ो।",
+    "mr": "फुग्याचा दोरा धर."
+  },
+  {
+    "word": "Bat",
+    "scene": "bat",
+    "model": "I play with a bat.",
+    "en": "Listen for the short a in bat.",
+    "hi": "“bat” में छोटी “ऐ” की आवाज़ सुनो।",
+    "mr": "“bat” मधला छोटा “ॲ” आवाज ऐक."
+  },
+  {
+    "word": "Top",
+    "scene": "top",
+    "model": "I have a top.",
+    "en": "Listen for the short o in top.",
+    "hi": "“top” में छोटी “ऑ” की आवाज़ सुनो।",
+    "mr": "“top” मधला छोटा “ऑ” आवाज ऐक."
+  },
+  {
+    "word": "Kite",
+    "scene": "kite",
+    "model": "I have a kite.",
+    "en": "Say the final t sound in kite clearly.",
+    "hi": "“kite” के अंत में “ट” साफ़ बोलो।",
+    "mr": "“kite” च्या शेवटचा “ट” स्पष्ट बोल."
+  },
+  {
+    "word": "Doll",
+    "scene": "doll",
+    "model": "I have a doll.",
+    "en": "Finish doll with a clear l sound.",
+    "hi": "“doll” के अंत में “ल” साफ़ बोलो।",
+    "mr": "“doll” च्या शेवटचा “ल” स्पष्ट बोल."
+  },
+  {
+    "word": "Game",
+    "scene": "game",
+    "model": "I play a game.",
+    "en": "Close your lips for the last m in game.",
+    "hi": "“game” के आखिरी “म” के लिए होंठ बंद करो।",
+    "mr": "“game” च्या शेवटच्या “म” साठी ओठ मिट."
+  },
+  {
+    "word": "My favourite toy",
+    "scene": "favourite",
+    "model": null,
+    "en": "Describe your favourite toy in three English sentences. Name it, describe it and say how you play.",
+    "hi": "अपने पसंदीदा खिलौने पर अंग्रेज़ी में तीन वाक्य बोलो। उसका नाम, रूप और उससे कैसे खेलते हो, बताओ।",
+    "mr": "तुझ्या आवडत्या खेळण्याबद्दल इंग्रजीत तीन वाक्ये बोल. त्याचे नाव, रूप आणि त्याच्याशी कसे खेळतोस ते सांग."
+  }
+]

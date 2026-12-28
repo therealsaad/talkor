@@ -199,22 +199,7 @@ export function LessonStageRenderer({
       const choices = Array.isArray(activity.choices) ? activity.choices : []
       if (choices.length > 0) {
         return (
-          <div className="talkora-suggestion-chips-panel">
-            <span className="talkora-chips-label">💡 Ideas you can say or tap:</span>
-            <div className="talkora-chips-row">
-              {choices.map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  className={`talkora-chip-btn ${selected === choice ? 'is-selected' : ''}`}
-                  onClick={() => onSelect(choice)}
-                  disabled={disabled}
-                >
-                  {choice}
-                </button>
-              ))}
-            </div>
-          </div>
+          <MultipleChoiceResponse choices={choices} selected={selected} disabled={disabled} onSelect={onSelect} />
         )
       }
 
@@ -225,6 +210,40 @@ export function LessonStageRenderer({
 
 export function ActivityResponse(props: ActivityResponseProps) {
   return <LessonStageRenderer {...props} />
+}
+
+export function MultipleChoiceResponse({
+  choices,
+  selected,
+  disabled,
+  onSelect,
+  label = '💡 Ideas you can say or tap:',
+}: {
+  choices: string[]
+  selected: string
+  disabled: boolean
+  onSelect: (value: string) => void
+  label?: string
+}) {
+  return (
+    <div className="talkora-suggestion-chips-panel">
+      <span className="talkora-chips-label">{label}</span>
+      <div className="talkora-chips-row">
+        {choices.map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            className={`talkora-chip-btn ${selected === choice ? 'is-selected' : ''}`}
+            onClick={() => onSelect(choice)}
+            disabled={disabled}
+            aria-pressed={selected === choice}
+          >
+            {choice}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function VisualChoiceStage({

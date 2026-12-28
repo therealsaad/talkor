@@ -85,6 +85,7 @@ it('continues rejecting an unapproved student and logs only redacted eligibility
     passwordHash: 'test-hash',
     status: 'active',
   })
+
   const student = await Student.create({
     schoolId: school._id,
     fullName: 'Unapproved KG Test Student',
@@ -122,4 +123,78 @@ it('continues rejecting an unapproved student and logs only redacted eligibility
     pilotFlagIsTrue: false,
     legacyPilotEligible: false,
   })
+})
+
+it('allows only the same-school principal to approve Level 6 release', async () => {
+  const school = await School.create({
+    name: 'KG Level 6 Release School',
+    code: 'KG6REL1',
+    passwordHash: 'test-hash',
+    status: 'active',
+  })
+  const otherSchool = await School.create({
+    name: 'Other KG Level 6 Release School',
+    code: 'KG6REL2',
+    passwordHash: 'test-hash',
+    status: 'active',
+  })
+  const student = await Student.create({
+    schoolId: school._id,
+    fullName: 'Level 6 Release Student',
+    rollNumber: 'kg-release-1',
+    grade: 0,
+    status: 'active',
+    passwordHash: 'test-hash',
+    avatarType: 'GIRL',
+    kgAlphabetPilotEnabled: true,
+  })
+  const foreignStudent = await Student.create({
+    schoolId: otherSchool._id,
+    fullName: 'Foreign Level 6 Release Student',
+    rollNumber: 'kg-release-2',
+    grade: 0,
+    status: 'active',
+    passwordHash: 'test-hash',
+    avatarType: 'BOY',
+  })
+  const adminToken = signToken({
+    sub: school._id.toString(),
+    role: 'SCHOOL_ADMIN',
+    schoolId: school._id.toString(),
+  })
+  const foreignAdminToken = signToken({
+    sub: otherSchool._id.toString(),
+    role: 'SCHOOL_ADMIN',
+    schoolId: otherSchool._id.toString(),
+  })
+
+  await request(app)
+    .patch(`/api/students/${student._id}/kg-level6-release`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ enabled: true })
+    .expect(200)
+  expect((await Student.findById(student._id))?.kgLevel6ReleaseApproved).toBe(true)
+
+  await request(app)
+    .patch(`/api/students/${foreignStudent._id}/kg-level6-release`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ enabled: true })
+    .expect(404)
+  await request(app)
+    .patch(`/api/students/${student._id}/kg-level6-release`)
+    .set('Authorization', `Bearer ${foreignAdminToken}`)
+    .send({ enabled: true })
+    .expect(404)
+
+  const teacherToken = signToken({
+    sub: student._id.toString(),
+    role: 'TEACHER',
+    schoolId: school._id.toString(),
+  })
+  await request(app)
+    .patch(`/api/students/${student._id}/kg-level6-release`)
+    .set('Authorization', `Bearer ${teacherToken}`)
+    .send({ enabled: false })
+    .expect(403)
+  expect((await Student.findById(student._id))?.kgLevel6ReleaseApproved).toBe(true)
 })

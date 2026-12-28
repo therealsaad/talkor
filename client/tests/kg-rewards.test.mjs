@@ -66,12 +66,14 @@ test('all KG lesson finish screens celebrate only new rewards and keep their Con
   assert.match(celebrationCss, /kg-reward-confetti/)
 })
 
-test('the collection shows five saved level slots and unlocks the trophy after five stars', () => {
+test('the collection shows six saved level slots and keeps the trophy threshold at five core stars', () => {
   assert.match(shelf, /kgRewardsService\.mine\(\)/)
   assert.match(shelf, /result\.newlyAwardedLevels\.length/)
   assert.match(shelf, /<KGRewardCelebration/)
   assert.match(shelf, /collection\.levels\.map/)
+  assert.match(shelf, /collection\.maxStars/)
   assert.match(shelf, /collection\.totalStars/)
   assert.match(shelf, /collection\.championUnlocked/)
+  assert.match(backendService, /levels\.slice\(0, 5\)\.every/)
   assert.match(shelf, /item\.awardedAt/)
 })

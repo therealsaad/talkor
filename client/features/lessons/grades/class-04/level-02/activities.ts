@@ -1,23 +1,10 @@
 import type { LevelActivity, SuggestedActivity } from '../../../types'
 
-/** Add reviewed, working exercises. Empty means NOT student-playable. */
+// Student activities remain unavailable until the introduction and release are approved.
 export const activities: LevelActivity[] = []
-
-/** Editorial ideas only; not exposed to students or grading. */
 export const suggestedActivities: SuggestedActivity[] = [
-  {
-    "label": "Listen and explore: Listening and Speaking",
-    "mode": "role-play",
-    "educatorNote": "Teacher defines visual scene and sound cues here."
-  },
-  {
-    "label": "Speak about Listening and Speaking",
-    "mode": "sentence-builder",
-    "educatorNote": "Teacher supplies sample answer, corrective hints and language support."
-  },
-  {
-    "label": "Show what you know about Listening and Speaking",
-    "mode": "listen-and-answer",
-    "educatorNote": "Teacher sets scoring rubric, touch choices and mastery threshold."
-  }
+  { label: 'Learn market words', mode: 'listen-and-answer', educatorNote: 'Name people, money, quantities and produce.' },
+  { label: 'Use wh-questions', mode: 'sentence-builder', educatorNote: 'Ask prices and request half a kilo.' },
+  { label: 'Perform a market role-play', mode: 'role-play', educatorNote: 'Ask three questions and buy two items independently.' },
+  { label: 'Review and unit check', mode: 'listen-and-answer', educatorNote: 'Check P, T, K and plural endings. Ask a new price question.' },
 ]

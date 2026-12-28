@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import ts from 'typescript'
 
 const component = await readFile(new URL('../../app/school/students/student-management-page.tsx', import.meta.url), 'utf8')
 const toggleStart = component.indexOf('  async function toggleKGAlphabetPilot')
 const toggleEnd = component.indexOf('\n  async function handleResetCode', toggleStart)
 assert.notEqual(toggleStart, -1, 'KG pilot toggle handler exists')
 assert.notEqual(toggleEnd, -1, 'KG pilot toggle handler has an end boundary')
-const toggleSource = component
-  .slice(toggleStart, toggleEnd)
-  .replace('student: StudentListItem', 'student')
+const toggleSource = ts.transpileModule(component.slice(toggleStart, toggleEnd), {
+  compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
+}).outputText
 
 function createToggleHarness(setKGAlphabetPilot, fetchStudents = async () => {}) {
   const student = { id: 'student-record', grade: 0, kgAlphabetPilotEnabled: false, fullName: 'Test Student' }

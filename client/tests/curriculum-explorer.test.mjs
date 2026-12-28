@@ -9,13 +9,22 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const cache = new Map()
 function load(relative) {
   const file = path.resolve(root, relative)
+  const repo = path.resolve(root, '..')
+  const fromRepo = path.relative(repo, file)
+  assert.ok(fromRepo !== '..' && !fromRepo.startsWith('..' + path.sep) && !path.isAbsolute(fromRepo), 'Metadata import must remain within the repository')
   if (cache.has(file)) return cache.get(file)
+  if (file.endsWith('.json')) {
+    const json = JSON.parse(readFileSync(file, 'utf8'))
+    cache.set(file, json)
+    return json
+  }
   const exports = {}
   cache.set(file, exports)
   const js = ts.transpileModule(readFileSync(file, 'utf8'), {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
     },
   }).outputText
   new Function('exports', 'require', js)(exports, (request) => {
@@ -24,7 +33,7 @@ function load(relative) {
       `Metadata must not import runtime services: ${request}`
     )
     return load(
-      path.relative(root, path.resolve(path.dirname(file), request + '.ts'))
+      path.relative(root, path.resolve(path.dirname(file), request.endsWith('.json') ? request : request + '.ts'))
     )
   })
   return exports

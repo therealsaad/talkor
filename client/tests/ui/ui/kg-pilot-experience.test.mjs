@@ -5,7 +5,8 @@ import { test } from 'node:test'
 const map = await readFile(new URL('../../../components/student/kg-adventure-map.tsx', import.meta.url), 'utf8')
 const mapPage = await readFile(new URL('../../../app/student/kg/map/page.tsx', import.meta.url), 'utf8')
 const levels = await readFile(new URL('../../../app/student/levels/page.tsx', import.meta.url), 'utf8')
-const login = await readFile(new URL('../../../app/login/student/page.tsx', import.meta.url), 'utf8')
+const login = await readFile(new URL('../../../app/page.tsx', import.meta.url), 'utf8')
+const studentLoginRoute = await readFile(new URL('../../../app/login/student/page.tsx', import.meta.url), 'utf8')
 const portal = await readFile(new URL('../../../components/student/shell/student-portal-shell.tsx', import.meta.url), 'utf8')
 const lessonRoute = await readFile(new URL('../../../app/student/kg/page.tsx', import.meta.url), 'utf8')
 const levelMap = await readFile(new URL('../../../features/lessons/grades/kg/level-01/components/LevelMap.tsx', import.meta.url), 'utf8')
@@ -13,10 +14,12 @@ const lesson = await readFile(new URL('../../../components/lessons/lesson-experi
 const intro = await readFile(new URL('../../../components/student/lesson/kg-lesson-intro.tsx', import.meta.url), 'utf8')
 const picture = await readFile(new URL('../../../components/student/lesson/immersive-lesson-stage.tsx', import.meta.url), 'utf8')
 
-test('Grade 0 opens the five-level garden and preserves the canonical Level 1', () => {
+test('Grade 0 opens the KG garden and preserves the canonical Level 1', () => {
   assert.ok(levels.includes('if (student?.grade === 0)'))
   assert.ok(login.includes('await loginStudentByPin(pin)'))
-  assert.ok(!login.includes('router.replace('))
+  assert.ok(studentLoginRoute.includes('await loginStudentByPin(pin)'))
+  assert.ok(studentLoginRoute.includes('maxLength={5}'))
+  assert.ok(login.includes("router.replace('/student/continue')"))
   assert.ok(!login.includes("router.replace('/student/kg/map')"))
   assert.ok(portal.includes("session?.student?.grade === 0 && pathname === '/student/home'"))
   assert.ok(portal.includes("router.replace('/student/kg/map')"))
@@ -24,7 +27,7 @@ test('Grade 0 opens the five-level garden and preserves the canonical Level 1', 
   assert.ok(mapPage.includes('kgAlphabetService.state()'))
   assert.ok(mapPage.includes('student?.id'))
   assert.ok(map.includes('LEVEL_POSITIONS = ['))
-  assert.equal((map.match(/\{ left: \d+(?:\.\d+)?, top: \d+(?:\.\d+)? \}/g) || []).length, 5)
+  assert.equal((map.match(/\{ left: \d+(?:\.\d+)?, top: \d+(?:\.\d+)? \}/g) || []).length, 7)
   assert.ok(map.includes("continuationLevel.status === 'COMPLETED'"))
   assert.ok(map.includes("if (status === 'locked') return undefined"))
   assert.ok(map.includes('continuationLevel.currentIndex'))

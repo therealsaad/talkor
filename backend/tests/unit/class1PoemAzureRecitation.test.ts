@@ -1,4 +1,5 @@
 import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
+import { azureSpeechPool } from '../../src/providers/voice/azure-speech-pool'
 
 describe('Class 1 poem: Azure is the actual teacher voice, not a generic word clip', () => {
   const previous = {
@@ -113,4 +114,29 @@ describe('Class 1 poem: Azure is the actual teacher voice, not a generic word cl
     expect(azureRequest).toHaveBeenCalledTimes(1)
   })
 
+})
+
+
+test('opt-in persistent synthesis preserves poem SSML and still returns complete buffered MP3', async () => {
+  const flags = ['AZURE_SPEECH_KEY','AZURE_SPEECH_OUTPUT_FORMAT','TALKORA_AZURE_PERSISTENT_ENABLED'] as const
+  const previous = flags.map(key => process.env[key])
+  process.env.AZURE_SPEECH_KEY = 'fake-test-key'
+  process.env.AZURE_SPEECH_OUTPUT_FORMAT = 'audio-24khz-48kbitrate-mono-mp3'
+  process.env.TALKORA_AZURE_PERSISTENT_ENABLED = 'true'
+  const pool = jest.spyOn(azureSpeechPool,'synthesize').mockResolvedValue(Buffer.alloc(512))
+  const rest = jest.spyOn(globalThis,'fetch')
+  try {
+    const result = await new AzureVoiceProvider().synthesizeStream('See me grin.\nWhen the bell rings, I go in.', {
+      class1Lesson:true, conversation:true, poemRecitation:true, language:'en-IN', persistent:true,
+    })
+    expect(result.metadata?.['x-talkora-azure-transport']).toBe('SDK-WEBSOCKET')
+    expect(pool).toHaveBeenCalledTimes(1)
+    expect(pool.mock.calls[0][1]).toContain('rate="-14%"')
+    expect(pool.mock.calls[0][1]).toContain('<break time="360ms"/>')
+    expect(rest).not.toHaveBeenCalled()
+    expect((await result.body.getReader().read()).value?.byteLength).toBe(512)
+  } finally {
+    jest.restoreAllMocks()
+    flags.forEach((key,i)=>{ if(previous[i]===undefined) delete process.env[key]; else process.env[key]=previous[i] })
+  }
 })

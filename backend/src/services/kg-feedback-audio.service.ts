@@ -54,7 +54,7 @@ function speak(provider: SpeechProvider, text: string, language: KGFeedbackLocal
 }
 
 export const KGFeedbackAudioService = {
-  /** Resolves to null when Azure fails, so the caller can use its Priya fallback. */
+  /** Resolves to null when Azure fails; the caller must retain the turn for retry. */
   async synthesize(text: string, turn: KGFeedbackAudioTurn, provider: SpeechProvider = defaultProvider()): Promise<KGFeedbackAudio | null> {
     if (!isFixedFeedbackLine(text, turn)) {
       try {

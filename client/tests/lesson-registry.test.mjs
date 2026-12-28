@@ -25,6 +25,7 @@ const moduleFor = (request) => {
       editorialStatus: playable ? 'existing-runtime' : 'draft',
       studentPlayable: playable,
       staffOnlyPreview: !playable,
+      ...(grade === 0 && level === 6 ? { studentReleaseGate: 'kg-level6-principal-approval' } : {}),
     },
     LevelExperience: playable ? canonicalExperience : function DraftOnlyExperience() {},
   }
@@ -51,6 +52,9 @@ test('KG Level 1 resolves to the canonical playable implementation and drafts st
   await assert.rejects(registry.loadStudentWorkspace(0, 2), /not available to students/)
   await assert.rejects(registry.loadStudentWorkspace(0, 3), /not available to students/)
   await assert.rejects(registry.loadStudentWorkspace(4, 1), /not available to students/)
+  const gatedLevel6 = await registry.loadStudentWorkspace(0, 6)
+  assert.equal(gatedLevel6.config.studentPlayable, false)
+  assert.equal(gatedLevel6.config.studentReleaseGate, 'kg-level6-principal-approval')
 })
 
 test('student lessons keep the shared bridge while old staff URLs use the isolated explorer', async () => {

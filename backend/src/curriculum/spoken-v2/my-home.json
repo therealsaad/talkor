@@ -1,0 +1,130 @@
+[
+  {
+    "word": "House",
+    "model": "This is my house.",
+    "scene": "house",
+    "en": "Look at the whole house.",
+    "hi": "पूरा घर देखो।",
+    "mr": "संपूर्ण घर पाहा."
+  },
+  {
+    "word": "Room",
+    "model": "This is my room.",
+    "scene": "room",
+    "en": "Come inside. Here is my room.",
+    "hi": "अंदर आओ। यह मेरा कमरा है।",
+    "mr": "आत ये. ही माझी खोली आहे."
+  },
+  {
+    "word": "Kitchen",
+    "model": "This is my kitchen.",
+    "scene": "kitchen",
+    "en": "We cook in the kitchen.",
+    "hi": "हम रसोई में खाना बनाते हैं।",
+    "mr": "आपण स्वयंपाकघरात जेवण बनवतो."
+  },
+  {
+    "word": "Bed",
+    "model": "This is my bed.",
+    "scene": "bed",
+    "en": "We sleep on a bed.",
+    "hi": "हम बिस्तर पर सोते हैं।",
+    "mr": "आपण पलंगावर झोपतो."
+  },
+  {
+    "word": "Table",
+    "model": "There is a table.",
+    "scene": "table",
+    "en": "I put my book on the table.",
+    "hi": "मैं मेज़ पर किताब रखती हूँ।",
+    "mr": "मी टेबलावर पुस्तक ठेवते."
+  },
+  {
+    "word": "Door",
+    "model": "There is a door.",
+    "scene": "door",
+    "en": "Open the door to come in.",
+    "hi": "अंदर आने के लिए दरवाज़ा खोलो।",
+    "mr": "आत येण्यासाठी दार उघड."
+  },
+  {
+    "word": "Window",
+    "model": "There is a window.",
+    "scene": "window",
+    "en": "Look outside through the window.",
+    "hi": "खिड़की से बाहर देखो।",
+    "mr": "खिडकीतून बाहेर पाहा."
+  },
+  {
+    "word": "Fan",
+    "model": "There is a fan.",
+    "scene": "fan",
+    "en": "The fan keeps us cool.",
+    "hi": "पंखा ठंडी हवा देता है।",
+    "mr": "पंख्यामुळे थंड हवा मिळते."
+  },
+  {
+    "word": "Light",
+    "model": "There is a light.",
+    "scene": "light",
+    "en": "The light helps us see at night.",
+    "hi": "रात को रोशनी में हम देख सकते हैं।",
+    "mr": "रात्री दिव्याच्या उजेडात आपल्याला दिसते."
+  },
+  {
+    "word": "Garden",
+    "model": "This is my garden.",
+    "scene": "garden",
+    "en": "Flowers grow in the garden.",
+    "hi": "बगीचे में फूल खिलते हैं।",
+    "mr": "बागेत फुले उमलतात."
+  },
+  {
+    "word": "Windows",
+    "model": "There are two windows.",
+    "scene": "window",
+    "en": "For more than one, say “There are”.",
+    "hi": "एक से ज़्यादा के लिए “There are” बोलो।",
+    "mr": "एकापेक्षा जास्त असतील तर “There are” म्हण."
+  },
+  {
+    "word": "Fan",
+    "model": "There is a fan.",
+    "scene": "fan",
+    "en": "Listen for the short a in fan.",
+    "hi": "“Fan” में छोटी ऐ की आवाज़ सुनो।",
+    "mr": "“Fan” मधला छोटा ॲ ऐक."
+  },
+  {
+    "word": "Table",
+    "model": "There is a table.",
+    "scene": "table",
+    "en": "Hear the long a at the start of table.",
+    "hi": "“Table” की शुरुआत में लंबी ए की आवाज़ सुनो।",
+    "mr": "“Table” च्या सुरुवातीचा लांब ए ऐक."
+  },
+  {
+    "word": "Bed",
+    "model": "This is my bed.",
+    "scene": "bed",
+    "en": "Say the last d in bed clearly.",
+    "hi": "“Bed” का आखिरी ड साफ़ बोलो।",
+    "mr": "“Bed” च्या शेवटचा ड स्पष्ट म्हण."
+  },
+  {
+    "word": "Light",
+    "model": "There is a light.",
+    "scene": "light",
+    "en": "Finish light with a clear t sound.",
+    "hi": "“Light” के अंत में ट साफ़ बोलो।",
+    "mr": "“Light” च्या शेवटचा ट स्पष्ट म्हण."
+  },
+  {
+    "word": "My room",
+    "model": null,
+    "scene": "room",
+    "en": "Imagine a room. Describe four things in it in English.",
+    "hi": "एक कमरे की कल्पना करो। उसमें चार चीज़ों का वर्णन अंग्रेज़ी में करो।",
+    "mr": "एका खोलीची कल्पना कर. त्यातल्या चार वस्तूंचे वर्णन इंग्रजीत कर."
+  }
+]

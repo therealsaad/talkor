@@ -1,4 +1,5 @@
 import { Schema, model, Document, Types } from 'mongoose'
+import type { ClassDivision } from '../constants/class-division'
 
 export interface IStudent extends Document {
   _id: Types.ObjectId
@@ -12,8 +13,9 @@ export interface IStudent extends Document {
   authVersion: number
   grade: number // 0 = KG, 1-10 = grades
   kgAlphabetPilotEnabled?: boolean // school-admin-approved ABCD pilot only; independent of legacy KG drafts
-  kgLevel6ReleaseApproved?: boolean // school-admin approval required in addition to Level 5 completion
+  kgLevel6ReleaseApproved?: boolean // explicit principal approval; never implied by earlier KG progress
   className?: string // e.g. "4A" — display/section label, distinct from grade
+  division?: ClassDivision | null
   avatar?: string
   avatarType: 'BOY' | 'GIRL'
   status: 'active' | 'inactive'
@@ -49,6 +51,7 @@ const studentSchema = new Schema<IStudent>(
     kgAlphabetPilotEnabled: { type: Boolean, default: false },
     kgLevel6ReleaseApproved: { type: Boolean, default: false },
     className: { type: String, trim: true },
+    division: { type: String, enum: ['A', 'B', 'C', 'D'] },
     avatar: { type: String },
     avatarType: { type: String, enum: ['BOY', 'GIRL'], required: true, default: 'BOY' },
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
@@ -82,11 +85,12 @@ studentSchema.index({ pinLookup: 1 }, { unique: true, partialFilterExpression: {
 // the database constraint prevents accidental duplicates inside one roster
 // without reserving (for example) roll 1 across the whole school.
 studentSchema.index(
-  { schoolId: 1, grade: 1, className: 1, rollNumber: 1 },
-  { unique: true, name: 'student_roll_per_class_unique_v2' },
+  { schoolId: 1, grade: 1, division: 1, className: 1, rollNumber: 1 },
+  { unique: true, name: 'student_roll_per_division_unique_v3' },
 )
 studentSchema.index({ schoolId: 1, fullName: 1 })
 studentSchema.index({ schoolId: 1, grade: 1, className: 1, fullName: 1 })
+studentSchema.index({ schoolId: 1, grade: 1, division: 1, status: 1, fullName: 1 })
 studentSchema.index({ schoolId: 1, teacherId: 1, grade: 1, fullName: 1 })
 
 export const Student = model<IStudent>('Student', studentSchema)

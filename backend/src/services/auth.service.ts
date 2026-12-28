@@ -1,3 +1,5 @@
+import { isGreetingsFixture } from './greetings-review'
+import { env } from '../config/env'
 import { School } from '../models/School'
 import { Teacher } from '../models/Teacher'
 import { Student } from '../models/Student'
@@ -6,6 +8,10 @@ import { signToken } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
 import { generateCode } from '../utils/idGenerator'
 import { pinLookup } from '../utils/student-pin'
+
+export function greetingsReviewFlag(studentId: string, schoolId: string, grade: number) {
+  return isGreetingsFixture(studentId, schoolId, grade) ? { greetingsReview: true } : {}
+}
 
 export const AuthService = {
   async loginSchool(schoolCode: string, password: string) {
@@ -97,7 +103,7 @@ export const AuthService = {
     const token = signToken({ sub: student._id.toString(), role: 'STUDENT', schoolId: school._id.toString(), sv: student.authVersion || 0 })
     return {
       token,
-      student: { id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber, grade: student.grade, className: student.className, avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' },
+      student: { ...greetingsReviewFlag(student.id, school.id, student.grade), id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber, grade: student.grade, className: student.className, avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' },
       school: { id: school._id.toString(), name: school.name, code: school.code },
     }
   },
@@ -121,7 +127,9 @@ export const AuthService = {
     }
     return {
       token: signToken({ sub: student._id.toString(), role: 'STUDENT', schoolId: student.schoolId.toString(), sv: student.authVersion || 0 }),
-      student: { id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber, grade: student.grade, className: student.className, avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' },
+      student: {
+        ...greetingsReviewFlag(student.id, school.id, student.grade),
+        id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber, grade: student.grade, className: student.className, avatar: student.avatar || `/talkora/characters/students/${(student.avatarType || 'BOY').toLowerCase()}/canonical.png`, avatarType: student.avatarType || 'BOY' },
       school: { id: school._id.toString(), name: school.name, code: school.code },
     }
   },

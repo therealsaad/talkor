@@ -1,23 +1,16 @@
 {
   "levelId": "g00-l06",
-  "status": "local-video-added-review-pending",
+  "status": "staff-preview-ready",
   "assetsRoot": "/lessons/kg/level-06/",
-  "introVideo": "backend/private-media/kg/level-06/vowels-introduction.mp4",
-  "background": "/lessons/kg/level-05/level-05-jungle-background.png",
-  "teachingBoard": "CSS-built; no board image required",
-  "images": [
-    "/lessons/kg/pictures/level-1/apple.webp",
-    "/kg/pictures/level-2/elephant.svg",
-    "/kg/pictures/level-3/orange.svg"
-  ],
+  "introVideo": "/lessons/kg/level-06/vowels-introduction.mp4",
+  "images": [],
   "animations": [],
   "audio": [],
   "music": null,
-  "missingIllustrations": ["igloo", "umbrella"],
   "recommended": {
     "julieAnimations": "/miss-julie-animations",
     "dynamicFeedback": "azure-uncached",
-    "preauthoredTTS": null
+    "preauthoredTTS": "S3 CDN"
   },
-  "note": "The introduction is stored outside the public web root and streamed locally through the authenticated backend in non-production. Level 6 remains a draft and student access additionally requires same-school approval and Level 5 completion. Approve missing illustrations before publication."
+  "note": "Public introduction. Student progression requires authenticated completion."
 }

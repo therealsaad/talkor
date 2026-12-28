@@ -27,3 +27,11 @@ test('Class 1 cannot skip a voice turn by muting or reusing an in-flight ID', as
   assert.match(engine, /if \(!audioEnabled && experienceId === 'g01-l01'\)/)
   assert.match(engine, /Teacher audio is required for this voice-first lesson/)
 })
+
+test('AI and evaluated student replies never use the fixed narration path', async () => {
+  const engine = await read('../../components/lessons/lesson-experience.tsx')
+  assert.match(engine, /voicePriority: result \? 'CONVERSATION' : 'FEEDBACK'/)
+  const voice = await read('../../services/voice-service.ts')
+  assert.match(voice, /assertLiveAzureProvider\(response, priority, Boolean\(teacherSessionId\)\)/)
+  assert.match(voice, /provider !== 'azure-neerja' && provider !== 'azure'/)
+})

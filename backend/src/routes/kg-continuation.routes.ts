@@ -15,6 +15,7 @@ router.post('/6/preview/attempt', requireRole('TEACHER', 'SCHOOL_ADMIN'), KGCont
 router.use(requireRole('STUDENT'))
 router.get('/overview', KGContinuationController.overview)
 router.get('/:level/state', KGContinuationController.getState)
+router.get('/:level/video/playback', KGContinuationController.videoPlayback)
 router.post('/:level/intro/start', KGContinuationController.startIntro)
 router.post('/:level/intro/complete', KGContinuationController.completeIntro)
 router.get('/:level/narration/:id', KGContinuationController.narration)

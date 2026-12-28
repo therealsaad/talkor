@@ -30,6 +30,7 @@ import { class1TeachingCue } from '@/features/lessons/grades/class-01/level-01/f
 import { Class1StorybookBoard } from '@/features/lessons/grades/class-01/level-01/first-day-storybook-board'
 import { FirstDayClassroom } from '@/features/lessons/grades/class-01/level-01/FirstDayClassroom'
 import { FirstDayPoemClassroom } from '@/features/lessons/grades/class-01/level-01/FirstDayPoemClassroom'
+import { Class2StudentWorld } from '@/features/lessons/grades/class-02/level-01/Class2StudentWorld'
 import {
   getWarmupPrompts,
   isWarmupActivity,
@@ -42,6 +43,7 @@ import {
 export interface ImmersiveLessonStageProps {
   activity: ActivityItem
   experienceId?: string
+  localDraftAcceptance?: boolean
   canonicalPrompt?: string
   index: number
   totalActivities: number
@@ -75,12 +77,15 @@ export interface ImmersiveLessonStageProps {
   isRetry: boolean
   conversationTurn: number
   xpEarned: number
+  canInterruptTeacher?: boolean
+  onInterruptTeacher?: () => void
+  acousticBargeIn?: { enabled: boolean; listening: boolean; unavailable: boolean; toggle: () => void }
   onStartMic: () => void
   poemRecitalChunk?: number
   onStopMic: () => void
   onReplayJulie: () => void
   onSelectChoice: (choice: string) => void
-  onSubmitText: (text: string) => void
+  onSubmitText: (text: string, detectedLanguage?: 'en-IN' | 'hi-IN' | 'mr-IN') => void
   onAdvance: () => void
   onReplayFromStart?: () => void
   onSpeakText?: (text: string, key?: string) => Promise<void>
@@ -95,50 +100,51 @@ type DialogueTurn = {
   julieAnswer?: string
 }
 
-export function ImmersiveLessonStage({
-  activity,
-  experienceId,
-  canonicalPrompt = '',
-  index,
-  totalActivities,
-  skippedPictureActivityCount = 0,
-  julieMessage,
-  julieState,
-  isJulieSpeaking,
-  audioEnabled = true,
-  transcript,
-  studentTurnText,
-  avatarType,
-  studentName,
-  statusText,
-  waitInvitation,
-  feedback,
-  modelSentence,
-  expectedPhrase,
-  seconds,
-  isRecording,
-  isProcessing,
-  teacherReady = false,
-  requiresVoiceResponse = false,
-  spokenWarmupAnswer = null,
-  onResumeListening = () => undefined,
-  needsAudioGesture = false,
-  onEnableAudio = () => undefined,
-  isCompleted,
-  isRetry,
-  conversationTurn,
-  xpEarned,
-  onStartMic,
-  poemRecitalChunk = 0,
-  onStopMic,
-  onReplayJulie,
-  onSelectChoice,
-  onSubmitText,
-  onAdvance,
-  onReplayFromStart,
-  onSpeakText = async () => undefined,
-  onLocalComplete = () => undefined,
-}: ImmersiveLessonStageProps) {
+export function ImmersiveLessonStage(props: ImmersiveLessonStageProps) {
+  const {
+    activity,
+    experienceId,
+    canonicalPrompt = '',
+    index,
+    totalActivities,
+    skippedPictureActivityCount = 0,
+    julieMessage,
+    julieState,
+    isJulieSpeaking,
+    audioEnabled = true,
+    transcript,
+    studentTurnText,
+    avatarType,
+    studentName,
+    statusText,
+    waitInvitation,
+    feedback,
+    modelSentence,
+    expectedPhrase,
+    seconds,
+    isRecording,
+    isProcessing,
+    teacherReady = false,
+    requiresVoiceResponse = false,
+    spokenWarmupAnswer = null,
+    onResumeListening = () => undefined,
+    needsAudioGesture = false,
+    onEnableAudio = () => undefined,
+    isCompleted,
+    isRetry,
+    conversationTurn,
+    xpEarned,
+    onStartMic,
+    poemRecitalChunk = 0,
+    onStopMic,
+    onReplayJulie,
+    onSelectChoice,
+    onSubmitText,
+    onAdvance,
+    onReplayFromStart,
+    onSpeakText = async () => undefined,
+    onLocalComplete = () => undefined,
+  } = props
   const reduceMotion = useReducedMotion()
   const [typedInput, setTypedInput] = useState('')
   const [spelledWord, setSpelledWord] = useState('')
@@ -447,6 +453,7 @@ export function ImmersiveLessonStage({
       total={totalActivities}
     />
   }
+  if (experienceId === 'g02-l01') return <Class2StudentWorld {...props} />
   if (isClass1Classroom) {
     // Old "AM/AN" database rows must never masquerade as the approved
     // First Day chapter. Keep students safe until the reviewed v3 migration.

@@ -2,6 +2,10 @@ import { ApiError } from '../../utils/ApiError'
 import { chooseTalkoraBilingualVoice } from './class1-voice-language'
 import { logger } from '../../utils/logger'
 import { errorCategory } from '../../utils/error-category'
+import { openAzureAudioStream } from './azure-audio-stream'
+import { azureSpeechPool, persistentAzureEnabled } from './azure-speech-pool'
+import { framedAzureAudio } from './azure-framed-audio'
+import { acquireAzureRest, leasedAzureResponse } from './azure-capacity'
 import type { VoiceProvider, VoiceStreamResult, VoiceSynthesisResult } from './VoiceProvider'
 
 function escapeXml(text: string): string {
@@ -38,12 +42,11 @@ export class AzureVoiceProvider implements VoiceProvider {
     }
   }
 
-  private async generate(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false): Promise<Buffer> {
+  private buildSsml(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, englishReturn?: string): string {
     const s = this.settings()
     if (!s.key) throw ApiError.provider('Azure Speech is not configured')
     const selected = chooseTalkoraBilingualVoice(text, s.voice, class1Lesson, language)
 
-    const url = `https://${s.region}.tts.speech.microsoft.com/cognitiveservices/v1`
     // The poem is a *rhythmic spoken recitation*, not synthesized singing.
     // The same Azure Neural voice recites every line; approved lesson context
     // alone enables a measured tempo and line-to-line breathing pauses.
@@ -70,15 +73,26 @@ export class AzureVoiceProvider implements VoiceProvider {
           .map((line, index) =>
             voiceNode(/[\u0900-\u097F]/u.test(line) ? selected.voice : s.voice, line, index > 0))
           .join('')
+      : class1Lesson && englishReturn && (selected.locale === 'hi-IN' || selected.locale === 'mr-IN')
+        ? voiceNode(selected.voice, text) + voiceNode(s.voice, englishReturn, true)
       : practice && practice[1].trim()
         ? voiceNode(selected.voice, practice[1].trim()) + voiceNode('en-IN-NeerjaNeural', practice[2].trim())
         : voiceNode(selected.voice, text)
-    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${selected.locale}">${content}</speak>`
+    return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${selected.locale}">${content}</speak>`
+  }
 
+  private async requestAudio(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal, englishReturn?: string): Promise<Response> {
+    const s = this.settings()
+    const ssml = this.buildSsml(text, kindergarten, class1Lesson, language, poemRecitation, englishReturn)
+    const url = `https://${s.region}.tts.speech.microsoft.com/cognitiveservices/v1`
+
+    const timeout = AbortSignal.timeout(kindergarten ? Math.max(5000, Math.min(45000, Number(process.env.KG_AZURE_TTS_TIMEOUT_MS || 25000))) : s.timeoutMs)
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout
+    const lease = await acquireAzureRest(requestSignal)
     let response: Response
     try {
       response = await fetch(url, {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         headers: {
           'Ocp-Apim-Subscription-Key': s.key,
           'Content-Type': 'application/ssml+xml',
@@ -86,19 +100,27 @@ export class AzureVoiceProvider implements VoiceProvider {
           'User-Agent': 'Talkora',
         },
         body: ssml,
-        signal: AbortSignal.timeout(kindergarten ? Math.max(5000, Math.min(45000, Number(process.env.KG_AZURE_TTS_TIMEOUT_MS || 25000))) : s.timeoutMs),
+        signal: requestSignal,
       })
     } catch (error) {
+      lease?.()
       logger.warn('Azure TTS request failed', { errorCategory: errorCategory(error) })
       throw ApiError.provider('TTS_SERVICE_UNAVAILABLE')
     }
 
     if (!response.ok) {
+      lease?.()
       await response.body?.cancel().catch(() => undefined)
       logger.warn('Azure TTS returned an error', { status: response.status })
       throw ApiError.provider('TTS_GENERATION_FAILED')
     }
 
+    try { return lease ? leasedAzureResponse(response, lease, requestSignal) : response }
+    catch (error) { lease?.(); await response.body?.cancel().catch(() => undefined); throw error }
+  }
+
+  private async generate(text: string, kindergarten = false, class1Lesson = false, language?: string, poemRecitation = false, signal?: AbortSignal, englishReturn?: string): Promise<Buffer> {
+    const response = await this.requestAudio(text, kindergarten, class1Lesson, language, poemRecitation, signal, englishReturn)
     const audio = Buffer.from(await response.arrayBuffer())
     // A 200 response is not enough: an empty payload produces a silent student
     // screen even though the provider appears healthy in API/network logs.
@@ -140,19 +162,45 @@ export class AzureVoiceProvider implements VoiceProvider {
     }
   }
 
-  async synthesizeStream(text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean }): Promise<VoiceStreamResult> {
+  /** Only the authorized, nonfinal support route calls this negotiated transport. */
+  openSupportStream(text: string, language: string, signal?: AbortSignal, englishReturn?: string): VoiceStreamResult {
+    const s = this.settings()
+    if (!s.key || s.format !== 'audio-24khz-48kbitrate-mono-mp3') throw ApiError.provider('TTS_PROGRESSIVE_FORMAT_UNAVAILABLE')
+    const ssml = this.buildSsml(text, false, true, language, false, englishReturn)
+    return {
+      provider: this.name, contentType: 'application/x-ndjson',
+      body: framedAzureAudio({
+        signal,
+        sdk: persistentAzureEnabled() ? (events, abort) => azureSpeechPool.synthesize(s, ssml, s.timeoutMs, abort, events) : undefined,
+        rest: async abort => openAzureAudioStream(await this.requestAudio(text, false, true, language, false, abort, englishReturn), 'audio/mpeg'),
+      }),
+    }
+  }
+
+  async synthesizeStream(text: string, options?: { conversation?: boolean; class1Lesson?: boolean; language?: string; poemRecitation?: boolean; progressive?: boolean; persistent?: boolean; signal?: AbortSignal; englishReturn?: string }): Promise<VoiceStreamResult> {
     const normalized = text.trim()
     if (!normalized) throw ApiError.badRequest('text is required')
     if (!this.settings().key) throw ApiError.provider('Azure Speech is not configured')
 
-    const audio = await this.generate(normalized, false, options?.class1Lesson === true, options?.language, options?.poemRecitation === true)
+    const persistent = options?.persistent && options.conversation && persistentAzureEnabled()
+    const settings = this.settings()
+    const prepared = persistent ? await azureSpeechPool.synthesize(settings,
+      this.buildSsml(normalized, false, options?.class1Lesson === true, options?.language, options?.poemRecitation === true, options?.englishReturn),
+      settings.timeoutMs, options?.signal) : null
+    if (options?.signal?.aborted) throw ApiError.provider('TTS_CANCELLED')
+    const body = prepared ? streamFromBuffer(prepared) : options?.progressive && options.conversation
+      ? await openAzureAudioStream(await this.requestAudio(normalized, false, options.class1Lesson === true,
+          options.language, options.poemRecitation === true, options.signal, options.englishReturn), this.contentType())
+      : streamFromBuffer(await this.generate(normalized, false, options?.class1Lesson === true,
+          options?.language, options?.poemRecitation === true, options?.signal, options?.englishReturn))
 
     return {
-      body: streamFromBuffer(audio),
+      body,
       contentType: this.contentType(),
       provider: this.name,
       metadata: {
         'x-talkora-cache': 'BYPASS',
+        ...(persistent ? { 'x-talkora-azure-transport': prepared ? 'SDK-WEBSOCKET' : 'REST-FALLBACK' } : {}),
         'x-talkora-voice-id': chooseTalkoraBilingualVoice(text, this.settings().voice, options?.class1Lesson === true, options?.language).voice,
       },
     }

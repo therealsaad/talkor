@@ -50,7 +50,7 @@ test('completed revision verifies own student progress and uses server-controlle
   assert.match(continuationRouter, /router\.get\('\/:level\/review\/narration\/:id', KGContinuationController\.reviewNarration\)/)
   assert.match(level2Controller, /currentIndex: LEVEL2_LETTERS\.length, completedAt: \{ \$exists: true \}/)
   assert.match(continuationController, /completedAt: \{ \$exists: true \}/)
-  assert.match(continuationController, /getKGContinuationNarration\(level, req\.params\.id\)/)
+  assert.match(continuationController, /getKGContinuationNarration\(level, narrationId, language\)/)
   assert.doesNotMatch(level2Controller.slice(level2Controller.indexOf('  reviewNarration:'), level2Controller.indexOf('  attempt:')), /KGLevel2Attempt\.create|updateOne|setOnInsert/)
   assert.doesNotMatch(continuationController.slice(continuationController.indexOf('  reviewNarration:'), continuationController.indexOf('  attempt:')), /KGContinuationAttempt\.create|updateOne|setOnInsert/)
 })

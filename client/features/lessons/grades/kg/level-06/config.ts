@@ -6,20 +6,20 @@ export const config = {
   "grade": 0,
   "level": 6,
   "gradeLabel": "Kindergarten",
-  "title": "The Vowels",
-  "editorialStatus": "draft",
+  "title": "Vowel Introduction",
+  "editorialStatus": "existing-runtime",
   "studentPlayable": false,
-  "description": "A jungle-garden introduction to A, E, I, O and U, taught one at a time.",
+  "description": "Miss Julie introduces A, E, I, O and U in a sequential vowel lesson.",
   "syllabus": {
     "objectives": [
-      "Recognize and speak the five English vowels in sequence.",
-      "Listen to Miss Julie model one displayed vowel, then repeat it into the microphone.",
-      "Advance only after the current vowel is correctly recognized."
+      "Listen to Miss Julie introduce the vowels A, E, I, O and U.",
+      "Say the currently displayed vowel into the microphone.",
+      "Advance automatically after a correct answer without extra activities."
     ],
     "skills": [
       "listening",
       "speaking",
-      "letter-recognition"
+      "phonemic-awareness"
     ],
     "boardReviewRequired": true,
     "sourceBook": null,
@@ -27,21 +27,21 @@ export const config = {
     "syllabusVerified": false
   },
   "experience": {
-    "themeId": "kg-06-vowel-garden",
-    "world": "Jungle Garden",
-    "sceneDescription": "Reuse the standalone jungle background and a CSS-built teaching board.",
+    "themeId": "kg-06-vowel-introduction",
+    "world": "Rainbow Valley",
+    "sceneDescription": "sky bridges, color ribbons and clouds",
     "layout": "big-board",
     "palette": {
-      "background": "#eaf2d8",
-      "backgroundDeep": "#29553a",
-      "primary": "#9a5c2e",
-      "secondary": "#55a875",
-      "accent": "#f1bd45",
-      "ink": "#233b31",
-      "surface": "#fff9e8"
+      "background": "#fcd2c2",
+      "backgroundDeep": "#e6bc91",
+      "primary": "#8f4225",
+      "secondary": "#5db853",
+      "accent": "#d4f536",
+      "ink": "#183246",
+      "surface": "#ffffff"
     },
-    "motif": "leaves-and-vowels",
-    "animationMood": "gentle",
+    "motif": "rainbow",
+    "animationMood": "bounce",
     "musicMood": "gentle-marimba",
     "useReducedMotionFallback": true,
     "minTouchTargetPx": 48
@@ -53,11 +53,12 @@ export const config = {
     "introRequired": true,
     "introMustComplete": true,
     "speechLanguage": "en-IN",
-    "beginnerHindiSupport": false,
+    "beginnerHindiSupport": true,
     "spontaneousFeedbackTTS": "azure-uncached",
-    "staticAudioStrategy": "azure-uncached",
+    "staticAudioStrategy": "s3-first-with-azure-fallback",
     "sendMicrophoneAudioToBackend": true,
-    "homeworkRequired": false
+    "homeworkRequired": true
   },
-  "staffOnlyPreview": true
+  "staffOnlyPreview": true,
+  "studentReleaseGate": "kg-level6-principal-approval"
 } as const satisfies LevelDesignConfig

@@ -1,5 +1,8 @@
 import { Types } from 'mongoose'
 import { StudentMemory } from '../models/StudentMemory'
+import { ActivityAttempt } from '../models/ActivityAttempt'
+import { Conversation } from '../models/Conversation'
+import { summarizeLearningRecall } from './learning-recall'
 
 export type PersonalMemoryCandidate = {
   key:
@@ -94,6 +97,20 @@ export function relevantMemoryKeys(requiredConcepts: string[]) {
 }
 
 export const MemoryService = {
+  /** Caller supplies server-authorized IDs, never a browser memory scope.
+   * All grades/levels share this reader; no new collections or writes. */
+  async scopedLearningRecall(input: { studentId: string; classId: string; levelId: string; lessonId: string; activityId?: string }) {
+    const scope = { studentId: input.studentId, lessonId: input.lessonId,
+      ...(input.activityId ? { activityId: input.activityId } : {}) }
+    const [attempts, conversations] = await Promise.all([
+      ActivityAttempt.find({ ...scope, classId: input.classId, levelId: input.levelId })
+        .sort({ createdAt: -1, _id: -1 }).limit(8).select('correct hintsUsed submittedAt -_id').lean(),
+      Conversation.find({ ...scope, status: 'COMPLETED', mode: { $in: ['LESSON', 'PRACTICE'] } })
+        .sort({ updatedAt: -1, _id: -1 }).limit(4).select('skillEvidence.support skillEvidence.turn -_id').lean(),
+    ])
+    return summarizeLearningRecall({ scope: input.activityId ? 'ACTIVITY' : 'LESSON',
+      attempts, conversations, now: new Date() })
+  },
   async listForStudent(studentId: string) {
     return StudentMemory.find({ studentId })
       .sort('-lastReinforcedAt')

@@ -1,6 +1,9 @@
 import dotenv from 'dotenv'
 dotenv.config()
 
+const nodeEnv = process.env.NODE_ENV ?? 'development'
+const isProd = nodeEnv === 'production'
+
 function required(name: string, fallback?: string): string {
   const value = process.env[name] ?? fallback
   if (value === undefined) {
@@ -9,9 +12,11 @@ function required(name: string, fallback?: string): string {
   return value
 }
 
+const clientUrl = required('CLIENT_URL', isProd ? undefined : 'http://localhost:3000')
+
 export const env = {
-  nodeEnv: process.env.NODE_ENV ?? 'development',
-  isProd: process.env.NODE_ENV === 'production',
+  nodeEnv,
+  isProd,
   port: Number(process.env.PORT ?? 5000),
 
   mongodbUri: required('MONGODB_URI', process.env.NODE_ENV === 'test' ? 'mongodb://localhost:27017/talkora-test' : undefined),
@@ -25,7 +30,7 @@ export const env = {
     .map((value) => value.trim().toLowerCase())
     .filter((value) => /^[a-f0-9]{24}$/.test(value)),
 
-  clientUrl: process.env.CLIENT_URL ?? 'http://localhost:3000',
+  clientUrl,
   smtpHost: process.env.SMTP_HOST ?? '',
   smtpPort: Number(process.env.SMTP_PORT ?? 587),
   smtpSecure: (process.env.SMTP_SECURE ?? 'false').toLowerCase() === 'true',

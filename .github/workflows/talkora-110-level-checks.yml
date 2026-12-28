@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/phase11-voice-capacity']
   workflow_dispatch:
 jobs:
   structure:
@@ -19,7 +19,11 @@ jobs:
         run: node --test tools/tests/run-ci-locally.test.mjs
       - name: Keep lesson videos and images light for slow connections
         run: node tools/check-asset-budget.mjs
-      - name: Validate all 110 level workspaces and mapping boundaries
+      - name: Validate active 64-level Spoken V2 development scope and generated manifest
+        run: node tools/sync-spoken-v2-manifest.cjs --check
+      - name: Verify V2 scope, localized content and legacy isolation
+        run: node --test tools/tests/spoken-v2-scope.test.cjs tools/tests/spoken-v2-story.test.cjs
+      - name: Legacy regression - validate all 110 level workspaces and mapping boundaries
         run: node tools/verify-110-levels.cjs
   frontend:
     runs-on: ubuntu-latest
@@ -37,11 +41,14 @@ jobs:
         working-directory: client
       - run: pnpm build
         working-directory: client
+      - name: Verify Spoken V2 story navigation and independent practice boundaries
+        run: node --test tests/ui/spoken-v2-story-state.test.mjs tests/colours-workshop.test.mjs tests/colours-live-rehearsal.test.mjs
+        working-directory: client
       - name: Guard development-only classroom preview and static asset
         run: node --test tests/ui/classroom-preview-production-gate.test.mjs
         working-directory: client
       - name: Verify shared staff curriculum explorer and student boundaries
-        run: node --test tests/curriculum-explorer.test.mjs tests/lesson-registry.test.mjs tests/frontend-safety-contract.test.mjs tests/ui/school-curriculum-map-page.test.mjs
+        run: node --test tests/curriculum-explorer.test.mjs tests/lesson-registry.test.mjs tests/frontend-safety-contract.test.mjs tests/ui/school-curriculum-map-page.test.mjs tests/class2-student-integration.test.mjs
         working-directory: client
       - name: Verify staff login, filters, coverage and student restrictions in real Chromium
         run: node --test tests/staff-explorer.browser.test.mjs
@@ -125,7 +132,7 @@ jobs:
         run: node --test tests/ui/class1-voice-runtime-contract.test.mjs
         working-directory: client
       - name: Verify Class 1 signed feedback waits for complete playback and isolates logins
-        run: node --test tests/ui/class1-feedback-receipt.test.mjs
+        run: node --test tests/ui/class1-feedback-receipt.test.mjs tests/ui/teacher-interruption.test.mjs tests/ui/progressive-azure-audio.test.mjs tests/ui/guided-realtime-deadline.test.mjs tests/ui/adaptive-revision-session.test.mjs tests/voice-turn-safety.test.mjs
         working-directory: client
       - name: Verify bundled First Day intro staging and mandatory playback gate
         run: node --test tests/ui/class1-bundled-firstday-intro.test.mjs
@@ -177,6 +184,20 @@ jobs:
         working-directory: backend
       - run: pnpm build
         working-directory: backend
+      - name: Verify isolated cloud Qwen pilot contract (offline)
+        run: node --test tests/cloud-qwen-pilot.node.test.mjs
+        working-directory: backend
+      - name: Verify live classroom semantic readiness, scoped help and signed final-ACK recovery
+        run: pnpm exec jest --runInBand tests/unit/classTwoTeachingHelp.test.ts tests/unit/cloudDeployment.test.ts tests/unit/voiceLifecycle.test.ts tests/integration/greetingsReview.test.ts tests/integration/myHomeVoice.test.ts tests/unit/class2ReleaseReview.test.ts tests/integration/class2Publication.test.ts
+        working-directory: backend
+      - name: Validate Spoken V2 curriculum contract and multilingual overlay
+        run: pnpm exec jest --runInBand tests/unit/spokenV2Curriculum.test.ts tests/unit/phase9Classroom.test.ts tests/unit/adaptiveLearning.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/realtimeSttProtocol.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/spokenV2Localization.test.ts tests/unit/spokenV2HelloVoice.test.ts tests/unit/spokenV2Media.test.ts tests/unit/spokenV2TeachingRegistry.test.ts tests/unit/coloursAuthoring.test.ts tests/unit/teacherCurriculumAdapters.test.ts tests/unit/coloursGuidedProgress.test.ts tests/unit/coloursNarrationReview.test.ts tests/unit/coloursBrainEncouragement.test.ts tests/unit/voiceServiceOrigins.test.ts tests/unit/guidedClassroomReceipts.test.ts tests/unit/guidedClassroom.test.ts tests/unit/semanticAnswerEvaluator.test.ts tests/unit/universalSemanticAnswer.test.ts tests/unit/semanticIntelligence.test.ts tests/unit/qwenWarmup.test.ts tests/unit/class2Qwen.test.ts tests/unit/qwenFirstValidation.test.ts tests/unit/semanticExpandedAcceptance.test.ts tests/unit/semanticHelloLessonWide.test.ts tests/unit/semanticColoursLessonWide.test.ts tests/unit/reviewedCurriculumIntegration.test.ts tests/unit/universalDraftPractice.test.ts
+        working-directory: backend
+      - name: Verify authenticated Colours progress with isolated real Mongo
+        run: pnpm exec jest --runInBand tests/integration/coloursAuthenticatedProgress.test.ts tests/integration/helloGuidedBagResume.test.ts
+        working-directory: backend
+        env:
+          TALKORA_CHECKPOINT_TEST_MONGO_URI: mongodb://127.0.0.1:27017
       - name: Verify real KG latency report only aggregates correlated timings and cannot leak speech
         run: node --test tests/kg-turn-latency-report.node.test.mjs
         working-directory: backend
@@ -227,8 +248,10 @@ jobs:
       - name: Verify KG signed audio feedback receipt against session switching and expiration
         run: pnpm exec jest --runInBand tests/unit/kgFeedbackReceipt.test.ts
         working-directory: backend
-      - name: Verify KG1 audio receipt is required before correct-answer progress
-        run: pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'requires generated voice receipt'
+      - name: Verify live Azure-only voice, Priya authoring and audio receipt safeguards
+        run: |
+          pnpm exec jest --runInBand tests/unit/liveTeacherAzureOnly.test.ts tests/unit/priyaCurriculumManifest.test.ts tests/unit/sharedGroundedContext.test.ts tests/unit/azureProgressiveAudio.test.ts
+          pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'requires generated voice receipt|never substitutes Priya'
         working-directory: backend
       - name: Verify KG1 frozen Qwen feedback survives retries, process crashes, and resumed lab sessions
         run: pnpm exec jest --runInBand tests/integration/kgAlphabetAudio.test.ts -t 'blocks duplicate submission|recovers an orphaned|never overwrites a recovered|resumes only the current unacknowledged|does not resume stale'
@@ -317,7 +340,7 @@ jobs:
         run: pnpm exec jest --runInBand tests/unit/firstDayEvidence.test.ts
         working-directory: backend
       - name: Verify server-side First Day voice acknowledgment and no premature progress
-        run: pnpm exec jest --runInBand tests/unit/class1AudioAck.test.ts
+        run: pnpm exec jest --runInBand tests/unit/class1AudioAck.test.ts tests/unit/class2AudioAck.test.ts tests/unit/lessonAudioReceipt.test.ts tests/unit/class2NarrationManifest.test.ts tests/unit/class2DraftTeachingFallback.test.ts
         working-directory: backend
       - name: Verify audio stream, Azure payload and audio-format regression tests
         run: pnpm exec jest --runInBand tests/voice-response-stream.test.ts tests/class1-azure-audio.test.ts tests/voice-audio-format.test.ts
@@ -350,3 +373,5 @@ jobs:
       - name: Verify local Priya voice preflight and model/hardware readiness
         run: pnpm exec jest --runInBand tests/priya-tts-health.test.ts
         working-directory: backend
+
+

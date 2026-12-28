@@ -18,6 +18,8 @@ import {
   Wand2,
   UsersRound,
 } from 'lucide-react'
+import {apiClient,getStoredToken,AUTH_INVALIDATED_EVENT} from '@/lib/api-client'
+import type {RevisionPlan} from '@/features/lessons/adaptive-revision-session'
 import { practiceService, type MistakeItem } from '@/services/practice-service'
 import { aiService } from '@/services/ai-service'
 import { curriculumService } from '@/services/curriculum-service'
@@ -40,7 +42,19 @@ interface PracticeCard {
 }
 
 export default function PracticeHubPage() {
-  const { student } = useAuth()
+  const { student, status, role } = useAuth()
+  const [revisionAvailable,setRevisionAvailable]=useState(false)
+  useEffect(()=>{
+    setRevisionAvailable(false)
+    if(status!=='authenticated'||role!=='STUDENT'||student?.grade!==1)return
+    const controller=new AbortController(),token=getStoredToken()
+    const cancel=()=>{controller.abort();setRevisionAvailable(false)}
+    window.addEventListener(AUTH_INVALIDATED_EVENT,cancel)
+    void apiClient<RevisionPlan>('/spoken-v2-student/learning-memory/plan',{signal:controller.signal}).then(plan=>{
+      if(!controller.signal.aborted&&getStoredToken()===token)setRevisionAvailable(plan.units.length>0)
+    }).catch(()=>undefined)
+    return ()=>{controller.abort();window.removeEventListener(AUTH_INVALIDATED_EVENT,cancel)}
+  },[status,role,student?.id,student?.grade])
   const [mistakes, setMistakes] = useState<MistakeItem[]>([])
   const [recommendation, setRecommendation] = useState('')
   const [currentLessonId, setCurrentLessonId] = useState('1')
@@ -101,6 +115,7 @@ export default function PracticeHubPage() {
   }
 
   const practiceCards: PracticeCard[] = [
+    ...(revisionAvailable?[{id:'revision',title:'Review with Miss Julie',subtitle:'Practise your familiar words and sentences again',icon:<RefreshCcw size={26}/>,color:'#1679d0',gradient:'linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)',href:'/student/practice/revision'}]:[]),
     {
       id: 'speaking',
       title: 'Speaking Studio',

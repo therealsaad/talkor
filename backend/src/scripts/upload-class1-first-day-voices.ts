@@ -29,6 +29,8 @@ async function main() {
       console.log('VERIFIED', line.id); continue
     }
     if (!upload) { console.log('DRY RUN', line.id, bytes.length); continue }
+    if (line.source !== 'python-8001' || line.language !== 'en-IN')
+      throw new Error('New prerecorded audio must use Priya; existing localized Azure objects are read-only.')
     await S3Service.putAudio(line.s3Key, bytes, type,
       { provider: line.source, level: 'g01-l01', revision: 'v3', sha256: digest }, '*')
     console.log('UPLOADED', line.id)

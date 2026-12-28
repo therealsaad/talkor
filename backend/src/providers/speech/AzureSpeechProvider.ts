@@ -12,6 +12,7 @@ export class AzureSpeechProvider implements SpeechRecognitionProvider {
     audioBase64: string
     mimeType?: string
     durationMs?: number
+    languageCode?: 'en-IN' | 'hi-IN' | 'mr-IN'
   }) {
     const key = env.azureSpeechKey.trim()
     if (!key) throw ApiError.provider('Azure Speech is not configured')
@@ -29,7 +30,12 @@ export class AzureSpeechProvider implements SpeechRecognitionProvider {
     const endpoint = `https://${region}.api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=${API_VERSION}`
     const form = new FormData()
     form.append('audio', new Blob([bytes], { type: mimeType }), `student-speech.${extension}`)
-    form.append('definition', JSON.stringify({ locales: [env.azureSpeechSttLocale] }))
+    const locale = input.languageCode === 'hi-IN' || input.languageCode === 'mr-IN'
+      ? input.languageCode
+      : input.languageCode === 'en-IN'
+        ? 'en-IN'
+        : env.azureSpeechSttLocale
+    form.append('definition', JSON.stringify({ locales: [locale] }))
 
     const startedAt = Date.now()
     let response: Response

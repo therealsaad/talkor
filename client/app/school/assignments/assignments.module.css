@@ -1,0 +1,29 @@
+.root { display: grid; gap: 18px; min-width: 0; }
+.metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.toolbar { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.toolbar input, .toolbar select, .form input, .form select, .form textarea { min-height: 42px; border: 1px solid #d5e5f2; border-radius: 10px; background: white; color: #102a43; padding: 10px 12px; }
+.toolbar input { min-width: 220px; }
+.toolbar select { min-width: 150px; }
+.tabs { display:flex; gap:6px; overflow-x:auto; border-bottom:1px solid #d5e5f2; }
+.tabs button { border:0; background:transparent; color:#64748b; padding:10px 12px; font-weight:700; white-space:nowrap; }
+.tabs button.active { color:#0757b5; border-bottom:2px solid #168bff; }
+.form { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:12px; }
+.form label { display:grid; gap:6px; color:#334155; font-size:13px; font-weight:700; }
+.form textarea { min-height:92px; resize:vertical; }
+.wide { grid-column:1 / -1; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; }
+.primary, .secondary, .danger { border:0; border-radius:10px; min-height:40px; padding:9px 13px; font-weight:800; cursor:pointer; }
+.primary { background:#168bff; color:white; }
+.secondary { background:#eaf4fc; color:#0757b5; }
+.danger { background:#fff1f2; color:#dc2626; }
+.tableWrap { overflow-x:auto; }
+.table { width:100%; border-collapse:collapse; min-width:760px; }
+.table th, .table td { text-align:left; padding:12px; border-bottom:1px solid #edf3f8; font-size:13px; }
+.table th { color:#64748b; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+.detail { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(280px,.6fr); gap:16px; }
+.card { background:white; border:1px solid #d5e5f2; border-radius:12px; padding:16px; }
+.recipients { display:grid; gap:8px; max-height:420px; overflow:auto; }
+.recipient { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:10px; border:1px solid #edf3f8; border-radius:10px; }
+.empty { padding:32px; text-align:center; color:#64748b; }
+@media(max-width:1024px){ .metrics{grid-template-columns:repeat(3,minmax(0,1fr));}.detail{grid-template-columns:1fr;} }
+@media(max-width:640px){ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));}.form{grid-template-columns:1fr}.toolbar input{min-width:100%;}.wide{grid-column:auto;} }

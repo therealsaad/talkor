@@ -23,6 +23,7 @@ export interface AuthSession {
     id: string
     fullName: string
     rollNumber?: string
+    greetingsReview?: boolean
     grade: number
     className?: string
     studentCode?: string

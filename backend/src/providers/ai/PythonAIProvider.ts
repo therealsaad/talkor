@@ -1,3 +1,4 @@
+import { brainOrigin } from '../../config/voice-service-origins'
 import { env } from '../../config/env'
 import { aiStructuredResponseSchema } from '../../schemas/ai.schema'
 import { AIStructuredResponse } from '../../types'
@@ -9,6 +10,7 @@ import { errorCategory } from '../../utils/error-category'
 import { lessonTeachingContextSchema } from '../../services/lesson-teaching-context'
 import { logger } from '../../utils/logger'
 import { randomUUID } from 'node:crypto'
+import { voiceTiming } from '../../services/voice-latency-context'
 
 export class PythonAIProvider implements AIProvider {
   name = 'python-qwen'
@@ -33,7 +35,7 @@ export class PythonAIProvider implements AIProvider {
       throw ApiError.provider('CLASS1_AI_SERVICE_AUTH_NOT_CONFIGURED')
     }
     const baseUrl = pilotEnabled && isClass1Pilot
-      ? process.env.TALKORA_CLASS1_AI_URL || 'http://127.0.0.1:8002'
+      ? brainOrigin()
       : env.aiServiceUrl
     if (context.teachingContext) {
       const checked = lessonTeachingContextSchema.safeParse(context.teachingContext)
@@ -54,6 +56,7 @@ export class PythonAIProvider implements AIProvider {
             ...(serviceKey ? { 'X-Talkora-Service-Key': serviceKey } : {}),
           },
           signal: controller.signal,
+          ...(isClass1Pilot ? { redirect: 'error' as const } : {}),
           body: JSON.stringify({
             studentName: context.studentName,
             grade: context.grade,
@@ -159,11 +162,13 @@ export class PythonAIProvider implements AIProvider {
       logger.info('AI Python request timing', { requestId, provider: 'python-qwen', model: 'configured-python-service',
         durationMs: Math.max(0, Date.now() - startedAt), outcome: 'success' })
 
+      if (isClass1Pilot) voiceTiming('qwenBridge', { durationMs: Date.now() - startedAt, success: true })
       return result
     } catch (error) {
       logger.warn('AI Python request timing', { requestId, provider: 'python-qwen', model: 'configured-python-service',
         durationMs: Math.max(0, Date.now() - startedAt), outcome: 'failure', errorCategory: errorCategory(error) })
 
+      if (isClass1Pilot) voiceTiming('qwenBridge', { durationMs: Date.now() - startedAt, success: false })
       // Never route an unavailable Class 1 curriculum turn to an unrestricted
       // provider: it could switch syllabus or make unsupported claims.
       if (isClass1Pilot && pilotEnabled) {

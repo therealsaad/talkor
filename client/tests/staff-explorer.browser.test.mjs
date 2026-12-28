@@ -101,9 +101,29 @@ async function fixture() {
         })
       }
       // Unrelated dashboard/home reads are empty fixtures, never real HTTP.
+      // Match StudentController.list: a paginated roster, not a bare array.
+      if (path === '/api/students') return await json({ students: [], total: 0, page: Number(url.searchParams.get('page') || 1), limit: Number(url.searchParams.get('limit') || 25) })
       if (path.endsWith('/schools/overview')) return await json({ school, studentCount: 0, activeStudentCount: 0, teacherCount: 1, averageProgress: 0, totalLearningMinutes: 0 })
       if (path.endsWith('/analytics/overview')) return await json({ totalAttempts: 0, avgAccuracy: 0, totalLearningTimeMinutes: 0, activeTodayCount: 0, gradeBreakdown: [] })
       if (path.endsWith('/students/me/curriculum')) return await json({ grade: 1, units: [], totals: {} })
+      if (path === '/api/teacher/teaching-planner/calendar') {
+        return await json({
+          range: { from: url.searchParams.get('from') ?? '', to: url.searchParams.get('to') ?? '', periodId: null },
+          classrooms: [],
+          plans: [],
+          events: [],
+          milestones: [],
+          periods: [],
+        })
+      }
+      if (path === '/api/teacher/resource-library') {
+        return await json({
+          items: [],
+          total: 0,
+          page: Number(url.searchParams.get('page') || 1),
+          limit: Number(url.searchParams.get('limit') || 4),
+        })
+      }
       if (/\/classes\/class-\d+$/.test(path)) return await json({ id: path.split('/').at(-1), grade: Number(path.split('-').at(-1)), name: 'Authorized class' })
       return await json([])
     } catch (error) {
@@ -207,11 +227,33 @@ test('invalid credentials stay on login; anonymous and student sessions cannot i
   assert.equal(await f.page.$('[aria-label="Choose a class"]'), null)
   assert.deepEqual(f.reads.filter(path => path.includes('/curriculum-map/')), [])
 }))
+test('KG6 staff previews play the public introduction before asking for speech', { timeout: 90000 }, () => using(async f => {
+  await f.login('school')
+  for (const route of ['/school/kg-preview/level-6', '/school/curriculum-map?grade=0&level=6&view=teaching']) {
+    await f.page.goto(base + route, { waitUntil: 'domcontentloaded' })
+    const selector = '.kg-level6-preview__video'
+    await f.page.waitForSelector(selector)
+    const media = await f.page.$eval(selector, async video => {
+      video.muted = true
+      await video.play()
+      return { src: video.currentSrc, duration: video.duration }
+    })
+    assert.equal(media.src, base + '/lessons/kg/level-06/vowels-introduction.mp4')
+    assert.equal(media.duration, 100)
+    await f.page.waitForFunction(sel => {
+      const video = document.querySelector(sel)
+      return video.currentTime > 0.3 && video.videoWidth > 0
+    }, {}, selector)
+    assert.equal(await f.page.$('.kg-level6-preview__letter'), null)
+    await f.check()
+  }
+}))
+
 test('teacher KG denial stays unavailable and does not become a published state', { timeout: 60000 }, () => using(async f => {
   await f.login()
   await f.explorer('?grade=0&level=6')
   await waitText(f.page, 'Live school records unavailable.')
-  assert.match(await text(f.page), /Family Words/)
+  assert.match(await text(f.page), /Vowel Introduction/)
   assert.doesNotMatch(await text(f.page), /Live Kindergarten: 10\/10 mapped/)
   await f.check()
 }))

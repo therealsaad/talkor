@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CLASS_DIVISIONS } from '../constants/class-division'
 
 export const createStudentSchema = z.object({
   body: z.object({
@@ -6,10 +7,14 @@ export const createStudentSchema = z.object({
     rollNumber: z.string().trim().min(1).max(20),
     grade: z.number().int().min(0).max(10),
     className: z.string().trim().max(20).optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     teacherId: z.string().optional(),
     avatar: z.string().optional(),
     avatarType: z.enum(['BOY', 'GIRL']),
     kgAlphabetPilotEnabled: z.boolean().optional(),
+  }).refine((value) => value.grade !== 0 || value.division === undefined, {
+    message: 'Kindergarten students cannot be assigned to a division',
+    path: ['division'],
   }),
 })
 
@@ -19,7 +24,8 @@ export const updateStudentSchema = z.object({
     rollNumber: z.string().trim().min(1).max(20).optional(),
     grade: z.number().int().min(0).max(10).optional(),
     className: z.string().trim().max(20).optional(),
-    teacherId: z.string().optional(),
+    division: z.enum(CLASS_DIVISIONS).nullable().optional(),
+    teacherId: z.string().nullable().optional(),
     avatar: z.string().optional(),
     avatarType: z.enum(['BOY', 'GIRL']).optional(),
     status: z.enum(['active', 'inactive']).optional(),
@@ -39,6 +45,7 @@ export const listStudentsQuerySchema = z.object({
     search: z.string().optional(),
     grade: z.coerce.number().int().min(0).max(10).optional(),
     className: z.string().optional(),
+    division: z.enum(CLASS_DIVISIONS).optional(),
     status: z.enum(['active', 'inactive']).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),

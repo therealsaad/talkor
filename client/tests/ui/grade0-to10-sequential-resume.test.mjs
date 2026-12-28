@@ -30,7 +30,7 @@ test('KG always resumes the next unfinished authored level after a PIN login, ne
   assert.match(level2, /if \(updated\.completed\) \{\s*try \{ router\.replace\(await nextKGStudentRoute\(\)\)/)
   assert.match(continuation, /if \(updated\.completed\) \{\s*try \{ router\.replace\(await nextKGStudentRoute\(\)\)/)
   assert.match(mapPage, /kgContinuationStudentService\.overview\(\)/)
-  assert.match(map, /number >= 3 && number <= 5/)
+  assert.match(map, /number >= 3 && kgLevel2State\?\.completed && continuationLevel/)
   assert.match(map, /\/student\/kg\/level-/)
   assert.match(map, /: 'locked'/)
   assert.match(studentRoute3, /level=\{3\}/)
@@ -82,23 +82,30 @@ test('old KG resume response cannot select a level or erase a newer login reques
   assert.equal(await b, '/student/kg')
 })
 
-test('failed KG resume can retry; Level 6 is server-authorized and unknown, external, and future routes fail closed', async () => {
+test('failed KG resume can retry; unknown and external routes fail closed', async () => {
   const h = resumeHarness()
   const failed = h.next()
   h.requests[0].reject(Error('Offline'))
   await assert.rejects(failed, /Offline/)
-  for (const route of [undefined, '/student/kg/level-7', '/school/dashboard', 'https://example.test']) {
+  for (const route of [undefined, '/school/dashboard', 'https://example.test']) {
     const retry = h.next()
     h.requests.at(-1).resolve({ nextStudentRoute: route })
     await assert.rejects(retry, /next lesson could not open/)
   }
-  const approvedLevel6 = h.next()
-  h.requests.at(-1).resolve({ nextStudentRoute: '/student/kg/level-6' })
-  assert.equal(await approvedLevel6, '/student/kg/level-6')
   h.setToken(null)
   const count = h.requests.length
   await assert.rejects(h.next(), /sign in/)
   assert.equal(h.requests.length, count)
+})
+
+test('server-selected Level 6 and Level 7 continuation routes are allowlisted for resume', async () => {
+  const h = resumeHarness()
+  const level6 = h.next()
+  h.requests[0].resolve({ nextStudentRoute: '/student/kg/level-6' })
+  assert.equal(await level6, '/student/kg/level-6')
+  const level7 = h.next()
+  h.requests[1].resolve({ nextStudentRoute: '/student/kg/level-7' })
+  assert.equal(await level7, '/student/kg/level-7')
 })
 
 const shellSource = await read('../../components/student/shell/student-portal-shell.tsx')
@@ -119,6 +126,7 @@ async function shellReads(pathname, grade) {
       mine: async () => { reads.push('kg-rewards'); return { totalStars: 0, newlyAwardedLevels: [] } },
     } }
     if (id.includes('kg-alphabet-service')) return { kgAlphabetService: { state: async () => { reads.push('kg'); return {} } } }
+    if (id === '@/components/i18n/language-provider') return { useLanguage: () => ({ locale: 'en', t: key => key }), LanguageSelector: noop }
     if (id === '@/config/talkora-assets') return { accountAvatar: noop, learnerAvatar: noop }
     return { default: noop, Flame: noop, Star: noop, StudentNav: noop, TalkoraLogo: noop }
   } })
@@ -137,7 +145,8 @@ test('hidden lesson and resume HUDs never trigger unused student progress reads'
 })
 
 test('one reusable student engine, protected voice intro and receipts, no preview shortcut', () => {
-  assert.match(catalog, /KG_CONTINUATION_LEVELS = \[3, 4, 5\]/)
+  assert.match(catalog, /KG_LEVEL7_STUDENT_ENABLED = process\.env\.KG_LEVEL7_STUDENT_ENABLED !== 'false'/)
+  assert.match(catalog, /KG_LEVEL7_STUDENT_ENABLED \? \[3, 4, 5, 6, 7\] : \[3, 4, 5, 6\]/)
   assert.match(routes, /requireRole\('STUDENT'\)/)
   assert.match(controller, /completedPrerequisite/)
   assert.match(controller, /verifyKGFeedbackReceipt/)
@@ -166,7 +175,9 @@ test('all Class 1–10 levels strictly need verified published preceding level',
   assert.match(fastService, /blockedMessage:/)
   assert.match(resume, /if \(current\.blocked\) throw new Error/)
   assert.doesNotMatch(fastService, /levelProgress\.status = 'unlocked'/)
-  assert.match(lessonExperience, /if \(voicePlayed && experienceId !== 'g01-l01'\) router\.replace\('\/student\/continue'\)/)
+  // Class 1 and Class 2 have their own homework flow; a local draft must never auto-advance.
+  assert.match(lessonExperience, /if \(voicePlayed && experienceId !== 'g01-l01' && experienceId !== 'g02-l01' && !localDraftAcceptance\) router\.replace\('\/student\/continue'\)/)
+  assert.match(lessonExperience, /experienceId === 'g02-l01' \? <Class2Homework/)
   assert.match(lessonExperience, /For your speaking homework, \$\{homeworkMessage\.replace/)
   assert.match(lessonExperience, /if \(experienceId !== 'g01-l01' \|\| !homeworkSaved \|\| experience !== 'lesson_complete'\) return/)
   assert.match(curriculum, /status: recorded \|\| 'locked'/)
@@ -177,6 +188,16 @@ test('KG3–5 student classroom labels use current level rather than Level 2', (
   assert.match(continuation, /state\.completed \? 'Wonderful! You finished Level ' \+ state\.level/)
   assert.match(continuation, /aria-label=\{"Miss Julie's Level " \+ state\.level/)
   assert.doesNotMatch(continuation, /finished Level 2|Level 2 teaching board/)
+})
+
+test('KG Level 6 and published Level 7 appear only from the authenticated overview', () => {
+  assert.match(map, /kgContinuation\?\.levels\.map\(\(level\) => level\.level\)/)
+  assert.match(map, /if \(level === 7\) return status === 'completed' \? undefined : '\/student\/kg\/level-7'/)
+  assert.match(map, /number >= 3 && kgLevel2State\?\.completed && continuationLevel/)
+  assert.match(mapPage, /kgContinuationStudentService\.overview\(\)/)
+  assert.match(page, /7: '\/lessons\/kg\/level-07\/two-letter-words-intro\.mp4'/)
+  assert.match(controller, /if \(!KG_LEVEL7_STUDENT_ENABLED\) return false/)
+  assert.match(controller, /latestAttempt\?\.feedbackLanguageCode/)
 })
 
 test('KG3–5 opt-in fixed narration is behind the student intro guard, feedback receipts unchanged', () => {

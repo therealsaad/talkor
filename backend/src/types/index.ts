@@ -1,5 +1,6 @@
 export interface AIStructuredResponse {
   message: string
+  teachingSource?: 'DETERMINISTIC' | 'AI'
   emotion:
     | 'greeting'
     | 'welcome'

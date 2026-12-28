@@ -56,7 +56,7 @@ test('the same audit works with only the backend CI TypeScript dependency instal
   mkdirSync(path.join(directory, 'backend/node_modules'), { recursive: true })
   writeFileSync(path.join(directory, 'backend/package.json'), '{"name":"synthetic-audit-backend"}')
   const typescript = path.dirname(createRequire(import.meta.url).resolve('typescript/package.json'))
-  symlinkSync(typescript, path.join(directory, 'backend/node_modules/typescript'), 'dir')
+  symlinkSync(typescript, path.join(directory, 'backend/node_modules/typescript'), process.platform === 'win32' ? 'junction' : 'dir')
   const reader = path.join(directory, 'client/scripts/reader.mjs')
   writeFileSync(reader, readFileSync(new URL('../../scripts/report-class1-level2-readiness.mjs', import.meta.url)))
   const source = fixture(t, 'export const REVIEW = { approved: false }')

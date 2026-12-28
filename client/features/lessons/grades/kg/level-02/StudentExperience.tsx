@@ -160,12 +160,12 @@ export function KGLevel2StudentExperience({ initial }: { initial: KGLevel2State 
         if (info?.heardVoice) lessonTurnTelemetry.mark('speechEnd', 'kg2', info.lastVoiceAt)
         if (activeRecorder.state === 'recording') activeRecorder.stop()
       }, {
-        silenceMs: 1100, minimumSpeechMs: 350, noSpeechTimeoutMs: 6500,
+        silenceMs: 1100, minimumSpeechMs: 350, noSpeechTimeoutMs: 9500, confirmationFrames: 3,
         speechThreshold: .017, resumeContext: true, sampleIntervalMs: 50,
         onSpeech: () => { heardSpeechForTurn = true },
         onUnavailable: () => { vadAvailable = false },
       })
-      stopTimer = setTimeout(() => { if (activeRecorder.state === 'recording') activeRecorder.stop() }, 9800)
+      stopTimer = setTimeout(() => { if (activeRecorder.state === 'recording') activeRecorder.stop() }, 11700)
     }
     const startFromButton = () => { void beginListening().catch(fail) }
     startListeningRef.current = startFromButton
@@ -177,6 +177,12 @@ export function KGLevel2StudentExperience({ initial }: { initial: KGLevel2State 
         setMessage('Listen, then say the letter ' + letter + '!')
         await kgLevel2StudentService.playNarration(currentLetter, audio, controller.signal)
         if (!live || controller.signal.aborted) return
+        const permission = await navigator.permissions?.query({ name: 'microphone' as PermissionName }).catch(() => undefined)
+        if (!live || controller.signal.aborted) return
+        if (permission?.state === 'granted') {
+          startFromButton()
+          return
+        }
         setMessage('Tap Start speaking, then say the letter ' + letter + '.')
         setPhase('ready')
       }
@@ -221,7 +227,7 @@ export function KGLevel2StudentExperience({ initial }: { initial: KGLevel2State 
   const busy = phase === 'narrating' || phase === 'requesting' || phase === 'checking'
   const julieState = phase === 'listening' ? 'listening' : busy ? 'speaking' : state.completed ? 'celebrating' : phase === 'feedback' ? 'encouraging' : 'idle'
   const display = state.completed ? 'Wonderful! You finished Level 2!'
-    : phase === 'listening' ? 'Your turn! Say ' + letter + '!'
+    : phase === 'listening' ? 'Your turn! Say "letter ' + letter + '".'
     : phase === 'narrating' ? 'Listen to Miss Julie first.'
     : phase === 'checking' ? 'Miss Julie is checking your answer.'
     : phase === 'requesting' ? 'Opening your microphone…' : message

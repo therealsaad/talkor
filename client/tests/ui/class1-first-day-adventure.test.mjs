@@ -29,8 +29,8 @@ test('First Day uses motion-first Miss Julie and voice recovery controls, not fa
   assert.doesNotMatch(scene, /onSelectChoice|onLocalComplete|completeLocalActivity|new MediaRecorder/)
   assert.match(stage, /onStartMic=\{onStartMic\}/)
   assert.match(stage, /onStopMic=\{onStopMic\}/)
-  assert.match(css, /overflow:hidden/)
-  assert.match(css, /orientation:portrait/)
+  assert.match(css, /overflow\s*:\s*hidden\b/)
+  assert.match(css, /orientation\s*:\s*portrait\b/)
 })
 
 test('the Class 1 mic tolerates quiet voices with no extra STT requests', async () => {
@@ -74,11 +74,11 @@ test('Class 1 poem records both lines, retries silence without a second STT call
   assert.match(engine, /if \(playback !== 'spoken'\) \{\s*setAudioBlocked\(true\)/)
   assert.match(engine, /setExperience\('julie_audio_pending'\)/)
   assert.match(engine, /setExperience\(recovery\.autoListen \? 'waiting_for_student' : 'recoverable_error'\)/)
-  assert.match(engine, /const delay = experienceId === 'g01-l01' && noSpeechMisses\.current > 0 \? 1400 : 420/)
+  assert.match(engine, /const delay = interrupted \? 0 : experienceId === 'g01-l01' && noSpeechMisses\.current > 0 \? 1400 : 420/)
   assert.match(engine, /if \(normalizedText\) noSpeechMisses\.current = 0/)
   assert.match(engine, /if \(experienceId === 'g01-l01'\) setStudentTurn\(null\)/)
   assert.match(engine, /await cancelActiveVoiceSession\(\)\s+if \(experienceId === 'g01-l01' && isClass1NoSpeechError\(error\)\)/)
-  assert.match(engine, /await submit\(normalizedText, currentSessionId, 'MIC', voiceResult\.languageCode, telemetryTurnId\)/)
+  assert.match(engine, /await submit\(normalizedText, currentSessionId, 'MIC', universalLevel \? undefined : voiceResult\.languageCode, telemetryTurnId\)/)
   assert.match(engine, /if \(playback !== 'spoken'\)/)
   assert.match(engine, /await acknowledgeFirstDayTeacherAudio\(\)/)
 })
@@ -176,7 +176,7 @@ test('Marathi/Hindi STT locale reaches Azure voice choice without another STT re
   // The optional timing observer may wrap onState, but must never drop the language/session arguments.
   assert.match(hook, /voiceService\.speak\(text, \(nextState, message\) => \{/)
   assert.match(hook, /onState\(nextState, message\)/)
-  assert.match(hook, /\}, turnId, priority, activityId, language, teacherSessionId\)/)
+  assert.match(hook, /\}, turnId, priority, activityId, language, teacherSessionId, timingId\)/)
   assert.match(client, /language: language \|\| detectVoiceLanguage\(text\)/)
   // Azure now also receives the authenticated v4 poem-recitation flag.
   // Keep checking the language handoff without relying on one-line formatting.
@@ -213,7 +213,8 @@ test('First Day Qwen completion requires media-ended server acknowledgment and i
   assert.match(engine, /const firstDayV3 = \/\^class1-l01-v\(\?:3\|4\)-\//)
   assert.match(engine, /pendingTeacherAck\.current = id/)
   // Progress ACK remains after successful onended playback; the new telemetry only observes it.
-  assert.match(engine, /if \(firstDayV3 && complete && spoken\) \{\s*const acknowledged = await acknowledgeFirstDayTeacherAudio\(\)/)
+  assert.match(engine, /const receiptRequired = firstDayV3 \|\| experienceId === 'g02-l01' && !localDraftAcceptance/)
+  assert.match(engine, /if \(receiptRequired && complete && spoken\) \{\s*const acknowledged = await acknowledgeFirstDayTeacherAudio\(\)/)
   assert.match(engine, /if \(acknowledged && telemetryTurnId\) lessonTurnTelemetry\.markFor\(telemetryTurnId, 'ackDone'\)/)
   assert.match(engine, /await voiceService\.pendingTeacherAudio\(activity\.id\)/)
   assert.match(engine, /await voiceService\.acknowledgeTeacherAudio\(pendingId\)/)
@@ -229,7 +230,11 @@ test('Class 1 voice uses Qwen 8002 without fallback to Groq and exact approved S
   const backend = await load('../../../backend/src/services/voice.service.ts')
   assert.match(qwen, /return await this\.pythonFallback\.generate\(context\)/)
   assert.match(qwen, /CLASS1_AI_SERVICE_UNAVAILABLE/)
-  assert.match(python, /http:\/\/127\.0\.0\.1:8002/)
+  const origins = await load('../../../backend/src/config/voice-service-origins.ts')
+  assert.match(python, /\?\s*brainOrigin\(\)/)
+  assert.match(python, /redirect: 'error'/)
+  assert.match(origins, /serviceOrigin\(config\.TALKORA_CLASS1_AI_URL,'http:\/\/127\.0\.0\.1:8002'/)
+  assert.match(origins, /Service origin requires HTTPS or an explicitly approved private network/)
   assert.match(backend, /CLASS1_FIRST_DAY_APPROVED_AUDIO_MISSING_OR_MISMATCHED/)
 })
 

@@ -1,4 +1,6 @@
 export { config } from './config'
 export { activities, suggestedActivities } from './activities'
+export { draftLessonFlow } from './activities'
 export { interactions } from './interactions'
+export { class2TeachingProfile } from './teaching-profile'
 export { default as LevelExperience } from './LevelExperience'

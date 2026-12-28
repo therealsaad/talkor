@@ -1,0 +1,101 @@
+.room {
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  color:#173953;
+  font:600 1rem/1.45 system-ui,sans-serif;
+  background:
+    linear-gradient(119deg,#fff6c4ad,transparent 39%),
+    linear-gradient(#f3d8b5 0 52%,#fff9d7 52% 53%,#dabb99 53% 83%,#b36e48 83% 84%,transparent 84%),
+    repeating-linear-gradient(100deg,#e5bf94 0 95px,#d3a67d 96px 99px);
+}
+.room * {box-sizing:border-box}
+.bar {
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:#fffaf0;padding:10px 3vw;box-shadow:0 3px 8px #80411d12;
+  font-size:.88rem;position:relative;z-index:2;
+}
+.bar button {background:#fff;border:1px solid #d4bea9;border-radius:12px;padding:9px 16px;cursor:pointer}
+.bar a {color:#124e6c;display:grid;place-items:center;padding:8px}
+.bar>span {margin-right:auto;color:#835024;font-weight:550}
+.bar>select {color:#123c52;color-scheme:light;max-width:160px;border:1px solid #bbd2d7;background:white;border-radius:12px;padding:9px}
+.stage {display:grid;grid-template-columns:29% minmax(0,1fr);flex:1;padding-right:3vw}
+.teacher {position:relative;overflow:hidden;min-height:400px}
+.window {
+  position:absolute;top:7%;left:10%;width:78%;height:52%;
+  background:linear-gradient(90deg,transparent 48%,white 48% 52%,transparent 52%),
+    linear-gradient(transparent 48%,white 48% 52%,transparent 52%),
+    radial-gradient(circle at 75% 27%,#ffe567 0 8%,transparent 8.5%),
+    radial-gradient(ellipse at 30% 100%,#64b888 0 28%,transparent 28.5%),
+    linear-gradient(#80d8f8,#fff7bf);
+  border:10px solid #fffdf3;border-radius:120px 120px 8px 8px;
+  box-shadow:0 8px #bc7646,0 18px 22px #78391526;
+}
+.julie {position:absolute;bottom:3%;left:-5%;width:110%;height:93%;transform:scaleX(-1)}
+.board {
+  margin-block:clamp(24px,5vh,68px);
+  padding:clamp(19px,2.6vw,52px);
+  border:10px solid #51483f;
+  border-radius:32px;
+  box-shadow:0 0 0 3px #82776d,0 10px 0 3px #66594e,0 26px 36px #693c2b44,inset 0 0 0 4px #e3d2bd;
+  background:radial-gradient(#164a670a 1.5px,transparent 1.6px) 0 0/24px 24px,#fffdf6;
+  display:flex;flex-direction:column;gap:clamp(12px,2.4vh,32px);justify-content:center;
+}
+.title {display:flex;align-items:center;gap:12px;color:#0b5776;font-weight:850;font-size:clamp(1.4rem,2vw,2rem)}
+.title svg {color:white;background:#10718a;padding:8px;width:42px;height:42px;border-radius:13px}
+.title span {margin-left:auto;font-size:1rem;background:#e2f4f5;border-radius:18px;padding:6px 15px;font-variant-numeric:tabular-nums}
+.lesson {flex:1;display:grid;grid-template-columns:49% minmax(0,1fr);align-items:center;gap:4%;animation:arrive .34s ease-out}
+.scene {display:block;width:100%;max-height:49vh;border-radius:25px;filter:drop-shadow(0 7px 0 #995a2824)}
+.words {overflow-wrap:anywhere}
+.words small {font-weight:800;color:#946022;letter-spacing:.09em;font-size:.78rem;white-space:pre-wrap}
+.words h1 {font-size:clamp(2.6rem,4.65vw,5.5rem);line-height:1.1;letter-spacing:-.04em;color:#104863;margin:8px 0 18px;font-weight:850}
+.words p {font-size:clamp(1.1rem,1.55vw,1.6rem);color:#40617a;line-height:1.5;margin:0}
+.words h2 {font-size:clamp(1.35rem,2.08vw,2.2rem);line-height:1.32;color:#07615e;margin:20px 0 0;padding:14px 17px;background:#e1f6ef;border-radius:18px;font-weight:800}
+.dock {display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:2px solid #e8ddc9;padding-top:18px;min-height:82px}
+.dock>div {font-size:clamp(1rem,1.24vw,1.32rem);max-width:65%;color:#315369}
+.dock button {display:flex;gap:10px;align-items:center;justify-content:center;padding:14px 24px;border-radius:30px;background:#075c89;box-shadow:0 5px #063d63;color:white;font-weight:750;cursor:pointer;min-height:54px;border:0}
+.room[data-phase=speaking] .scene {animation:illustrate .52s ease-out}
+@keyframes illustrate {from{scale:.96;opacity:.7}}
+.dock button:hover {background:#084e70}
+.dock button:disabled {cursor:default;opacity:.75}
+.room[data-phase=feedback] .dock button,.room[data-phase=listening] .dock button {background:#08756a;box-shadow:0 5px #03564c}
+.wave {display:flex;align-items:center;gap:4px;height:34px}
+.wave i {background:#0d8b81;width:6px;border-radius:5px}
+.point {transform-box:view-box;transform-origin:113px 150px;animation:point 3.6s ease-in-out infinite}
+.spin {transform-origin:299px 148px;animation:spin 9s linear infinite}
+.glow {animation:shine 2.5s ease-in-out infinite alternate}
+@keyframes arrive {from{opacity:0;transform:translateY(9px)}}
+@keyframes point {50%{rotate:-6deg}}
+@keyframes spin {to{transform:rotate(360deg)}}
+@keyframes shine {to{opacity:.6}}
+@media(max-width:1050px){
+  .stage {grid-template-columns:26% minmax(0,1fr)}
+  .board {padding:19px}
+  .bar {gap:8px}
+  .words h1 {font-size:clamp(2rem,4.7vw,3.2rem)}
+  .words h2 {padding:12px}
+}
+@media(max-width:800px){
+  .stage {display:flex;flex-direction:column;padding:0 15px 25px}
+  .teacher {height:clamp(140px,21vh,240px);min-height:0;width:min(270px,70vw);align-self:center}
+  .window {height:86%}
+  .julie {height:96%;width:100%;left:0;bottom:1%}
+  .board {margin:0;flex:1;border-width:7px;border-radius:22px;gap:14px;padding:16px}
+  .bar {font-size:.78rem;justify-content:space-between;padding:6px 12px}
+  .bar>span {margin:0}
+  .title svg {width:34px;height:34px;padding:6px}
+  .dock {padding-top:12px}
+  .dock button {padding:12px 18px}
+}
+@media(max-width:600px){
+  .lesson {display:flex;flex-direction:column;gap:15px;justify-content:center;text-align:center}
+  .scene {width:min(100%,27vh);max-height:none}
+  .words h1 {margin:3px 0 7px}
+  .words h2 {margin-top:9px;padding:9px 16px}
+  .dock {flex-direction:column;text-align:center}
+  .dock>div {max-width:100%}
+  .wave {justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  .room[data-phase=speaking] .scene,.lesson,.point,.spin,.glow {animation:none}
+}

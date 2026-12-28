@@ -1,0 +1,470 @@
+{
+  "version": "spoken-v2",
+  "levelId": "spoken-v2-g01-l02",
+  "contentStatus": "draft",
+  "studentPlayable": false,
+  "vocabulary": [
+    {
+      "en": "red",
+      "mr": "लाल",
+      "hi": "लाल"
+    },
+    {
+      "en": "blue",
+      "mr": "निळा",
+      "hi": "नीला"
+    },
+    {
+      "en": "green",
+      "mr": "हिरवा",
+      "hi": "हरा"
+    },
+    {
+      "en": "yellow",
+      "mr": "पिवळा",
+      "hi": "पीला"
+    },
+    {
+      "en": "black",
+      "mr": "काळा",
+      "hi": "काला"
+    },
+    {
+      "en": "white",
+      "mr": "पांढरा",
+      "hi": "सफेद"
+    },
+    {
+      "en": "pink",
+      "mr": "गुलाबी",
+      "hi": "गुलाबी"
+    },
+    {
+      "en": "orange",
+      "mr": "नारिंगी",
+      "hi": "नारंगी"
+    },
+    {
+      "en": "brown",
+      "mr": "तपकिरी",
+      "hi": "भूरा"
+    },
+    {
+      "en": "purple",
+      "mr": "जांभळा",
+      "hi": "बैंगनी"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "spoken-v2-g01-l02-s01",
+      "week": 1,
+      "order": 1,
+      "module": "listen_repeat",
+      "titleText": {
+        "en": "First colours",
+        "mr": "पहिले रंग",
+        "hi": "पहले रंग"
+      },
+      "instruction": {
+        "en": "Listen and say red, blue, green.",
+        "mr": "ऐका आणि red, blue, green म्हणा.",
+        "hi": "सुनो और red, blue, green बोलो."
+      },
+      "words": [
+        "red",
+        "blue",
+        "green"
+      ],
+      "model": "Red. Blue. Green.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s02",
+      "week": 1,
+      "order": 2,
+      "module": "visual_vocabulary",
+      "titleText": {
+        "en": "Sun and snow",
+        "mr": "सूर्य आणि बर्फ",
+        "hi": "सूरज और बर्फ"
+      },
+      "instruction": {
+        "en": "Look at the colours. Name each one.",
+        "mr": "रंग पाहा. प्रत्येकाचे नाव सांगा.",
+        "hi": "रंग देखो। हर रंग का नाम बोलो।"
+      },
+      "words": [
+        "yellow",
+        "white",
+        "black"
+      ],
+      "model": "Yellow. White. Black.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s03",
+      "week": 1,
+      "order": 3,
+      "module": "visual_vocabulary",
+      "titleText": {
+        "en": "More colours",
+        "mr": "आणखी रंग",
+        "hi": "और रंग"
+      },
+      "instruction": {
+        "en": "Explore four more colours and say them.",
+        "mr": "आणखी चार रंग पाहा आणि म्हणा.",
+        "hi": "चार और रंग देखो और बोलो।"
+      },
+      "words": [
+        "pink",
+        "orange",
+        "brown",
+        "purple"
+      ],
+      "model": "Pink. Orange. Brown. Purple.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s04",
+      "week": 1,
+      "order": 4,
+      "module": "sentence",
+      "titleText": {
+        "en": "It is red",
+        "mr": "हा लाल रंग आहे",
+        "hi": "यह लाल है"
+      },
+      "instruction": {
+        "en": "Say a colour in a complete sentence.",
+        "mr": "एका रंगाचे नाव पूर्ण वाक्यात सांगा.",
+        "hi": "एक रंग का नाम पूरे वाक्य में बोलो।"
+      },
+      "words": [
+        "red",
+        "blue",
+        "green"
+      ],
+      "model": "It is red.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s05",
+      "week": 2,
+      "order": 5,
+      "module": "visual_vocabulary",
+      "titleText": {
+        "en": "Colour gallery",
+        "mr": "रंगांचे दालन",
+        "hi": "रंगों की गैलरी"
+      },
+      "instruction": {
+        "en": "Choose a colour and say its name.",
+        "mr": "एक रंग निवडा आणि नाव सांगा.",
+        "hi": "एक रंग चुनो और नाम बोलो।"
+      },
+      "words": [
+        "yellow",
+        "black",
+        "white",
+        "pink"
+      ],
+      "model": "It is yellow.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s06",
+      "week": 2,
+      "order": 6,
+      "module": "sentence",
+      "titleText": {
+        "en": "I see a colour",
+        "mr": "मला रंग दिसतो",
+        "hi": "मुझे रंग दिखता है"
+      },
+      "instruction": {
+        "en": "Use I see to name a colour.",
+        "mr": "I see वापरून रंगाचे नाव सांगा.",
+        "hi": "I see से रंग का नाम बोलो।"
+      },
+      "words": [
+        "orange",
+        "brown",
+        "purple"
+      ],
+      "model": "I see purple.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s07",
+      "week": 2,
+      "order": 7,
+      "module": "conversation",
+      "titleText": {
+        "en": "Colour talk",
+        "mr": "रंगांवर गप्पा",
+        "hi": "रंगों की बात"
+      },
+      "instruction": {
+        "en": "Tell Miss Julie a colour you can see.",
+        "mr": "दिसणारा एक रंग मिस ज्युलींना सांगा.",
+        "hi": "मिस जूली को एक दिखने वाला रंग बताओ।"
+      },
+      "words": [
+        "red",
+        "blue",
+        "green",
+        "yellow"
+      ],
+      "model": "I see blue.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s08",
+      "week": 2,
+      "order": 8,
+      "module": "listen_repeat",
+      "titleText": {
+        "en": "Sound play",
+        "mr": "ध्वनींचा खेळ",
+        "hi": "आवाज़ का खेल"
+      },
+      "instruction": {
+        "en": "Say blue and green slowly. Listen to blue and shoe; they rhyme.",
+        "mr": "Blue आणि green हळू म्हणा. Blue आणि shoe ऐका; त्यांचे शेवटचे ध्वनी जुळतात.",
+        "hi": "Blue और green धीरे बोलो। Blue और shoe सुनो; उनकी तुक मिलती है।"
+      },
+      "words": [
+        "blue",
+        "green"
+      ],
+      "model": "Blue. Shoe. Green.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s09",
+      "week": 3,
+      "order": 9,
+      "module": "roleplay",
+      "titleText": {
+        "en": "Paint shop",
+        "mr": "रंगांचे दुकान",
+        "hi": "रंगों की दुकान"
+      },
+      "instruction": {
+        "en": "Pretend you are choosing paint. Say which colour you see.",
+        "mr": "रंग निवडत आहात अशी कल्पना करा. दिसणारा रंग सांगा.",
+        "hi": "सोचो तुम रंग चुन रहे हो। दिखने वाला रंग बोलो।"
+      },
+      "words": [
+        "pink",
+        "orange",
+        "brown",
+        "purple"
+      ],
+      "model": "I see orange.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s10",
+      "week": 3,
+      "order": 10,
+      "module": "sentence",
+      "titleText": {
+        "en": "Two colours",
+        "mr": "दोन रंग",
+        "hi": "दो रंग"
+      },
+      "instruction": {
+        "en": "Say two sentences about two colours.",
+        "mr": "दोन रंगांबद्दल दोन वाक्ये म्हणा.",
+        "hi": "दो रंगों के बारे में दो वाक्य बोलो।"
+      },
+      "words": [
+        "black",
+        "white",
+        "yellow"
+      ],
+      "model": "It is black. It is white.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s11",
+      "week": 3,
+      "order": 11,
+      "module": "conversation",
+      "titleText": {
+        "en": "Ask and answer",
+        "mr": "प्रश्न आणि उत्तर",
+        "hi": "सवाल और जवाब"
+      },
+      "instruction": {
+        "en": "What colour do you see? Answer in English.",
+        "mr": "कोणता रंग दिसतो? इंग्रजीत उत्तर द्या.",
+        "hi": "कौन सा रंग दिखता है? अंग्रेज़ी में जवाब दो।"
+      },
+      "words": [
+        "red",
+        "green",
+        "purple"
+      ],
+      "model": "I see green.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s12",
+      "week": 3,
+      "order": 12,
+      "module": "roleplay",
+      "titleText": {
+        "en": "My colour choice",
+        "mr": "माझी रंग निवड",
+        "hi": "मेरी रंग पसंद"
+      },
+      "instruction": {
+        "en": "Choose a colour and say a sentence without an example.",
+        "mr": "एक रंग निवडा आणि उदाहरणाशिवाय वाक्य म्हणा.",
+        "hi": "एक रंग चुनो और बिना उदाहरण के वाक्य बोलो।"
+      },
+      "words": [
+        "red",
+        "pink",
+        "blue",
+        "orange"
+      ],
+      "model": null,
+      "independent": true,
+      "recall": true
+    },
+    {
+      "id": "spoken-v2-g01-l02-s13",
+      "week": 4,
+      "order": 13,
+      "module": "visual_vocabulary",
+      "titleText": {
+        "en": "Remember colours",
+        "mr": "रंग आठवा",
+        "hi": "रंग याद करो"
+      },
+      "instruction": {
+        "en": "Look at the colour cards and name them without labels.",
+        "mr": "रंगांची चित्रे पाहा आणि नावे स्वतः सांगा.",
+        "hi": "रंगों के कार्ड देखो और बिना नाम पढ़े बोलो।"
+      },
+      "words": [
+        "red",
+        "blue",
+        "green",
+        "yellow",
+        "black",
+        "white",
+        "pink",
+        "orange",
+        "brown",
+        "purple"
+      ],
+      "model": null,
+      "independent": false,
+      "recall": true
+    },
+    {
+      "id": "spoken-v2-g01-l02-s14",
+      "week": 4,
+      "order": 14,
+      "module": "listen_repeat",
+      "titleText": {
+        "en": "Clear sounds",
+        "mr": "स्पष्ट ध्वनी",
+        "hi": "साफ़ आवाज़"
+      },
+      "instruction": {
+        "en": "Say these colour words slowly and clearly.",
+        "mr": "हे रंग इंग्रजीत हळू आणि स्पष्ट म्हणा.",
+        "hi": "इन रंगों के नाम धीरे और साफ़ बोलो।"
+      },
+      "words": [
+        "black",
+        "brown",
+        "purple",
+        "pink"
+      ],
+      "model": "Black. Brown. Purple. Pink.",
+      "independent": false,
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l02-s15",
+      "week": 4,
+      "order": 15,
+      "module": "roleplay",
+      "titleText": {
+        "en": "Colour detective",
+        "mr": "रंग शोधक",
+        "hi": "रंग खोजी"
+      },
+      "instruction": {
+        "en": "Find a colour near you. Say a complete English sentence.",
+        "mr": "जवळचा रंग शोधा. इंग्रजीत पूर्ण वाक्य सांगा.",
+        "hi": "पास में कोई रंग खोजो। अंग्रेज़ी में पूरा वाक्य बोलो।"
+      },
+      "words": [
+        "red",
+        "blue",
+        "green",
+        "yellow",
+        "black",
+        "white",
+        "pink",
+        "orange",
+        "brown",
+        "purple"
+      ],
+      "model": null,
+      "independent": true,
+      "recall": true
+    },
+    {
+      "id": "spoken-v2-g01-l02-s16",
+      "week": 4,
+      "order": 16,
+      "module": "assessment",
+      "titleText": {
+        "en": "Colour unit check",
+        "mr": "रंगांचा सराव",
+        "hi": "रंगों की जाँच"
+      },
+      "instruction": {
+        "en": "Name the colours. Then say two complete sentences.",
+        "mr": "रंगांची नावे सांगा. मग दोन पूर्ण वाक्ये म्हणा.",
+        "hi": "रंगों के नाम बोलो। फिर दो पूरे वाक्य बोलो।"
+      },
+      "words": [
+        "red",
+        "blue",
+        "green",
+        "yellow",
+        "black",
+        "white",
+        "pink",
+        "orange",
+        "brown",
+        "purple"
+      ],
+      "model": null,
+      "independent": true,
+      "recall": true
+    }
+  ]
+}

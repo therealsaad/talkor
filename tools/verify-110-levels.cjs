@@ -1,6 +1,7 @@
 /** Dependency-free structural verification, not a production acceptance test. */
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const { verifyStaffPreviewBoundaries } = require('./staff-preview-boundaries.cjs');
+const { readLevelConfig } = require('./read-level-config.cjs');
 const root=path.resolve(__dirname,'..');
 const read=(p)=>fs.readFileSync(path.join(root,p),'utf8');
 const catalog=JSON.parse(read('backend/src/curriculum/level-design-manifest.json'));
@@ -34,7 +35,7 @@ for(let grade=0;grade<=10;grade++){
   const dir=`client/features/lessons/grades/${slug}/level-${String(level).padStart(2,'0')}`;
   for(const name of ['LevelExperience.tsx','config.ts','activities.ts','interactions.ts','index.ts','assets.json','README.md']) assert.ok(fs.existsSync(path.join(root,dir,name)),`Missing ${dir}/${name}`);
   const result=configRegex.exec(read(`${dir}/config.ts`));assert.ok(result,`Could not parse ${id}`);
-  const config=JSON.parse(result[1]);assert.equal(config.id,id);assert.equal(config.grade,grade);assert.equal(config.level,level);
+  const config=readLevelConfig(path.join(root,dir,'config.ts'));assert.equal(config.id,id);assert.equal(config.grade,grade);assert.equal(config.level,level);
   assert.ok(config.learningPolicy.autoResume);assert.ok(config.learningPolicy.voiceFirst);assert.ok(config.learningPolicy.homeworkRequired);
   assert.ok(config.learningPolicy.invisibleAdaptive);
   if(id===liveKG){
@@ -45,10 +46,16 @@ for(let grade=0;grade<=10;grade++){
    assert.equal(config.staffOnlyPreview,true,`${id} must remain staff-only`);
    assert.equal(config.studentPlayable,false,`${id} cannot be published by a workspace edit`);
   }
-  if(id===class1Pilot||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)){
+  if(id==='g04-l02'){
+   assert.equal(config.learningPolicy.introRequired,true);
+   assert.equal(config.learningPolicy.introMustComplete,true);
+   assert.equal(config.editorialStatus,'draft');
+   assert.equal(config.syllabus.boardReviewRequired,true);
+   assert.equal(JSON.parse(read(dir+'/assets.json')).introVideo,null);
+  }else if(id==='g04-l01'||id==='g02-l01'||id===class1Pilot||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)){
    // These previews may require an intro, but it cannot be skippable.
    assert.equal(config.learningPolicy.introRequired,config.learningPolicy.introMustComplete);
-   if(id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)) assert.equal(config.learningPolicy.introRequired,true);
+   if(id==='g04-l01'||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)) assert.equal(config.learningPolicy.introRequired,true);
   }else{
    assert.equal(config.learningPolicy.introRequired,id===liveKG);
   }
@@ -76,8 +83,19 @@ for(let grade=0;grade<=10;grade++){
    assert.match(activities,/\['E', 'F', 'G', 'H', 'I', 'J'\]/);
    assert.match(activities,/approved:\s*false/);
    assert.doesNotMatch(activities,/approved:\s*true/);
+  }else if(id==='g00-l06'){
+   assert.equal(config.editorialStatus,'existing-runtime');
+   assert.equal(config.studentReleaseGate,'kg-level6-principal-approval');
+   assert.equal(config.syllabus.boardReviewRequired,true);
+   assert.equal(config.syllabus.syllabusVerified,false);
+   assert.match(activities,/\['A', 'E', 'I', 'O', 'U'\]\.map/);
+   assert.match(activities,/approved:\s*false/);
+   assert.doesNotMatch(activities,/approved:\s*true/);
+   const assets=JSON.parse(read(dir+'/assets.json'));
+   assert.equal(assets.introVideo,'/lessons/kg/level-06/vowels-introduction.mp4');
+   assert.ok(fs.statSync(path.join(root,'client/public',assets.introVideo)).size>0);
   }else if(futureKG.has(id)){
-   // Authoring is not publishing: KG6–10 now have substantial staff-only
+   // Authoring is not publishing: KG7-10 now have substantial staff-only
    // scripts and no student access. Strictly verify the shared authoring
    // source and the per-level adapter; never accept approved:true here.
    assert.ok(activities.includes(`kgFutureDraftActivities(${level})`),`${id}: missing authored KG draft`);

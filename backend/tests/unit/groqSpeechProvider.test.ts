@@ -24,6 +24,27 @@ afterEach(() => {
 })
 
 describe('Groq Whisper transcription', () => {
+  it.each([
+    ['english', 'en-IN'],
+    ['hindi', 'hi-IN'],
+    ['marathi', 'mr-IN'],
+  ] as Array<[string, 'en-IN' | 'hi-IN' | 'mr-IN']>)(
+    'returns Whisper language metadata for %s without another recognition request',
+    async (detected, locale) => {
+    env.groqApiKey = 'test-only-groq-key'
+    jest.spyOn(logger, 'info').mockImplementation(() => undefined)
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      text: 'answer', language: detected,
+      segments: [{ avg_logprob: -0.1, no_speech_prob: 0.01 }],
+    })))
+
+    await expect(new GroqSpeechProvider().transcribe({
+      audioBase64: 'dGVzdA==', mimeType: 'audio/webm', qualityMetadata: true,
+    })).resolves.toMatchObject({ transcript: 'answer', languageCode: locale })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    },
+  )
+
   it('flags uncertain KG speech from real verbose segment fields and preserves ordinary JSON requests', async () => {
     env.groqApiKey = 'test-only-groq-key'
     jest.spyOn(logger, 'info').mockImplementation(() => undefined)

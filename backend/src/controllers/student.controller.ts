@@ -17,10 +17,10 @@ import { teacherStudentFilter } from '../services/teacher-student-access.service
 export const StudentController = {
   list: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
-    const { search, grade, className, status, page, limit, sort } = req.query as unknown as {
-      search?: string; grade?: number; className?: string; status?: 'active' | 'inactive'; page: number; limit: number; sort?: string
+    const { search, grade, className, division, status, page, limit, sort } = req.query as unknown as {
+      search?: string; grade?: number; className?: string; division?: 'A' | 'B' | 'C' | 'D'; status?: 'active' | 'inactive'; page: number; limit: number; sort?: string
     }
-    const { students, total } = await StudentService.list({ schoolId: req.auth.schoolId, search, grade, className, status, page, limit, sort, teacherId: req.auth.role === 'TEACHER' ? req.auth.id : undefined })
+    const { students, total } = await StudentService.list({ schoolId: req.auth.schoolId, search, grade, className, division, status, page, limit, sort, teacherId: req.auth.role === 'TEACHER' ? req.auth.id : undefined })
     ok(res, { students, total, page, limit })
   }),
 
@@ -63,6 +63,9 @@ export const StudentController = {
 
   create: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth) throw ApiError.unauthorized()
+    if (req.auth.role === 'TEACHER' && req.body.division !== undefined) {
+      throw ApiError.forbidden('Only a school administrator can assign a student division')
+    }
     if (req.body.grade === 0 && req.auth.role !== 'SCHOOL_ADMIN') {
       throw ApiError.forbidden('Only a school administrator can create a Kindergarten preview student')
     }
@@ -78,7 +81,7 @@ export const StudentController = {
     ok(res, {
       student: {
         id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber,
-        grade: student.grade, className: student.className, teacherId: student.teacherId?.toString(),
+        grade: student.grade, className: student.className, division: student.division || null, teacherId: student.teacherId?.toString(),
         avatar: student.avatar, avatarType: student.avatarType, status: student.status,
       },
       studentCode,

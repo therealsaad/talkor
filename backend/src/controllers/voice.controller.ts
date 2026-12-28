@@ -3,27 +3,42 @@ import { createHash } from 'node:crypto'
 import { catchAsync } from '../utils/catchAsync'
 import { ok } from '../utils/ApiResponse'
 import { VoiceService } from '../services/voice.service'
+import { prewarmAzureSpeech } from '../providers/voice/azure-speech-pool'
 import { LearningEvent } from '../models/LearningEvent'
 import { ApiError } from '../utils/ApiError'
 import { VoiceWarmupService } from '../services/voice-warmup.service'
 import type { VoiceUploadRequest } from '../middleware/voice-upload'
 import { isSupportedVoiceAudioMimeType } from '../schemas/voice.schema'
 import { writeVoiceResponseStream } from '../services/voice-response-stream'
+import { withVoiceTiming } from '../services/voice-latency-context'
 
 export const VoiceController = {
   start: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
-    const session = await VoiceService.startSession(req.auth.id, req.body)
+    const session = await VoiceService.startSession(req.auth.id, req.body, req.get('X-Talkora-Universal-Voice') === '1')
+    prewarmAzureSpeech()
     await LearningEvent.create({ studentId: req.auth.id, type: 'voice_session_started', lessonId: req.body.lessonId, activityId: req.body.activityId })
     ok(res, session, 201)
   }),
 
-  submitTranscript: catchAsync(async (req: Request, res: Response) => {
+  submitTranscript: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'teachingRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const session = await VoiceService.submitTranscript(req.auth.id, req.params.sessionId, req.body)
     await LearningEvent.create({ studentId: req.auth.id, type: 'voice_session_completed', metadata: { sessionId: session._id } })
+    // Only the opted-in classroom asks to start live audio early. No provider
+    // request is made for an unvalidated, unauthorized or deterministic turn.
+    if (req.get('X-Talkora-Validated-Audio') === '1' && !res.destroyed) {
+      const visit = { schoolId: req.auth.schoolId,
+        authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') }
+      const ready = await VoiceService.prepareValidatedTeacherAudio(req.auth.id, session, visit, req.get('X-Talkora-Progressive-Support') === '1').catch(() => false)
+      if (ready) {
+        res.setHeader('Cache-Control', 'no-store')
+        ok(res, { ...session.toObject(), validatedAudioSessionId: String(session._id) })
+        return
+      }
+    }
     ok(res, session)
-  }),
+  })),
 
   pendingTeacherAudio: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
@@ -42,14 +57,25 @@ export const VoiceController = {
     ok(res, await VoiceService.cancelSession(req.auth.id, req.params.sessionId))
   }),
 
-  synthesize: catchAsync(async (req: Request, res: Response) => {
+  synthesize: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'audioRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
     const { text, purpose, language, activityId, teacherSessionId } = req.body
-    const stream = await VoiceService.streamSynthesize(text, { studentId: req.auth.id, purpose, language, activityId,
+    const abort = new AbortController()
+    const onClose = () => { if (!res.writableEnded) abort.abort() }
+    res.once('close', onClose)
+    if (res.destroyed) abort.abort()
+    try {
+      const stream = await VoiceService.streamSynthesize(text, { studentId: req.auth.id, purpose, language, activityId,
+        ...(req.get('X-Talkora-Progressive-Support') === '1' ? { progressiveSupport: true } : {}),
+        ...((process.env.TALKORA_AZURE_AUDIO_STREAM_ENABLED === 'true' || process.env.TALKORA_VALIDATED_AZURE_HANDOFF_ENABLED === 'true' || process.env.TALKORA_VOICE_CAPACITY_ENABLED === 'true') ? { signal: abort.signal } : {}),
       ...(teacherSessionId ? { teacherSessionId, schoolId: req.auth.schoolId,
         authVisitHash: createHash('sha256').update(req.get('Authorization') || '').digest('hex') } : {}),
     })
-    if (stream) {
+      if (res.destroyed || abort.signal.aborted) {
+        await stream?.body.cancel().catch(() => undefined)
+        return
+      }
+      if (stream) {
       res.status(200)
       res.setHeader('Content-Type', stream.contentType)
       res.setHeader('Cache-Control', 'no-store')
@@ -60,10 +86,19 @@ export const VoiceController = {
       await writeVoiceResponseStream(res, stream)
       return
     }
-    ok(res, await VoiceService.synthesize(text, { purpose }))
-  }),
+      ok(res, await VoiceService.synthesize(text, { purpose }))
+    } catch (error) {
+      if (res.destroyed || abort.signal.aborted) return
+      // A midstream provider failure must terminate the audio response, not
+      // append JSON or signal successful end-of-playback on partial audio.
+      if (res.headersSent) { res.destroy(); return }
+      throw error
+    } finally {
+      res.off('close', onClose)
+    }
+  }, () => res.writableEnded && res.statusCode < 400)),
 
-  transcribe: catchAsync(async (req: Request, res: Response) => {
+  transcribe: catchAsync(async (req: Request, res: Response) => withVoiceTiming(req.get('X-Talkora-Latency-Id'), 'sttRequest', async () => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()
 
     const upload = req as VoiceUploadRequest
@@ -84,13 +119,14 @@ export const VoiceController = {
         mimeType: file.mimetype,
         durationMs: Number.isFinite(durationMs) ? durationMs : undefined,
         mode,
+        sessionId: upload.voiceFields?.sessionId,
       }, req.auth.id))
       return
     }
 
     if (!req.body?.audioBase64) throw ApiError.badRequest('Audio file is required')
     ok(res, await VoiceService.transcribeAudio(req.body, req.auth.id))
-  }),
+  })),
 
   warmup: catchAsync(async (req: Request, res: Response) => {
     if (!req.auth || req.auth.role !== 'STUDENT') throw ApiError.forbidden()

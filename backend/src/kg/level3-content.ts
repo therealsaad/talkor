@@ -71,5 +71,7 @@ export function gradeLevel3Transcription(
     `the letter ${lowerLetter}`,
     `the letter ${spokenName}`,
   ])
+  accepted.add('letter' + lowerLetter)
+  accepted.add('the letter' + lowerLetter)
   return accepted.has(normalized) ? 'correct' : 'incorrect'
 }

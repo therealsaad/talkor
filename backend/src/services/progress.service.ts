@@ -58,7 +58,6 @@ import {
 import {
   areRequiredActivitiesComplete,
 } from './progress-completion'
-
 /* =========================================================
    HELPERS
    ========================================================= */
@@ -556,6 +555,7 @@ export const ProgressService = {
     const lessonCandidates = await Lesson.find({
       levelId: { $in: levels.map((level) => level._id) },
       ...(isClass1Demo ? CLASS1_DEMO_LESSON_FILTER : { status: levelStatus }),
+      ...(curriculumClass.grade===1?{'settings.spokenV2Release':{$exists:false}}:{}),
     })
       .select('_id levelId settings')
       .lean()
@@ -841,6 +841,11 @@ export const ProgressService = {
       input.studentId,
       input.activityId,
     )
+    if (activityAccess.isClass2DraftAcceptance) throw ApiError.forbidden('Unreviewed Class 2 rehearsal cannot award progress, marks or XP')
+    if (activityAccess.activity.activityKey?.startsWith('class2-l01-v1-') &&
+        (!input.evaluation || !input.idempotencyKey?.startsWith('conversation:'))) {
+      throw ApiError.forbidden('Class 2 learning is assessed through the authenticated voice and playback flow')
+    }
 
     const activity =
       await Activity.findById(
@@ -1674,6 +1679,7 @@ export const ProgressService = {
 
           status:
             curriculumStatus,
+          'settings.spokenV2Release':{$exists:false},
         },
       )
 
@@ -1814,6 +1820,38 @@ export const ProgressService = {
   /* =======================================================
      UNLOCK NEXT PUBLISHED LEVEL
      ======================================================= */
+
+  async completeSpeakingLevel(
+    studentId: string,
+    classId: string,
+    levelId: string,
+    xpReward: number,
+  ) {
+    const progress = await this.getForStudent(studentId, classId)
+    const levelProgress = progress.levels.find(item => item.levelId.toString() === levelId)
+    if (!levelProgress || levelProgress.status === 'locked') {
+      throw ApiError.activityUnavailable('Finish your previous level before completing this lesson')
+    }
+    if (levelProgress.status === 'completed') return progress
+
+    levelProgress.status = 'completed'
+    levelProgress.completedAt ||= new Date()
+    await LearningEvent.create({
+      studentId,
+      type: 'level_completed',
+      levelId,
+    })
+    await this._unlockNextLevel(progress, classId, levelId)
+
+    const reward = Number.isFinite(xpReward) ? Math.max(0, Math.round(xpReward)) : 0
+    progress.xp += reward
+    progress.stars = Math.floor(progress.xp / 100)
+    const now = new Date()
+    progress.streak = computeDailyStreak(progress.streak, progress.lastActivityAt, now)
+    progress.lastActivityAt = now
+    await progress.save()
+    return progress
+  },
 
   async _unlockNextLevel(
     progress:

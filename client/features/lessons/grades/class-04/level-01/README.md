@@ -1,21 +1,18 @@
-# Class 4 / Level 01 — Favourite Things
+# Class 4 Level 1 ? Likes and Dislikes
 
-**Code:** `g04-l01` · **Design:** Petal Garden · **Status:** draft
+The staff preview occupies the Favourite Things roadmap slot (g04-l01).
+Open /school/spoken-v2/story/spoken-v2-g04-l01 with an authorized school or Grade 4 teacher account.
 
-- `LevelExperience.tsx` — staff-only visual design prototype. Never directly route students here.
-- `config.ts` — grade-specific objectives, theme, animation mood, audio policy, and resume behavior.
-- `activities.ts` — real approved activities (empty until authored); ideas do not count as activities.
-- `interactions.ts` — available voice/touch/corrective-feedback modes.
-- `assets.json` — references to approved media; never add dead placeholder URLs.
-- `index.ts` — exports used by the lazy-loaded 110-level registry.
+The Hobby Club classroom uses the shared introduction player, Miss Julie and the story voice hook.
+Learners practise opinions and reasons in English with Hindi and Marathi guidance.
+The final independent prompts ask about sport, subject, colour and hobby.
 
-## Authoring workflow
+The 90-second introduction is stored at /lessons/spoken-v2/class-04/level-01/likes-and-dislikes-introduction.mp4.
+The video receipt gates the speaking activity. Staff rehearsals must leave learner progress and rewards unchanged.
 
-1. Verify the official syllabus and update `config.syllabus` with school-approved outcomes; set `syllabusVerified` only after review.
-2. Build real prompts, answer rubrics, and follow-up hints in `activities.ts` using the shared activity engine. Keep activities empty until end-to-end tests exist.
-3. Store optimized per-level art/media in `client/public/lessons/class-04/level-01/`; register real paths in `assets.json`.
-4. Use the existing Azure/Groq/STT backend providers; static clips may use S3, while spontaneous corrections are uncached.
-5. Preview via `/school/curriculum-studio/4/1`; test microphone, playback, reduced motion, student resume, and permission boundaries.
-6. Publish only using authorized existing DB publication workflow after approval. Do not set `studentPlayable: true` merely to make the preview look complete.
+## Publication
 
-**Existing Class 4 implementations must stay authoritative:** do not overwrite published activities or routes.
+Keep staffOnlyPreview enabled and studentPlayable disabled until curriculum, syllabus and media review are complete.
+Student access requires an active school, student and Grade 4 curriculum, a published Level 1 and a unique active, approved
+spoken-v2-g04-l01-r1 lesson with matching experience and explicit student playback authorization.
+Verify the shared voice providers, signed turn receipts, assessment and resume before release.

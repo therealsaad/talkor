@@ -17,7 +17,9 @@ export function chooseTalkoraBilingualVoice(text: string, defaultVoice: string, 
 
   // Both languages use Devanagari. Only distinctive vocabulary selects
   // Marathi; ambiguous text should be checked in supervised audio testing.
-  if (/मला|छान|पुन्हा|एकत्र|ऐक|म्हण|शाळे|तयार\s+झाल्या|हरकत\s+नाही/.test(text)) {
+  // Common function words and the letter ळ are matched too; whole words only, so Hindi text is not caught.
+  if (/मला|छान|पुन्हा|एकत्र|ऐक|म्हण|शाळे|तयार\s+झाल्या|हरकत\s+नाही|ळ/.test(text) ||
+    /(?<![\u0900-\u097f])(?:आहे|आहेत|आणि|तुम्ही|आपण|काय)(?![\u0900-\u097f])/.test(text)) {
     return { voice: 'mr-IN-AarohiNeural', locale: 'mr-IN' }
   }
   return { voice: 'hi-IN-SwaraNeural', locale: 'hi-IN' }

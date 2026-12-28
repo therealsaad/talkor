@@ -8,6 +8,7 @@ export interface LevelDesignConfig {
  experience:{themeId:string;world:string;sceneDescription:string;layout:string;palette:{background:string;backgroundDeep:string;primary:string;secondary:string;accent:string;ink:string;surface:string};motif:string;animationMood:string;musicMood:string;useReducedMotionFallback:boolean;minTouchTargetPx:number}
  learningPolicy:{voiceFirst:boolean;invisibleAdaptive:boolean;autoResume:boolean;introRequired:boolean;introMustComplete:boolean;speechLanguage:string;beginnerHindiSupport:boolean;spontaneousFeedbackTTS:string;staticAudioStrategy:string;sendMicrophoneAudioToBackend:boolean;homeworkRequired:boolean}
  staffOnlyPreview:boolean
+ studentReleaseGate?: 'kg-level6-principal-approval'
 }
 export interface LevelActivity { id:string;type:LearningMode;prompt:string;successCriteria:string;difficulty:number;approved:boolean }
 export interface SuggestedActivity { label:string;mode:LearningMode;educatorNote:string }

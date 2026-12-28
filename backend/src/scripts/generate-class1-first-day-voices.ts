@@ -1,12 +1,11 @@
 /** Local-only, approval-gated First Day audio generation. No secrets printed.
  * From backend: pnpm exec tsx -r dotenv/config src/scripts/generate-class1-first-day-voices.ts --check
  * For 8001: TALKORA_FIRST_DAY_GENERATE=YES ... --generate --language en-IN --sample
- * For bilingual 1-time Azure: requires additional TALKORA_FIRST_DAY_PAID_BATCH=YES.
+ * Legacy localized Azure recordings remain read-only; new recordings use Priya.
  * Never uploads files or changes lesson/progress.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import manifest from './class1-first-day-voice-v3.json'
 import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { parsePriyaHealth, checkPriyaHealth, formatPriyaHealth } from '../services/priya-tts-health'
@@ -62,27 +61,6 @@ async function pythonVoice(line: Line): Promise<Buffer> {
   }
   return Buffer.from(await response.arrayBuffer())
 }
-async function azureVoice(line: Line): Promise<Buffer> {
-  if (process.env.TALKORA_FIRST_DAY_PAID_BATCH !== 'YES')
-    throw new Error('Azure charges are disabled. Set TALKORA_FIRST_DAY_PAID_BATCH=YES for a one-time reviewed Hindi/Marathi batch.')
-  // Explicit Class 1 voice selection. This makes only one paid TTS request.
-  // Hindi and Marathi share Devanagari. Inferencing from text is not
-  // reliable for school words containing English. The reviewed manifest is
-  // authoritative for one-time, language-specific Azure voice selection.
-  const result = await new AzureVoiceProvider().synthesizeStream(line.text, {
-    class1Lesson: true, language: line.language,
-  })
-  const chunks: Buffer[] = []
-  const reader = result.body.getReader()
-  try {
-    while (true) {
-      const item = await reader.read()
-      if (item.done) break
-      chunks.push(Buffer.from(item.value))
-    }
-  } finally { reader.releaseLock() }
-  return Buffer.concat(chunks)
-}
 async function main() {
   if (lines.length === 0) throw new Error('No matching voice lines')
   const selected = all ? lines : lines.slice(0, 1)
@@ -90,15 +68,17 @@ async function main() {
     revision: manifest.revision, count: selected.length,
     languages: [...new Set(selected.map(x => x.language))],
     outputs: selected.map(x => x.id + '.' + x.format),
-    voiceEndpoint: 'local 8001 for English; Azure for Hindi/Marathi' }, null, 2))
+    voiceEndpoint: 'local Priya 8001, English only; legacy localized recordings are not regenerated' }, null, 2))
   if (!generate) return
+  if (selected.some(line => line.language !== 'en-IN' || line.source !== 'python-8001'))
+    throw new Error('Priya currently supports en-IN only. New Hindi/Marathi prerecorded generation is blocked; use Azure for live language support.')
   if (process.env.NODE_ENV === 'production' || process.env.TALKORA_FIRST_DAY_GENERATE !== 'YES')
     throw new Error('Write blocked: set TALKORA_FIRST_DAY_GENERATE=YES in a non-production developer process')
   await fs.mkdir(dest, { recursive: true })
   for (const line of selected) {
     const file = path.join(dest, line.id + '.' + line.format)
     try { await fs.access(file); console.log('SKIP existing', line.id); continue } catch { /* missing */ }
-    const bytes = line.language === 'en-IN' ? await pythonVoice(line) : await azureVoice(line)
+    const bytes = await pythonVoice(line)
     const mime = line.format === 'wav' ? 'audio/wav' : 'audio/mpeg'
     if (!hasExpectedAudioHeader(bytes, mime)) throw new Error('Invalid synthesized audio for ' + line.id)
     // Exclusive create prevents accidentally overwriting an already approved recording.

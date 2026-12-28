@@ -28,6 +28,7 @@ function harness() {
     Event, URL: { createObjectURL: () => 'blob:fixture', revokeObjectURL() {} },
     fetch: (url, options) => new Promise((resolve, reject) => requests.push({ url, options, resolve, reject })),
     require: id => {
+      if (id === './progressive-support-audio') return { supportsSupportStream: () => false, playSupportStream: () => { throw Error('Signed final audio must not use support streaming') } }
       if (id === './silent-audio-unlock') return { createSilentUnlockWav: () => new Blob() }
       if (id === '@/lib/api-client') return {
         getStoredToken: () => token, getApiUrl: path => path,
@@ -37,8 +38,8 @@ function harness() {
     }, console })
   return { service: exports.voiceService, requests, acknowledgements, audios,
     setToken: value => { token = value },
-    respond: (index = 0, signed = true) => requests[index].resolve(new Response(new Uint8Array(512), {
-      headers: { 'content-type': 'audio/mpeg', ...(signed ? { 'X-Class1-Feedback-Receipt': receipt } : {}) },
+    respond: (index = 0, signed = true, provider = 'azure-neerja') => requests[index].resolve(new Response(new Uint8Array(512), {
+      headers: { 'content-type': 'audio/mpeg', ...(provider ? { 'X-Voice-Provider': provider } : {}), ...(signed ? { 'X-Class1-Feedback-Receipt': receipt } : {}) },
     })) }
 }
 async function ready(h) {
@@ -136,4 +137,14 @@ test('switching accounts during playback stops the teacher and rejects old ended
   audio.onended()
   assert.equal(await playing, 'unavailable')
   assert.equal(h.service.teacherReceipts.size, 0)
+})
+
+for (const provider of ['python-priya', 'groq', 'ai4bharat-s3', '']) test('signed audio from non-Azure or missing provider is rejected: ' + (provider || 'missing'), async () => {
+  const h = harness()
+  const playing = speak(h)
+  h.respond(0, true, provider)
+  assert.equal(await playing, 'unavailable')
+  assert.equal(h.audios.length, 0)
+  await assert.rejects(h.service.acknowledgeTeacherAudio('session-fixture'), /Listen to the complete/)
+  assert.equal(h.acknowledgements.length, 0)
 })

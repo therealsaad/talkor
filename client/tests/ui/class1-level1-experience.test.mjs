@@ -44,7 +44,7 @@ test('Class 1 Level 1 staff syllabus follows the ten published-ready First Day s
   assert.match(draftSeed, /savedAttemptsPreserved: true/)
   assert.match(backendFastRoute, /CLASS1_DEMO_ACTIVITY_FILTER/)
   assert.match(backendDemoAccess, /activityKey: \/\^class1-l01-\//)
-  assert.match(backendFastRoute, /experienceId: \(isClass1Demo \|\| firstDay\)/)
+  assert.match(backendFastRoute, /experienceId: class2Contract \? 'g02-l01' : \(isClass1Demo \|\| firstDay\) \? CLASS1_DEMO_EXPERIENCE_ID : undefined/)
 })
 
 test('first visit plays the complete bundled story and advances on end without a Play button', () => {

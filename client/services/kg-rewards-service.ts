@@ -2,7 +2,7 @@ import { apiClient } from '@/lib/api-client'
 
 export interface KGRewardCollection {
   totalStars: number
-  maxStars: 5
+  maxStars: 6
   levels: Array<{
     level: number
     title: string

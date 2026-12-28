@@ -12,8 +12,11 @@ import {
   BookOpen,
   GraduationCap,
   Layers3,
+  CalendarDays,
+  ClipboardCheck,
   AlertTriangle,
   RotateCw,
+  UserRoundCog,
 } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { schoolService, type SchoolOverview, type StudentListItem, type AnalyticsOverview } from '@/services/school-service'
@@ -264,6 +267,31 @@ export default function SchoolDashboardPage() {
           {isTeacher ? '🎓' : '🏫'}
         </div>
       </section>
+
+      {!isTeacher && <section
+        className="dashboard-panel"
+        style={{
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: 18,
+          padding: 24,
+          marginBottom: 28,
+        }}
+      >
+        <h3 style={{ marginTop: 0 }}>KG lesson previews</h3>
+        <p style={{ color: '#64748b', marginTop: 0 }}>
+          Review the actual KG lesson experiences. These staff-only previews do not release lessons to students.
+        </p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {[1, 2, 3, 4, 5, 6].map((level) => <Link
+            key={level}
+            href={`/school/kg-preview/level-${level}`}
+            className="dashboard-action dashboard-action--secondary"
+          >
+            Level {level} preview
+          </Link>)}
+        </div>
+      </section>}
 
       {/* KPI Cards Grid */}
       <div
@@ -682,5 +710,31 @@ export default function SchoolDashboardPage() {
       ) : null}
       </div>
     </SchoolShell>
+  )
+}
+
+function AdminTool({ href, icon, title, description }: { href: string; icon: React.ReactNode; title: string; description: string }) {
+  return (
+    <Link
+      href={href}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '36px minmax(0, 1fr)',
+        alignItems: 'start',
+        gap: 12,
+        padding: 14,
+        color: '#0f172a',
+        textDecoration: 'none',
+        border: '1px solid #dbeafe',
+        borderRadius: 14,
+        background: 'linear-gradient(145deg, #f8fbff, #eff6ff)',
+      }}
+    >
+      <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 10, color: '#0369a1', background: '#e0f2fe' }}>{icon}</span>
+      <span>
+        <strong style={{ display: 'block', fontSize: 13, lineHeight: 1.4 }}>{title}</strong>
+        <small style={{ display: 'block', marginTop: 3, color: '#64748b', lineHeight: 1.45 }}>{description}</small>
+      </span>
+    </Link>
   )
 }

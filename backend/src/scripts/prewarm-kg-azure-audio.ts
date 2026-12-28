@@ -1,6 +1,5 @@
 import 'dotenv/config'
-import { getKGAzureNarrationAudio } from '../services/kg-azure-narration.service'
-import { assertKGPrewarmApplyApproval, getKGPrewarmPlan } from './kg-azure-prewarm-plan'
+import { getKGPrewarmPlan } from './kg-azure-prewarm-plan'
 
 /**
  * Default is a zero-cost planning report. The former command immediately
@@ -29,30 +28,11 @@ async function main() {
   }))
   if (!apply) {
     console.log('DRY RUN: no Azure synthesis, S3 reads/writes or credential access.')
-    console.log('Teacher/rights review and an exact manifest/profile digest are required before --apply.')
+    console.log('Legacy Azure prewarm is report-only. New recordings use Priya.')
     return
   }
 
-  // Failure to satisfy any gate happens BEFORE the first provider operation.
-  assertKGPrewarmApplyApproval(plan.manifestSha256)
-  let succeeded = 0
-  let failed = 0
-  for (let i = 0; i < plan.lines.length; i += 3) {
-    await Promise.all(plan.lines.slice(i, i + 3).map(async line => {
-      try {
-        const result = await getKGAzureNarrationAudio(line)
-        if (!result.storedInS3) throw new Error('S3 persistence unavailable')
-        console.log(`KG${line.level} ${line.id}: ${result.source} (${result.audio.length} bytes)`)
-        succeeded++
-      } catch (error) {
-        console.error(`KG${line.level} ${line.id}: FAILED`,
-          error instanceof Error ? error.message : 'unknown error')
-        failed++
-      }
-    }))
-  }
-  console.log(`KG Azure warmup: ${succeeded} successful, ${failed} failed`)
-  if (failed) process.exitCode = 1
+  throw new Error('Azure prerecorded batches are retired. Use the reviewed Priya curriculum audio pipeline; existing S3 assets are unchanged.')
 }
 
 void main().catch(error => {

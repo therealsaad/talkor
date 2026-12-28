@@ -70,6 +70,10 @@ test('Azure KG synthesis is transient: no AudioCacheService read/write, and XML 
     '../../utils/ApiError': { ApiError: { badRequest: (m) => new Error(m), provider: (m) => new Error(m) } },
     '../../utils/logger': { logger: { warn() {} } },
     './class1-voice-language': { chooseTalkoraBilingualVoice: () => ({ voice: 'en-IN-NeerjaNeural', locale: 'en-IN' }) },
+    './azure-audio-stream': { openAzureAudioStream: async () => { throw new Error('KG receipt-bound audio must remain fully buffered') } },
+    './azure-speech-pool': { persistentAzureEnabled: () => false, azureSpeechPool: { synthesize: async () => { throw Error('KG must not use optional persistent transport') } } },
+    './azure-capacity': { acquireAzureRest: async () => undefined, leasedAzureResponse: () => { throw Error('Unexpected capacity lease in default-off KG fixture') } },
+    './azure-framed-audio': { framedAzureAudio: () => { throw Error('KG must not use optional support stream') } },
     '../../services/AudioCacheService': { AudioCacheService: { get: async () => { calls.get++; throw Error('should not read persistent cache') }, put: async () => { calls.put++; throw Error('should not write persistent cache') } } },
   })
   try {
@@ -112,6 +116,10 @@ test('staff preview routes audio through STT and returns manifest-selected Priya
     '../kg/level3-content': level3Content,
     '../kg/level4-content': level4Content,
     '../kg/level5-content': level5Content,
+    '../kg/student-continuation-catalog': {
+      gradeLevel7StageTranscription: () => 'incorrect',
+      LEVEL7_STAGE_NARRATION: {},
+    },
     '../kg/level-progression': loadTestTS('kg/level-progression.ts', {
       './level2-content': level2Content,
       './level3-content': level3Content,
@@ -121,6 +129,7 @@ test('staff preview routes audio through STT and returns manifest-selected Priya
     '../kg/kg-child-grading': { gradeKGTranscription: ({ transcript }) => transcript === 'apple' ? 'correct' : 'incorrect' },
     '../teaching/kg-teaching-turn': { classifyKGTeachingTurn: () => ({ kind: 'wrong_word', language: 'en-IN' }) },
     '../services/kg-pilot-access': { isAuthorizedKGAlphabetStudent: () => true },
+    '../services/teacher-student-access.service': { requireKGATeacher: async () => { throw new Error('Student preview must not invoke staff teacher authorization') } },
     '../services/kg-rewards.service': { KGRewardsService: {
       awardCompletedLevel: async () => ({
         totalStars: 0, maxStars: 5,

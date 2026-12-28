@@ -1,4 +1,5 @@
 import request from 'supertest'
+import { Types } from 'mongoose'
 import { createApp } from '../../src/app'
 import { KGClassAssignment } from '../../src/models/KGClassAssignment'
 import { School } from '../../src/models/School'
@@ -29,14 +30,40 @@ async function seedSchool(code = `KG${Date.now().toString().slice(-6)}`) {
   return school
 }
 
+type TeacherFixture = {
+  schoolId: Types.ObjectId
+  name: string
+  email: string
+  passwordHash?: string
+  status?: 'pending' | 'active' | 'suspended'
+  teacherScope?: 'SCHOOL' | 'KG_A'
+}
+
+async function createTeacher(input: TeacherFixture) {
+  return Teacher.create({
+    ...input,
+    passwordHash: input.passwordHash ?? await hashPassword('teacher-fixture-password-123'),
+  })
+}
+
 describe('KG teacher access and account setup', () => {
+  it('requires a password hash for active teacher records but permits pending invitation records', async () => {
+    const school = await seedSchool()
+    await expect(Teacher.create({
+      schoolId: school._id, name: 'Invalid active teacher', email: 'invalid-active@school.test', status: 'active',
+    })).rejects.toMatchObject({ name: 'ValidationError' })
+    await expect(Teacher.create({
+      schoolId: school._id, name: 'Pending teacher', email: 'pending@school.test', status: 'pending',
+    })).resolves.toMatchObject({ status: 'pending' })
+  })
+
   it('limits the KG teacher roster to the assigned class and rejects other class and school IDs', async () => {
     const school = await seedSchool()
     const otherSchool = await seedSchool(`OT${Date.now().toString().slice(-6)}`)
-    const legacyTeacher = await Teacher.create({
+    const legacyTeacher = await createTeacher({
       schoolId: school._id, name: 'Legacy teacher', email: 'legacy@school.test', status: 'active',
     })
-    const kgTeacher = await Teacher.create({
+    const kgTeacher = await createTeacher({
       schoolId: school._id, name: 'KG teacher', email: 'kg@school.test', status: 'active', teacherScope: 'KG_A',
     })
     const kgStudent = await Student.create({
@@ -66,7 +93,7 @@ describe('KG teacher access and account setup', () => {
     await request(app).get(`/api/kg-teacher/students/${crossSchoolStudent._id}`).set('Authorization', `Bearer ${token}`).expect(404)
     await request(app).post(`/api/kg-teacher/students/${otherClassStudent._id}/reset-pin`).set('Authorization', `Bearer ${token}`).expect(404)
 
-    const ordinaryTeacher = await Teacher.create({
+    const ordinaryTeacher = await createTeacher({
       schoolId: school._id, name: 'Ordinary teacher', email: 'ordinary@school.test', status: 'active',
     })
     const ordinaryToken = signToken({ sub: ordinaryTeacher._id.toString(), role: 'TEACHER', schoolId: school._id.toString() })
@@ -76,14 +103,14 @@ describe('KG teacher access and account setup', () => {
   it('previews existing KG-A records without writes and applies an idempotent school-scoped migration', async () => {
     const school = await seedSchool()
     const otherSchool = await seedSchool(`OT${Date.now().toString().slice(-6)}`)
-    const targetTeacher = await Teacher.create({
+    const targetTeacher = await createTeacher({
       schoolId: school._id, name: 'Official KG teacher', email: 'official-migration@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
-    const unrelatedTeacher = await Teacher.create({
+    const unrelatedTeacher = await createTeacher({
       schoolId: school._id, name: 'Regular teacher', email: 'regular-migration@school.test', status: 'active',
     })
-    const otherSchoolTeacher = await Teacher.create({
+    const otherSchoolTeacher = await createTeacher({
       schoolId: otherSchool._id, name: 'Other school KG teacher', email: 'other-migration@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
@@ -210,11 +237,11 @@ describe('KG teacher access and account setup', () => {
   it('requires an active same-school KG teacher and restricts migration controls to principals', async () => {
     const school = await seedSchool()
     const otherSchool = await seedSchool(`OT${Date.now().toString().slice(-6)}`)
-    const foreignTeacher = await Teacher.create({
+    const foreignTeacher = await createTeacher({
       schoolId: otherSchool._id, name: 'Foreign KG teacher', email: 'foreign-kg@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
-    const regularTeacher = await Teacher.create({
+    const regularTeacher = await createTeacher({
       schoolId: school._id, name: 'Regular teacher', email: 'regular-control@school.test', status: 'active',
     })
     const adminToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
@@ -231,7 +258,7 @@ describe('KG teacher access and account setup', () => {
       .send({ teacherId: foreignTeacher._id.toString(), reassignAssignedStudents: true, previewToken: 'a'.repeat(64) })
       .expect(403)
 
-    const pendingTeacher = await Teacher.create({
+    const pendingTeacher = await createTeacher({
       schoolId: school._id, name: 'Pending KG teacher', email: 'pending-kg@school.test',
       status: 'pending', teacherScope: 'KG_A',
     })
@@ -242,15 +269,15 @@ describe('KG teacher access and account setup', () => {
 
   it('synchronizes the roster on official-teacher reassignment and immediately revokes the previous teacher', async () => {
     const school = await seedSchool()
-    const previousTeacher = await Teacher.create({
+    const previousTeacher = await createTeacher({
       schoolId: school._id, name: 'Previous KG teacher', email: 'previous-kg@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
-    const nextTeacher = await Teacher.create({
+    const nextTeacher = await createTeacher({
       schoolId: school._id, name: 'Next KG teacher', email: 'next-kg@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
-    const unrelatedTeacher = await Teacher.create({
+    const unrelatedTeacher = await createTeacher({
       schoolId: school._id, name: 'Regular teacher', email: 'regular-reassign@school.test', status: 'active',
     })
     await KGClassAssignment.create({
@@ -330,7 +357,7 @@ describe('KG teacher access and account setup', () => {
   it('requires school-admin authorization and activates an invited teacher with only a hashed password', async () => {
     const school = await seedSchool()
     const adminToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
-    const ordinaryTeacher = await Teacher.create({
+    const ordinaryTeacher = await createTeacher({
       schoolId: school._id, name: 'Ordinary teacher', email: 'ordinary@school.test', passwordHash: await hashPassword('teacher-password'),
     })
     const teacherToken = signToken({ sub: ordinaryTeacher._id.toString(), role: 'TEACHER', schoolId: school._id.toString() })
@@ -365,7 +392,7 @@ describe('KG teacher access and account setup', () => {
     const school = await seedSchool()
     const adminToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
     const send = jest.spyOn(TeacherInvitationEmailService, 'send').mockResolvedValue(undefined)
-    const response = await request(app).post('/api/teachers').set('Authorization', `Bearer ${adminToken}`)
+    const response = await request(app).post('/api/teachers/invitations').set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'Grade teacher', email: 'grade-teacher@school.test' }).expect(201)
     expect(response.body.data).not.toHaveProperty('token')
     expect(JSON.stringify(response.body)).not.toMatch(/password|activationTokenHash|activationUrl/i)
@@ -384,7 +411,7 @@ describe('KG teacher access and account setup', () => {
 
   it('automatically assigns new KG-A students and embeds a single credential-free notification', async () => {
     const school = await seedSchool()
-    const teacher = await Teacher.create({
+    const teacher = await createTeacher({
       schoolId: school._id, name: 'KG teacher', email: 'kg@school.test', status: 'active', teacherScope: 'KG_A',
     })
     await KGClassAssignment.create({ schoolId: school._id, grade: 0, className: 'KG-A', primaryTeacherId: teacher._id })
@@ -410,10 +437,10 @@ describe('KG teacher access and account setup', () => {
   it('isolates regular-teacher APIs from KG records while preserving assigned non-KG access', async () => {
     const school = await seedSchool()
     const otherSchool = await seedSchool(`OT${Date.now().toString().slice(-6)}`)
-    const regularTeacher = await Teacher.create({
+    const regularTeacher = await createTeacher({
       schoolId: school._id, name: 'Regular teacher', email: 'regular-isolation@school.test', status: 'active',
     })
-    const kgTeacher = await Teacher.create({
+    const kgTeacher = await createTeacher({
       schoolId: school._id, name: 'KG teacher', email: 'kg-isolation@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
@@ -495,10 +522,10 @@ describe('KG teacher access and account setup', () => {
 
   it('rejects KG assignment bypasses and refuses creation without an official KG-A teacher', async () => {
     const school = await seedSchool()
-    const ordinaryTeacher = await Teacher.create({
+    const ordinaryTeacher = await createTeacher({
       schoolId: school._id, name: 'Ordinary teacher', email: 'assignment-bypass@school.test', status: 'active',
     })
-    const kgTeacher = await Teacher.create({
+    const kgTeacher = await createTeacher({
       schoolId: school._id, name: 'KG teacher', email: 'assignment-owner@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
@@ -559,7 +586,7 @@ describe('KG teacher access and account setup', () => {
 
   it('rolls back a partially attempted roster sync and resumes cleanly with the same preview', async () => {
     const school = await seedSchool()
-    const teacher = await Teacher.create({
+    const teacher = await createTeacher({
       schoolId: school._id, name: 'Official KG teacher', email: 'atomic-migration@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
@@ -603,7 +630,7 @@ describe('KG teacher access and account setup', () => {
 
   it('requires successful audit persistence for registration and repairs embedded history', async () => {
     const school = await seedSchool()
-    const teacher = await Teacher.create({
+    const teacher = await createTeacher({
       schoolId: school._id, name: 'KG teacher', email: 'audit-registration@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
@@ -643,11 +670,11 @@ describe('KG teacher access and account setup', () => {
 
   it('serializes concurrent KG registration and teacher reassignment', async () => {
     const school = await seedSchool()
-    const oldTeacher = await Teacher.create({
+    const oldTeacher = await createTeacher({
       schoolId: school._id, name: 'Old KG teacher', email: 'race-old@school.test',
       status: 'active', teacherScope: 'KG_A',
     })
-    const newTeacher = await Teacher.create({
+    const newTeacher = await createTeacher({
       schoolId: school._id, name: 'New KG teacher', email: 'race-new@school.test',
       status: 'active', teacherScope: 'KG_A',
     })

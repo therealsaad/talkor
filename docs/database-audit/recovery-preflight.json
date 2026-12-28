@@ -1,0 +1,765 @@
+{
+  "host": "cluster0.2klzqi0.mongodb.net",
+  "utc": "2026-12-25T10:52:39.346Z",
+  "hello": {
+    "setName": "atlas-14ib3x-shard-0",
+    "hosts": [
+      "ac-qr8qdfr-shard-00-00.2klzqi0.mongodb.net:27017",
+      "ac-qr8qdfr-shard-00-01.2klzqi0.mongodb.net:27017",
+      "ac-qr8qdfr-shard-00-02.2klzqi0.mongodb.net:27017"
+    ],
+    "primary": "ac-qr8qdfr-shard-00-02.2klzqi0.mongodb.net:27017",
+    "maxWireVersion": 25,
+    "logicalSessionTimeoutMinutes": 30
+  },
+  "buildInfo": {
+    "version": "8.0.40-patch-1d3ae863dea"
+  },
+  "fcv": {
+    "errorCode": 8000,
+    "codeName": "AtlasError"
+  },
+  "permissions": {
+    "roles": [
+      {
+        "role": "atlasAdmin",
+        "db": "admin"
+      }
+    ],
+    "privileges": [
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "viewRole",
+          "moveChunk",
+          "splitChunk",
+          "enableSharding",
+          "cleanupOrphaned",
+          "flushRouterConfig",
+          "querySettings",
+          "getClusterParameter",
+          "compact",
+          "analyzeShardKey",
+          "analyze",
+          "clearJumboFlag",
+          "killAnyCursor",
+          "checkMetadataConsistency",
+          "changeStream",
+          "cleanupStructuredEncryptionData",
+          "collStats",
+          "compactStructuredEncryptionData",
+          "convertToCapped",
+          "createCollection",
+          "createIndex",
+          "createSearchIndexes",
+          "dbHash",
+          "dbStats",
+          "dropCollection",
+          "dropIndex",
+          "dropSearchIndex",
+          "find",
+          "insert",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "updateSearchIndex",
+          "planCacheRead",
+          "remove",
+          "renameCollectionSameDB",
+          "update",
+          "bypassDocumentValidation",
+          "collMod",
+          "configureQueryAnalyzer",
+          "dropDatabase",
+          "enableProfiler",
+          "planCacheIndexFilter",
+          "planCacheWrite",
+          "reIndex",
+          "storageDetails",
+          "validate",
+          "moveCollection",
+          "refineCollectionShardKey",
+          "reshardCollection",
+          "unshardCollection",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats"
+        ]
+      },
+      {
+        "resource": {
+          "db": "config",
+          "collection": "system.sessions"
+        },
+        "actions": [
+          "moveChunk",
+          "splitChunk",
+          "splitVector"
+        ]
+      },
+      {
+        "resource": {
+          "cluster": true
+        },
+        "actions": [
+          "listDatabases",
+          "applyOps",
+          "enableSharding",
+          "appendOplogNote",
+          "getParameter",
+          "readBackupFile",
+          "serverStatus",
+          "setUserWriteBlockMode",
+          "useUUID",
+          "listClusterCatalog",
+          "allCollectionStats",
+          "connPoolStats",
+          "getDefaultRWConcern",
+          "getCmdLineOpts",
+          "getLog",
+          "getShardMap",
+          "hostInfo",
+          "inprog",
+          "listSampledQueries",
+          "listSessions",
+          "listShards",
+          "netstat",
+          "operationMetrics",
+          "queryStatsRead",
+          "queryStatsReadTransformed",
+          "replSetGetConfig",
+          "replSetGetStatus",
+          "shardedDataDistribution",
+          "shardingState",
+          "top"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": "system.js"
+        },
+        "actions": [
+          "changeStream",
+          "cleanupStructuredEncryptionData",
+          "collStats",
+          "compactStructuredEncryptionData",
+          "convertToCapped",
+          "createCollection",
+          "createIndex",
+          "createSearchIndexes",
+          "dbHash",
+          "dbStats",
+          "dropCollection",
+          "dropIndex",
+          "dropSearchIndex",
+          "find",
+          "insert",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "updateSearchIndex",
+          "planCacheRead",
+          "remove",
+          "renameCollectionSameDB",
+          "update"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "changeStream",
+          "cleanupStructuredEncryptionData",
+          "collStats",
+          "compactStructuredEncryptionData",
+          "convertToCapped",
+          "createCollection",
+          "createIndex",
+          "createSearchIndexes",
+          "dbHash",
+          "dbStats",
+          "dropCollection",
+          "dropIndex",
+          "dropSearchIndex",
+          "find",
+          "insert",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "updateSearchIndex",
+          "planCacheRead",
+          "remove",
+          "renameCollectionSameDB",
+          "update",
+          "analyze",
+          "bypassDocumentValidation",
+          "collMod",
+          "compact",
+          "dropDatabase",
+          "enableProfiler",
+          "planCacheIndexFilter",
+          "planCacheWrite",
+          "reIndex",
+          "storageDetails",
+          "validate",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": "system.profile"
+        },
+        "actions": [
+          "changeStream",
+          "collStats",
+          "convertToCapped",
+          "createCollection",
+          "dbHash",
+          "dbStats",
+          "dropCollection",
+          "find",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "planCacheRead"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "collStats",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes"
+        ]
+      },
+      {
+        "resource": {
+          "db": "config",
+          "collection": ""
+        },
+        "actions": [
+          "find",
+          "changeStream",
+          "collStats",
+          "dbHash",
+          "dbStats",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "planCacheRead"
+        ]
+      },
+      {
+        "resource": {
+          "db": "local",
+          "collection": ""
+        },
+        "actions": [
+          "find",
+          "changeStream",
+          "collStats",
+          "dbHash",
+          "dbStats",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "planCacheRead"
+        ]
+      },
+      {
+        "resource": {
+          "db": "local",
+          "collection": "replset.election"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "local",
+          "collection": "replset.minvalid"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": "system.users"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "admin",
+          "collection": "system.backup_users"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "admin",
+          "collection": "system.roles"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "admin",
+          "collection": "system.version"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "admin",
+          "collection": "system.authForInternalNamespace"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "config",
+          "collection": "settings"
+        },
+        "actions": [
+          "find",
+          "insert",
+          "update"
+        ]
+      },
+      {
+        "resource": {
+          "db": "config",
+          "collection": "system.js"
+        },
+        "actions": [
+          "changeStream",
+          "collStats",
+          "dbHash",
+          "dbStats",
+          "find",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "planCacheRead"
+        ]
+      },
+      {
+        "resource": {
+          "db": "local",
+          "collection": "system.js"
+        },
+        "actions": [
+          "changeStream",
+          "collStats",
+          "dbHash",
+          "dbStats",
+          "find",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "planCacheRead"
+        ]
+      },
+      {
+        "resource": {
+          "db": "config",
+          "collection": "system.sessions"
+        },
+        "actions": [
+          "collStats",
+          "dbStats",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats"
+        ]
+      },
+      {
+        "resource": {
+          "db": "local",
+          "collection": "system.replset"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "changeStream",
+          "cleanupStructuredEncryptionData",
+          "collStats",
+          "compactStructuredEncryptionData",
+          "convertToCapped",
+          "createCollection",
+          "createIndex",
+          "createSearchIndexes",
+          "dbHash",
+          "dbStats",
+          "dropCollection",
+          "dropIndex",
+          "dropSearchIndex",
+          "find",
+          "insert",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "updateSearchIndex",
+          "planCacheRead",
+          "remove",
+          "renameCollectionSameDB",
+          "update"
+        ]
+      },
+      {
+        "resource": {
+          "cluster": true
+        },
+        "actions": [
+          "listDatabases"
+        ]
+      },
+      {
+        "resource": {
+          "cluster": true
+        },
+        "actions": [
+          "listDatabases",
+          "applyOps"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "analyze",
+          "bypassDocumentValidation",
+          "collMod",
+          "collStats",
+          "compact",
+          "configureQueryAnalyzer",
+          "convertToCapped",
+          "createCollection",
+          "createIndex",
+          "createSearchIndexes",
+          "dbStats",
+          "dropCollection",
+          "dropDatabase",
+          "dropIndex",
+          "dropSearchIndex",
+          "enableProfiler",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "updateSearchIndex",
+          "planCacheIndexFilter",
+          "planCacheRead",
+          "planCacheWrite",
+          "reIndex",
+          "renameCollectionSameDB",
+          "storageDetails",
+          "validate"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "analyze",
+          "bypassDocumentValidation",
+          "collMod",
+          "collStats",
+          "compact",
+          "convertToCapped",
+          "createCollection",
+          "createIndex",
+          "createSearchIndexes",
+          "dbStats",
+          "dropCollection",
+          "dropDatabase",
+          "dropIndex",
+          "dropSearchIndex",
+          "enableProfiler",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "updateSearchIndex",
+          "planCacheIndexFilter",
+          "planCacheRead",
+          "planCacheWrite",
+          "reIndex",
+          "renameCollectionSameDB",
+          "storageDetails",
+          "validate"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "analyzeShardKey",
+          "enableSharding",
+          "moveCollection",
+          "refineCollectionShardKey",
+          "reshardCollection",
+          "unshardCollection"
+        ]
+      },
+      {
+        "resource": {
+          "cluster": true
+        },
+        "actions": [
+          "enableSharding"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "cluster": true
+        },
+        "actions": [
+          "appendOplogNote",
+          "getParameter",
+          "listDatabases",
+          "readBackupFile",
+          "serverStatus",
+          "setUserWriteBlockMode",
+          "useUUID"
+        ]
+      },
+      {
+        "resource": {
+          "db": "config",
+          "collection": ""
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "local",
+          "collection": ""
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": "system.js"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": "system.profile"
+        },
+        "actions": [
+          "find"
+        ]
+      },
+      {
+        "resource": {
+          "db": "config",
+          "collection": ""
+        },
+        "actions": [
+          "changeStream",
+          "collStats",
+          "dbHash",
+          "dbStats",
+          "find",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "planCacheRead"
+        ]
+      },
+      {
+        "resource": {
+          "db": "local",
+          "collection": ""
+        },
+        "actions": [
+          "changeStream",
+          "collStats",
+          "dbHash",
+          "dbStats",
+          "find",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats",
+          "killCursors",
+          "listCollections",
+          "listIndexes",
+          "listSearchIndexes",
+          "planCacheRead"
+        ]
+      },
+      {
+        "resource": {
+          "cluster": true
+        },
+        "actions": [
+          "listClusterCatalog",
+          "allCollectionStats",
+          "connPoolStats",
+          "getDefaultRWConcern",
+          "getCmdLineOpts",
+          "getLog",
+          "getParameter",
+          "getShardMap",
+          "hostInfo",
+          "inprog",
+          "listDatabases",
+          "listSampledQueries",
+          "listSessions",
+          "listShards",
+          "netstat",
+          "operationMetrics",
+          "queryStatsRead",
+          "queryStatsReadTransformed",
+          "replSetGetConfig",
+          "replSetGetStatus",
+          "serverStatus",
+          "shardedDataDistribution",
+          "shardingState",
+          "top",
+          "useUUID"
+        ]
+      },
+      {
+        "resource": {
+          "db": "",
+          "collection": ""
+        },
+        "actions": [
+          "collStats",
+          "dbStats",
+          "getDatabaseVersion",
+          "getShardVersion",
+          "indexStats"
+        ]
+      }
+    ]
+  },
+  "writers": {
+    "inspectionError": "AtlasError"
+  },
+  "databases": {
+    "test": {
+      "collections": 58,
+      "ttl": [
+        {
+          "collection": "kgalphabetsubmissions",
+          "index": "expiresAt_1",
+          "expireAfterSeconds": 0
+        },
+        {
+          "collection": "class1volumeintrovisits",
+          "index": "expiresAt_1",
+          "expireAfterSeconds": 0
+        },
+        {
+          "collection": "class1introvisits",
+          "index": "expiresAt_1",
+          "expireAfterSeconds": 0
+        },
+        {
+          "collection": "guidedlearningmemories",
+          "index": "guided_memory_expiry",
+          "expireAfterSeconds": 0
+        },
+        {
+          "collection": "talkora_rate_limit_buckets",
+          "index": "expiresAt_ttl",
+          "expireAfterSeconds": 0
+        },
+        {
+          "collection": "kgintroplaybacks",
+          "index": "expiresAt_1",
+          "expireAfterSeconds": 0
+        }
+      ]
+    },
+    "talkora": {
+      "collections": 17,
+      "ttl": []
+    }
+  },
+  "consistency": {
+    "oplogReadable": true,
+    "crossDatabaseSnapshotSupported": true,
+    "snapshotTime": {
+      "$timestamp": "7723192882948997125"
+    }
+  }
+}

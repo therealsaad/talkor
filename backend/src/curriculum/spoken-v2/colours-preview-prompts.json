@@ -1,0 +1,268 @@
+[
+  {
+    "id": "spoken-v2-g01-l02-s01",
+    "question": "Listen and say red, blue, green.",
+    "words": [
+      "red",
+      "blue",
+      "green"
+    ],
+    "model": "Red. Blue. Green.",
+    "independent": false,
+    "locale": {
+      "hi": "सुनो और red, blue, green बोलो.",
+      "mr": "ऐका आणि red, blue, green म्हणा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s02",
+    "question": "Look at the colours. Name each one.",
+    "words": [
+      "yellow",
+      "white",
+      "black"
+    ],
+    "model": "Yellow. White. Black.",
+    "independent": false,
+    "locale": {
+      "hi": "रंग देखो। हर रंग का नाम बोलो।",
+      "mr": "रंग पाहा. प्रत्येकाचे नाव सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s03",
+    "question": "Explore four more colours and say them.",
+    "words": [
+      "pink",
+      "orange",
+      "brown",
+      "purple"
+    ],
+    "model": "Pink. Orange. Brown. Purple.",
+    "independent": false,
+    "locale": {
+      "hi": "चार और रंग देखो और बोलो।",
+      "mr": "आणखी चार रंग पाहा आणि म्हणा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s04",
+    "question": "Say a colour in a complete sentence.",
+    "words": [
+      "red",
+      "blue",
+      "green"
+    ],
+    "model": "It is red.",
+    "independent": false,
+    "locale": {
+      "hi": "एक रंग का नाम पूरे वाक्य में बोलो।",
+      "mr": "एका रंगाचे नाव पूर्ण वाक्यात सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s05",
+    "question": "Choose a colour and say its name.",
+    "words": [
+      "yellow",
+      "black",
+      "white",
+      "pink"
+    ],
+    "model": "It is yellow.",
+    "independent": false,
+    "locale": {
+      "hi": "एक रंग चुनो और नाम बोलो।",
+      "mr": "एक रंग निवडा आणि नाव सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s06",
+    "question": "Use I see to name a colour.",
+    "words": [
+      "orange",
+      "brown",
+      "purple"
+    ],
+    "model": "I see purple.",
+    "independent": false,
+    "locale": {
+      "hi": "I see से रंग का नाम बोलो।",
+      "mr": "I see वापरून रंगाचे नाव सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s07",
+    "question": "Tell Miss Julie a colour you can see.",
+    "words": [
+      "red",
+      "blue",
+      "green",
+      "yellow"
+    ],
+    "model": "I see blue.",
+    "independent": false,
+    "locale": {
+      "hi": "मिस जूली को एक दिखने वाला रंग बताओ।",
+      "mr": "दिसणारा एक रंग मिस ज्युलींना सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s08",
+    "question": "Say blue and green slowly. Listen to blue and shoe; they rhyme.",
+    "words": [
+      "blue",
+      "green"
+    ],
+    "model": "Blue. Shoe. Green.",
+    "independent": false,
+    "locale": {
+      "hi": "Blue और green धीरे बोलो। Blue और shoe सुनो; उनकी तुक मिलती है।",
+      "mr": "Blue आणि green हळू म्हणा. Blue आणि shoe ऐका; त्यांचे शेवटचे ध्वनी जुळतात."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s09",
+    "question": "Pretend you are choosing paint. Say which colour you see.",
+    "words": [
+      "pink",
+      "orange",
+      "brown",
+      "purple"
+    ],
+    "model": "I see orange.",
+    "independent": false,
+    "locale": {
+      "hi": "सोचो तुम रंग चुन रहे हो। दिखने वाला रंग बोलो।",
+      "mr": "रंग निवडत आहात अशी कल्पना करा. दिसणारा रंग सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s10",
+    "question": "Say two sentences about two colours.",
+    "words": [
+      "black",
+      "white",
+      "yellow"
+    ],
+    "model": "It is black. It is white.",
+    "independent": false,
+    "locale": {
+      "hi": "दो रंगों के बारे में दो वाक्य बोलो।",
+      "mr": "दोन रंगांबद्दल दोन वाक्ये म्हणा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s11",
+    "question": "What colour do you see? Answer in English.",
+    "words": [
+      "red",
+      "green",
+      "purple"
+    ],
+    "model": "I see green.",
+    "independent": false,
+    "locale": {
+      "hi": "कौन सा रंग दिखता है? अंग्रेज़ी में जवाब दो।",
+      "mr": "कोणता रंग दिसतो? इंग्रजीत उत्तर द्या."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s12",
+    "question": "Choose a colour and say a sentence without an example.",
+    "words": [
+      "red",
+      "pink",
+      "blue",
+      "orange"
+    ],
+    "model": null,
+    "independent": true,
+    "locale": {
+      "hi": "एक रंग चुनो और बिना उदाहरण के वाक्य बोलो।",
+      "mr": "एक रंग निवडा आणि उदाहरणाशिवाय वाक्य म्हणा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s13",
+    "question": "Look at the colour cards and name them without labels.",
+    "words": [
+      "red",
+      "blue",
+      "green",
+      "yellow",
+      "black",
+      "white",
+      "pink",
+      "orange",
+      "brown",
+      "purple"
+    ],
+    "model": null,
+    "independent": true,
+    "locale": {
+      "hi": "रंगों के कार्ड देखो और बिना नाम पढ़े बोलो।",
+      "mr": "रंगांची चित्रे पाहा आणि नावे स्वतः सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s14",
+    "question": "Say these colour words slowly and clearly.",
+    "words": [
+      "black",
+      "brown",
+      "purple",
+      "pink"
+    ],
+    "model": "Black. Brown. Purple. Pink.",
+    "independent": false,
+    "locale": {
+      "hi": "इन रंगों के नाम धीरे और साफ़ बोलो।",
+      "mr": "हे रंग इंग्रजीत हळू आणि स्पष्ट म्हणा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s15",
+    "question": "Find a colour near you. Say a complete English sentence.",
+    "words": [
+      "red",
+      "blue",
+      "green",
+      "yellow",
+      "black",
+      "white",
+      "pink",
+      "orange",
+      "brown",
+      "purple"
+    ],
+    "model": null,
+    "independent": true,
+    "locale": {
+      "hi": "पास में कोई रंग खोजो। अंग्रेज़ी में पूरा वाक्य बोलो।",
+      "mr": "जवळचा रंग शोधा. इंग्रजीत पूर्ण वाक्य सांगा."
+    }
+  },
+  {
+    "id": "spoken-v2-g01-l02-s16",
+    "question": "Name the colours. Then say two complete sentences.",
+    "words": [
+      "red",
+      "blue",
+      "green",
+      "yellow",
+      "black",
+      "white",
+      "pink",
+      "orange",
+      "brown",
+      "purple"
+    ],
+    "model": null,
+    "independent": true,
+    "locale": {
+      "hi": "रंगों के नाम बोलो। फिर दो पूरे वाक्य बोलो।",
+      "mr": "रंगांची नावे सांगा. मग दोन पूर्ण वाक्ये म्हणा."
+    }
+  }
+]

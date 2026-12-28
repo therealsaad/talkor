@@ -105,6 +105,15 @@ function normalizeLanguage(
   return aliases[base] || base
 }
 
+function supportedKGDetectedLanguage(value: unknown): 'en-IN' | 'hi-IN' | 'mr-IN' | undefined {
+  if (typeof value !== 'string') return undefined
+  const language = value.trim().toLowerCase().replace(/_/g, '-')
+  if (language === 'english' || language === 'en' || language === 'en-in') return 'en-IN'
+  if (language === 'hindi' || language === 'hi' || language === 'hi-in') return 'hi-IN'
+  if (language === 'marathi' || language === 'mr' || language === 'mr-in') return 'mr-IN'
+  return undefined
+}
+
 function looksLikeLeakedPrompt(
   text: string,
 ): boolean {
@@ -307,6 +316,7 @@ export class GroqSpeechProvider
 
     let result: {
       text?: string
+      language?: unknown
       segments?: Array<{ avg_logprob?: number; no_speech_prob?: number; compression_ratio?: number }>
     }
 
@@ -316,6 +326,7 @@ export class GroqSpeechProvider
           raw,
         ) as {
           text?: string
+          language?: unknown
           segments?: Array<{ avg_logprob?: number; no_speech_prob?: number; compression_ratio?: number }>
         }
     } catch {
@@ -332,6 +343,9 @@ export class GroqSpeechProvider
       )
     }
 
+    const detectedLanguage = input.qualityMetadata
+      ? supportedKGDetectedLanguage(result.language)
+      : undefined
     const transcript = typeof result.text === 'string' ? result.text.trim() : ''
 
     if (!transcript && !input.qualityMetadata) {
@@ -396,6 +410,7 @@ export class GroqSpeechProvider
         this.name,
 
       model,
+      ...(detectedLanguage ? { languageCode: detectedLanguage } : {}),
     }
   }
 }

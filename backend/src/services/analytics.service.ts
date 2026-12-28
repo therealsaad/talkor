@@ -6,14 +6,16 @@ import { MistakeRecord } from '../models/MistakeRecord'
 import { activeLevelCountsByGrade } from './curriculum-level-counts'
 import { HomePractice } from '../models/HomePractice'
 import { teacherStudentFilter } from './teacher-student-access.service'
+import type { ClassDivision } from '../constants/class-division'
 
 /** Bounded aggregations: never load every raw attempt for 10,000 learners into Node memory. */
-async function dataFor(schoolId: string, teacherId?: string, grade?: number) {
+async function dataFor(schoolId: string, teacherId?: string, grade?: number, division?: ClassDivision) {
   const scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
   const conditions: Record<string, unknown>[] = [scope, { status: 'active' }]
   if (grade === 0) conditions.push({ grade: 0, className: 'KG-A' })
   else if (grade !== undefined) conditions.push({ grade })
   else conditions.push({ $or: [{ grade: { $ne: 0 } }, { grade: 0, className: 'KG-A' }] })
+  if (division) conditions.push({ division })
   const students = await Student.find({ $and: conditions })
     .select('_id fullName grade className').lean()
   const ids = students.map((student) => student._id)
@@ -113,8 +115,8 @@ export const AnalyticsService = {
       totalXp: rows.reduce((sum, row) => sum + row.xp, 0),
     }
   },
-  async analyticsOverview(schoolId: string, teacherId?: string, grade?: number) {
-    const { rows } = await dataFor(schoolId, teacherId, grade)
+  async analyticsOverview(schoolId: string, teacherId?: string, grade?: number, division?: ClassDivision) {
+    const { rows } = await dataFor(schoolId, teacherId, grade, division)
     const totalAttempts = rows.reduce((sum, row) => sum + row.attempts, 0)
     const totalScore = rows.reduce((sum, row) => sum + row.totalScore, 0)
     const grades = [...new Set(rows.map((row) => row.grade))].sort((a, b) => a - b)
@@ -137,12 +139,13 @@ export const AnalyticsService = {
       studentsNeedingAttention: rows.filter((row) => row.attempts >= 2 && row.accuracy < 70).sort((a, b) => a.accuracy - b.accuracy).slice(0, 6),
     }
   },
-  async weakestSkillsForSchool(schoolId: string, limit = 5, teacherId?: string, grade?: number) {
+  async weakestSkillsForSchool(schoolId: string, limit = 5, teacherId?: string, grade?: number, division?: ClassDivision) {
     const scope = teacherId ? await teacherStudentFilter(schoolId, teacherId) : { schoolId }
     const conditions: Record<string, unknown>[] = [scope]
     if (grade === 0) conditions.push({ grade: 0, className: 'KG-A' })
     else if (grade !== undefined) conditions.push({ grade })
     else conditions.push({ $or: [{ grade: { $ne: 0 } }, { grade: 0, className: 'KG-A' }] })
+    if (division) conditions.push({ division })
     const students = await Student.find({ $and: conditions }).select('_id').lean()
     const result = await MistakeRecord.aggregate([
       { $match: { studentId: { $in: students.map((student) => student._id) }, resolved: false } },

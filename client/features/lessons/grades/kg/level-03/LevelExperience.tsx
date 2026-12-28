@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, LoaderCircle, Mic, RotateCw, Sparkles } from 'lucide-react'
+import { ArrowLeft, LoaderCircle, Mic, RotateCw, SkipForward, Sparkles } from 'lucide-react'
 import { createSubmissionGate, LEVEL3_LETTERS, microphoneFailureMessage, resolveLevel3Attempt, type Letter } from './level3-flow'
 import { AnimatedMissJulie } from '../level-01/components/AnimatedMissJulie'
 import '../level-01/styles/kg-alphabet.css'
@@ -33,10 +33,13 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
   const initialLetter = studentMode ? studentStartLetter : previewStartLetter
   const [selected, setSelected] = useState<Letter>(LETTERS.includes(initialLetter as Letter) ? initialLetter as Letter : 'K')
   const [julieState, setJulieState] = useState<'idle' | 'speaking'>('idle')
+  const [wave, setWave] = useState<number[]>([])
   const [phase, setPhase] = useState<'narrating' | 'requesting' | 'listening' | 'checking' | 'feedback' | 'error' | 'finished'>('narrating')
   const [feedback, setFeedback] = useState('')
   const [feedbackOutcome, setFeedbackOutcome] = useState<'correct' | 'incorrect' | 'unclear' | ''>('')
   const [retryAvailable, setRetryAvailable] = useState(false)
+  const [failedAttempts, setFailedAttempts] = useState(0)
+  const [skippedLetters, setSkippedLetters] = useState<Letter[]>([])
   const [attemptCycle, setAttemptCycle] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -151,6 +154,7 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
             return
           }
           const transition = resolveLevel3Attempt(selected, result.outcome)
+          const nextFailedAttempts = transition.retry ? failedAttempts + 1 : 0
           setFeedbackOutcome(result.outcome)
           setFeedback(transition.retry
             ? result.outcome === 'unclear'
@@ -177,9 +181,12 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
           if (!active || controller.signal.aborted) return
           setJulieState('idle')
           if (transition.retry) {
-            setAttemptCycle((cycle) => cycle + 1)
+            setFailedAttempts(nextFailedAttempts)
+            if (nextFailedAttempts < 3) setAttemptCycle((cycle) => cycle + 1)
+            else setRetryAvailable(true)
             return
           }
+          setFailedAttempts(0)
           if (transition.complete) {
             transitionTimer = window.setTimeout(() => {
               if (!active) return
@@ -197,22 +204,24 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
       }
 
       recorder.start()
+      setWave([])
       setPhase('listening')
       stopWatcher = watchVoiceActivity(stream, () => {
         if (recorder?.state === 'recording') recorder.stop()
       }, {
         silenceMs: 1100,
         minimumSpeechMs: 350,
-        noSpeechTimeoutMs: 6500,
+        noSpeechTimeoutMs: 9500, confirmationFrames: 3,
         speechThreshold: .017,
         resumeContext: true,
         sampleIntervalMs: 50,
+        onLevel: (rms) => setWave(prev => [...prev.slice(-10), Math.min(1, rms * 9)]),
         onSpeech: () => { speechDetected = true },
         onUnavailable: () => { vadAvailable = false },
       })
       hardStop = window.setTimeout(() => {
         if (recorder?.state === 'recording') recorder.stop()
-      }, 9800)
+      }, 11700)
     }
 
     const startTurn = async () => {
@@ -259,8 +268,23 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
     setAttemptCycle((cycle) => cycle + 1)
   }
 
+  const skipLetter = () => {
+    if (!preview || failedAttempts < 3) return
+    const skipped = [...skippedLetters, selected]
+    setSkippedLetters(skipped)
+    setFailedAttempts(0)
+    setRetryAvailable(false)
+    if (selectedIndex === LETTERS.length - 1) {
+      setFeedback(`Preview finished. Skipped ${skipped.join(', ')}; no student progress was recorded.`)
+      setPhase('finished')
+      return
+    }
+    setSelected(LETTERS[selectedIndex + 1])
+    setAttemptCycle(0)
+  }
+
   if (!preview && !studentMode) {
-    return <main className="kg-alpha kg-level3-blocked"><strong>Staff-only draft preview.</strong><span>This Level 3 lesson is not available to students.</span></main>
+    return <main data-kg-level="3" className="kg-alpha kg-level3-blocked"><strong>Staff-only draft preview.</strong><span>This Level 3 lesson is not available to students.</span></main>
   }
 
   const characterState = phase === 'listening'
@@ -276,8 +300,7 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
             : julieState
 
   return (
-    <main
-      className="kg-alpha kg-alpha-play kg-level3-play"
+    <main data-kg-level="3" className="kg-alpha kg-alpha-play kg-level3-play"
       data-phase={phase}
       data-outcome={feedbackOutcome}
       aria-label={studentMode ? 'Level 3 letters K to P' : 'Staff preview of Level 3 letters K to P'}
@@ -297,10 +320,13 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
           <div className="kg-alpha-teacher-glow" aria-hidden="true" />
           <AnimatedMissJulie state={characterState} reducedMotion={Boolean(reduceMotion)} />
           <div className="kg-alpha-speech" role={phase === 'error' ? 'alert' : 'status'} aria-live="polite">
-            {phase === 'finished' ? 'Wonderful! You explored letters K through P.' :
+            {phase === 'finished' ? skippedLetters.length
+              ? `Preview finished. Skipped ${skippedLetters.join(', ')}; no student progress was recorded.`
+              : 'Wonderful! You explored letters K through P.' :
               phase === 'feedback' ? feedback :
+                phase === 'narrating' ? 'Miss Julie is speaking…' :
                 julieState === 'speaking' ? `Say the letter ${selected}.` :
-                phase === 'listening' ? `Your turn! Say the letter ${selected} to Miss Julie.` :
+                phase === 'listening' ? `Say the letter ${selected} to Miss Julie: "letter ${selected}".` :
                   phase === 'checking' ? 'Let me hear that…' :
                     phase === 'error' ? feedback : 'Miss Julie is ready to explore the letters.'}
           </div>
@@ -332,13 +358,16 @@ export default function LevelExperience({ preview = false, previewStartLetter = 
               {phase === 'listening'
                 ? <button type="button" className="kg-mic-pulse" onClick={() => {
                     if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
-                  }} aria-label="Finish recording my answer"><Mic size={22} /><span>Done speaking</span></button>
+                  }} aria-label="Finish recording my answer"><Mic size={22} /><span className="kg3-wave" aria-hidden="true">{wave.map((v,i) => <i key={i} style={{height: 4 + 22 * v}} />)}</span><span>Done speaking</span></button>
                 : null}
               {retryAvailable
-                ? <button type="button" className="kg-story-play" onClick={retryTurn}><RotateCw size={18} /> Try again</button>
+                ? <div className="kg-level3-recovery-actions">
+                    <button type="button" className="kg-story-play" onClick={retryTurn}><RotateCw size={18} /> Try again</button>
+                    {preview && failedAttempts >= 3
+                      ? <button type="button" className="kg-story-play kg-level3-skip" onClick={skipLetter}><SkipForward size={18} /> Skip letter</button>
+                      : null}
+                  </div>
                 : null}
-              {phase === 'feedback' ? <div className="kg-alpha-status is-feedback" role="status">{feedback}</div> : null}
-              {phase === 'finished' ? <div className="kg-alpha-status is-feedback" role="status">{feedback}</div> : null}
             </motion.div>
           </AnimatePresence>
         </section>

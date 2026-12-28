@@ -17,6 +17,57 @@ import {
   CLASS1_FIRST_DAY_POEM_REVISION,
   preferClass1FirstDayLesson,
 } from './class1-demo-access'
+import { omitClass2LessonContract, resolveClass2StudentContract } from './class2-student-lesson-contract'
+import { CLASS2_DRAFT_CURRICULUM_VERSION } from './class2-draft-curriculum'
+import { publishedHelloForStudent,resolveHelloBookmark,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
+import { spokenClass1Journey } from './spoken-class1-journey'
+import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
+import { VoiceSession } from '../models/VoiceSession'
+import { greetingsId } from '../curriculum/spoken-v2/greetings'
+import { homeId } from '../curriculum/spoken-v2/my-home'
+import { toysId } from '../curriculum/spoken-v2/toys-and-play'
+import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registry'
+import { likesId } from '../curriculum/spoken-v2/likes'
+import { reviewState } from './greetings-review'
+import { homePractice, toysPractice } from './my-home-practice'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+
+type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
+
+const class2SpokenRoutes: Record<number, { levelId: string; path: Class2StudentRoute }> = {
+  1: { levelId: greetingsId, path: '/student/greetings' },
+  2: { levelId: homeId, path: '/student/my-home' },
+  3: { levelId: toysId, path: '/student/toys-and-play' },
+}
+
+async function availableClass2SpokenRoute(
+  levelNumber: number,
+  studentId: string,
+  schoolId: string | undefined,
+): Promise<Class2StudentRoute | null> {
+  const route = class2SpokenRoutes[levelNumber]
+  const release = route && spokenTeachingRegistry.getUnit(route.levelId)
+  if (!route || !release || release.grade !== 2 || release.level !== levelNumber || !schoolId) return null
+
+  const actor = { role: 'STUDENT', id: studentId, schoolId }
+  try {
+    if (levelNumber === 1) await reviewState(actor)
+    else if (levelNumber === 2) await homePractice.readState(actor)
+    else await toysPractice.readState(actor)
+    return route.path
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'FORBIDDEN') return null
+    throw error
+  }
+}
+
+async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
+  const ids = await VoiceSession.distinct('activityId', {
+    studentId: new Types.ObjectId(studentId), lessonId: new Types.ObjectId(lessonId), status: 'completed',
+    'metadata.class2DraftAcceptance': true, 'aiResponse.activityComplete': true,
+  })
+  return ids.map(id => String(id))
+}
 
 /**
  * One grade-authoritative read for the hands-free lab lesson flow.
@@ -25,7 +76,50 @@ import {
  */
 export const StudentLessonFastService = {
   async next(studentId: string) {
-    const { student, curriculumClass, isKGPilot, isClass1Demo } = await CurriculumAccessService.context(studentId)
+    const hello=await publishedHelloForStudent(studentId)
+    if(hello){
+      const journey=await spokenClass1Journey(studentId,hello)
+      if(!journey.helloComplete)return {grade:1,lessonId:String(hello.lessonId),unitTitle:'Hello and Me',activityId:null,complete:false}
+      if(journey.colours&&!journey.colours.complete)return {grade:1,lessonId:journey.colours.lessonId,unitTitle:'Colours',activityId:null,complete:false}
+      return {grade:1,lessonId:null,unitTitle:null,activityId:null,complete:false,blocked:true,blockedMessage:'Your completed practice is saved. Miss Julie is preparing your next approved lesson.'}
+    }
+    const access = await CurriculumAccessService.context(studentId)
+    const { student, curriculumClass, isKGPilot, isClass1Demo } = access
+    if (access.isClass2DraftAcceptance && access.class2DraftContract) {
+      const level = await Level.findOne({
+        classId: curriculumClass._id,
+        number: 1,
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+        status: 'draft',
+        availability: 'UPCOMING',
+      }).select('_id title').lean()
+      if (!level) throw ApiError.businessRule('The local Class 2 acceptance draft is incomplete.')
+      const lesson = await Lesson.findOne({
+        levelId: level._id,
+        status: 'draft',
+        'settings.class2DraftImport': 'class2-draft-import-v1',
+        'settings.experienceId': 'g02-l01',
+        'settings.studentPlayable': false,
+      }).select('_id').lean()
+      if (!lesson) throw ApiError.businessRule('The local Class 2 acceptance draft is incomplete.')
+      const rehearsed = await class2DraftRehearsedActivities(studentId, lesson._id.toString())
+      const activity = await Activity.findOne({
+        lessonId: lesson._id,
+        _id: { $nin: rehearsed.map(id => new Types.ObjectId(id)) },
+        status: 'draft',
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+        activityKey: { $in: access.class2DraftContract.activities.map(item => item.key) },
+        core: { $ne: false },
+        required: { $ne: false },
+      }).select('_id').sort('order').lean()
+      return {
+        grade: student.grade,
+        lessonId: lesson._id.toString(),
+        unitTitle: level.title,
+        activityId: activity?._id.toString() ?? null,
+        complete: !activity,
+      }
+    }
     const contentStatus = isKGPilot || isClass1Demo ? 'draft' : 'active'
     let hasPlayableActivity = false
     const [progress, units] = await Promise.all([
@@ -38,12 +132,24 @@ export const StudentLessonFastService = {
             ? { curriculumVersion: CLASS1_DEMO_VERSION, number: 1, status: 'draft', availability: 'UPCOMING' }
             : { status: 'active', availability: 'PUBLISHED' }),
       })
-        .select('_id number order title').sort('order').lean(),
+        .select('_id number order title requiredLevelId').sort('order').lean(),
     ])
 
+    const spokenClassFour=student.grade===4 && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
+    const likes=spokenClassFour ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    let previousId:Types.ObjectId|undefined
+    let expected=1
     for (const unit of units) {
       const unitProgress = progress.levels.find(item => item.levelId.toString() === unit._id.toString())
       const unitIsAccessible = Boolean(unitProgress && ['unlocked', 'in-progress'].includes(unitProgress.status))
+      if(spokenClassFour){
+        if(!likes || unit.number!==expected++ || !unitProgress || unitProgress.status==='locked')break
+        if(unit.number===1 && (!likes.levelId.equals(unit._id) || !hasCompletedLikes(progress,likes)))break
+        if(unit.requiredLevelId && !previousId?.equals(unit.requiredLevelId))break
+        previousId=unit._id
+        if(unitProgress.status==='completed')continue
+        if(unit.number===1)break
+      }
       const lessonCandidates = await Lesson.find({
         levelId: unit._id,
         ...(isClass1Demo ? CLASS1_DEMO_LESSON_FILTER : { status: contentStatus }),
@@ -54,7 +160,25 @@ export const StudentLessonFastService = {
       const lessons = isClass1Demo || (student.grade === 1 && unit.number === 1)
         ? preferClass1FirstDayLesson(lessonCandidates)
         : lessonCandidates
+      if (student.grade === 2 && unitIsAccessible && !lessonCandidates.length) {
+        const studentRoute = await availableClass2SpokenRoute(
+          unit.number,
+          studentId,
+          student.schoolId?.toString(),
+        )
+        if (studentRoute) {
+          return {
+            grade: student.grade,
+            lessonId: null,
+            activityId: null,
+            unitTitle: unit.title,
+            complete: false,
+            studentRoute,
+          }
+        }
+      }
       for (const lesson of lessons) {
+        if(spokenClassFour && !approvedClassFourActivity(lesson.settings))continue
         const activities = await Activity.find({
           lessonId: lesson._id,
           ...(isClass1Demo ? CLASS1_DEMO_ACTIVITY_FILTER : { status: contentStatus }),
@@ -76,6 +200,7 @@ export const StudentLessonFastService = {
             activityId: activity._id.toString(), complete: false }
         }
       }
+      if(spokenClassFour)break
     }
     if (student.grade === 0 && !hasPlayableActivity) {
       throw ApiError.businessRule(CurriculumAccessService.unpublishedCurriculumMessage(student.grade))
@@ -93,9 +218,84 @@ export const StudentLessonFastService = {
 
   async lesson(studentId: string, lessonId: string) {
     if (!Types.ObjectId.isValid(lessonId)) throw ApiError.badRequest('Invalid lesson link')
-    const { student, curriculumClass, isKGPilot, isClass1Demo } = await CurriculumAccessService.context(studentId)
+    const hello=await resolveHelloBookmark(studentId,undefined,lessonId)
+    if(hello){
+      const [level,lesson,practice]=await Promise.all([Level.findById(hello.levelId).lean(),Lesson.findById(hello.lessonId).lean(),helloPracticeState(studentId,hello)])
+      if(!level||!lesson)throw ApiError.activityUnavailable('Hello and Me is no longer published')
+      return {grade:1,experienceId:HELLO_EXPERIENCE,curriculumClass:{id:String(hello.classId),grade:1,name:'Class 1',order:1},level:{...level,title:'Hello and Me',place:'Hello and Me',id:String(level._id),classId:String(level.classId)},lesson:{...lesson,id:String(lesson._id),levelId:String(lesson.levelId)},activities:[],completedActivityIds:[],spokenV2Practice:practice}
+    }
+    const access = await CurriculumAccessService.context(studentId)
+    const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     const requested = await CurriculumAccessService.assertLesson(studentId, lessonId)
     const level = requested.level
+    if (student.grade === 4 && level.number === 1) {
+      const release = await publishedLikesForStudent(studentId, student.schoolId.toString())
+      if (!release) {
+        throw ApiError.activityUnavailable(
+          'Class 4 Level 1 is unavailable until its approved Likes and Dislikes lesson is published for your account.',
+        )
+      }
+      return {
+        grade: student.grade,
+        experienceId: likesId,
+        studentRoute: '/student/likes-and-dislikes',
+        curriculumClass: {
+          id: curriculumClass._id.toString(),
+          grade: student.grade,
+          name: curriculumClass.name,
+          order: curriculumClass.order,
+        },
+        level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+        lesson: { ...requested.lesson, id: requested.lesson._id.toString(), levelId: level._id.toString() },
+        activities: [],
+        completedActivityIds: [],
+      }
+    }
+    if (access.isClass2DraftAcceptance && access.class2DraftContract) {
+      const activities = await Activity.find({
+        lessonId: requested.lesson._id,
+        status: 'draft',
+        curriculumVersion: CLASS2_DRAFT_CURRICULUM_VERSION,
+        activityKey: { $in: access.class2DraftContract.activities.map(item => item.key) },
+      }).select('-answer -answerConfig').sort('order').lean()
+      if (activities.length !== access.class2DraftContract.activities.length) {
+        throw ApiError.activityUnavailable('The local Class 2 draft acceptance activities are incomplete')
+      }
+      return {
+        grade: student.grade,
+        experienceId: 'g02-l01',
+        class2ChapterIntroduction: access.class2DraftContract.chapterIntroduction,
+        class2Homework: access.class2DraftContract.homework,
+        localDraftAcceptance: true,
+        curriculumClass: {
+          id: curriculumClass._id.toString(),
+          grade: student.grade,
+          name: curriculumClass.name,
+          order: curriculumClass.order,
+        },
+        level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+        lesson: {
+          ...requested.lesson,
+          settings: omitClass2LessonContract(requested.lesson.settings),
+          id: requested.lesson._id.toString(),
+          levelId: level._id.toString(),
+        },
+        activities: activities.map(item => ({
+          ...item,
+          id: item._id.toString(),
+          lessonId: item.lessonId.toString(),
+        })),
+        completedActivityIds: await class2DraftRehearsedActivities(studentId, lessonId),
+      }
+    }
+    if(student.grade===1&&level.number===2){
+      const helloRelease=await publishedHelloForStudent(studentId)
+      if(helloRelease||requested.lesson.settings?.experienceId===COLOURS_LEVEL){
+        const colours=helloRelease?(await spokenClass1Journey(studentId,helloRelease,String(student.schoolId))).colours:null
+        if(!colours||colours.lessonId!==lessonId||colours.levelId!==String(level._id))throw ApiError.activityUnavailable('Colours is not approved for this student')
+        return {grade:1,experienceId:COLOURS_LEVEL,curriculumClass:{id:String(curriculumClass._id),grade:1,name:curriculumClass.name,order:curriculumClass.order},level:{...level,title:'Colours',place:'Rainbow Workshop',id:String(level._id),classId:String(level.classId)},lesson:{...requested.lesson,id:lessonId,levelId:String(level._id)},activities:[],completedActivityIds:[]}
+      }
+    }
     // A published URL is not itself permission to skip an unfinished level.
     await ProgressService.assertLevelAccessible(studentId, curriculumClass._id.toString(), level._id.toString())
     // Existing student bookmarks may point to the old v2 ObjectId. Resolve
@@ -131,11 +331,38 @@ export const StudentLessonFastService = {
     if (!levelProgress || levelProgress.status === 'locked') {
       throw ApiError.activityUnavailable('Finish your previous level before opening this lesson')
     }
+    let previousLessonId:string|undefined
+    if(student.grade===4 && level.number>1 && (progress.likesPractice ||
+      await Level.exists({classId:curriculumClass._id,number:1,title:'Likes and Dislikes'}))){
+      const likes=await publishedLikesForStudent(studentId,String(student.schoolId))
+      const previous=await Level.findOne({classId:curriculumClass._id,number:level.number-1,status:'active',availability:'PUBLISHED'}).select('_id').lean()
+      if(!likes || !previous || !approvedClassFourActivity(lesson.settings) ||
+        !progress.levels.some(item=>item.levelId.equals(previous._id)&&item.status==='completed') ||
+        !hasCompletedLikes(progress,likes) ||
+        (level.requiredLevelId && !previous._id.equals(level.requiredLevelId))){
+        throw ApiError.activityUnavailable('Finish your previous published level first')
+      }
+      if(level.number===2 && previous._id.equals(likes.levelId))previousLessonId=String(likes.lessonId)
+      else if(level.number>2){
+        const prior=await Lesson.findOne({levelId:previous._id,status:'active','settings.reviewStatus':'approved',
+          'settings.studentPlayable':true,'settings.spokenV2Release':{$exists:false}}).sort('order').select('_id').lean()
+        if(prior && await Activity.exists({lessonId:prior._id,status:'active'}))previousLessonId=String(prior._id)
+      }
+    }
     if (!activities.length) throw ApiError.activityUnavailable('This lesson has no published activities')
+    const class2Contract = resolveClass2StudentContract({
+      grade: student.grade, levelNumber: level.number,
+      levelStatus: level.status ?? '', levelAvailability: level.availability ?? '',
+      lessonSettings: lesson.settings,
+      activityKeys: activities.map(item => item.activityKey ?? ''),
+    })
     const lessonProgress = levelProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
     return {
       grade: student.grade,
-      experienceId: (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      ...(previousLessonId ? {previousLessonId} : {}),
+      ...(class2Contract ? { class2ChapterIntroduction: class2Contract.chapterIntroduction,
+        class2Homework: class2Contract.homework } : {}),
       curriculumClass: { id: curriculumClass._id.toString(), grade: student.grade, name: curriculumClass.name, order: curriculumClass.order },
       level: { ...level,
         ...(firstDay ? firstDay.settings?.lessonPlanRevision === CLASS1_FIRST_DAY_POEM_REVISION
@@ -144,7 +371,7 @@ export const StudentLessonFastService = {
           : { title: 'My First Day — School Adventure', place: 'School Garden',
               learningObjectives: ['Speak the First Day school actions in English'] } : {}),
         id: level._id.toString(), classId: level.classId.toString() },
-      lesson: { ...lesson, id: lesson._id.toString(), levelId: level._id.toString() },
+      lesson: { ...lesson, ...(class2Contract ? { settings: omitClass2LessonContract(lesson.settings) } : {}), id: lesson._id.toString(), levelId: level._id.toString() },
       activities: activities.map(item => {
         const presented = isKGPilot ? presentKGPilotActivity(item) : item
         return { ...presented, id: item._id.toString(), lessonId: item.lessonId.toString() }

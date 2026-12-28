@@ -1,9 +1,16 @@
 {
   "levelId": "g01-l02",
-  "status": "authored-assets-pending",
+  "status": "vector-art-authored-review-pending",
   "assetsRoot": "/lessons/class-01/level-02/",
   "introVideo": null,
-  "images": [],
+  "images": [
+    {
+      "id": "rainbow-workshop-v1",
+      "path": "/lessons/class-01/level-02/rainbow-workshop.svg",
+      "kind": "original-vector-background",
+      "reviewed": false
+    }
+  ],
   "animations": [],
   "audio": [],
   "music": null,
@@ -12,5 +19,5 @@
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "note": "Original vector background committed. Existing reusable Julie poses remain in shared asset library. Narration, intro and new character animation approvals are pending."
 }

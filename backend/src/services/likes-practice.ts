@@ -1,0 +1,195 @@
+import { randomUUID } from 'node:crypto'
+import { Types } from 'mongoose'
+import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
+import intro from '../curriculum/spoken-v2/likes-intro.json'
+import { CurriculumClass } from '../models/CurriculumClass'
+import { Lesson } from '../models/Lesson'
+import { Level } from '../models/Level'
+import { School } from '../models/School'
+import { Student } from '../models/Student'
+import { Progress, type IProgress } from '../models/Progress'
+import { ApiError } from '../utils/ApiError'
+import { ProgressService } from './progress.service'
+import { guidedTicket, verifyGuidedTicket } from './guided-classroom-access'
+
+type Actor = { id:string; schoolId?:string; role:string } | undefined
+
+async function scope(actor:Actor) {
+  const duration = Number(intro.durationSeconds)
+  if (!intro.accepted || !Number.isFinite(duration) || duration <= 0 ||
+      actor?.role !== 'STUDENT' || !actor.schoolId ||
+      !Types.ObjectId.isValid(actor.id) || !Types.ObjectId.isValid(actor.schoolId)) throw ApiError.forbidden()
+  const [student,school,grade] = await Promise.all([
+    Student.exists({_id:actor.id, schoolId:actor.schoolId, grade:4, status:'active'}),
+    School.exists({_id:actor.schoolId,status:'active'}),
+    CurriculumClass.findOne({grade:4,status:'active'}).select('_id').lean(),
+  ])
+  if (!student || !school || !grade) throw ApiError.forbidden()
+  const level = await Level.findOne({classId:grade._id,number:1,status:'active',availability:'PUBLISHED',
+    title:'Likes and Dislikes',requiredLevelId:null}).select('_id').lean()
+  if (!level) throw ApiError.forbidden()
+  const releases = await Lesson.find({levelId:level._id,status:'active','settings.studentPlayable':true,
+    'settings.reviewStatus':'approved',
+    'settings.experienceId':likesId,'settings.spokenV2Release':likesId+'-r1'}).select('_id xpReward').limit(2).lean()
+  if (releases.length !== 1) throw ApiError.forbidden()
+  const filter = {studentId:actor.id,classId:grade._id,
+    levels:{$elemMatch:{levelId:level._id,status:{$in:['unlocked','in-progress']}}}}
+  return {
+    filter,lessonId:releases[0]._id,duration,levelId:level._id,
+    classId:grade._id.toString(),xpReward:releases[0].xpReward,
+  }
+}
+
+export function hasCompletedLikes(progress:Pick<IProgress,'levels'|'likesPractice'>,release:{lessonId:Types.ObjectId;levelId:Types.ObjectId}){
+  const saved=progress.likesPractice
+  return !!saved?.lessonId.equals(release.lessonId) && saved.watched && saved.cursor===likesPrompts.length &&
+    progress.levels.some(item=>item.levelId.equals(release.levelId)&&item.status==='completed')
+}
+
+// Spoken releases need their own registered player.
+export function approvedClassFourActivity(settings:Record<string,unknown>|undefined){
+  return settings?.studentPlayable===true && settings.reviewStatus==='approved' && !settings.spokenV2Release
+}
+
+export async function publishedLikesForStudent(studentId:string, schoolId:string) {
+  try {
+    return await scope({id:studentId,schoolId,role:'STUDENT'})
+  } catch(error) {
+    if(error instanceof ApiError && error.code==='FORBIDDEN') return null
+    throw error
+  }
+}
+
+async function readState(actor:Actor, action:'read'|'start'|'finish'='read', attempt?:unknown) {
+  const {filter,lessonId,levelId,duration} = await scope(actor)
+  if (action==='start' || action==='read' && !await Progress.exists({studentId:filter.studentId,classId:filter.classId})) {
+    await ProgressService.getForStudent(filter.studentId,String(filter.classId))
+  }
+  // Completed levels use an independent checkpoint. Never reset the earned result.
+  const completedFilter={...filter,levels:{$elemMatch:{levelId,status:'completed'}}}
+  const completed=await Progress.findOne(completedFilter).select('likesPractice likesReview levels').lean()
+  if(completed?.levels){
+    const original=completed.likesPractice
+    if(!hasCompletedLikes(completed,{lessonId,levelId}))throw ApiError.forbidden()
+    let review=completed.likesReview
+    if(action==='start' && (!review?.lessonId.equals(lessonId)||review.cursor===likesPrompts.length)){
+      review={lessonId,watched:true,started:new Date(),attempt:randomUUID(),cursor:0,failedAttemptIds:[],skippedSessionIds:[]}
+      const saved=await Progress.updateOne({...completedFilter,'likesPractice.lessonId':lessonId,
+        'likesPractice.cursor':likesPrompts.length,'likesPractice.watched':true,
+        'likesReview.attempt':completed.likesReview?.attempt??{$exists:false}},{$set:{likesReview:review}})
+      if(!saved.modifiedCount)return readState(actor)
+    }
+    if(action==='finish')throw ApiError.conflict('Introduction already complete')
+    return practiceState(review?.lessonId.equals(lessonId)?review:original,true)
+  }
+  if (action==='start') {
+    await Progress.updateOne({...filter,$or:[{'likesPractice.lessonId':{$ne:lessonId}},
+      {'likesPractice.watched':false}]},{$set:{likesPractice:{lessonId,started:new Date(),
+      watched:false,cursor:0,attempt:randomUUID(),failedAttemptIds:[],skippedSessionIds:[]}}})
+  }
+  if (action==='finish') {
+    if (typeof attempt!=='string') throw ApiError.forbidden()
+    const result=await Progress.updateOne({...filter,'likesPractice.lessonId':lessonId,
+      'likesPractice.attempt':attempt,'likesPractice.watched':false,
+      'likesPractice.started':{$lte:new Date(Date.now()-duration*1000)}},
+      {$set:{'likesPractice.watched':true}})
+    if (!result.modifiedCount) throw ApiError.conflict('Introduction incomplete')
+  }
+  const row=await Progress.findOne(filter).select('likesPractice').lean()
+  if (!row) throw ApiError.forbidden()
+  const state=row.likesPractice?.lessonId.equals(lessonId)?row.likesPractice:undefined
+  return practiceState(state,false)
+}
+
+function practiceState(state:IProgress['likesPractice'],complete:boolean){
+  const cursor=state?.cursor??0
+  const failedAttempts=state?.failedAttemptIds?.length??0
+  const skippedSessionIds=state?.skippedSessionIds??[]
+  return {
+    cursor,complete,
+    watched:!!state?.watched,
+    attempt:state?.attempt,
+    sessionId:likesPrompts[cursor]?.id??null,
+    failedAttempts,
+    skipAvailable:failedAttempts>=3&&!likesPrompts[cursor]?.independent,
+    skippedSessionIds,
+  }
+}
+
+async function checkTurn(actor:Actor,id:string) {
+  const state=await readState(actor)
+  if (!state.watched || !state.attempt || !id || state.sessionId!==id) throw ApiError.forbidden()
+  return {id:likesId+':'+state.attempt,cursor:state.cursor,step:{id},attempt:state.attempt,review:state.complete}
+}
+
+function turnScope(filter:Awaited<ReturnType<typeof scope>>['filter'],review:boolean){
+  if(!review)return {target:filter,field:'likesPractice'}
+  return {target:{...filter,levels:{$elemMatch:{levelId:filter.levels.$elemMatch.levelId,status:'completed'}}},field:'likesReview'}
+}
+
+async function recordUnsuccessfulAttempt(actor:Actor,id:string,attemptId:string) {
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId)) {
+    throw ApiError.badRequest('Invalid microphone attempt identifier')
+  }
+  const turn=await checkTurn(actor,id)
+  const {filter,lessonId}=await scope(actor)
+  const {target,field}=turnScope(filter,turn.review)
+  await Progress.updateOne({...target,[field+'.lessonId']:lessonId,
+    [field+'.watched']:true,[field+'.attempt']:turn.attempt,
+    [field+'.cursor']:turn.cursor,
+    [field+'.failedAttemptIds.2']:{$exists:false},
+    [field+'.failedAttemptIds']:{$ne:attemptId},
+  },{$addToSet:{[field+'.failedAttemptIds']:attemptId}})
+  return readState(actor)
+}
+
+async function skipUnmasteredPrompt(actor:Actor,id:string) {
+  const state=await readState(actor)
+  if(state.skippedSessionIds.includes(id))return state
+  if(state.sessionId!==id||!state.skipAvailable) {
+    throw ApiError.forbidden('Try this speaking word three times before skipping it')
+  }
+  const turn=await checkTurn(actor,id)
+  const {filter,lessonId}=await scope(actor)
+  const {target,field}=turnScope(filter,turn.review)
+  const result=await Progress.updateOne({...target,[field+'.lessonId']:lessonId,
+    [field+'.watched']:true,[field+'.attempt']:turn.attempt,
+    [field+'.cursor']:turn.cursor,
+    [field+'.failedAttemptIds.2']:{$exists:true},
+    [field+'.skippedSessionIds']:{$ne:id},
+  },{$inc:{[field+'.cursor']:1},
+    $addToSet:{[field+'.skippedSessionIds']:id},
+    $set:{[field+'.failedAttemptIds']:[]}})
+  if(!result.modifiedCount) {
+    const latest=await readState(actor)
+    if(latest.skippedSessionIds.includes(id))return latest
+    throw ApiError.conflict('The speaking word changed. Reload practice.')
+  }
+  return readState(actor)
+}
+
+// Save accepted speaking evidence only. Activity mastery, rewards and unlocks stay canonical.
+export const likesPractice = {
+  readState, checkTurn, recordUnsuccessfulAttempt, skipUnmasteredPrompt,
+  async receipt(actor:Actor,id:string) {
+    return guidedTicket(await checkTurn(actor,id),'accepted')
+  },
+  async acknowledge(actor:Actor,_authorization:string,id:string,ticket:unknown) {
+    if(!actor)throw ApiError.forbidden()
+    const actorId=actor.id
+    const turn=await checkTurn(actor,id)
+    verifyGuidedTicket(turn,ticket,['accepted'])
+    const {filter,lessonId,levelId,classId,xpReward}=await scope(actor)
+    const {target,field}=turnScope(filter,turn.review)
+    const result=await Progress.updateOne({...target,[field+'.lessonId']:lessonId,
+      [field+'.watched']:true,[field+'.attempt']:turn.attempt,[field+'.cursor']:turn.cursor},
+      {$inc:{[field+'.cursor']:1},
+        $set:{[field+'.failedAttemptIds']:[]}})
+    if (!result.modifiedCount) throw ApiError.conflict('Reload practice')
+    const updated=await readState(actor)
+    if(!turn.review && updated.cursor===likesPrompts.length) {
+      await ProgressService.completeSpeakingLevel(actorId,classId,levelId.toString(),xpReward)
+    }
+    return updated
+  },
+}

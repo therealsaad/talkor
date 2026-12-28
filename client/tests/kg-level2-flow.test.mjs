@@ -228,11 +228,12 @@ test('microphone permission errors are recoverable and specific', () => {
   assert.doesNotMatch(microphoneFailureMessage(new Error('Server returned status 503')), /microphone/i)
 })
 
-test('student microphone starts only after the learner taps and preserves server result gating', () => {
+test('student microphone waits for narration and a permission grant or learner tap', () => {
   const runBody = studentExperience.match(/async function run\(\) \{([\s\S]*?)\n    \}/)?.[1] || ''
   assert.match(studentExperience, /await kgLevel2StudentService\.playNarration\(currentLetter, audio, controller\.signal\)/)
   assert.match(studentExperience, /setPhase\('ready'\)/)
   assert.doesNotMatch(runBody, /beginListening\(/)
+  assert.match(runBody, /await kgLevel2StudentService\.playNarration[\s\S]*await navigator\.permissions[\s\S]*if \(!live \|\| controller\.signal\.aborted\) return[\s\S]*permission\?\.state === 'granted'[\s\S]*startFromButton\(\)/)
   assert.match(studentExperience, /onClick=\{\(\) => startListeningRef\.current\?\.\(\)\}/)
   assert.match(studentExperience, /requestKGMicrophone\(controller\.signal\)/)
   assert.match(studentExperience, /new MediaRecorder\(stream/)
@@ -267,4 +268,9 @@ test('Level 2 uses Level 1 character proportions without inheriting its clipping
   assert.doesNotMatch(studentExperience, /<AnimatePresence mode="wait">[\s\S]*?AnimatedMissJulie/)
   assert.match(animatedJulie, /src=\{poses\[state\]\}/)
   assert.match(level2Styles, /\.kg-level2-play__interaction-state[\s\S]*?min-height: 56px;/)
+})
+
+test('Level 2 keeps the loader visible while the introduction receipt is pending', async () => {
+  const page = await read('app/student/kg/level-2/page.tsx')
+  assert.match(page, /if \(stage === 'loading' \|\| stage === 'saving'[^)]*\) \{\s*return <TalkoraLoader/)
 })

@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getApiUrl, getStoredToken, handleUnauthorizedResponse } from '@/lib/api-client'
 
 type Period = 'daily' | 'weekly' | 'monthly'
+type ClassDivision = 'A' | 'B' | 'C' | 'D'
 
 /** Deliberately page-bounded: no 10,000-child CSV held in a browser tab. */
-export function ReportCsvDownload() {
+export function ReportCsvDownload({ grade, division }: { grade?: number; division?: ClassDivision }) {
   const [period, setPeriod] = useState<Period>('weekly')
   const [cursor, setCursor] = useState<string | null>(null)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
@@ -15,6 +16,13 @@ export function ReportCsvDownload() {
   const [error, setError] = useState('')
   const [downloaded, setDownloaded] = useState(false)
 
+  useEffect(() => {
+    setCursor(null)
+    setNextCursor(null)
+    setPage(1)
+    setDownloaded(false)
+  }, [grade, division])
+
   const download = async () => {
     const token = getStoredToken()
     if (!token) { setError('Sign in as a school administrator or teacher to download reports.'); return }
@@ -22,6 +30,8 @@ export function ReportCsvDownload() {
     try {
       const query = new URLSearchParams({ period, limit: '30' })
       if (cursor) query.set('after', cursor)
+      if (grade !== undefined) query.set('grade', String(grade))
+      if (division) query.set('division', division)
       const response = await fetch(getApiUrl(`/analytics/reports/export.csv?${query.toString()}`), {
         headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
       })

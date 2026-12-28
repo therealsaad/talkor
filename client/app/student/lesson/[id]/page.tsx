@@ -1,11 +1,17 @@
 'use client'
 
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ActivityEngine } from '@/components/lessons/activity-engine'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService, type FastLessonPackage } from '@/services/curriculum-service'
+import { ApiError } from '@/lib/api-client'
+import { StudentColours } from '@/features/lessons/grades/class-01/level-02/StudentColours'
+import { StoryPlayer } from '@/features/lessons/grades/class-01/level-01/HelloAndMePreview'
+import type { HelloPractice } from '@/features/lessons/use-story-voice'
 import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Class1Immersion'
 
 /** A single grade-authoritative request replaces the old five-request waterfall.
@@ -15,35 +21,63 @@ import { Class1Immersion } from '@/features/lessons/grades/class-01/level-01/Cla
 export default function StudentLessonPage() {
   const params = useParams()
   const router = useRouter()
-  const { session, student } = useAuth()
+  const { session, student, status, token } = useAuth()
   const lessonId = useMemo(() => {
     const id = params?.id
     return typeof id === 'string' ? id : Array.isArray(id) ? (id[0] || '') : ''
   }, [params])
   const [lesson, setLesson] = useState<FastLessonPackage | null>(null)
   const [error, setError] = useState('')
+  const [errorReturnPath, setErrorReturnPath] = useState('/student/continue')
+  const [hello,setHello]=useState<{token:string;practice:HelloPractice}|null>(null)
 
   useEffect(() => {
     let live = true
+    if(status!=='authenticated'||!student||!token)return
     if (!lessonId) { setError('This lesson link is missing.'); return }
     setLesson(null)
+    setHello(null)
     setError('')
-    curriculumService.getLessonPackage(lessonId)
-      .then(data => { if (live) setLesson(data) })
+    setErrorReturnPath('/student/continue')
+    const load=async()=>{
+      const data=await curriculumService.getLessonPackage(lessonId)
+      if(!live)return
+      if(student.grade===4&&data.grade===4&&data.studentRoute==='/student/likes-and-dislikes'){
+        router.replace(data.studentRoute)
+        return
+      }
+      if(student.grade===1&&data.grade===1&&data.experienceId==='spoken-v2-g01-l01'){
+        const practice=data.spokenV2Practice
+        if(!practice||practice.experienceId!==data.experienceId||practice.lessonId!==data.lesson.id)throw Error('The speaking classroom is not ready')
+        if(practice.lessonId!==lessonId){router.replace('/student/lesson/'+encodeURIComponent(practice.lessonId));return}
+        setHello({token,practice});return
+      }
+      if(live)setLesson(data)
+    }
+    void load()
       .catch(err => {
-        if (live) setError(err instanceof Error ? err.message : 'Unable to load your lesson. Please ask your teacher for help.')
+        if (live) {
+          if (student.grade===4&&err instanceof ApiError&&err.code==='ACTIVITY_NOT_AVAILABLE') {
+            setErrorReturnPath('/student/home')
+          }
+          setError(err instanceof Error ? err.message : 'Unable to load your lesson. Please ask your teacher for help.')
+        }
       })
     return () => { live = false }
-  }, [lessonId])
+  }, [lessonId,status,student?.id,student?.grade,token,router])
 
   if (error) {
     return <main className="talkora-error" style={{ textAlign: 'center', padding: 32 }}>
       <h1>Miss Julie could not open the lesson</h1>
       <p>{error}</p>
-      <button type="button" onClick={() => router.replace('/student/continue')}>Try my next lesson</button>
+      <button type="button" onClick={() => router.replace(errorReturnPath)}>
+        {errorReturnPath==='/student/home'?'Back to my classroom':'Try my next lesson'}
+      </button>
     </main>
   }
+  if(hello&&hello.token===token&&student?.grade===1&&hello.practice.lessonId===lessonId)return <StoryPlayer key={lessonId} audience="student" initialPractice={hello.practice}/>
   if (!lesson || !session?.student) return <TalkoraLoader message="Miss Julie is getting your lesson ready..." />
+  if (student?.grade===1 && lesson.grade===1 && lesson.lesson.id===lessonId && lesson.experienceId==='spoken-v2-g01-l02') return <StudentColours key={lessonId}/>
   if (!lesson.activities.length) {
     return <main className="talkora-error"><h1>This lesson has no activities yet.</h1>
       <button type="button" onClick={() => router.replace('/student/home')}>Back to classroom</button>
@@ -71,6 +105,9 @@ export default function StudentLessonPage() {
     levelTitle={lesson.level.place || lesson.level.title}
     syllabusName={lesson.level.title}
     levelNumber={lesson.level.unitNumber ?? lesson.level.number}
+    chapterIntroduction={lesson.experienceId === 'g02-l01' ? lesson.class2ChapterIntroduction : undefined}
+    localDraftAcceptance={lesson.localDraftAcceptance === true}
+    class2Homework={lesson.experienceId === 'g02-l01' ? lesson.class2Homework : undefined}
     avatarType={session.student.avatarType}
     studentName={student?.fullName?.trim() || 'Explorer'}
     completedActivityIds={lesson.completedActivityIds}
@@ -84,8 +121,14 @@ export default function StudentLessonPage() {
         : firstDayV3
         ? 'Wonderful! You learnt about skipping, running, walking, smiling, the school bell, jumping and playing on your first day at school.'
         : `You did it, ${student?.fullName?.trim() || 'Explorer'}! You practised am, an, at, in, is, it, on, and up, then began learning about your first day at school. Your progress is saved.`
+      : lesson.experienceId === 'g02-l01' && lesson.localDraftAcceptance
+      ? 'You explored Holidays Are Over with Miss Julie. Your practice is saved. Let us share these words at home!'
       : undefined}
-    homeworkMessage={lesson.experienceId === 'g01-l01'
+    homeworkMessage={lesson.experienceId === 'g02-l01'
+      ? lesson.class2Homework?.length
+        ? `Homework: ${lesson.class2Homework.join(' ')}`
+        : undefined
+      : lesson.experienceId === 'g01-l01'
       ? firstDayPoem
         ? 'Homework: recite the My First Day poem with actions for someone at home.'
         : firstDayV3
@@ -101,6 +144,15 @@ export default function StudentLessonPage() {
         ? lesson.lesson.settings.lessonKey
         : undefined}
   />
+  if(student?.grade===4 && lesson.grade===4 && lesson.level.number>1 && lesson.previousLessonId){
+    return <>
+      <Link href={'/student/lesson/'+encodeURIComponent(lesson.previousLessonId)}
+        className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-semibold text-indigo-900 shadow-sm">
+        <ArrowLeft size={18} aria-hidden="true"/>Previous Level
+      </Link>
+      {experience}
+    </>
+  }
   return lesson.experienceId === 'g01-l01'
     ? <Class1Immersion voiceOnly={firstDayReady}>{experience}</Class1Immersion>
     : experience

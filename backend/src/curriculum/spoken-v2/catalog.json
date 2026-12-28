@@ -1,0 +1,2858 @@
+{
+  "version": "spoken-v2",
+  "source": "English Speaking Syllabus: Grades 1 to 8 (Maharashtra), supplied syllabus; not textbook aligned",
+  "profiles": [
+    {
+      "grade": 1,
+      "cefr": "Pre-A1",
+      "minutesMin": 5,
+      "minutesMax": 7,
+      "sessionsPerWeek": 4,
+      "marathi": "high"
+    },
+    {
+      "grade": 2,
+      "cefr": "Pre-A1",
+      "minutesMin": 5,
+      "minutesMax": 7,
+      "sessionsPerWeek": 4,
+      "marathi": "high"
+    },
+    {
+      "grade": 3,
+      "cefr": "A1",
+      "minutesMin": 10,
+      "minutesMax": 10,
+      "sessionsPerWeek": 3,
+      "marathi": "medium"
+    },
+    {
+      "grade": 4,
+      "cefr": "A1",
+      "minutesMin": 10,
+      "minutesMax": 10,
+      "sessionsPerWeek": 3,
+      "marathi": "medium"
+    },
+    {
+      "grade": 5,
+      "cefr": "A2",
+      "minutesMin": 10,
+      "minutesMax": 12,
+      "sessionsPerWeek": 3,
+      "marathi": "low"
+    },
+    {
+      "grade": 6,
+      "cefr": "A2",
+      "minutesMin": 12,
+      "minutesMax": 15,
+      "sessionsPerWeek": 3,
+      "marathi": "low"
+    },
+    {
+      "grade": 7,
+      "cefr": "A2+",
+      "minutesMin": 15,
+      "minutesMax": 15,
+      "sessionsPerWeek": 3,
+      "marathi": "minimal"
+    },
+    {
+      "grade": 8,
+      "cefr": "B1",
+      "minutesMin": 15,
+      "minutesMax": 15,
+      "sessionsPerWeek": 3,
+      "marathi": "on-request"
+    }
+  ],
+  "levels": [
+    {
+      "id": "spoken-v2-g01-l01",
+      "grade": 1,
+      "level": 1,
+      "term": 1,
+      "title": "Hello and Me",
+      "vocabulary": [
+        "hello",
+        "goodbye",
+        "name",
+        "boy",
+        "girl",
+        "teacher",
+        "friend",
+        "school",
+        "book",
+        "bag"
+      ],
+      "grammarPatterns": [
+        "Hello, I am …",
+        "My name is …"
+      ],
+      "pronunciationTargets": [
+        "letter sounds",
+        "rhymes"
+      ],
+      "speakingGoal": "Greet a teacher, introduce yourself and say goodbye.",
+      "theme": {
+        "scene": "school-welcome",
+        "layout": "storybook",
+        "motion": "wave",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "reference-plan"
+    },
+    {
+      "id": "spoken-v2-g01-l02",
+      "grade": 1,
+      "level": 2,
+      "term": 1,
+      "title": "Colours",
+      "vocabulary": [
+        "red",
+        "blue",
+        "green",
+        "yellow",
+        "black",
+        "white",
+        "pink",
+        "orange",
+        "brown",
+        "purple"
+      ],
+      "grammarPatterns": [
+        "It is …",
+        "I see …"
+      ],
+      "pronunciationTargets": [
+        "letter sounds",
+        "rhymes"
+      ],
+      "speakingGoal": "Name colours in complete sentences.",
+      "theme": {
+        "scene": "rainbow-studio",
+        "layout": "gallery",
+        "motion": "paint",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g01-l03",
+      "grade": 1,
+      "level": 3,
+      "term": 1,
+      "title": "My Body",
+      "vocabulary": [
+        "head",
+        "eyes",
+        "ears",
+        "nose",
+        "mouth",
+        "hand",
+        "leg",
+        "foot",
+        "arm",
+        "face"
+      ],
+      "grammarPatterns": [
+        "This is my …",
+        "Touch your …"
+      ],
+      "pronunciationTargets": [
+        "letter sounds",
+        "chants"
+      ],
+      "speakingGoal": "Follow and say simple body-part instructions.",
+      "theme": {
+        "scene": "movement-garden",
+        "layout": "stage",
+        "motion": "bounce",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g01-l04",
+      "grade": 1,
+      "level": 4,
+      "term": 1,
+      "title": "Animals",
+      "vocabulary": [
+        "cat",
+        "dog",
+        "cow",
+        "hen",
+        "duck",
+        "fish",
+        "goat",
+        "bird",
+        "lion",
+        "elephant"
+      ],
+      "grammarPatterns": [
+        "I see a …",
+        "It is a …"
+      ],
+      "pronunciationTargets": [
+        "letter sounds",
+        "short vowels"
+      ],
+      "speakingGoal": "Identify five animals aloud.",
+      "theme": {
+        "scene": "animal-farm",
+        "layout": "explore",
+        "motion": "float",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g01-l05",
+      "grade": 1,
+      "level": 5,
+      "term": 2,
+      "title": "My Family",
+      "vocabulary": [
+        "mother",
+        "father",
+        "brother",
+        "sister",
+        "baby",
+        "grandmother",
+        "grandfather",
+        "uncle",
+        "aunt",
+        "family"
+      ],
+      "grammarPatterns": [
+        "This is my …",
+        "I love my family."
+      ],
+      "pronunciationTargets": [
+        "letter sounds",
+        "rhymes"
+      ],
+      "speakingGoal": "Introduce three members of an imaginary family.",
+      "theme": {
+        "scene": "family-storybook",
+        "layout": "storybook",
+        "motion": "slide",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g01-l06",
+      "grade": 1,
+      "level": 6,
+      "term": 2,
+      "title": "Fruits and Food",
+      "vocabulary": [
+        "mango",
+        "banana",
+        "apple",
+        "grapes",
+        "milk",
+        "rice",
+        "bread",
+        "egg",
+        "water",
+        "tea"
+      ],
+      "grammarPatterns": [
+        "I like …",
+        "I do not like …"
+      ],
+      "pronunciationTargets": [
+        "short vowels",
+        "chants"
+      ],
+      "speakingGoal": "Name three foods you like in sentences.",
+      "theme": {
+        "scene": "fruit-picnic",
+        "layout": "market",
+        "motion": "pop",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g01-l07",
+      "grade": 1,
+      "level": 7,
+      "term": 2,
+      "title": "Numbers 1 to 10",
+      "vocabulary": [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten"
+      ],
+      "grammarPatterns": [
+        "I have …",
+        "Count with me."
+      ],
+      "pronunciationTargets": [
+        "short vowels",
+        "rhymes"
+      ],
+      "speakingGoal": "Count and describe quantities.",
+      "theme": {
+        "scene": "counting-train",
+        "layout": "journey",
+        "motion": "bounce",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g01-l08",
+      "grade": 1,
+      "level": 8,
+      "term": 2,
+      "title": "My School Things",
+      "vocabulary": [
+        "pencil",
+        "pen",
+        "eraser",
+        "ruler",
+        "bench",
+        "board",
+        "chair",
+        "desk",
+        "classroom",
+        "bottle"
+      ],
+      "grammarPatterns": [
+        "Can I have …, please?",
+        "Thank you."
+      ],
+      "pronunciationTargets": [
+        "short vowels",
+        "word endings"
+      ],
+      "speakingGoal": "Request three school objects politely.",
+      "theme": {
+        "scene": "school-supply-shop",
+        "layout": "market",
+        "motion": "slide",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l01",
+      "grade": 2,
+      "level": 1,
+      "term": 1,
+      "title": "Greetings and Manners",
+      "vocabulary": [
+        "please",
+        "thank you",
+        "sorry",
+        "welcome",
+        "excuse me",
+        "good morning",
+        "good night",
+        "yes",
+        "no",
+        "help"
+      ],
+      "grammarPatterns": [
+        "Good morning …",
+        "May I come in?"
+      ],
+      "pronunciationTargets": [
+        "short vowels",
+        "chants"
+      ],
+      "speakingGoal": "Role-play arriving at class politely.",
+      "theme": {
+        "scene": "classroom-door",
+        "layout": "stage",
+        "motion": "wave",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l02",
+      "grade": 2,
+      "level": 2,
+      "term": 1,
+      "title": "My Home",
+      "vocabulary": [
+        "house",
+        "room",
+        "kitchen",
+        "bed",
+        "table",
+        "door",
+        "window",
+        "fan",
+        "light",
+        "garden"
+      ],
+      "grammarPatterns": [
+        "There is …",
+        "There are …"
+      ],
+      "pronunciationTargets": [
+        "long and short vowels",
+        "word endings"
+      ],
+      "speakingGoal": "Describe four objects in an imaginary room.",
+      "theme": {
+        "scene": "dollhouse",
+        "layout": "explore",
+        "motion": "slide",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l03",
+      "grade": 2,
+      "level": 3,
+      "term": 1,
+      "title": "Toys and Play",
+      "vocabulary": [
+        "ball",
+        "doll",
+        "kite",
+        "car",
+        "top",
+        "bat",
+        "game",
+        "swing",
+        "slide",
+        "balloon"
+      ],
+      "grammarPatterns": [
+        "I have …",
+        "I play …"
+      ],
+      "pronunciationTargets": [
+        "word endings",
+        "short vowels"
+      ],
+      "speakingGoal": "Describe a favourite toy in three sentences.",
+      "theme": {
+        "scene": "toy-playground",
+        "layout": "gallery",
+        "motion": "bounce",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l04",
+      "grade": 2,
+      "level": 4,
+      "term": 1,
+      "title": "Vegetables and Fruits",
+      "vocabulary": [
+        "potato",
+        "onion",
+        "tomato",
+        "carrot",
+        "brinjal",
+        "spinach",
+        "orange",
+        "guava",
+        "papaya",
+        "lemon"
+      ],
+      "grammarPatterns": [
+        "One …",
+        "Two …"
+      ],
+      "pronunciationTargets": [
+        "plural endings",
+        "word endings"
+      ],
+      "speakingGoal": "Name market items and quantities.",
+      "theme": {
+        "scene": "vegetable-market",
+        "layout": "market",
+        "motion": "pop",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l05",
+      "grade": 2,
+      "level": 5,
+      "term": 2,
+      "title": "Days and Time",
+      "vocabulary": [
+        "Monday",
+        "Tuesday",
+        "Sunday",
+        "today",
+        "morning",
+        "afternoon",
+        "night",
+        "week",
+        "day",
+        "time"
+      ],
+      "grammarPatterns": [
+        "Today is …",
+        "I … in the morning."
+      ],
+      "pronunciationTargets": [
+        "consonant clusters",
+        "word endings"
+      ],
+      "speakingGoal": "Say the seven days and describe one activity.",
+      "theme": {
+        "scene": "calendar-clock",
+        "layout": "journey",
+        "motion": "slide",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l06",
+      "grade": 2,
+      "level": 6,
+      "term": 2,
+      "title": "Clothes",
+      "vocabulary": [
+        "shirt",
+        "frock",
+        "pant",
+        "cap",
+        "shoes",
+        "socks",
+        "sweater",
+        "uniform",
+        "scarf",
+        "belt"
+      ],
+      "grammarPatterns": [
+        "I wear …",
+        "She wears …"
+      ],
+      "pronunciationTargets": [
+        "sh and ch",
+        "plural endings"
+      ],
+      "speakingGoal": "Describe three items on a dressed character.",
+      "theme": {
+        "scene": "wardrobe",
+        "layout": "gallery",
+        "motion": "float",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l07",
+      "grade": 2,
+      "level": 7,
+      "term": 2,
+      "title": "Birds and Pets",
+      "vocabulary": [
+        "parrot",
+        "crow",
+        "peacock",
+        "sparrow",
+        "pigeon",
+        "puppy",
+        "kitten",
+        "rabbit",
+        "cage",
+        "wings"
+      ],
+      "grammarPatterns": [
+        "Can … fly?",
+        "Yes, it can."
+      ],
+      "pronunciationTargets": [
+        "consonant clusters",
+        "chants"
+      ],
+      "speakingGoal": "Answer simple questions about birds and pets.",
+      "theme": {
+        "scene": "bird-sanctuary",
+        "layout": "explore",
+        "motion": "float",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g02-l08",
+      "grade": 2,
+      "level": 8,
+      "term": 2,
+      "title": "Weather and Seasons",
+      "vocabulary": [
+        "summer",
+        "rain",
+        "sun",
+        "cloud",
+        "wind",
+        "hot",
+        "cold",
+        "monsoon",
+        "winter",
+        "umbrella"
+      ],
+      "grammarPatterns": [
+        "It is …",
+        "It is raining."
+      ],
+      "pronunciationTargets": [
+        "short vowels",
+        "consonant clusters"
+      ],
+      "speakingGoal": "Describe a weather scene and something useful.",
+      "theme": {
+        "scene": "weather-window",
+        "layout": "stage",
+        "motion": "drift",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l01",
+      "grade": 3,
+      "level": 1,
+      "term": 1,
+      "title": "About Me",
+      "vocabulary": [
+        "age",
+        "class",
+        "hobby",
+        "favourite",
+        "live",
+        "school",
+        "friend",
+        "birthday",
+        "village",
+        "city"
+      ],
+      "grammarPatterns": [
+        "My name is …",
+        "I am …",
+        "I live in …"
+      ],
+      "pronunciationTargets": [
+        "consonant clusters",
+        "word endings"
+      ],
+      "speakingGoal": "Introduce yourself in five sentences using non-sensitive or fictional details.",
+      "theme": {
+        "scene": "intro-badge",
+        "layout": "storybook",
+        "motion": "pop",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l02",
+      "grade": 3,
+      "level": 2,
+      "term": 1,
+      "title": "My Family and Home",
+      "vocabulary": [
+        "parents",
+        "cousin",
+        "neighbour",
+        "flat",
+        "balcony",
+        "living room",
+        "bathroom",
+        "bedroom",
+        "relative",
+        "together"
+      ],
+      "grammarPatterns": [
+        "He is …",
+        "They are …"
+      ],
+      "pronunciationTargets": [
+        "plural endings",
+        "word endings"
+      ],
+      "speakingGoal": "Describe an imaginary household in five sentences.",
+      "theme": {
+        "scene": "home-floorplan",
+        "layout": "explore",
+        "motion": "slide",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l03",
+      "grade": 3,
+      "level": 3,
+      "term": 1,
+      "title": "Food and Meals",
+      "vocabulary": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "chapati",
+        "dal",
+        "vegetable",
+        "snack",
+        "juice",
+        "hungry",
+        "delicious"
+      ],
+      "grammarPatterns": [
+        "I eat … for breakfast.",
+        "I am hungry."
+      ],
+      "pronunciationTargets": [
+        "p t k",
+        "plural endings"
+      ],
+      "speakingGoal": "Describe meals in a day.",
+      "theme": {
+        "scene": "meal-table",
+        "layout": "gallery",
+        "motion": "pop",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l04",
+      "grade": 3,
+      "level": 4,
+      "term": 1,
+      "title": "Daily Routine",
+      "vocabulary": [
+        "wake up",
+        "brush",
+        "bath",
+        "dress",
+        "study",
+        "play",
+        "sleep",
+        "homework",
+        "bus",
+        "early"
+      ],
+      "grammarPatterns": [
+        "I wake up at …",
+        "I go …"
+      ],
+      "pronunciationTargets": [
+        "ing endings",
+        "word endings"
+      ],
+      "speakingGoal": "Describe a morning with three times.",
+      "theme": {
+        "scene": "routine-clock",
+        "layout": "journey",
+        "motion": "slide",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l05",
+      "grade": 3,
+      "level": 5,
+      "term": 2,
+      "title": "Clothes and Shopping",
+      "vocabulary": [
+        "price",
+        "rupees",
+        "shop",
+        "cheap",
+        "size",
+        "colour",
+        "buy",
+        "sell",
+        "big",
+        "small"
+      ],
+      "grammarPatterns": [
+        "How much is …?",
+        "It costs …"
+      ],
+      "pronunciationTargets": [
+        "v and w",
+        "word endings"
+      ],
+      "speakingGoal": "Ask three prices and choose an item.",
+      "theme": {
+        "scene": "clothes-stall",
+        "layout": "market",
+        "motion": "slide",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l06",
+      "grade": 3,
+      "level": 6,
+      "term": 2,
+      "title": "My Neighbourhood",
+      "vocabulary": [
+        "park",
+        "temple",
+        "hospital",
+        "market",
+        "bus stop",
+        "road",
+        "bridge",
+        "library",
+        "bank",
+        "post office"
+      ],
+      "grammarPatterns": [
+        "… is near …",
+        "… is next to …"
+      ],
+      "pronunciationTargets": [
+        "consonant clusters",
+        "plural endings"
+      ],
+      "speakingGoal": "Describe a fictional map using four prepositions.",
+      "theme": {
+        "scene": "neighbourhood-map",
+        "layout": "explore",
+        "motion": "slide",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l07",
+      "grade": 3,
+      "level": 7,
+      "term": 2,
+      "title": "Festivals",
+      "vocabulary": [
+        "Diwali",
+        "Ganesh Chaturthi",
+        "Holi",
+        "Eid",
+        "Christmas",
+        "lamp",
+        "sweets",
+        "rangoli",
+        "gift",
+        "celebrate"
+      ],
+      "grammarPatterns": [
+        "We celebrate …",
+        "I eat …"
+      ],
+      "pronunciationTargets": [
+        "two-syllable stress",
+        "plural endings"
+      ],
+      "speakingGoal": "Describe a festival in five sentences.",
+      "theme": {
+        "scene": "festival-square",
+        "layout": "storybook",
+        "motion": "float",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g03-l08",
+      "grade": 3,
+      "level": 8,
+      "term": 2,
+      "title": "Animals and Nature",
+      "vocabulary": [
+        "tiger",
+        "monkey",
+        "forest",
+        "river",
+        "tree",
+        "flower",
+        "mountain",
+        "sky",
+        "insect",
+        "nature"
+      ],
+      "grammarPatterns": [
+        "… can …",
+        "… cannot …"
+      ],
+      "pronunciationTargets": [
+        "consonant clusters",
+        "word endings"
+      ],
+      "speakingGoal": "Describe animal abilities in five sentences.",
+      "theme": {
+        "scene": "forest-trail",
+        "layout": "journey",
+        "motion": "float",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l01",
+      "grade": 4,
+      "level": 1,
+      "term": 1,
+      "title": "Likes and Dislikes",
+      "vocabulary": [
+        "favourite",
+        "enjoy",
+        "hate",
+        "sport",
+        "cricket",
+        "music",
+        "cartoon",
+        "subject",
+        "colour",
+        "hobby"
+      ],
+      "grammarPatterns": [
+        "I like … because …",
+        "I do not like …"
+      ],
+      "pronunciationTargets": [
+        "two-syllable stress",
+        "ing endings"
+      ],
+      "speakingGoal": "Give four opinions with reasons.",
+      "theme": {
+        "scene": "hobby-club",
+        "layout": "stage",
+        "motion": "pop",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l02",
+      "grade": 4,
+      "level": 2,
+      "term": 1,
+      "title": "Market and Money",
+      "vocabulary": [
+        "customer",
+        "shopkeeper",
+        "rupee",
+        "change",
+        "bargain",
+        "discount",
+        "basket",
+        "kilo",
+        "fresh",
+        "weight"
+      ],
+      "grammarPatterns": [
+        "How much …?",
+        "Can I have …?"
+      ],
+      "pronunciationTargets": [
+        "p t k",
+        "plural endings"
+      ],
+      "speakingGoal": "Ask three questions and buy two items in role-play.",
+      "theme": {
+        "scene": "bazaar",
+        "layout": "market",
+        "motion": "slide",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l03",
+      "grade": 4,
+      "level": 3,
+      "term": 1,
+      "title": "Transport",
+      "vocabulary": [
+        "bus",
+        "train",
+        "auto-rickshaw",
+        "bicycle",
+        "metro",
+        "station",
+        "ticket",
+        "driver",
+        "passenger",
+        "journey"
+      ],
+      "grammarPatterns": [
+        "The bus is coming.",
+        "I go by …"
+      ],
+      "pronunciationTargets": [
+        "v and w",
+        "ing endings"
+      ],
+      "speakingGoal": "Describe travel and a station scene.",
+      "theme": {
+        "scene": "transit-station",
+        "layout": "journey",
+        "motion": "slide",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l04",
+      "grade": 4,
+      "level": 4,
+      "term": 1,
+      "title": "Weather and Seasons",
+      "vocabulary": [
+        "monsoon",
+        "humid",
+        "thunder",
+        "lightning",
+        "flood",
+        "temperature",
+        "season",
+        "forecast",
+        "umbrella",
+        "cloudy"
+      ],
+      "grammarPatterns": [
+        "It is raining.",
+        "In monsoon, it rains."
+      ],
+      "pronunciationTargets": [
+        "z j s",
+        "plural endings"
+      ],
+      "speakingGoal": "Present a short fictional weather report.",
+      "theme": {
+        "scene": "weather-desk",
+        "layout": "stage",
+        "motion": "drift",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l05",
+      "grade": 4,
+      "level": 5,
+      "term": 2,
+      "title": "My Day at School",
+      "vocabulary": [
+        "subject",
+        "timetable",
+        "recess",
+        "assembly",
+        "principal",
+        "homework",
+        "exam",
+        "library",
+        "uniform",
+        "monitor"
+      ],
+      "grammarPatterns": [
+        "We have … at …",
+        "I … at recess."
+      ],
+      "pronunciationTargets": [
+        "sentence rhythm",
+        "word stress"
+      ],
+      "speakingGoal": "Describe a typical school day.",
+      "theme": {
+        "scene": "school-timetable",
+        "layout": "journey",
+        "motion": "slide",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l06",
+      "grade": 4,
+      "level": 6,
+      "term": 2,
+      "title": "Health and Habits",
+      "vocabulary": [
+        "healthy",
+        "exercise",
+        "sleep",
+        "wash",
+        "clean",
+        "doctor",
+        "medicine",
+        "fever",
+        "vitamin",
+        "habit"
+      ],
+      "grammarPatterns": [
+        "You should …",
+        "I can …"
+      ],
+      "pronunciationTargets": [
+        "consonant clusters",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Give four general healthy-habit suggestions.",
+      "theme": {
+        "scene": "habit-garden",
+        "layout": "gallery",
+        "motion": "pop",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l07",
+      "grade": 4,
+      "level": 7,
+      "term": 2,
+      "title": "Festivals in Maharashtra",
+      "vocabulary": [
+        "Gudi Padwa",
+        "Ganpati",
+        "Makar Sankranti",
+        "Diwali",
+        "decorate",
+        "procession",
+        "tradition",
+        "feast",
+        "gathering",
+        "costume"
+      ],
+      "grammarPatterns": [
+        "We decorate …",
+        "People are …"
+      ],
+      "pronunciationTargets": [
+        "word stress",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Describe actions in a festival picture.",
+      "theme": {
+        "scene": "rangoli-courtyard",
+        "layout": "explore",
+        "motion": "float",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g04-l08",
+      "grade": 4,
+      "level": 8,
+      "term": 2,
+      "title": "Story Time",
+      "vocabulary": [
+        "character",
+        "hero",
+        "king",
+        "forest",
+        "brave",
+        "kind",
+        "begin",
+        "end",
+        "lesson",
+        "story"
+      ],
+      "grammarPatterns": [
+        "Once there was …",
+        "He went …"
+      ],
+      "pronunciationTargets": [
+        "sentence rhythm",
+        "past ed endings"
+      ],
+      "speakingGoal": "Answer who, where and what questions after a story.",
+      "theme": {
+        "scene": "story-theatre",
+        "layout": "storybook",
+        "motion": "slide",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l01",
+      "grade": 5,
+      "level": 1,
+      "term": 1,
+      "title": "Describing People",
+      "vocabulary": [
+        "tall",
+        "short",
+        "kind",
+        "funny",
+        "honest",
+        "strong",
+        "shy",
+        "curly",
+        "friendly",
+        "helpful"
+      ],
+      "grammarPatterns": [
+        "… is taller than …",
+        "… is kind."
+      ],
+      "pronunciationTargets": [
+        "th sounds",
+        "word stress"
+      ],
+      "speakingGoal": "Describe fictional characters and compare neutral attributes in six sentences.",
+      "theme": {
+        "scene": "character-gallery",
+        "layout": "gallery",
+        "motion": "slide",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l02",
+      "grade": 5,
+      "level": 2,
+      "term": 1,
+      "title": "Health and the Doctor",
+      "vocabulary": [
+        "headache",
+        "cough",
+        "fever",
+        "pain",
+        "medicine",
+        "prescription",
+        "patient",
+        "rest",
+        "injection",
+        "hospital"
+      ],
+      "grammarPatterns": [
+        "I have …",
+        "You should …"
+      ],
+      "pronunciationTargets": [
+        "sentence rhythm",
+        "p t k"
+      ],
+      "speakingGoal": "Practise describing fictional symptoms and asking a clinician for help.",
+      "theme": {
+        "scene": "clinic-dialogue",
+        "layout": "stage",
+        "motion": "wave",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l03",
+      "grade": 5,
+      "level": 3,
+      "term": 1,
+      "title": "Shopping and Bargaining",
+      "vocabulary": [
+        "offer",
+        "bill",
+        "receipt",
+        "expensive",
+        "cheaper",
+        "quality",
+        "exchange",
+        "size",
+        "discount",
+        "customer"
+      ],
+      "grammarPatterns": [
+        "It is too expensive.",
+        "Could you …?"
+      ],
+      "pronunciationTargets": [
+        "v and w",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Role-play a polite price negotiation.",
+      "theme": {
+        "scene": "shopping-counter",
+        "layout": "market",
+        "motion": "slide",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l04",
+      "grade": 5,
+      "level": 4,
+      "term": 1,
+      "title": "Hobbies and Free Time",
+      "vocabulary": [
+        "painting",
+        "reading",
+        "singing",
+        "dancing",
+        "gardening",
+        "cycling",
+        "collecting",
+        "chess",
+        "kabaddi",
+        "hobby"
+      ],
+      "grammarPatterns": [
+        "I enjoy …",
+        "In my free time …"
+      ],
+      "pronunciationTargets": [
+        "ing endings",
+        "word stress"
+      ],
+      "speakingGoal": "Speak for one minute about a hobby.",
+      "theme": {
+        "scene": "hobby-workshop",
+        "layout": "gallery",
+        "motion": "float",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l05",
+      "grade": 5,
+      "level": 5,
+      "term": 2,
+      "title": "My Town",
+      "vocabulary": [
+        "police station",
+        "signal",
+        "crossing",
+        "flyover",
+        "factory",
+        "farm",
+        "mall",
+        "garden",
+        "fort",
+        "lake"
+      ],
+      "grammarPatterns": [
+        "There is …",
+        "There are …"
+      ],
+      "pronunciationTargets": [
+        "consonant clusters",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Describe a fictional town to a visitor in six sentences.",
+      "theme": {
+        "scene": "town-model",
+        "layout": "explore",
+        "motion": "slide",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l06",
+      "grade": 5,
+      "level": 6,
+      "term": 2,
+      "title": "Jobs and Work",
+      "vocabulary": [
+        "farmer",
+        "engineer",
+        "pilot",
+        "police officer",
+        "tailor",
+        "driver",
+        "scientist",
+        "cook",
+        "shopkeeper",
+        "nurse"
+      ],
+      "grammarPatterns": [
+        "A farmer grows …",
+        "What does … do?"
+      ],
+      "pronunciationTargets": [
+        "word stress",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Explain five jobs and ask a question.",
+      "theme": {
+        "scene": "career-fair",
+        "layout": "gallery",
+        "motion": "pop",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l07",
+      "grade": 5,
+      "level": 7,
+      "term": 2,
+      "title": "Past Events",
+      "vocabulary": [
+        "yesterday",
+        "last week",
+        "went",
+        "ate",
+        "saw",
+        "visited",
+        "enjoyed",
+        "trip",
+        "picnic",
+        "holiday"
+      ],
+      "grammarPatterns": [
+        "Yesterday I went …",
+        "We enjoyed …"
+      ],
+      "pronunciationTargets": [
+        "past ed endings",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Describe a real or invented holiday in six sentences.",
+      "theme": {
+        "scene": "holiday-album",
+        "layout": "storybook",
+        "motion": "slide",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g05-l08",
+      "grade": 5,
+      "level": 8,
+      "term": 2,
+      "title": "Plans and the Future",
+      "vocabulary": [
+        "tomorrow",
+        "next week",
+        "plan",
+        "learn",
+        "grow up",
+        "dream",
+        "wish",
+        "visit",
+        "will",
+        "going to"
+      ],
+      "grammarPatterns": [
+        "I will …",
+        "I am going to …"
+      ],
+      "pronunciationTargets": [
+        "intonation",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Share five plans and answer future questions.",
+      "theme": {
+        "scene": "future-board",
+        "layout": "journey",
+        "motion": "float",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l01",
+      "grade": 6,
+      "level": 1,
+      "term": 1,
+      "title": "Story Retelling",
+      "vocabulary": [
+        "beginning",
+        "middle",
+        "ending",
+        "character",
+        "problem",
+        "solution",
+        "moral",
+        "suddenly",
+        "finally",
+        "adventure"
+      ],
+      "grammarPatterns": [
+        "First …",
+        "Then …",
+        "Finally …"
+      ],
+      "pronunciationTargets": [
+        "intonation",
+        "past ed endings"
+      ],
+      "speakingGoal": "Retell a story in sequence.",
+      "theme": {
+        "scene": "adventure-comic",
+        "layout": "storybook",
+        "motion": "slide",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l02",
+      "grade": 6,
+      "level": 2,
+      "term": 1,
+      "title": "Giving Directions",
+      "vocabulary": [
+        "straight",
+        "left",
+        "right",
+        "turn",
+        "cross",
+        "corner",
+        "opposite",
+        "landmark",
+        "distance",
+        "junction"
+      ],
+      "grammarPatterns": [
+        "Go straight …",
+        "Turn …"
+      ],
+      "pronunciationTargets": [
+        "sentence rhythm",
+        "intonation"
+      ],
+      "speakingGoal": "Give directions on a fictional map.",
+      "theme": {
+        "scene": "street-map",
+        "layout": "explore",
+        "motion": "slide",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l03",
+      "grade": 6,
+      "level": 3,
+      "term": 1,
+      "title": "Nature and Environment",
+      "vocabulary": [
+        "pollution",
+        "recycle",
+        "plastic",
+        "plant",
+        "save",
+        "wildlife",
+        "climate",
+        "waste",
+        "clean",
+        "protect"
+      ],
+      "grammarPatterns": [
+        "We should …",
+        "We must not …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Give five environmental suggestions.",
+      "theme": {
+        "scene": "eco-lab",
+        "layout": "gallery",
+        "motion": "float",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l04",
+      "grade": 6,
+      "level": 4,
+      "term": 1,
+      "title": "Sports and Games",
+      "vocabulary": [
+        "tournament",
+        "team",
+        "captain",
+        "referee",
+        "score",
+        "win",
+        "lose",
+        "practice",
+        "champion",
+        "fitness"
+      ],
+      "grammarPatterns": [
+        "We were playing when …"
+      ],
+      "pronunciationTargets": [
+        "past ed endings",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Describe a match and its outcome.",
+      "theme": {
+        "scene": "sports-arena",
+        "layout": "stage",
+        "motion": "slide",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l05",
+      "grade": 6,
+      "level": 5,
+      "term": 2,
+      "title": "School Life and Rules",
+      "vocabulary": [
+        "rule",
+        "discipline",
+        "punctual",
+        "prefect",
+        "competition",
+        "notice",
+        "permission",
+        "uniform",
+        "library",
+        "monitor"
+      ],
+      "grammarPatterns": [
+        "May I …?",
+        "You must not …"
+      ],
+      "pronunciationTargets": [
+        "sentence rhythm",
+        "intonation"
+      ],
+      "speakingGoal": "Request permission and explain four school rules.",
+      "theme": {
+        "scene": "school-council",
+        "layout": "stage",
+        "motion": "wave",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l06",
+      "grade": 6,
+      "level": 6,
+      "term": 2,
+      "title": "Culture and Traditions",
+      "vocabulary": [
+        "tradition",
+        "culture",
+        "custom",
+        "heritage",
+        "region",
+        "language",
+        "cuisine",
+        "costume",
+        "folk dance",
+        "pilgrimage"
+      ],
+      "grammarPatterns": [
+        "There is …",
+        "There are …"
+      ],
+      "pronunciationTargets": [
+        "sh and ch",
+        "long-word stress"
+      ],
+      "speakingGoal": "Describe a tradition using fictional or public examples.",
+      "theme": {
+        "scene": "heritage-gallery",
+        "layout": "gallery",
+        "motion": "float",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l07",
+      "grade": 6,
+      "level": 7,
+      "term": 2,
+      "title": "Technology Around Us",
+      "vocabulary": [
+        "computer",
+        "internet",
+        "mobile",
+        "video",
+        "message",
+        "screen",
+        "password",
+        "download",
+        "website",
+        "online"
+      ],
+      "grammarPatterns": [
+        "Do you use …?",
+        "Never share …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "intonation"
+      ],
+      "speakingGoal": "Ask and answer four questions about safe technology use.",
+      "theme": {
+        "scene": "technology-lab",
+        "layout": "explore",
+        "motion": "pop",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g06-l08",
+      "grade": 6,
+      "level": 8,
+      "term": 2,
+      "title": "Safety and Helping Others",
+      "vocabulary": [
+        "emergency",
+        "ambulance",
+        "fire",
+        "careful",
+        "danger",
+        "helmet",
+        "seatbelt",
+        "first aid",
+        "stranger",
+        "helpline"
+      ],
+      "grammarPatterns": [
+        "Please send …",
+        "Call for help."
+      ],
+      "pronunciationTargets": [
+        "sentence rhythm",
+        "intonation"
+      ],
+      "speakingGoal": "Practise asking a trusted adult or emergency service for help in a fictional scenario.",
+      "theme": {
+        "scene": "help-desk",
+        "layout": "stage",
+        "motion": "wave",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l01",
+      "grade": 7,
+      "level": 1,
+      "term": 1,
+      "title": "Opinions and Reasons",
+      "vocabulary": [
+        "agree",
+        "disagree",
+        "opinion",
+        "reason",
+        "believe",
+        "prefer",
+        "important",
+        "useful",
+        "example",
+        "because"
+      ],
+      "grammarPatterns": [
+        "In my opinion … because …",
+        "I agree, but …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Give an opinion with two reasons and an example.",
+      "theme": {
+        "scene": "discussion-circle",
+        "layout": "stage",
+        "motion": "slide",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l02",
+      "grade": 7,
+      "level": 2,
+      "term": 1,
+      "title": "Technology and Social Media",
+      "vocabulary": [
+        "screen time",
+        "privacy",
+        "social media",
+        "app",
+        "device",
+        "cyber safety",
+        "online learning",
+        "gadget",
+        "benefit",
+        "risk"
+      ],
+      "grammarPatterns": [
+        "I have used …",
+        "It is useful but …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "intonation"
+      ],
+      "speakingGoal": "Discuss benefits and risks in a one-minute talk.",
+      "theme": {
+        "scene": "digital-studio",
+        "layout": "gallery",
+        "motion": "pop",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l03",
+      "grade": 7,
+      "level": 3,
+      "term": 1,
+      "title": "Travel and Tourism",
+      "vocabulary": [
+        "destination",
+        "passport",
+        "luggage",
+        "tour guide",
+        "fort",
+        "beach",
+        "sightseeing",
+        "itinerary",
+        "accommodation",
+        "journey"
+      ],
+      "grammarPatterns": [
+        "Have you ever …?",
+        "I have never …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "linking and pausing"
+      ],
+      "speakingGoal": "Describe a fictional trip plan.",
+      "theme": {
+        "scene": "travel-board",
+        "layout": "journey",
+        "motion": "slide",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l04",
+      "grade": 7,
+      "level": 4,
+      "term": 1,
+      "title": "Community and Helping",
+      "vocabulary": [
+        "volunteer",
+        "donate",
+        "community",
+        "charity",
+        "society",
+        "support",
+        "service",
+        "organise",
+        "cooperation",
+        "help"
+      ],
+      "grammarPatterns": [
+        "If we …, we will …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Explain a community project and its outcome.",
+      "theme": {
+        "scene": "community-park",
+        "layout": "explore",
+        "motion": "float",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l05",
+      "grade": 7,
+      "level": 5,
+      "term": 2,
+      "title": "Food and Health",
+      "vocabulary": [
+        "nutrition",
+        "protein",
+        "balanced diet",
+        "junk food",
+        "fibre",
+        "energy",
+        "hygiene",
+        "habit",
+        "ingredient",
+        "recipe"
+      ],
+      "grammarPatterns": [
+        "First …",
+        "After that …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Explain a simple meal or recipe without dieting advice.",
+      "theme": {
+        "scene": "recipe-studio",
+        "layout": "gallery",
+        "motion": "slide",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l06",
+      "grade": 7,
+      "level": 6,
+      "term": 2,
+      "title": "Inventions and Scientists",
+      "vocabulary": [
+        "invent",
+        "discover",
+        "experiment",
+        "machine",
+        "electricity",
+        "laboratory",
+        "research",
+        "innovation",
+        "theory",
+        "scientist"
+      ],
+      "grammarPatterns": [
+        "… was invented by …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "past ed endings"
+      ],
+      "speakingGoal": "Explain an invention using provided verified facts.",
+      "theme": {
+        "scene": "invention-museum",
+        "layout": "explore",
+        "motion": "pop",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l07",
+      "grade": 7,
+      "level": 7,
+      "term": 2,
+      "title": "The One-Minute Talk",
+      "vocabulary": [
+        "topic",
+        "introduce",
+        "point",
+        "example",
+        "conclude",
+        "audience",
+        "eye contact",
+        "volume",
+        "pause",
+        "confident"
+      ],
+      "grammarPatterns": [
+        "Today I will talk about …",
+        "First …",
+        "Finally …"
+      ],
+      "pronunciationTargets": [
+        "linking and pausing",
+        "sentence rhythm"
+      ],
+      "speakingGoal": "Present a structured one-minute talk.",
+      "theme": {
+        "scene": "speaker-podium",
+        "layout": "stage",
+        "motion": "slide",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g07-l08",
+      "grade": 7,
+      "level": 8,
+      "term": 2,
+      "title": "Dreams and Careers",
+      "vocabulary": [
+        "ambition",
+        "career",
+        "qualification",
+        "skill",
+        "interview",
+        "profession",
+        "effort",
+        "success",
+        "goal",
+        "challenge"
+      ],
+      "grammarPatterns": [
+        "If I become …, I will …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "linking and pausing"
+      ],
+      "speakingGoal": "Describe a career interest and possible steps.",
+      "theme": {
+        "scene": "career-compass",
+        "layout": "journey",
+        "motion": "float",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l01",
+      "grade": 8,
+      "level": 1,
+      "term": 1,
+      "title": "Formal Self-Introduction",
+      "vocabulary": [
+        "strength",
+        "weakness",
+        "achievement",
+        "interest",
+        "experience",
+        "personality",
+        "responsibility",
+        "leadership",
+        "teamwork",
+        "aim"
+      ],
+      "grammarPatterns": [
+        "I would like to introduce myself.",
+        "My main strength is …"
+      ],
+      "pronunciationTargets": [
+        "linking and pausing",
+        "long-word stress"
+      ],
+      "speakingGoal": "Give a one-minute formal introduction without personal identifiers.",
+      "theme": {
+        "scene": "interview-lounge",
+        "layout": "stage",
+        "motion": "slide",
+        "palette": [
+          "#334155",
+          "#C084FC",
+          "#F8FAFC"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l02",
+      "grade": 8,
+      "level": 2,
+      "term": 1,
+      "title": "Current Issues and Debate",
+      "vocabulary": [
+        "debate",
+        "argument",
+        "evidence",
+        "oppose",
+        "issue",
+        "solution",
+        "policy",
+        "impact",
+        "conclusion",
+        "support"
+      ],
+      "grammarPatterns": [
+        "I believe …",
+        "However …"
+      ],
+      "pronunciationTargets": [
+        "linking and pausing",
+        "intonation"
+      ],
+      "speakingGoal": "Present both sides of an age-appropriate school topic.",
+      "theme": {
+        "scene": "debate-hall",
+        "layout": "stage",
+        "motion": "pop",
+        "palette": [
+          "#2563EB",
+          "#FBBF24",
+          "#FDF4FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l03",
+      "grade": 8,
+      "level": 3,
+      "term": 1,
+      "title": "Media and Advertising",
+      "vocabulary": [
+        "advertisement",
+        "headline",
+        "journalist",
+        "influence",
+        "slogan",
+        "audience",
+        "fake news",
+        "source",
+        "report",
+        "media"
+      ],
+      "grammarPatterns": [
+        "The advertisement was designed to …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "linking and pausing"
+      ],
+      "speakingGoal": "Analyse a fictional advertisement for audience, message and technique.",
+      "theme": {
+        "scene": "media-newsroom",
+        "layout": "gallery",
+        "motion": "slide",
+        "palette": [
+          "#7C3AED",
+          "#34D399",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l04",
+      "grade": 8,
+      "level": 4,
+      "term": 1,
+      "title": "Careers and Interviews",
+      "vocabulary": [
+        "apply",
+        "resume",
+        "interviewer",
+        "candidate",
+        "salary",
+        "internship",
+        "skills",
+        "reference",
+        "vacancy",
+        "qualification"
+      ],
+      "grammarPatterns": [
+        "I have …",
+        "I have good …"
+      ],
+      "pronunciationTargets": [
+        "linking and pausing",
+        "intonation"
+      ],
+      "speakingGoal": "Answer five mock interview questions.",
+      "theme": {
+        "scene": "career-interview",
+        "layout": "stage",
+        "motion": "wave",
+        "palette": [
+          "#0369A1",
+          "#FB923C",
+          "#EFF6FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l05",
+      "grade": 8,
+      "level": 5,
+      "term": 2,
+      "title": "Values and Ethics",
+      "vocabulary": [
+        "honesty",
+        "respect",
+        "responsibility",
+        "equality",
+        "courage",
+        "integrity",
+        "empathy",
+        "tolerance",
+        "justice",
+        "discipline"
+      ],
+      "grammarPatterns": [
+        "He said that …",
+        "She told me …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "linking and pausing"
+      ],
+      "speakingGoal": "Report a fictional speaker's view and explain your own.",
+      "theme": {
+        "scene": "values-circle",
+        "layout": "storybook",
+        "motion": "slide",
+        "palette": [
+          "#BE185D",
+          "#FACC15",
+          "#FFF1F2"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l06",
+      "grade": 8,
+      "level": 6,
+      "term": 2,
+      "title": "Environment and Sustainability",
+      "vocabulary": [
+        "sustainable",
+        "renewable",
+        "conservation",
+        "emission",
+        "biodiversity",
+        "ecosystem",
+        "recycling",
+        "global warming",
+        "initiative",
+        "awareness"
+      ],
+      "grammarPatterns": [
+        "… should be …",
+        "If we …"
+      ],
+      "pronunciationTargets": [
+        "long-word stress",
+        "linking and pausing"
+      ],
+      "speakingGoal": "Give a two-minute talk on an environmental problem and solution.",
+      "theme": {
+        "scene": "green-city",
+        "layout": "explore",
+        "motion": "float",
+        "palette": [
+          "#0F766E",
+          "#F97316",
+          "#F0FDFA"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l07",
+      "grade": 8,
+      "level": 7,
+      "term": 2,
+      "title": "Story and Speech Performance",
+      "vocabulary": [
+        "dialogue",
+        "expression",
+        "tone",
+        "pace",
+        "emphasis",
+        "gesture",
+        "narrator",
+        "plot",
+        "suspense",
+        "climax"
+      ],
+      "grammarPatterns": [
+        "Read with expression.",
+        "Pause before …"
+      ],
+      "pronunciationTargets": [
+        "expressive delivery",
+        "intonation"
+      ],
+      "speakingGoal": "Perform an original short story with expressive pacing.",
+      "theme": {
+        "scene": "performance-stage",
+        "layout": "storybook",
+        "motion": "slide",
+        "palette": [
+          "#4338CA",
+          "#A3E635",
+          "#EEF2FF"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    },
+    {
+      "id": "spoken-v2-g08-l08",
+      "grade": 8,
+      "level": 8,
+      "term": 2,
+      "title": "Presentation Showcase",
+      "vocabulary": [
+        "objective",
+        "overview",
+        "highlight",
+        "summarise",
+        "recommend",
+        "evidence",
+        "structure",
+        "outcome",
+        "feedback",
+        "question"
+      ],
+      "grammarPatterns": [
+        "The objective of my talk is …",
+        "In summary …"
+      ],
+      "pronunciationTargets": [
+        "expressive delivery",
+        "linking and pausing"
+      ],
+      "speakingGoal": "Deliver a three-minute presentation and answer two questions.",
+      "theme": {
+        "scene": "showcase-auditorium",
+        "layout": "stage",
+        "motion": "pop",
+        "palette": [
+          "#B45309",
+          "#38BDF8",
+          "#FFFBEB"
+        ],
+        "assetStatus": "planned"
+      },
+      "contentStatus": "planned"
+    }
+  ],
+  "referenceSessions": [
+    {
+      "id": "spoken-v2-g01-l01-s01",
+      "week": 1,
+      "order": 1,
+      "title": "Greet and say goodbye",
+      "module": "listen_repeat",
+      "prompt": "Hello! Goodbye!",
+      "words": [
+        "hello",
+        "goodbye"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s02",
+      "week": 1,
+      "order": 2,
+      "title": "Say your name",
+      "module": "sentence",
+      "prompt": "My name is …",
+      "words": [
+        "name"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s03",
+      "week": 1,
+      "order": 3,
+      "title": "People at school",
+      "module": "visual_vocabulary",
+      "prompt": "Point to the teacher; say the word.",
+      "words": [
+        "boy",
+        "girl",
+        "teacher",
+        "friend"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s04",
+      "week": 1,
+      "order": 4,
+      "title": "School objects",
+      "module": "visual_vocabulary",
+      "prompt": "Find and name a book and bag.",
+      "words": [
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s05",
+      "week": 2,
+      "order": 5,
+      "title": "Choose a greeting",
+      "module": "conversation",
+      "prompt": "Hello! What can you say back?",
+      "words": [
+        "hello",
+        "goodbye"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s06",
+      "week": 2,
+      "order": 6,
+      "title": "Introduce yourself",
+      "module": "sentence",
+      "prompt": "Say hello and introduce yourself using a first name or pretend name.",
+      "words": [
+        "name"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s07",
+      "week": 2,
+      "order": 7,
+      "title": "Find school words",
+      "module": "visual_vocabulary",
+      "prompt": "Name the object you see.",
+      "words": [
+        "book",
+        "bag",
+        "school"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s08",
+      "week": 2,
+      "order": 8,
+      "title": "Build a greeting",
+      "module": "sentence",
+      "prompt": "Say a complete greeting with I am …",
+      "words": [
+        "hello",
+        "name"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s09",
+      "week": 3,
+      "order": 9,
+      "title": "Meet Miss Julie",
+      "module": "conversation",
+      "prompt": "Say hello, introduce yourself, and say goodbye.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s10",
+      "week": 3,
+      "order": 10,
+      "title": "Meet a friend",
+      "module": "roleplay",
+      "prompt": "Pretend we have just met at school. Greet me.",
+      "words": [
+        "friend",
+        "hello"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s11",
+      "week": 3,
+      "order": 11,
+      "title": "Classroom talk",
+      "module": "roleplay",
+      "prompt": "Greet a teacher and name a school object.",
+      "words": [
+        "teacher",
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s12",
+      "week": 3,
+      "order": 12,
+      "title": "Independent introduction",
+      "module": "conversation",
+      "prompt": "Introduce yourself and end the conversation politely.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": true
+    },
+    {
+      "id": "spoken-v2-g01-l01-s13",
+      "week": 4,
+      "order": 13,
+      "title": "Recall the words",
+      "module": "visual_vocabulary",
+      "prompt": "Name the words shown without a model.",
+      "words": [
+        "boy",
+        "girl",
+        "teacher",
+        "friend",
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s14",
+      "week": 4,
+      "order": 14,
+      "title": "Clear speech",
+      "module": "listen_repeat",
+      "prompt": "Listen, then say the selected words clearly.",
+      "words": [
+        "hello",
+        "goodbye",
+        "book",
+        "bag",
+        "school"
+      ],
+      "independent": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s15",
+      "week": 4,
+      "order": 15,
+      "title": "Independent greeting",
+      "module": "roleplay",
+      "prompt": "Meet a new person and introduce yourself without a model.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": true
+    },
+    {
+      "id": "spoken-v2-g01-l01-s16",
+      "week": 4,
+      "order": 16,
+      "title": "Unit check",
+      "module": "assessment",
+      "prompt": "Say five target words, then greet, introduce yourself and say goodbye.",
+      "words": [
+        "hello",
+        "goodbye",
+        "name",
+        "book",
+        "bag"
+      ],
+      "independent": true
+    }
+  ]
+}

@@ -1,0 +1,492 @@
+{
+  "version": "spoken-v2",
+  "levelId": "spoken-v2-g01-l01",
+  "vocabulary": [
+    {
+      "en": "hello",
+      "mr": "नमस्कार",
+      "hi": "नमस्ते"
+    },
+    {
+      "en": "goodbye",
+      "mr": "निरोप",
+      "hi": "विदा"
+    },
+    {
+      "en": "name",
+      "mr": "नाव",
+      "hi": "नाम"
+    },
+    {
+      "en": "boy",
+      "mr": "मुलगा",
+      "hi": "लड़का"
+    },
+    {
+      "en": "girl",
+      "mr": "मुलगी",
+      "hi": "लड़की"
+    },
+    {
+      "en": "teacher",
+      "mr": "शिक्षक",
+      "hi": "शिक्षक"
+    },
+    {
+      "en": "friend",
+      "mr": "मित्र",
+      "hi": "दोस्त"
+    },
+    {
+      "en": "school",
+      "mr": "शाळा",
+      "hi": "विद्यालय"
+    },
+    {
+      "en": "book",
+      "mr": "पुस्तक",
+      "hi": "किताब"
+    },
+    {
+      "en": "bag",
+      "mr": "दप्तर",
+      "hi": "बस्ता"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "spoken-v2-g01-l01-s01",
+      "week": 1,
+      "order": 1,
+      "title": "Greet and say goodbye",
+      "module": "listen_repeat",
+      "prompt": "Hello! Goodbye!",
+      "words": [
+        "hello",
+        "goodbye"
+      ],
+      "independent": false,
+      "scene": "gate",
+      "titleText": {
+        "en": "Greet and say goodbye",
+        "mr": "नमस्कार आणि निरोप",
+        "hi": "नमस्ते और विदा"
+      },
+      "instruction": {
+        "en": "Say hello! Then say goodbye.",
+        "mr": "नमस्कार करा. मग निरोप घ्या.",
+        "hi": "नमस्ते कहो। फिर विदा लो।"
+      },
+      "model": "Hello! Goodbye!",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s02",
+      "week": 1,
+      "order": 2,
+      "title": "Say your name",
+      "module": "sentence",
+      "prompt": "My name is …",
+      "words": [
+        "name"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "Say your name",
+        "mr": "तुमचे नाव सांगा",
+        "hi": "अपना नाम बताओ"
+      },
+      "instruction": {
+        "en": "What is your name? Use a pretend name.",
+        "mr": "तुमचे नाव काय? काल्पनिक नाव वापरा.",
+        "hi": "तुम्हारा नाम क्या है? कोई काल्पनिक नाम बोलो।"
+      },
+      "model": "My name is Sam.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s03",
+      "week": 1,
+      "order": 3,
+      "title": "People at school",
+      "module": "visual_vocabulary",
+      "prompt": "Point to the teacher; say the word.",
+      "words": [
+        "boy",
+        "girl",
+        "teacher",
+        "friend"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "People at school",
+        "mr": "शाळेतील माणसे",
+        "hi": "स्कूल के लोग"
+      },
+      "instruction": {
+        "en": "Point to the teacher. Say teacher.",
+        "mr": "शिक्षक दाखवा. Teacher म्हणा.",
+        "hi": "शिक्षक की ओर इशारा करो। Teacher बोलो।"
+      },
+      "model": "Teacher.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s04",
+      "week": 1,
+      "order": 4,
+      "title": "School objects",
+      "module": "visual_vocabulary",
+      "prompt": "Find and name a book and bag.",
+      "words": [
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "School objects",
+        "mr": "शाळेच्या वस्तू",
+        "hi": "स्कूल की चीज़ें"
+      },
+      "instruction": {
+        "en": "Find the book and bag. Say their names.",
+        "mr": "पुस्तक आणि दप्तर शोधा. इंग्रजीत नावे सांगा.",
+        "hi": "किताब और बस्ता ढूँढो। अंग्रेज़ी में नाम बोलो।"
+      },
+      "model": "Book. Bag.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s05",
+      "week": 2,
+      "order": 5,
+      "title": "Choose a greeting",
+      "module": "conversation",
+      "prompt": "Hello! What can you say back?",
+      "words": [
+        "hello",
+        "goodbye"
+      ],
+      "independent": false,
+      "scene": "gate",
+      "titleText": {
+        "en": "Choose a greeting",
+        "mr": "योग्य अभिवादन",
+        "hi": "सही अभिवादन चुनो"
+      },
+      "instruction": {
+        "en": "Hello! What do you say?",
+        "mr": "मी Hello म्हटले. तुम्ही काय म्हणाल?",
+        "hi": "मैंने Hello कहा। तुम क्या कहोगे?"
+      },
+      "model": "Hello!",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s06",
+      "week": 2,
+      "order": 6,
+      "title": "Introduce yourself",
+      "module": "sentence",
+      "prompt": "Say hello and introduce yourself using a first name or pretend name.",
+      "words": [
+        "name"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "Introduce yourself",
+        "mr": "स्वतःची ओळख",
+        "hi": "अपना परिचय दो"
+      },
+      "instruction": {
+        "en": "Say hello. Tell me your name.",
+        "mr": "Hello म्हणा. तुमचे नाव सांगा.",
+        "hi": "Hello कहो। अपना नाम बताओ।"
+      },
+      "model": "Hello! My name is Sam.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s07",
+      "week": 2,
+      "order": 7,
+      "title": "Find school words",
+      "module": "visual_vocabulary",
+      "prompt": "Name the object you see.",
+      "words": [
+        "book",
+        "bag",
+        "school"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "Find school words",
+        "mr": "शाळेतील शब्द शोधा",
+        "hi": "स्कूल के शब्द खोजो"
+      },
+      "instruction": {
+        "en": "Look at each picture. Say its name.",
+        "mr": "प्रत्येक चित्र पाहा. इंग्रजीत नाव सांगा.",
+        "hi": "हर चित्र देखो। अंग्रेज़ी में उसका नाम बोलो।"
+      },
+      "model": "Book. Bag. School.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s08",
+      "week": 2,
+      "order": 8,
+      "title": "Build a greeting",
+      "module": "sentence",
+      "prompt": "Say a complete greeting with I am …",
+      "words": [
+        "hello",
+        "name"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "Build a greeting",
+        "mr": "पूर्ण अभिवादन तयार करा",
+        "hi": "पूरा अभिवादन बनाओ"
+      },
+      "instruction": {
+        "en": "Say hello and tell me your name.",
+        "mr": "Hello म्हणा आणि नाव सांगा.",
+        "hi": "Hello कहो और अपना नाम बताओ।"
+      },
+      "model": "Hello! I am Sam.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s09",
+      "week": 3,
+      "order": 9,
+      "title": "Meet Miss Julie",
+      "module": "conversation",
+      "prompt": "Say hello, introduce yourself, and say goodbye.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": false,
+      "scene": "gate",
+      "titleText": {
+        "en": "Meet Miss Julie",
+        "mr": "मिस ज्युलीला भेटा",
+        "hi": "मिस जूली से मिलो"
+      },
+      "instruction": {
+        "en": "Hello! What is your name? Then say goodbye.",
+        "mr": "Hello! नाव सांगा. मग निरोप घ्या.",
+        "hi": "Hello! नाम बताओ। फिर विदा लो।"
+      },
+      "model": "Hello! My name is Sam. Goodbye!",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s10",
+      "week": 3,
+      "order": 10,
+      "title": "Meet a friend",
+      "module": "roleplay",
+      "prompt": "Pretend we have just met at school. Greet me.",
+      "words": [
+        "friend",
+        "hello"
+      ],
+      "independent": false,
+      "scene": "playground",
+      "titleText": {
+        "en": "Meet a friend",
+        "mr": "नवीन मित्राला भेटा",
+        "hi": "नए दोस्त से मिलो"
+      },
+      "instruction": {
+        "en": "You meet a new friend. What do you say?",
+        "mr": "नवीन मित्र भेटला. काय म्हणाल?",
+        "hi": "एक नया दोस्त मिला। क्या कहोगे?"
+      },
+      "model": "Hello, friend!",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s11",
+      "week": 3,
+      "order": 11,
+      "title": "Classroom talk",
+      "module": "roleplay",
+      "prompt": "Greet a teacher and name a school object.",
+      "words": [
+        "teacher",
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "Classroom talk",
+        "mr": "वर्गातील संवाद",
+        "hi": "कक्षा में बातचीत"
+      },
+      "instruction": {
+        "en": "Say hello to your teacher. Name one school thing.",
+        "mr": "शिक्षकाला Hello म्हणा. शाळेतील एका वस्तूचे नाव सांगा.",
+        "hi": "शिक्षक को Hello कहो। स्कूल की एक चीज़ का नाम बोलो।"
+      },
+      "model": "Hello, teacher! This is my book.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s12",
+      "week": 3,
+      "order": 12,
+      "title": "Independent introduction",
+      "module": "conversation",
+      "prompt": "Introduce yourself and end the conversation politely.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": true,
+      "scene": "playground",
+      "titleText": {
+        "en": "Independent introduction",
+        "mr": "स्वतंत्र ओळख",
+        "hi": "स्वतंत्र परिचय"
+      },
+      "instruction": {
+        "en": "Say hello, your name, and goodbye.",
+        "mr": "नमस्कार करा, नाव सांगा आणि निरोप घ्या.",
+        "hi": "नमस्ते कहो, नाम बताओ और विदा लो।"
+      },
+      "model": null,
+      "recall": true
+    },
+    {
+      "id": "spoken-v2-g01-l01-s13",
+      "week": 4,
+      "order": 13,
+      "title": "Recall the words",
+      "module": "visual_vocabulary",
+      "prompt": "Name the words shown without a model.",
+      "words": [
+        "boy",
+        "girl",
+        "teacher",
+        "friend",
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "Recall the words",
+        "mr": "शब्द आठवा",
+        "hi": "शब्द याद करो"
+      },
+      "instruction": {
+        "en": "Look at the pictures. Say the words.",
+        "mr": "चित्रे पाहा. इंग्रजी शब्द सांगा.",
+        "hi": "चित्र देखो। अंग्रेज़ी शब्द बोलो।"
+      },
+      "model": null,
+      "recall": true
+    },
+    {
+      "id": "spoken-v2-g01-l01-s14",
+      "week": 4,
+      "order": 14,
+      "title": "Clear speech",
+      "module": "listen_repeat",
+      "prompt": "Listen, then say the selected words clearly.",
+      "words": [
+        "hello",
+        "goodbye",
+        "book",
+        "bag",
+        "school"
+      ],
+      "independent": false,
+      "scene": "classroom",
+      "titleText": {
+        "en": "Clear speech",
+        "mr": "स्पष्ट बोलणे",
+        "hi": "स्पष्ट बोलना"
+      },
+      "instruction": {
+        "en": "Say these words slowly and clearly.",
+        "mr": "हे शब्द हळू आणि स्पष्ट म्हणा.",
+        "hi": "ये शब्द धीरे और साफ़ बोलो।"
+      },
+      "model": "Hello. Goodbye. Book. Bag. School.",
+      "recall": false
+    },
+    {
+      "id": "spoken-v2-g01-l01-s15",
+      "week": 4,
+      "order": 15,
+      "title": "Independent greeting",
+      "module": "roleplay",
+      "prompt": "Meet a new person and introduce yourself without a model.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": true,
+      "scene": "playground",
+      "titleText": {
+        "en": "Independent greeting",
+        "mr": "स्वतंत्र अभिवादन",
+        "hi": "स्वतंत्र अभिवादन"
+      },
+      "instruction": {
+        "en": "Meet a new friend. Say hello and your name.",
+        "mr": "नवीन मित्राला भेटा. Hello म्हणा आणि नाव सांगा.",
+        "hi": "नए दोस्त से मिलो। Hello कहो और नाम बताओ।"
+      },
+      "model": null,
+      "recall": true
+    },
+    {
+      "id": "spoken-v2-g01-l01-s16",
+      "week": 4,
+      "order": 16,
+      "title": "Unit check",
+      "module": "assessment",
+      "prompt": "Say five target words, then greet, introduce yourself and say goodbye.",
+      "words": [
+        "hello",
+        "goodbye",
+        "name",
+        "book",
+        "bag"
+      ],
+      "independent": true,
+      "scene": "showcase",
+      "titleText": {
+        "en": "Unit check",
+        "mr": "पातळीची चाचणी",
+        "hi": "स्तर की जाँच"
+      },
+      "instruction": {
+        "en": "Say five words. Then say hello, your name, and goodbye.",
+        "mr": "पाच शब्द म्हणा. मग नमस्कार, नाव आणि निरोप सांगा.",
+        "hi": "पाँच शब्द बोलो। फिर नमस्ते कहो, नाम बताओ और विदा लो।"
+      },
+      "model": null,
+      "recall": true
+    }
+  ]
+}

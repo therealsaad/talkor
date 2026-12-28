@@ -4,6 +4,8 @@ import Image from 'next/image'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { talkoraAssets } from '@/config/talkora-assets'
+import { JULIE_SPEAKING_ASSET } from '@/lib/julie-face-rig'
+import { JulieFaceRig } from './julie-face-rig'
 
 export type JulieVisualState =
   | 'greeting' | 'teaching' | 'curious' | 'listening' | 'thinking'
@@ -32,13 +34,19 @@ function poseForState(state: JulieVisualState): keyof typeof talkoraAssets.julie
 export function MissJulieCharacter({
   state = 'teaching',
   isSpeaking = false,
+  poseSrcOverride,
+  animationSrcOverride,
+  enableFaceRig = false,
 }: {
   state?: JulieVisualState
   isSpeaking?: boolean
+  poseSrcOverride?: string
+  animationSrcOverride?: string | null
+  enableFaceRig?: boolean
 }) {
   const reducedMotion = useReducedMotion()
   const poseKey = isSpeaking ? 'speaking' : poseForState(state)
-  const pose = talkoraAssets.julie[poseKey] || talkoraAssets.julie.standing
+  const pose = poseSrcOverride || talkoraAssets.julie[poseKey] || talkoraAssets.julie.standing
   const animationName = isSpeaking || state === 'speaking'
     ? 'speaking'
     : state === 'celebrating' || state === 'proud'
@@ -54,8 +62,13 @@ export function MissJulieCharacter({
               : 'idle'
   const animationSrc = reducedMotion
     ? null
-    : `/miss-julie-animations/transparent/${animationName}.webm`
+    : animationSrcOverride === undefined
+      ? `/miss-julie-animations/transparent/${animationName}.webm`
+      : animationSrcOverride
   const [animationReady, setAnimationReady] = useState(false)
+  const [rigVisible, setRigVisible] = useState(false)
+  const rigAllowed = enableFaceRig && !reducedMotion && isSpeaking && pose === JULIE_SPEAKING_ASSET
+  const showRig = rigAllowed && rigVisible
   const chipLabel = isSpeaking ? 'Speaking' : state === 'listening' ? 'Listening to you'
     : state === 'thinking' ? 'Thinking…'
     : state === 'celebrating' || state === 'proud' ? 'Celebrating!'
@@ -73,7 +86,7 @@ export function MissJulieCharacter({
       <AnimatePresence mode="sync" initial={false}>
         <motion.div
           key={pose}
-          className={`lesson-julie-art${animationReady ? ' has-transparent-animation' : ''}`}
+          className={`lesson-julie-art${animationReady && !showRig ? ' has-transparent-animation' : ''}`}
           initial={reducedMotion ? { opacity: 1 } : { opacity: 0, x: 10, scale: .98 }}
           animate={{ opacity: 1, x: 0, scale: 1 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -8, scale: .99 }}
@@ -91,8 +104,10 @@ export function MissJulieCharacter({
               priority={poseKey === 'welcome'}
               sizes="(max-width: 640px) 60vw, (max-width: 1024px) 36vw, 440px"
               className="lesson-julie-img"
+              style={showRig ? { display: 'none' } : undefined}
             />
-            {animationSrc ? <video
+            {rigAllowed && <JulieFaceRig speaking={isSpeaking} onVisibleChange={setRigVisible} />}
+            {animationSrc && !showRig ? <video
               key={animationSrc}
               className="lesson-julie-animation"
               src={animationSrc}

@@ -1,0 +1,1288 @@
+{
+  "status": "draft-not-playable",
+  "revision": "v4-guided-draft",
+  "levelId": "spoken-v2-g01-l01",
+  "notes": "Full canonical syllabus, not shortened lessons. Teacher-only explanation/model steps do not open the microphone. Practice and independent recall steps require server-authorized response checkpoints. Cue names and targets are authoring data; never expose target labels in independent tasks. Pronunciation and rhyming are practice, not phoneme scoring. Localized supports are draft lesson-level reorientation, not answer disclosure. Existing v2 media remains immutable.",
+  "sessions": [
+    {
+      "sessionId": "spoken-v2-g01-l01-s01",
+      "week": 1,
+      "module": "listen_repeat",
+      "objective": "Hello! Goodbye!",
+      "words": [
+        "hello",
+        "goodbye"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "आपण भेटतो तेव्हा अभिवादन करतो, आणि निघताना निरोप घेतो.",
+        "hi": "जब हम मिलते हैं तो अभिवादन करते हैं और जाते समय विदा लेते हैं।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s01-t01",
+          "kind": "teach",
+          "text": "Hello, children! I'm Miss Julie. Today we will learn how to greet people at school.",
+          "cue": "hello",
+          "gesture": "welcome",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s01-t02",
+          "kind": "teach",
+          "text": "When we meet someone, we can smile, wave and say hello. When we leave, we say goodbye.",
+          "cue": "hello",
+          "gesture": "welcome",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s01-t03",
+          "kind": "model",
+          "text": "Listen to me. Hello!",
+          "cue": "hello",
+          "gesture": "welcome",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s01-t04",
+          "kind": "practice",
+          "text": "Now you say hello to me.",
+          "cue": "hello",
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s01-t05",
+          "kind": "model",
+          "text": "Look, I'm leaving now. Goodbye!",
+          "cue": "goodbye",
+          "gesture": "welcome",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s01-t06",
+          "kind": "practice",
+          "text": "What can you say when I leave?",
+          "cue": "goodbye",
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s02",
+      "week": 1,
+      "module": "sentence",
+      "objective": "My name is …",
+      "words": [
+        "name"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "खेळात एक काल्पनिक नाव वापरून स्वतःची ओळख करून द्या.",
+        "hi": "खेल में एक काल्पनिक नाम से अपना परिचय दो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s02-t01",
+          "kind": "teach",
+          "text": "A name is a word people use to call us. We can use a pretend name in our game.",
+          "cue": "name",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s02-t02",
+          "kind": "model",
+          "text": "Listen to my sentence. My name is Julie.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s02-t03",
+          "kind": "model",
+          "text": "Let's pretend we are Sam. My name is Sam.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s02-t04",
+          "kind": "practice",
+          "text": "Now introduce yourself using a pretend name.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [
+            "name sentence"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s02-t05",
+          "kind": "practice",
+          "text": "Try the sentence My name is, with a pretend name.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [
+            "my name is sentence"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s03",
+      "week": 1,
+      "module": "visual_vocabulary",
+      "objective": "Point to the teacher; say the word.",
+      "words": [
+        "boy",
+        "girl",
+        "teacher",
+        "friend"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "चित्रात कोण आहे ते पाहा आणि इंग्रजी शब्द बोला.",
+        "hi": "चित्र में कौन है, देखो और अंग्रेज़ी शब्द बोलो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s03-t01",
+          "kind": "teach",
+          "text": "At school we meet many people. Let's look at them together.",
+          "cue": "school",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t02",
+          "kind": "model",
+          "text": "This is a boy. Listen: boy.",
+          "cue": "boy",
+          "gesture": "pointing",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t03",
+          "kind": "practice",
+          "text": "Say boy.",
+          "cue": "boy",
+          "gesture": "speaking",
+          "targets": [
+            "boy"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t04",
+          "kind": "model",
+          "text": "This is a girl. Listen: girl.",
+          "cue": "girl",
+          "gesture": "pointing",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t05",
+          "kind": "practice",
+          "text": "Say girl.",
+          "cue": "girl",
+          "gesture": "speaking",
+          "targets": [
+            "girl"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t06",
+          "kind": "model",
+          "text": "A teacher helps you learn. I am a teacher.",
+          "cue": "teacher",
+          "gesture": "pointing",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t07",
+          "kind": "practice",
+          "text": "Who helps you learn?",
+          "cue": "teacher",
+          "gesture": "speaking",
+          "targets": [
+            "teacher"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t08",
+          "kind": "model",
+          "text": "A friend is someone we play and learn with.",
+          "cue": "friend",
+          "gesture": "pointing",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s03-t09",
+          "kind": "practice",
+          "text": "Say friend.",
+          "cue": "friend",
+          "gesture": "speaking",
+          "targets": [
+            "friend"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s04",
+      "week": 1,
+      "module": "visual_vocabulary",
+      "objective": "Find and name a book and bag.",
+      "words": [
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "चित्र पाहा आणि शाळेतील वस्तूचे इंग्रजी नाव सांगा.",
+        "hi": "चित्र देखो और स्कूल की चीज़ का अंग्रेज़ी नाम बोलो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s04-t01",
+          "kind": "teach",
+          "text": "We go to school to learn and play. Look at our school.",
+          "cue": "school",
+          "gesture": "pointing",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s04-t02",
+          "kind": "practice",
+          "text": "What is this place?",
+          "cue": "school",
+          "gesture": "speaking",
+          "targets": [
+            "school"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s04-t03",
+          "kind": "model",
+          "text": "A book has pages. We can read and look at pictures in a book.",
+          "cue": "book",
+          "gesture": "pointing",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s04-t04",
+          "kind": "practice",
+          "text": "What is this?",
+          "cue": "book",
+          "gesture": "speaking",
+          "targets": [
+            "book"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s04-t05",
+          "kind": "model",
+          "text": "We carry our books in a bag. This is a school bag.",
+          "cue": "bag",
+          "gesture": "pointing",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s04-t06",
+          "kind": "practice",
+          "text": "What do we carry our books in?",
+          "cue": "bag",
+          "gesture": "speaking",
+          "targets": [
+            "bag"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s05",
+      "week": 2,
+      "module": "conversation",
+      "objective": "Hello! What can you say back?",
+      "words": [
+        "hello",
+        "goodbye"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "भेटताना आणि निघताना काय म्हणायचे ते आठवा.",
+        "hi": "मिलते और जाते समय क्या कहते हैं, याद करो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s05-t01",
+          "kind": "teach",
+          "text": "We say hello when we meet and goodbye when we leave. Let's play a greeting game.",
+          "cue": "hello",
+          "gesture": "welcome",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s05-t02",
+          "kind": "practice",
+          "text": "Hello! What can you say back?",
+          "cue": "hello",
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s05-t03",
+          "kind": "practice",
+          "text": "I'm going home now. What can you say?",
+          "cue": "goodbye",
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s06",
+      "week": 2,
+      "module": "sentence",
+      "objective": "Say hello and introduce yourself using a first name or pretend name.",
+      "words": [
+        "name"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "आधी अभिवादन करा, मग काल्पनिक नावाने ओळख द्या.",
+        "hi": "पहले अभिवादन करो, फिर काल्पनिक नाम से परिचय दो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s06-t01",
+          "kind": "teach",
+          "text": "When we meet a new person, we can greet them and introduce ourselves.",
+          "cue": "name",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s06-t02",
+          "kind": "model",
+          "text": "Hello! My name is Sam. That is a friendly introduction.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s06-t03",
+          "kind": "practice",
+          "text": "Greet me first.",
+          "cue": "hello",
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s06-t04",
+          "kind": "practice",
+          "text": "Now introduce yourself using a pretend name.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [
+            "name sentence"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s07",
+      "week": 2,
+      "module": "visual_vocabulary",
+      "objective": "Name the object you see.",
+      "words": [
+        "book",
+        "bag",
+        "school"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "एक चित्र पाहा आणि त्याचे नाव सांगा.",
+        "hi": "एक चित्र देखो और उसका नाम बोलो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s07-t01",
+          "kind": "teach",
+          "text": "Let's look around our school. I will show one picture at a time.",
+          "cue": "school",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s07-t02",
+          "kind": "practice",
+          "text": "What is this?",
+          "cue": "book",
+          "gesture": "speaking",
+          "targets": [
+            "book"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s07-t03",
+          "kind": "practice",
+          "text": "What is this?",
+          "cue": "bag",
+          "gesture": "speaking",
+          "targets": [
+            "bag"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s07-t04",
+          "kind": "practice",
+          "text": "What place is this?",
+          "cue": "school",
+          "gesture": "speaking",
+          "targets": [
+            "school"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s07-t05",
+          "kind": "practice",
+          "text": "What do we carry to keep our books together?",
+          "cue": "bag",
+          "gesture": "speaking",
+          "targets": [
+            "bag"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s08",
+      "week": 2,
+      "module": "sentence",
+      "objective": "Say a complete greeting with I am …",
+      "words": [
+        "hello",
+        "name"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "पूर्ण इंग्रजी वाक्यात स्वतःची ओळख करून द्या.",
+        "hi": "पूरे अंग्रेज़ी वाक्य में अपना परिचय दो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s08-t01",
+          "kind": "teach",
+          "text": "There are two ways to introduce yourself. My name is Sam. I am Sam.",
+          "cue": "name",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s08-t02",
+          "kind": "model",
+          "text": "Listen to a complete greeting. Hello, I am Sam.",
+          "cue": "hello",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s08-t03",
+          "kind": "practice",
+          "text": "Now say a complete greeting with I am and a pretend name.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [
+            "greeting with i am"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s08-t04",
+          "kind": "model",
+          "text": "We can also say: Hello, my name is Sam.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s08-t05",
+          "kind": "practice",
+          "text": "Try the other way to introduce yourself.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [
+            "greeting with my name is"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s09",
+      "week": 3,
+      "module": "conversation",
+      "objective": "Say hello, introduce yourself, and say goodbye.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "माझ्याशी गप्पा मारा. एकावेळी एक उत्तर द्या.",
+        "hi": "मुझसे बात करो। एक बार में एक जवाब दो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s09-t01",
+          "kind": "teach",
+          "text": "Let's pretend that you and I meet at the school gate. We will have a little conversation.",
+          "cue": "school",
+          "gesture": "welcome",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s09-t02",
+          "kind": "practice",
+          "text": "Hello! It's nice to meet you.",
+          "cue": "hello",
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s09-t03",
+          "kind": "practice",
+          "text": "What is your pretend name?",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [
+            "name sentence"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s09-t04",
+          "kind": "practice",
+          "text": "It was nice talking to you. I'm going now.",
+          "cue": "goodbye",
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s10",
+      "week": 3,
+      "module": "roleplay",
+      "objective": "Pretend we have just met at school. Greet me.",
+      "words": [
+        "friend",
+        "hello"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "नवीन मित्राला भेटल्याची कल्पना करा.",
+        "hi": "सोचो कि तुम एक नए दोस्त से मिले हो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s10-t01",
+          "kind": "teach",
+          "text": "When you meet a new friend, you can smile and greet them. Let's practise together.",
+          "cue": "friend",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s10-t02",
+          "kind": "model",
+          "text": "Hello, friend! Nice to meet you.",
+          "cue": "friend",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s10-t03",
+          "kind": "practice",
+          "text": "Here is a new friend. What could you say?",
+          "cue": "friend",
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s10-t04",
+          "kind": "practice",
+          "text": "Introduce yourself to your new friend with a pretend name.",
+          "cue": "name",
+          "gesture": "speaking",
+          "targets": [
+            "name sentence"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s11",
+      "week": 3,
+      "module": "roleplay",
+      "objective": "Greet a teacher and name a school object.",
+      "words": [
+        "teacher",
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "शिक्षकाला अभिवादन करा आणि एक वस्तू सांगा.",
+        "hi": "शिक्षक का अभिवादन करो और एक चीज़ बताओ।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s11-t01",
+          "kind": "teach",
+          "text": "Imagine you are in class. You can greet your teacher and talk about the things you bring to school.",
+          "cue": "teacher",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s11-t02",
+          "kind": "model",
+          "text": "Hello, teacher! This is my book.",
+          "cue": "book",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s11-t03",
+          "kind": "practice",
+          "text": "Greet your teacher.",
+          "cue": "teacher",
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s11-t04",
+          "kind": "practice",
+          "text": "Look at these school things. Tell me one thing you can see.",
+          "cue": "school-objects",
+          "gesture": "speaking",
+          "targets": [
+            "book",
+            "bag"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s12",
+      "week": 3,
+      "module": "conversation",
+      "objective": "Introduce yourself and end the conversation politely.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": true,
+      "support": {
+        "mr": "स्वतः प्रयत्न करा. घाई नाही.",
+        "hi": "खुद कोशिश करो। जल्दी नहीं है।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s12-t01",
+          "kind": "teach",
+          "text": "Now let's have a conversation. Use a pretend name, and try on your own.",
+          "cue": null,
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s12-t02",
+          "kind": "recall",
+          "text": "We have just met. What would you say?",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s12-t03",
+          "kind": "recall",
+          "text": "Introduce yourself.",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "name sentence"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s12-t04",
+          "kind": "recall",
+          "text": "It is time to leave. What would you say?",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s13",
+      "week": 4,
+      "module": "visual_vocabulary",
+      "objective": "Name the words shown without a model.",
+      "words": [
+        "boy",
+        "girl",
+        "teacher",
+        "friend",
+        "school",
+        "book",
+        "bag"
+      ],
+      "independent": true,
+      "support": {
+        "mr": "चित्र नीट पाहा. स्वतः शब्द आठवा.",
+        "hi": "चित्र ध्यान से देखो। शब्द खुद याद करो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s13-t01",
+          "kind": "teach",
+          "text": "Let's remember the pictures we learnt. I will show one at a time. Try the words yourself.",
+          "cue": null,
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t02",
+          "kind": "recall",
+          "text": "Who is this?",
+          "cue": "boy",
+          "gesture": "speaking",
+          "targets": [
+            "boy"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t03",
+          "kind": "recall",
+          "text": "Who is this?",
+          "cue": "girl",
+          "gesture": "speaking",
+          "targets": [
+            "girl"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t04",
+          "kind": "recall",
+          "text": "Who is this?",
+          "cue": "teacher",
+          "gesture": "speaking",
+          "targets": [
+            "teacher"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t05",
+          "kind": "recall",
+          "text": "Who is this?",
+          "cue": "friend",
+          "gesture": "speaking",
+          "targets": [
+            "friend"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t06",
+          "kind": "recall",
+          "text": "What place is this?",
+          "cue": "school",
+          "gesture": "speaking",
+          "targets": [
+            "school"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t07",
+          "kind": "recall",
+          "text": "What is this?",
+          "cue": "book",
+          "gesture": "speaking",
+          "targets": [
+            "book"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s13-t08",
+          "kind": "recall",
+          "text": "What is this?",
+          "cue": "bag",
+          "gesture": "speaking",
+          "targets": [
+            "bag"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s14",
+      "week": 4,
+      "module": "listen_repeat",
+      "objective": "Listen, then say the selected words clearly.",
+      "words": [
+        "hello",
+        "goodbye",
+        "book",
+        "bag",
+        "school"
+      ],
+      "independent": false,
+      "support": {
+        "mr": "शब्दांचा सुरुवातीचा आणि शेवटचा आवाज ऐका.",
+        "hi": "शब्दों की शुरुआत और आख़िर की आवाज़ सुनो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s14-t01",
+          "kind": "teach",
+          "text": "Words are made of sounds. Let's listen carefully to the first sound in a word.",
+          "cue": null,
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t02",
+          "kind": "model",
+          "text": "Book and bag begin with the same sound. Listen to book, bag.",
+          "cue": "school-objects",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t03",
+          "kind": "practice",
+          "text": "Say book.",
+          "cue": "book",
+          "gesture": "speaking",
+          "targets": [
+            "book"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t04",
+          "kind": "practice",
+          "text": "Say bag.",
+          "cue": "bag",
+          "gesture": "speaking",
+          "targets": [
+            "bag"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t05",
+          "kind": "model",
+          "text": "Listen to girl and goodbye. They start with the same sound.",
+          "cue": "goodbye",
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t06",
+          "kind": "practice",
+          "text": "Say girl.",
+          "cue": "girl",
+          "gesture": "speaking",
+          "targets": [
+            "girl"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t07",
+          "kind": "practice",
+          "text": "Say goodbye.",
+          "cue": "goodbye",
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t08",
+          "kind": "teach",
+          "text": "Rhyming words have a similar ending sound. Listen to bag and tag. They rhyme.",
+          "cue": "bag",
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t09",
+          "kind": "model",
+          "text": "Listen first. Bag, tag. Book, look.",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t10",
+          "kind": "practice",
+          "text": "Say bag and tag.",
+          "cue": "bag",
+          "gesture": "speaking",
+          "targets": [
+            "bag and tag"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t11",
+          "kind": "practice",
+          "text": "Say book and look.",
+          "cue": "book",
+          "gesture": "speaking",
+          "targets": [
+            "book and look"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t12",
+          "kind": "model",
+          "text": "Listen to hello, goodbye and school. Say each word slowly and clearly.",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t13",
+          "kind": "practice",
+          "text": "Say hello.",
+          "cue": "hello",
+          "gesture": "speaking",
+          "targets": [
+            "hello"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t14",
+          "kind": "practice",
+          "text": "Say goodbye.",
+          "cue": "goodbye",
+          "gesture": "speaking",
+          "targets": [
+            "goodbye"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s14-t15",
+          "kind": "practice",
+          "text": "Say school.",
+          "cue": "school",
+          "gesture": "speaking",
+          "targets": [
+            "school"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s15",
+      "week": 4,
+      "module": "roleplay",
+      "objective": "Meet a new person and introduce yourself without a model.",
+      "words": [
+        "hello",
+        "name",
+        "goodbye"
+      ],
+      "independent": true,
+      "support": {
+        "mr": "स्वतः बोलून पाहा. घाई नाही.",
+        "hi": "खुद बोलकर देखो। जल्दी नहीं है।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s15-t01",
+          "kind": "teach",
+          "text": "Imagine you meet someone new. This time you can do the introduction on your own.",
+          "cue": null,
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s15-t02",
+          "kind": "recall",
+          "text": "What would you say when you meet?",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s15-t03",
+          "kind": "recall",
+          "text": "Introduce yourself using a pretend name.",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "name sentence"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s15-t04",
+          "kind": "recall",
+          "text": "Now it is time to go home. What would you say?",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        }
+      ]
+    },
+    {
+      "sessionId": "spoken-v2-g01-l01-s16",
+      "week": 4,
+      "module": "assessment",
+      "objective": "Say five target words, then greet, introduce yourself and say goodbye.",
+      "words": [
+        "hello",
+        "goodbye",
+        "name",
+        "book",
+        "bag"
+      ],
+      "independent": true,
+      "support": {
+        "mr": "एकावेळी एक उत्तर द्या. स्वतः प्रयत्न करा.",
+        "hi": "एक बार में एक जवाब दो। खुद कोशिश करो।"
+      },
+      "turns": [
+        {
+          "id": "spoken-v2-g01-l01-s16-t01",
+          "kind": "teach",
+          "text": "Let's show what we have learned. Try each question on your own. Take your time.",
+          "cue": null,
+          "gesture": "teaching",
+          "targets": [],
+          "listenAfter": false
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t02",
+          "kind": "recall",
+          "text": "What do you say when you meet someone?",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t03",
+          "kind": "recall",
+          "text": "What do you say when you leave?",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t04",
+          "kind": "recall",
+          "text": "What do we call the word people use to call us?",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "name"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t05",
+          "kind": "recall",
+          "text": "What is this?",
+          "cue": "book",
+          "gesture": "speaking",
+          "targets": [
+            "book"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t06",
+          "kind": "recall",
+          "text": "What is this?",
+          "cue": "bag",
+          "gesture": "speaking",
+          "targets": [
+            "bag"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t07",
+          "kind": "recall",
+          "text": "Imagine you meet a new friend. Greet them.",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "hello",
+            "hi"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t08",
+          "kind": "recall",
+          "text": "Introduce yourself with a pretend name.",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "name sentence"
+          ],
+          "listenAfter": true
+        },
+        {
+          "id": "spoken-v2-g01-l01-s16-t09",
+          "kind": "recall",
+          "text": "Now end the conversation politely.",
+          "cue": null,
+          "gesture": "speaking",
+          "targets": [
+            "goodbye",
+            "bye"
+          ],
+          "listenAfter": true
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { logger } from '../utils/logger'
 const areas = new Set(['auth', 'schools', 'teachers', 'students', 'classes', 'levels',
   'lessons', 'activities', 'progress', 'achievements', 'mistakes', 'memory', 'ai', 'voice',
   'kg-alphabet', 'kg-level2', 'kg-continuation', 'kg-level2-preview', 'kg-level3-preview',
-  'kg-level4-preview', 'kg-level5-preview', 'curriculum-map', 'analytics', 'daily-challenges',
+  'kg-level4-preview', 'kg-level5-preview', 'kg-level6-preview', 'curriculum-map', 'analytics', 'daily-challenges',
   'educator', 'educator-ai'])
 
 function requestArea(req: Request): string {

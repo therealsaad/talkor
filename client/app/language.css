@@ -1,0 +1,4 @@
+.talkora-language-select{display:inline-flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.78rem;font-weight:600;line-height:1.5;color:inherit;max-width:100%}
+.talkora-language-select select{min-height:36px;max-width:100%;border:1px solid #9aa8ba;border-radius:8px;padding:4px 8px;background:#fff;color:#17243a;font:inherit}
+.talkora-language-select select:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+html[lang="mr"],html[lang="hi"]{font-family:system-ui,"Noto Sans Devanagari","Nirmala UI",Mangal,sans-serif}

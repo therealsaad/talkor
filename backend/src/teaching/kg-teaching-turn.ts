@@ -4,7 +4,8 @@
  * Live KG1 and KG2–5 pilots can call this without changing their existing
  * authoritative graders, signed audio receipts or Mongo progress cursors.
  * Level 2 teaches LETTERS E–J (no approved word/picture pairing exists yet).
- * Levels 6–10 are editorial word inventories, never student unlocks.
+ * Level 6 teaches vowel names without word-bridge grading; Levels 7–10 remain
+ * editorial word inventories, never student unlocks.
  */
 import { LEVEL3_WORDS } from '../kg/level3-content'
 import { LEVEL4_WORDS } from '../kg/level4-content'

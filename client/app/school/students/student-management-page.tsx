@@ -11,6 +11,7 @@ import { learnerAvatar } from '@/config/talkora-assets'
 import { useAuth } from '@/components/auth/auth-provider'
 import { curriculumService } from '@/services/curriculum-service'
 import { ClassManagementInsights } from '@/components/school/class-management-insights'
+import { teacherMatchesStudentClass } from '@/lib/student-teacher-assignment'
 import './students.css'
 
 type KgCurriculumCheck = { state: 'idle' | 'checking' | 'published' | 'unpublished' | 'error'; classId?: string }
@@ -22,10 +23,11 @@ function isStudentSortOrder(value: string): value is StudentListSort {
   return studentSortOrders.has(value)
 }
 
-export function StudentManagementPage({ initialAddOpen = false, initialEditStudentId, initialGradeFilter }: { initialAddOpen?: boolean; initialEditStudentId?: string; initialGradeFilter?: number } = {}) {
+export function StudentManagementPage({ initialAddOpen = false, initialEditStudentId, initialGradeFilter, initialDivisionFilter }: { initialAddOpen?: boolean; initialEditStudentId?: string; initialGradeFilter?: number; initialDivisionFilter?: 'A' | 'B' | 'C' | 'D' } = {}) {
   const { role } = useAuth()
   const [students, setStudents] = useState<StudentListItem[]>([])
   const [teachers, setTeachers] = useState<TeacherListItem[]>([])
+  const [teachersLoaded, setTeachersLoaded] = useState(false)
   const [teacherError, setTeacherError] = useState('')
   const [loading, setLoading] = useState(true)
   const [studentsError, setStudentsError] = useState('')
@@ -33,6 +35,8 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const [submittedSearch, setSubmittedSearch] = useState('')
   const [gradeFilter, setGradeFilter] = useState<number | undefined>(initialGradeFilter)
   const gradeFilterLocked = initialGradeFilter !== undefined
+  const [divisionFilter, setDivisionFilter] = useState<'A' | 'B' | 'C' | 'D' | ''>(initialDivisionFilter || '')
+  const divisionFilterLocked = initialDivisionFilter !== undefined
   const [statusFilter, setStatusFilter] = useState<'' | 'active' | 'inactive'>('')
   const [sortOrder, setSortOrder] = useState<StudentListSort>('fullName')
   const [page, setPage] = useState(1)
@@ -51,6 +55,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const [pilotUpdating, setPilotUpdating] = useState<string | null>(null)
   const pilotUpdateInFlight = useRef(false)
   const [className, setClassName] = useState(initialGradeFilter === undefined ? '4A' : initialGradeFilter === 0 ? 'KG-A' : '')
+  const [division, setDivision] = useState<'A' | 'B' | 'C' | 'D' | ''>(initialDivisionFilter || '')
   const [avatarType, setAvatarType] = useState<'BOY' | 'GIRL'>('BOY')
   const [teacherId, setTeacherId] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -65,6 +70,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const [editRoll, setEditRoll] = useState('')
   const [editGrade, setEditGrade] = useState(4)
   const [editClass, setEditClass] = useState('')
+  const [editDivision, setEditDivision] = useState<'A' | 'B' | 'C' | 'D' | ''>('')
   const [editAvatarType, setEditAvatarType] = useState<'BOY' | 'GIRL'>('BOY')
   const [editTeacherId, setEditTeacherId] = useState('')
 
@@ -75,9 +81,14 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       if (!active) return
       const available = list.filter((teacher) => teacher.status === 'active' && teacher.teacherScope === 'SCHOOL')
       setTeachers(available)
-      setTeacherId((current) => available.some((teacher) => teacher.id === current) ? current : available[0]?.id || '')
+      setTeacherId((current) => available.some((teacher) => teacher.id === current) ? current : '')
+      setTeachersLoaded(true)
       setTeacherError('')
-    }).catch(() => { if (active) setTeacherError('Teachers could not load. Reload the page before assigning a student.') })
+    }).catch(() => {
+      if (!active) return
+      setTeacherError('Teachers could not load. Reload the page before assigning a student.')
+      setTeachersLoaded(true)
+    })
     return () => { active = false }
   }, [role, initialGradeFilter])
 
@@ -87,8 +98,11 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       setGrade(initialGradeFilter)
       setClassName(initialGradeFilter === 0 ? 'KG-A' : '')
     }
+    setDivisionFilter(initialDivisionFilter || '')
+    setDivision(initialDivisionFilter || '')
+    setTeacherId('')
     setPage(1)
-  }, [initialGradeFilter])
+  }, [initialGradeFilter, initialDivisionFilter])
 
   useEffect(() => {
     if (!isAddOpen || grade !== 0) {
@@ -125,6 +139,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       setEditRoll(student.rollNumber)
       setEditGrade(student.grade)
       setEditClass(student.className || '')
+      setEditDivision(student.division || '')
       setEditAvatarType(student.avatarType)
       setEditTeacherId(student.teacherId || '')
     }).catch((error) => { if (active) setAddError(error instanceof Error ? error.message : 'Student could not be loaded.') })
@@ -139,6 +154,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         search: submittedSearch || undefined,
         grade: gradeFilter,
         className: gradeFilter === 0 ? 'KG-A' : undefined,
+        division: divisionFilter || undefined,
         status: statusFilter || undefined,
         sort: sortOrder,
         page,
@@ -156,14 +172,14 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   useEffect(() => {
     fetchStudents()
-  }, [gradeFilter, page, submittedSearch, sortOrder, statusFilter])
+  }, [divisionFilter, gradeFilter, page, submittedSearch, sortOrder, statusFilter])
 
   async function fetchStatistics() {
     setStatisticsLoading(true)
     setStatisticsError('')
     const [active, inactive] = await Promise.allSettled([
-      schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, status: 'active', page: 1, limit: 1 }),
-      schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, status: 'inactive', page: 1, limit: 1 }),
+      schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, division: divisionFilter || undefined, status: 'active', page: 1, limit: 1 }),
+      schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, division: divisionFilter || undefined, status: 'inactive', page: 1, limit: 1 }),
     ])
     if (active.status === 'fulfilled') {
       setStudentStats((current) => ({ ...current, active: active.value.total }))
@@ -183,7 +199,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   useEffect(() => {
     void fetchStatistics()
-  }, [gradeFilter])
+  }, [divisionFilter, gradeFilter])
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault()
@@ -191,7 +207,16 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
     setSubmittedSearch(search)
   }
 
-  const hasActiveFilters = Boolean(search.trim() || submittedSearch || gradeFilter !== undefined || statusFilter || sortOrder !== 'fullName')
+  const hasActiveFilters = Boolean(search.trim() || submittedSearch || gradeFilter !== undefined || divisionFilter || statusFilter || sortOrder !== 'fullName')
+  const compatibleAddTeachers = teachers.filter((teacher) =>
+    teacherMatchesStudentClass(teacher, initialGradeFilter ?? grade, division || undefined),
+  )
+  const compatibleEditTeachers = teachers.filter((teacher) =>
+    teacherMatchesStudentClass(teacher, initialGradeFilter ?? editGrade, editDivision || undefined),
+  )
+  const editTeacherMismatch = teachersLoaded && Boolean(
+    editTeacherId && !compatibleEditTeachers.some((teacher) => teacher.id === editTeacherId),
+  )
   const totalProfiles = studentStats.active !== undefined && studentStats.inactive !== undefined
     ? studentStats.active + studentStats.inactive
     : '—'
@@ -199,6 +224,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
     setSearch('')
     setSubmittedSearch('')
     setGradeFilter(initialGradeFilter)
+    setDivisionFilter(initialDivisionFilter || '')
     setStatusFilter('')
     setSortOrder('fullName')
     setPage(1)
@@ -216,6 +242,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         grade: initialGradeFilter ?? grade,
         kgAlphabetPilotEnabled: (initialGradeFilter ?? grade) === 0 && kgAlphabetPilotEnabled,
         className,
+        division: (initialGradeFilter ?? grade) > 0 ? division || undefined : undefined,
         teacherId: role === 'SCHOOL_ADMIN' && (initialGradeFilter ?? grade) !== 0 ? teacherId || undefined : undefined,
         avatarType,
       })
@@ -244,8 +271,9 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         rollNumber: editRoll,
         grade: initialGradeFilter ?? editGrade,
         className: editClass,
+        division: editGrade > 0 ? editDivision || null : null,
         teacherId: role === 'SCHOOL_ADMIN' && editingStudent.grade !== 0 && editGrade !== 0
-          ? editTeacherId || undefined
+          ? editTeacherId || null
           : undefined,
         avatarType: editAvatarType,
       })
@@ -282,18 +310,18 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   async function toggleKGLevel6Release(student: StudentListItem) {
     if (pilotUpdateInFlight.current || pilotUpdating || role !== 'SCHOOL_ADMIN' || student.grade !== 0) return
     const enabled = !student.kgLevel6ReleaseApproved
-    if (!window.confirm(`${enabled ? 'Approve' : 'Revoke'} Level 6 student release for ${student.fullName}? Level 5 completion will still be required.`)) return
+    if (!window.confirm(`${enabled ? 'Approve' : 'Revoke'} KG Level 6 student release for ${student.fullName}?`)) return
     pilotUpdateInFlight.current = true
     setPilotUpdating(student.id)
     try {
       const saved = await schoolService.setKGLevel6Release(student.id, enabled)
       if (saved.studentId !== student.id || saved.enabled !== enabled) {
-        throw new Error('The server did not confirm the requested Level 6 release state. The displayed state was not changed.')
+        throw new Error('The server did not confirm the requested KG Level 6 release state.')
       }
       setStudents((rows) => rows.map((row) => row.id === student.id ? { ...row, kgLevel6ReleaseApproved: saved.enabled } : row))
       await fetchStudents()
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not update Level 6 release approval')
+      alert(error instanceof Error ? error.message : 'Could not update KG Level 6 release')
     } finally {
       pilotUpdateInFlight.current = false
       setPilotUpdating(null)
@@ -397,7 +425,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
               <select
                 className={`school-student-grade-filter${gradeFilter !== undefined ? ' is-filtered' : ''}`}
                 value={gradeFilter ?? ''}
-                onChange={(e) => { setGradeFilter(e.target.value ? Number(e.target.value) : undefined); setPage(1) }}
+                onChange={(e) => { setGradeFilter(e.target.value ? Number(e.target.value) : undefined); setDivisionFilter(''); setPage(1) }}
                 aria-label="Filter by grade"
               >
                 <option value="">All Grades</option>
@@ -408,6 +436,27 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                 ))}
               </select>
             )}
+            {gradeFilter !== undefined && gradeFilter > 0 ? (
+              divisionFilterLocked ? (
+                <span className="school-student-grade-filter is-filtered" aria-label="Division filter locked">
+                  Division {divisionFilter}
+                </span>
+              ) : (
+                <select
+                  className={`school-student-grade-filter${divisionFilter ? ' is-filtered' : ''}`}
+                  value={divisionFilter}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    setDivisionFilter(value === 'A' || value === 'B' || value === 'C' || value === 'D' ? value : '')
+                    setPage(1)
+                  }}
+                  aria-label="Filter by division"
+                >
+                  <option value="">All divisions</option>
+                  {['A', 'B', 'C', 'D'].map((value) => <option key={value} value={value}>Division {value}</option>)}
+                </select>
+              )
+            ) : null}
             <select
               className={`school-student-status-filter${statusFilter ? ' is-filtered' : ''}`}
               value={statusFilter}
@@ -464,6 +513,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                 if (gradeFilter !== undefined) {
                   setGrade(gradeFilter)
                   setClassName(gradeFilter === 0 ? 'KG-A' : '')
+                  setDivision(divisionFilter)
                 }
                 setIsAddOpen(true)
               }}
@@ -538,7 +588,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                       </td>
 
                       <td className="school-student-class-cell" data-label="Class / Section">
-                        {student.grade === 0 ? 'KG' : `Class ${student.grade}`} {student.className ? `(${student.className})` : ''}
+                        {student.grade === 0 ? 'KG' : `Class ${student.grade}`} {student.division ? `· Division ${student.division}` : student.grade > 0 ? '· Division unassigned' : ''} {student.className ? `(${student.className})` : ''}
                       </td>
 
                       <td data-label="Character">
@@ -578,12 +628,17 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                             {pilotUpdating === student.id ? 'Saving…' : student.kgAlphabetPilotEnabled ? 'ABCD enabled ✓' : 'Enable ABCD'}
                           </button> : null}
                           {role === 'SCHOOL_ADMIN' && student.grade === 0 ? <button
-                            type="button" disabled={pilotUpdating === student.id}
+                            type="button"
+                            disabled={pilotUpdating === student.id}
                             onClick={() => void toggleKGLevel6Release(student)}
-                            title="Level 5 completion is still required before this student can enter Level 6"
+                            title="Approve or revoke the separate KG Level 6 student release"
                             className={`school-student-action ${student.kgLevel6ReleaseApproved ? 'school-student-action--enabled' : 'school-student-action--pilot'}`}>
-                              <Activity size={13} aria-hidden="true" />
-                            {pilotUpdating === student.id ? 'Saving…' : student.kgLevel6ReleaseApproved ? 'Level 6 approved ✓' : 'Approve Level 6'}
+                            <Activity size={13} aria-hidden="true" />
+                            {pilotUpdating === student.id
+                              ? 'Saving…'
+                              : student.kgLevel6ReleaseApproved
+                                ? 'Level 6 released ✓'
+                                : 'Approve Level 6'}
                           </button> : null}
                           {role === 'SCHOOL_ADMIN' ? <button
                             type="button"
@@ -593,6 +648,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                               setEditRoll(student.rollNumber)
                               setEditGrade(student.grade)
                               setEditClass(student.className || '')
+                              setEditDivision(student.division || '')
                               setEditAvatarType(student.avatarType || 'BOY')
                               setEditTeacherId(student.teacherId || '')
                             }}
@@ -688,7 +744,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   <select
                     value={grade}
                     disabled={gradeFilterLocked}
-                    onChange={(e) => { const nextGrade = Number(e.target.value); setGrade(nextGrade); setClassName(nextGrade === 0 ? 'KG-A' : `${nextGrade}A`) }}
+                    onChange={(e) => { const nextGrade = Number(e.target.value); setGrade(nextGrade); setDivision(''); setTeacherId(''); setClassName(nextGrade === 0 ? 'KG-A' : `${nextGrade}A`) }}
                   >
                     {Array.from({ length: 11 }, (_, i) => i).map((g) => (
                       <option key={g} value={g} disabled={g === 0 && role !== 'SCHOOL_ADMIN'}>
@@ -697,6 +753,18 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                     ))}
                   </select>
                 </label>
+                {grade > 0 ? <label className="school-student-enrollment-field">
+                  Division
+                  <select value={division} onChange={(event) => {
+                    const value = event.target.value
+                    setTeacherId('')
+                    setDivision(value === 'A' || value === 'B' || value === 'C' || value === 'D' ? value : '')
+                  }}>
+                    <option value="">Unassigned</option>
+                    {['A', 'B', 'C', 'D'].map((value) => <option key={value} value={value}>Division {value}</option>)}
+                  </select>
+                  <small>Existing students stay unassigned until an administrator assigns a division.</small>
+                </label> : null}
 
                 <label className="school-student-enrollment-field">
                   Section / Class Label
@@ -723,9 +791,9 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   Assigned teacher
                   <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} disabled={Boolean(teacherError)}>
                     <option value="">Unassigned</option>
-                    {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
+                    {compatibleAddTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
                   </select>
-                  <small className={teacherError ? 'is-error' : ''}>{teacherError || (teachers.length ? 'The assigned teacher can see this student’s progress.' : 'Add a teacher to show this student in a teacher dashboard.')}</small>
+                  <small className={teacherError ? 'is-error' : ''}>{teacherError || (compatibleAddTeachers.length ? 'Only teachers assigned to this grade and division are listed.' : 'No active teacher is assigned to this grade and division; the student can remain unassigned.')}</small>
                 </label> : null}
               </div>
             </div>
@@ -789,7 +857,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   <select
                     value={editGrade}
                     disabled={gradeFilterLocked}
-                    onChange={(e) => setEditGrade(Number(e.target.value))}
+                    onChange={(e) => { const nextGrade = Number(e.target.value); setEditGrade(nextGrade); setEditDivision('') }}
                   >
                     {Array.from({ length: 11 }, (_, i) => i).map((g) => (
                       <option key={g} value={g} disabled={g === 0 && role !== 'SCHOOL_ADMIN'}>
@@ -798,6 +866,16 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                     ))}
                   </select>
                 </label>
+                {editGrade > 0 ? <label className="school-student-modal-field">
+                  Division
+                  <select value={editDivision} onChange={(event) => {
+                    const value = event.target.value
+                    setEditDivision(value === 'A' || value === 'B' || value === 'C' || value === 'D' ? value : '')
+                  }}>
+                    <option value="">Unassigned</option>
+                    {['A', 'B', 'C', 'D'].map((value) => <option key={value} value={value}>Division {value}</option>)}
+                  </select>
+                </label> : null}
 
                 <label className="school-student-modal-field">
                   Section / Class Label
@@ -811,9 +889,13 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                 Assigned teacher
                 <select value={editTeacherId} onChange={(e) => setEditTeacherId(e.target.value)} disabled={Boolean(teacherError)}>
                   <option value="">Unassigned</option>
-                  {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
+                  {editTeacherMismatch ? <option value={editTeacherId}>
+                    {teachers.find((teacher) => teacher.id === editTeacherId)?.name || 'Current teacher'} (assignment does not match)
+                  </option> : null}
+                  {compatibleEditTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
                 </select>
-                <small className={teacherError ? 'is-error' : ''}>{teacherError || 'The assigned teacher can see this student’s progress.'}</small>
+                {editTeacherMismatch ? <small role="status">The existing assignment does not match this grade/division and is being preserved. Choose a compatible teacher or Unassigned to change it.</small> : null}
+                <small className={teacherError ? 'is-error' : ''}>{teacherError || 'Only teachers assigned to this grade and division are listed.'}</small>
               </label> : editingStudent.grade === 0 ? <p role="status">
                 KG-A teacher assignments are managed through <Link href="/school/kg-management">KG-A Teacher management</Link> so migration and history are recorded safely.
               </p> : null}

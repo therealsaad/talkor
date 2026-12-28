@@ -1,16 +1,26 @@
 {
   "levelId": "g00-l07",
-  "status": "authored-assets-pending",
+  "status": "intro-video-available-classroom-preview",
   "assetsRoot": "/lessons/kg/level-07/",
-  "introVideo": null,
-  "images": [],
-  "animations": [],
+  "introVideo": "/lessons/kg/level-07/two-letter-words-intro.mp4",
+  "images": [
+    "/lessons/kg/level-07/classroom-background.png"
+  ],
+  "animations": [
+    "/lessons/kg/level-07/julie-mp4/idle.mp4",
+    "/lessons/kg/level-07/julie-mp4/speaking.mp4",
+    "/lessons/kg/level-07/julie-mp4/listening.mp4",
+    "/lessons/kg/level-07/julie-mp4/thinking.mp4",
+    "/lessons/kg/level-07/julie-mp4/pointing.mp4",
+    "/lessons/kg/level-07/julie-mp4/encouraging.mp4",
+    "/lessons/kg/level-07/julie-mp4/celebrating.mp4"
+  ],
   "audio": [],
   "music": null,
   "recommended": {
-    "julieAnimations": "/miss-julie-animations",
+    "julieAnimations": "/lessons/kg/level-07/julie-mp4/",
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "note": "Level 7 uses browser-compatible H.264 conversions of the existing Miss Julie state animations; its canvas removes the source green screen. The supplied introduction video and lesson remain staff-only."
 }
