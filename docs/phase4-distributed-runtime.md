@@ -41,7 +41,20 @@ Realtime tickets retain a 12-second Redis TTL; recognition receipts and progress
 
 **Key handling:** generate one cryptographically random 32-byte value (for example `openssl rand -base64 32`) per environment. Supply the exact same canonical 44-character base64 value to every Node replica through the secret manager; never place it in source control, browser config or logs. Use different keys for staging and production. For rotation, stop issuing new realtime tickets, drain all active realtime sockets and receipt writes, wait until the 12-second ticket and 15-second receipt TTL windows have elapsed, deploy the new key consistently to every replica, then restore ingress. A rolling key change while old receipts are still in flight makes them unreadable.
 
-**The separate validated Class 2 progressive audio/viseme handoff and its cancellation state remain process-local.** Multi-replica release is therefore rejected whenever `TALKORA_PROGRESSIVE_SUPPORT_ENABLED` is enabled. Guided, review and Colours progressive reply tickets now use the encrypted Redis state store when distributed realtime state is enabled; they retain the existing single-process store when that flag is OFF. Redis admission plus shared tickets/receipts/reply handoffs does not by itself certify multi-replica classroom capacity or production release.
+**The separate Class 2 progressive audio/viseme stream handoff and its cancellation state remain process-local.** Multi-replica release is therefore rejected whenever `TALKORA_PROGRESSIVE_SUPPORT_ENABLED` is enabled. Guided, review and Colours progressive reply tickets now use the encrypted Redis state store when distributed realtime state is enabled; they retain the existing single-process store when that flag is OFF.
+
+The less advanced `validatedAudioHandoff` is a best-effort 15-second prefetch cache for a previously saved Class 2 teacher reply. It is skipped when more than one backend replica is expected; the playback request then synthesizes from the authenticated saved turn on whichever worker receives it. A cache miss in single-replica mode follows the same fallback. This is an audio latency optimization, not learner state or progress evidence.
+
+## Remaining worker-local state inventory
+
+- Realtime `tickets` Map is used only when distributed realtime state is OFF. In distributed mode, ticket payloads are encrypted in Redis and consumed atomically.
+- Realtime `activeStudents` Set remains a per-worker socket backstop. When distributed admission is ON, the Redis lease is authoritative for global active capacity, per-school capacity and one active lease per student; the local set can only impose an additional conservative per-process cap.
+- `GuidedTurnAdmission`'s student/school Maps are used only by the single-process fallback. The distributed path delegates admission and release to Redis.
+- Recognition-receipt and progressive-reply Maps are the OFF-mode compatibility stores. In shared-state mode both use encrypted scope-keyed Redis records with one-use replacement/consume.
+- Static narration/audio caches and reviewed-media digest caches are process-local performance caches; a cache miss reloads or regenerates the immutable asset and does not change authorization, progress or session state.
+- The Class 2 progressive audio/viseme stream and cancellation Maps are the remaining correctness-sensitive worker-local handoff. Keep that feature OFF for multi-replica deployments until it has a shared streaming transport.
+
+Redis admission plus shared tickets/receipts/reply handoffs does not by itself certify multi-replica classroom capacity or production release.
 
 ## MongoDB transactional learner progress
 
@@ -80,7 +93,7 @@ These checks do not certify production Redis durability, failover, network topol
 ## Remaining Phase 4 work
 
 1. Move the separate validated Class 2 progressive audio/viseme handoff buffers and cancellation coordination to shared state, or keep `TALKORA_PROGRESSIVE_SUPPORT_ENABLED` single-replica as the current release guard requires.
-2. Finish the map/set inventory across both services; classify remaining caches as request-local, worker-local or distributed.
+2. Keep the above map/set inventory current as new voice paths are added; do not introduce correctness-critical process-local state in a multi-replica path.
 3. Add dashboards/alerts for global active/queued/rejected/expired lease counts without student IDs or transcripts.
 4. Measure MongoDB pool settings and indexes before changing them; do not increase pools until the deployed tier and replica connection budget are known.
 5. Provision Redis with approved TLS/ACLs, environment-specific namespaces, eviction/availability policy, monitoring and a recovery drill only through a separately authorized infrastructure change.
