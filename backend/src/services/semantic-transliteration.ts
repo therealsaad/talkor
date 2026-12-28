@@ -15,10 +15,10 @@ const englishSounds:Readonly<Record<string,string>>=Object.freeze({
  'वेलकम':'welcome','आर':'are','गुडबाय':'goodbye','बाय':'bye','नाइट':'night',
  'देअर':'there','हाउस':'house','रूम':'room','किचन':'kitchen',
  'बेड':'bed','टेबल':'table','डोर':'door','विंडो':'window','विंडोज':'windows','फैन':'fan','फॅन':'fan',
- // Grade 4 opinion vocabulary: recognize only spoken English sounds, never translate Hindi/Marathi meanings.
+ // Grade 4 opinion vocabulary: recognize English words spoken in Devanagari, never translate native meanings.
  'रियली':'really','रीयली':'really','लाइक':'like','लाईक':'like','प्रिफर':'prefer','प्रीफर':'prefer',
- 'एन्जॉय':'enjoy','एंजॉय':'enjoy','ब्लू':'blue','फेवरिट':'favorite','फेवरेट':'favourite',
- 'कलर':'color','कलर्':'color','कलर्स':'colors','कलर्स':'colours','क्योंकि':'because',
+ 'एन्जॉय':'enjoy','एंजॉय':'enjoy','फेवरिट':'favorite','फेवरेट':'favourite',
+ 'कलर':'color','कलर्':'color','कलर्स':'colors',
  'लाइट':'light','गार्डन':'garden','टू':'two',
  'बॉल':'ball','बॉलून':'balloon','डॉल':'doll','काइट':'kite','कार':'car','टॉय':'toy','टॉप':'top','बॅट':'bat','बैट':'bat','गेम':'game','स्विंग':'swing','स्लाइड':'slide','प्ले':'play','विद':'with','ऑन':'on','गॉट':'got',
 })
