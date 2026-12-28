@@ -6,13 +6,17 @@ on:
       - feat/phase4-distributed-runtime-coordination
     paths:
       - 'backend/src/services/distributed-voice-admission.ts'
+      - 'backend/src/services/progress.service.ts'
+      - 'backend/src/services/achievement.service.ts'
       - 'backend/src/services/guided-recognition-receipts.ts'
       - 'backend/src/services/guided-turn-admission.ts'
+      - 'backend/src/config/mongo-transaction-support.ts'
       - 'backend/src/routes/spoken-v2-colours-guided.routes.ts'
       - 'backend/src/routes/spoken-v2-voice-handlers.ts'
       - 'tools/tests/spoken-v2-story.test.cjs'
       - 'backend/src/services/realtime-stt.service.ts'
       - 'backend/src/server.ts'
+      - 'backend/tests/integration/progressTransactions.test.ts'
       - 'backend/tests/unit/distributedVoiceAdmission.test.ts'
       - 'backend/tests/unit/guidedTurnAdmission.test.ts'
       - 'backend/package.json'
@@ -73,6 +77,9 @@ jobs:
         working-directory: backend
       - name: Verify Redis admission across independent clients and voice paths
         run: pnpm exec jest --runInBand tests/unit/distributedVoiceAdmission.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/realtimeSttProtocol.test.ts
+        working-directory: backend
+      - name: Verify Mongo transaction concurrency and progress idempotency
+        run: pnpm exec jest --runInBand tests/integration/progressTransactions.test.ts
         working-directory: backend
       - name: Verify shared realtime state source contracts
         run: node --test ../tools/tests/spoken-v2-story.test.cjs
