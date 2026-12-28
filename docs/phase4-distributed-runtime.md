@@ -39,6 +39,8 @@ When enabled, realtime state requires distributed voice admission and a canonica
 
 Tickets retain a 12-second Redis TTL; recognition receipts retain a 15-second TTL. Lua GET+DEL makes consume atomic across replicas. A token is one-use even when two replicas try to consume it at the same time. If Redis is unavailable, ticket acceptance fails closed; recognition receipt lookup returns to the existing REST STT recovery path. The flag remains OFF by default.
 
+**Key handling:** generate one cryptographically random 32-byte value (for example `openssl rand -base64 32`) per environment. Supply the exact same canonical 44-character base64 value to every Node replica through the secret manager; never place it in source control, browser config or logs. Use different keys for staging and production. For rotation, stop issuing new realtime tickets, drain all active realtime sockets and receipt writes, wait until the 12-second ticket and 15-second receipt TTL windows have elapsed, deploy the new key consistently to every replica, then restore ingress. A rolling key change while old receipts are still in flight makes them unreadable.
+
 **Progressive audio handoff tickets/cancellation remain process-local.** Multi-replica release is therefore rejected whenever `TALKORA_PROGRESSIVE_SUPPORT_ENABLED`, `TALKORA_GUIDED_PROGRESSIVE_ENABLED`, `TALKORA_REVIEW_PROGRESSIVE_ENABLED`, or `TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED` is enabled. Single-replica use is unchanged. Redis admission plus shared realtime tickets/receipts does not by itself certify multi-replica classroom capacity or production release.
 
 ## Acceptance tests
