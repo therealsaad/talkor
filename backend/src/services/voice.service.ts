@@ -296,7 +296,7 @@ export const VoiceService = {
         Boolean(session.metadata?.voiceTransport||session.metadata?.recognitionAutoLanguage),
         env.sarvamSttLanguage)
     }
-    const class1DemoTurn=/^class1-l01-v(?:3|4)-/.test(activity?.activityKey||'')
+    const class1DemoTurn=activity?.activityKey?.startsWith('class1-l01-')===true
     if(class1DemoTurn){
       if(inputMode==='MIC'){
         if(session.metadata?.recognizedTranscript!==input.transcript.trim()||
