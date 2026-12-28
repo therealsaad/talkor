@@ -577,6 +577,10 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     const id = activeRecordingSessionId.current || sessionId.current
     activeRecordingSessionId.current = null
     sessionId.current = null
+    if (activity?.activityKey === 'class1-l01-v4-poem-full') {
+      poemRecitalParts.current = []
+      setPoemRecitalChunk(0)
+    }
 
     if (!id) return
 
@@ -640,11 +644,17 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         stream.current = mediaStream
         return mediaStream
       })
-      const sessionPromise = voiceChoiceMode ? Promise.resolve(null) : voiceService.startSession({
-        lessonId: activity.lessonId,
-        activityId: activity.id,
-        expectedPhrase: isConversation ? undefined : (expectedPhrase || activity.target || undefined),
-      }, process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true').then(session => {
+      const poemFinale=activity.activityKey==='class1-l01-v4-poem-full'
+      const existingPoemSessionId=poemFinale&&poemRecitalParts.current.length>0?sessionId.current:null
+      const sessionPromise = voiceChoiceMode ? Promise.resolve(null) : (
+        existingPoemSessionId
+          ? Promise.resolve({_id:existingPoemSessionId})
+          : voiceService.startSession({
+              lessonId: activity.lessonId,
+              activityId: activity.id,
+              expectedPhrase: isConversation ? undefined : (expectedPhrase || activity.target || undefined),
+            }, process.env.NEXT_PUBLIC_TALKORA_UNIVERSAL_VOICE_ENABLED === 'true')
+      ).then(session => {
         if (cancelled || setup.signal.aborted) {
           void voiceService.cancelSession(session._id).catch(() => undefined)
           throw new Error('Voice setup was cancelled')
@@ -780,10 +790,11 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           const streamed = liveResult ? await liveResult : null
           if (live && (realtimeStt.current !== live || getStoredToken() !== liveToken)) return
           if (live) realtimeStt.current = null
+          const finaleSectionIndex=activity.activityKey==='class1-l01-v4-poem-full'?poemRecitalChunk:undefined
           const voiceResult = streamed ?? (universalLevel || experienceId === 'g01-l01' || experienceId === 'g02-l01'
             ? await voiceService.transcribeAudioDetailed(blob, durationMs, 'en-IN', 'fast',
               (universalLevel || experienceId === 'g01-l01' || experienceId === 'g02-l01') ? currentSessionId || undefined : undefined,
-              telemetryTurnId)
+              telemetryTurnId,finaleSectionIndex)
             : { transcript: await voiceService.transcribeAudio(blob, durationMs, 'en-IN'), languageCode: undefined })
           if (telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'sttDone')
 
@@ -818,7 +829,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
           if (activity.activityKey === 'class1-l01-v4-poem-full') {
             if (poemRecitalChunk < 4) {
               poemRecitalParts.current.push(normalizedText)
-              await cancelActiveVoiceSession()
+              // Keep this one authenticated session open across all five
+              // ordered STT sections; Node stores each section before advancing.
               const next = poemRecitalChunk + 1
               setPoemRecitalChunk(next)
               setTranscript(normalizedText)
@@ -903,10 +915,17 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
             setPose('encouraging')
             return
           }
-          await submit(normalizedText, currentSessionId, 'MIC', universalLevel ? undefined : voiceResult.languageCode, telemetryTurnId)
-
-          activeRecordingSessionId.current = null
-          sessionId.current = null
+          const submitted=await submit(normalizedText, currentSessionId, 'MIC', universalLevel ? undefined : voiceResult.languageCode, telemetryTurnId)
+          if (submitted) {
+            activeRecordingSessionId.current = null
+            sessionId.current = null
+            if (activity.activityKey==='class1-l01-v4-poem-full') {
+              poemRecitalParts.current = []
+              setPoemRecitalChunk(0)
+            }
+          } else {
+            await cancelActiveVoiceSession()
+          }
         } catch (error) {
           // Do not spend another Sarvam/Qwen/Azure turn or advance any lesson
           // after an empty microphone recording. Cancel the unused session
@@ -959,7 +978,8 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       recordingStartedAt.current = performance.now()
       activeRecorder.start()
       micLossCleanup.current=monitorMicrophoneLoss(mediaStream,()=>{if(recorder.current===activeRecorder){void cancelActiveVoiceSession(); resetRecorder();setFeedback('Microphone disconnected. Please reconnect and try again.');setExperience('recoverable_error');setPose('encouraging')}})
-      if ((universalLevel || experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') && !voiceChoiceMode && activeRecordingSessionId.current) {
+      if ((universalLevel || experienceId === 'g02-l01' || experienceId === 'g01-l01' && process.env.NEXT_PUBLIC_TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') &&
+          activity.activityKey!=='class1-l01-v4-poem-full' && !voiceChoiceMode && activeRecordingSessionId.current) {
         realtimeStt.current = beginRealtimeStt(mediaStream, activeRecordingSessionId.current, supervisedTimingId)
       }
       const prior = currentTeacherTurnRef.current
@@ -1069,7 +1089,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
     inputMode: 'MIC' | 'TEXT' | 'OPTION' = 'MIC',
     detectedLanguage?: 'en-IN' | 'hi-IN' | 'mr-IN',
     telemetryTurnId?: string,
-  ) {
+  ): Promise<boolean> {
     setExperience('julie_thinking')
     setPose('thinking')
     try {
@@ -1079,7 +1099,7 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
       const submitToken = getStoredToken()
       const submitGeneration = playbackGeneration.current
       const result = await voiceService.submitTranscript(id, text, inputMode, detectedLanguage, validatedAudio, telemetryTurnId)
-      if (submitToken !== getStoredToken() || submitGeneration !== playbackGeneration.current) return
+      if (submitToken !== getStoredToken() || submitGeneration !== playbackGeneration.current) return false
       if (telemetryTurnId) {
         lessonTurnTelemetry.markFor(telemetryTurnId, 'teachingDone')
         lessonTurnTelemetry.markFor(telemetryTurnId, 'apiResponse')
@@ -1139,10 +1159,12 @@ export function LessonExperience({ activities, levelTitle = 'Favourite Fair', sy
         const acknowledged = await acknowledgeFirstDayTeacherAudio()
         if (acknowledged && telemetryTurnId) lessonTurnTelemetry.markFor(telemetryTurnId, 'ackDone')
       }
+      return true
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Miss Julie could not check that turn.')
       setExperience('recoverable_error')
       setPose('encouraging')
+      return false
     }
   }
 
