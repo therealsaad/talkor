@@ -18,7 +18,7 @@ import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed } from './realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
 interface Peer {
@@ -57,7 +57,8 @@ function enabled() {
 }
 
 export function guidedRealtimeEnabled(unit:GuidedUnit='hello'){
- return enabled()&&!env.isProd&&process.env.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'&&
+ return enabled()&&guidedRealtimeReleaseAllowed(env.isProd)&&
+  process.env.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'&&
   (unit==='hello'||unit==='colours'&&process.env.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED==='true')
 }
 
