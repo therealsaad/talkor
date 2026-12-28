@@ -272,6 +272,8 @@ describe('distributed voice capacity configuration',()=>{
   // A foreign bearer or prompt derives a different key and cannot burn the
   // legitimate receipt. The exact scope can still consume it once.
   expect(await consumeGuidedRecognitionReceipt({...scope,authorization:'Bearer foreign'},key)).toBeNull()
+  expect(await consumeGuidedRecognitionReceipt(scope,'a'.repeat(48))).toBeNull()
+  expect((await observer.get(redisKeys[0]))?.startsWith(key+':')).toBe(true)
   const replacement={transcript:'मी निळा चेंडू पाहतो.',languageCode:'mr-IN' as const}
   const replacementKey=await issueGuidedRecognitionReceipt(scope,replacement)
   expect(replacementKey).toMatch(/^[a-f0-9]{48}$/)
@@ -309,6 +311,8 @@ describe('distributed voice capacity configuration',()=>{
   expect(await observer.pTTL(keys[0])).toBeGreaterThan(0)
 
   expect(await consumeGuidedProgressiveReply({...scope,step:'another-step'},ticket)).toBeNull()
+  expect(await consumeGuidedProgressiveReply(scope,'b'.repeat(48))).toBeNull()
+  expect((await observer.get(keys[0]))?.startsWith(ticket+':')).toBe(true)
   const replacement={text:'Try saying the blue ball.',language:'mr-IN',englishReturn:'The blue ball.'}
   const replacementTicket=await issueGuidedProgressiveReply(scope,replacement)
   expect(replacementTicket).toMatch(/^[a-f0-9]{48}$/)
