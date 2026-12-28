@@ -783,18 +783,19 @@ export const VoiceService = {
           throw ApiError.badRequest('Please keep each poem section short and try again.')
         }
         responseResult={...result,transcript:recognizedTranscript}
-        const priorSectionPath=sectionIndex>0?{[`metadata.poemSections.${sectionIndex-1}`]:{$exists:true}}:{'metadata.poemSections':{$exists:false}}
+        const sectionOrderFilter=sectionIndex===0
+          ? {$or:[{'metadata.poemSections':{$exists:false}},{'metadata.poemSections':{$size:0}}]}
+          : {'metadata.poemSections':{$size:sectionIndex}}
         const saved=await VoiceSession.updateOne({
           _id:session._id,studentId,status:'active',
           'metadata.recognizedTranscript':{$exists:false},
-          [`metadata.poemSections.${sectionIndex}`]:{$exists:false},
-          ...priorSectionPath,
+          ...sectionOrderFilter,
         },{
+          $push:{'metadata.poemSections':{
+            transcript:recognizedTranscript,provider:provider.name,
+            ...(recognizedLanguage?{languageCode:recognizedLanguage}:{})
+          }},
           $set:{
-            [`metadata.poemSections.${sectionIndex}`]:{
-              transcript:recognizedTranscript,provider:provider.name,
-              ...(recognizedLanguage?{languageCode:recognizedLanguage}:{})
-            },
             'metadata.recognitionProvider':provider.name,
             ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
             ...(recognizedLanguage?{'metadata.recognitionLanguage':recognizedLanguage}:{})
