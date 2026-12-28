@@ -27,22 +27,37 @@ export function Class1SpokenHomework({
   const [error, setError] = useState('')
   const [coachMessage, setCoachMessage] = useState('')
   const [coachAttempted, setCoachAttempted] = useState(false)
+  const [voiceSessionId, setVoiceSessionId] = useState<string | null>(null)
 
   async function saveRecording() {
     if (!recorder.audioBlob || phase === 'transcribing' || phase === 'saving') return
     setError('')
     let spokenWords = transcript
     let transcriptionUnavailable = false
+    let activeVoiceSessionId = voiceSessionId
 
     if (!spokenWords) {
       setPhase('transcribing')
       try {
-        spokenWords = (await voiceService.transcribeAudio(recorder.audioBlob, recorder.durationMs, 'class1-home-practice', 'fast')).trim().slice(0, 850)
+        if (!activeVoiceSessionId) {
+          const session = await voiceService.startSession({ lessonId, activityId })
+          activeVoiceSessionId = session._id
+          setVoiceSessionId(activeVoiceSessionId)
+        }
+        const recognition = await voiceService.transcribeAudioDetailed(
+          recorder.audioBlob, recorder.durationMs, 'class1-home-practice', 'fast', activeVoiceSessionId,
+        )
+        spokenWords = recognition.transcript.trim().slice(0, 850)
         if (!spokenWords) transcriptionUnavailable = true
         setTranscript(spokenWords)
       } catch (caught) {
         transcriptionUnavailable = true
         setError(caught instanceof Error ? caught.message : 'The words could not be written down. The audio will be saved for your teacher to hear.')
+        if (activeVoiceSessionId) {
+          await voiceService.cancelSession(activeVoiceSessionId).catch(() => undefined)
+          activeVoiceSessionId = null
+          setVoiceSessionId(null)
+        }
       }
     }
 
@@ -70,19 +85,18 @@ export function Class1SpokenHomework({
       setCoachAttempted(true)
       setPhase('coaching')
       try {
-        let timeoutId: number | undefined
-        const response = await Promise.race([
-          (async () => {
-            const session = await voiceService.startSession({ lessonId, activityId })
-            return voiceService.submitTranscript(session._id, spokenWords, 'MIC')
-          })(),
-          new Promise<undefined>((resolve) => { timeoutId = window.setTimeout(() => resolve(undefined), 5000) }),
-        ])
-        if (timeoutId !== undefined) window.clearTimeout(timeoutId)
-        const teacherLine = response?.aiResponse?.message || response?.evaluation?.feedback
-        if (teacherLine) {
-          spokenFeedback = teacherLine.replace(/\s+/g, ' ').trim().slice(0, 180)
-          setCoachMessage(spokenFeedback)
+        if (activeVoiceSessionId) {
+          let timeoutId: number | undefined
+          const response = await Promise.race([
+            voiceService.submitTranscript(activeVoiceSessionId, spokenWords, 'MIC'),
+            new Promise<undefined>((resolve) => { timeoutId = window.setTimeout(() => resolve(undefined), 5000) }),
+          ])
+          if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+          const teacherLine = response?.aiResponse?.message || response?.evaluation?.feedback
+          if (teacherLine) {
+            spokenFeedback = teacherLine.replace(/\s+/g, ' ').trim().slice(0, 180)
+            setCoachMessage(spokenFeedback)
+          }
         }
       } catch {
         // The recording and transcript still belong to the learner if the optional coach is unavailable.
@@ -95,6 +109,8 @@ export function Class1SpokenHomework({
   }
 
   function recordAgain() {
+    if (voiceSessionId) void voiceService.cancelSession(voiceSessionId).catch(() => undefined)
+    setVoiceSessionId(null)
     recorder.reset()
     setPhase('ready')
     setTranscript('')
