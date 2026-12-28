@@ -36,7 +36,7 @@ describe('distributed voice capacity configuration',()=>{
  })
 })
 
-(integration?describe:describe.skip)('distributed guided voice admission',()=>{
+;(integration?describe:describe.skip)('distributed guided voice admission',()=>{
  let clientA:ReturnType<typeof createClient>
  let clientB:ReturnType<typeof createClient>
  let namespace:string
