@@ -17,6 +17,7 @@ import {guidedAccess,guidedPilotEligible,requireGuidedStep,verifyGuidedTicket} f
 import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
+import {acquireDistributedVoiceAdmission,distributedVoiceAdmissionEnabled} from './distributed-voice-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
 import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, resolvedRecognitionLanguage, finalPersistenceInProgress, type RealtimeSttState } from './realtime-stt-protocol'
 
@@ -175,9 +176,19 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       clearTimeout(timer)
       timer = setTimeout(() => close(true), 22_000)
       const claimed = ticket
-      void authorize(claimed).then(authorized => {
+      void authorize(claimed).then(async authorized => {
         if (state !== 'opening') return
-        if(authorized.guidedScope){
+        if(distributedVoiceAdmissionEnabled()){
+          const guided=Boolean(authorized.guidedScope)
+          const maxActive=guided?capacityInt('TALKORA_GUIDED_REALTIME_MAX_ACTIVE',8,1,32):MAX_CONNECTIONS
+          const maxPerSchool=guided
+            ?capacityInt('TALKORA_GUIDED_REALTIME_MAX_PER_SCHOOL',4,1,32)
+            :capacityInt('TALKORA_REALTIME_STT_MAX_PER_SCHOOL',16,1,64)
+          const release=await acquireDistributedVoiceAdmission(
+            {id:claimed.studentId,schoolId:authorized.schoolId},maxActive,maxPerSchool,()=>close(true))
+          if(!release){close(true);return}
+          releaseGuided=release
+        }else if(authorized.guidedScope){
           const release=guidedSocketAdmission.acquire({id:claimed.studentId,schoolId:authorized.schoolId})
           if(!release){close(true);return}
           releaseGuided=release
@@ -268,7 +279,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
 
 /** The ticket endpoint uses the existing authenticated per-student rate limits.
  * Browser socket upgrades also require an allowed origin and a single-use ticket.
- * Single Node process pilot only: keep the issuer and upgrade on the same instance. */
+ * Redis admission coordinates active sockets across replicas when the opt-in
+ * distributed flag is on. Ticket issuance and signed recognition receipts are
+ * still process-local, so issuer/upgrade routing remains sticky until their
+ * separate Phase 4 state migration is complete. */
 export function attachRealtimeStt(server: Server,connectUpstream:UpstreamFactory=(url,options)=>new WS(url,options)): () => void {
   if (!enabled()) return () => undefined
   const wss = new WS.WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: false })
