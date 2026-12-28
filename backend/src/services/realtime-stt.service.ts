@@ -18,7 +18,7 @@ import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, canonicalDetectedLanguage } from './realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
 interface Peer {
@@ -52,8 +52,8 @@ const MAX_CONNECTIONS = process.env.TALKORA_VOICE_CAPACITY_ENABLED === 'true'
 // Guided websocket connections are bounded separately from legacy voice and HTTP turns.
 const guidedSocketAdmission=new GuidedTurnAdmission(capacityInt('TALKORA_GUIDED_REALTIME_MAX_ACTIVE',8,1,32),capacityInt('TALKORA_GUIDED_REALTIME_MAX_PER_SCHOOL',4,1,32))
 function enabled() {
-  return process.env.TALKORA_REALTIME_STT_ENABLED === 'true' && env.speechProvider === 'sarvam' &&
-    Boolean(env.sarvamApiKey.trim()) && env.sarvamSttModel === 'saaras:v4'
+  return process.env.TALKORA_REALTIME_STT_ENABLED === 'true' && realtimeSttReleaseAllowed(env.isProd) &&
+    env.speechProvider === 'sarvam' && Boolean(env.sarvamApiKey.trim()) && env.sarvamSttModel === 'saaras:v4'
 }
 
 export function guidedRealtimeEnabled(unit:GuidedUnit='hello'){
