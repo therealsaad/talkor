@@ -1,5 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto'
-import {distributedRealtimeStateEnabled,storeDistributedRealtimeState,consumeDistributedRealtimeState} from './distributed-voice-admission'
+import {distributedRealtimeStateEnabled,storeScopedDistributedRealtimeState,consumeScopedDistributedRealtimeState} from './distributed-voice-admission'
 export type RecognitionScope={activity:string;step:string;authorization:string;promptTicket:string}
 export type Recognition={transcript:string;languageCode?:'en-IN'|'hi-IN'|'mr-IN'}
 const binding=(s:RecognitionScope)=>createHash('sha256').update(JSON.stringify([s.activity,s.step,s.authorization,s.promptTicket])).digest('hex')
@@ -36,7 +36,7 @@ export async function issueGuidedRecognitionReceipt(scope:RecognitionScope,resul
  if(!distributedRealtimeStateEnabled())return guidedRecognitionReceipts.issue(scope,result)
  if(!scope.authorization||!scope.promptTicket||!result.transcript.trim()||result.transcript.length>500)return null
  const key=randomBytes(24).toString('hex'),expires=Date.now()+15000
- await storeDistributedRealtimeState('recognition',key,{
+ await storeScopedDistributedRealtimeState('recognition',key,{
   binding:binding(scope),
   result:{transcript:result.transcript,languageCode:result.languageCode},
   expires,
@@ -48,7 +48,7 @@ export async function consumeGuidedRecognitionReceipt(scope:RecognitionScope,key
  if(!distributedRealtimeStateEnabled())return guidedRecognitionReceipts.consume(scope,key)
  if(typeof key!=='string'||! /^[a-f0-9]{48}$/.test(key))return null
  try{
-  const saved=await consumeDistributedRealtimeState<{
+  const saved=await consumeScopedDistributedRealtimeState<{
    binding:string;result:Recognition;expires:number
   }>('recognition',key,binding(scope))
   if(!saved||saved.binding!==binding(scope)||saved.expires<=Date.now())return null
