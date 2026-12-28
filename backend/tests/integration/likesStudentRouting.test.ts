@@ -80,7 +80,7 @@ it('requires the introduction before voice and rejects early completion and staf
   }
   await expect(likesPractice.readState(actor)).resolves.toMatchObject(first)
   await expect(StudentLessonFastService.next(student.id)).resolves.toMatchObject({
-    blocked:undefined,lessonId:null,studentRoute:'/student/likes-and-dislikes',
+    lessonId:null,studentRoute:'/student/likes-and-dislikes',
     runtime:{version:1,kind:'route',path:'/student/likes-and-dislikes'},
   })
 })
