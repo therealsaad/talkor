@@ -6,7 +6,11 @@ on:
       - feat/phase4-distributed-runtime-coordination
     paths:
       - 'backend/src/services/distributed-voice-admission.ts'
+      - 'backend/src/services/guided-recognition-receipts.ts'
       - 'backend/src/services/guided-turn-admission.ts'
+      - 'backend/src/routes/spoken-v2-colours-guided.routes.ts'
+      - 'backend/src/routes/spoken-v2-voice-handlers.ts'
+      - 'tools/tests/spoken-v2-story.test.cjs'
       - 'backend/src/services/realtime-stt.service.ts'
       - 'backend/src/server.ts'
       - 'backend/tests/unit/distributedVoiceAdmission.test.ts'
@@ -64,8 +68,17 @@ jobs:
       - name: Verify Redis admission across independent clients and voice paths
         run: pnpm exec jest --runInBand tests/unit/distributedVoiceAdmission.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/realtimeSttProtocol.test.ts
         working-directory: backend
+      - name: Verify shared realtime state source contracts
+        run: node --test ../tools/tests/spoken-v2-story.test.cjs
+        working-directory: backend
       - name: Confirm distributed coordination stays opt-in in example config
         run: |
-          grep -q '^TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED=false$' .env.example
-          grep -q '^TALKORA_REDIS_URL=$' .env.example
+          grep -q '^TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED=false
+ .env.example
+          grep -q '^TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED=false
+ .env.example
+          grep -q '^TALKORA_REDIS_STATE_ENCRYPTION_KEY=
+ .env.example
+          grep -q '^TALKORA_REDIS_URL=
+ .env.example
         working-directory: backend
