@@ -111,7 +111,7 @@ export function boundedRubricCandidate(r:Rubric|LessonWideRubric|DraftPracticeRo
  // Qwen for a meaning-based verdict. Unknown lessons never inherit this path.
  const scope={lessonId:r.lessonId,revision:r.revision,stepId:r.stepId}
  if(intelligenceEnabled()&&registeredIntelligenceScope(intelligenceExpressions,scope)&&
-    safeSemanticIntelligenceUtterance(transcript))return {phrase,local:'uncertain' as const}
+    safeSemanticIntelligenceUtterance(transcript,phrase))return {phrase,local:'uncertain' as const}
  return null
 }
 export function parseUniversalDecision(value:unknown,scope:Record<string,string>):UniversalVerdict|null{
