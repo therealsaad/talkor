@@ -23,11 +23,17 @@ on:
   pull_request:
     paths:
       - 'backend/src/services/distributed-voice-admission.ts'
+      - 'backend/src/services/guided-recognition-receipts.ts'
       - 'backend/src/services/guided-turn-admission.ts'
       - 'backend/src/services/realtime-stt.service.ts'
+      - 'backend/src/routes/spoken-v2-colours-guided.routes.ts'
+      - 'backend/src/routes/spoken-v2-voice-handlers.ts'
       - 'backend/src/server.ts'
       - 'backend/tests/unit/distributedVoiceAdmission.test.ts'
+      - 'backend/tests/unit/realtimeSttProtocol.test.ts'
       - 'backend/tests/unit/guidedTurnAdmission.test.ts'
+      - 'tools/tests/spoken-v2-story.test.cjs'
+      - 'docs/phase4-distributed-runtime.md'
       - 'backend/package.json'
       - 'backend/pnpm-lock.yaml'
       - 'backend/.env.example'
