@@ -198,3 +198,37 @@ test('cloud semantic readiness requires an exact approved Mixlayer→Bytez→loc
  await expect(probe({...capability,providerChain:chain.slice(0,2)})).resolves.toBe(false)
  await expect(probe({...capability,studentTrafficGateEnabled:false})).resolves.toBe(false)
 })
+
+
+test('review realtime requires the shared global realtime release gate, not guided approval', () => {
+  const approved = {
+    TALKORA_PRODUCTION_VOICE_GUARD: 'true',
+    NODE_ENV: 'production',
+    JWT_SECRET: 'a'.repeat(40),
+    TALKORA_SERVICE_KEY: 'b'.repeat(40),
+    MONGODB_URI: 'mongodb://private-host/db',
+    AZURE_SPEECH_KEY: 'private-key',
+    SARVAM_API_KEY: 'private-key',
+    SPEECH_PROVIDER: 'sarvam',
+    SARVAM_STT_MODEL: 'saaras:v4',
+    TALKORA_VOICE_CAPACITY_ENABLED: 'true',
+    CLASS2_SHARED_BRAIN_ENABLED: 'true',
+    TALKORA_CLASS1_QWEN_PILOT: 'true',
+    TALKORA_REALTIME_STT_ENABLED: 'true',
+    TALKORA_REVIEW_VOICE_RUNTIME_ENABLED: 'true',
+    TALKORA_REVIEW_REALTIME_STT_ENABLED: 'true',
+    TALKORA_REALTIME_STT_PRODUCTION_APPROVED: 'YES',
+    TALKORA_EXPECTED_BACKEND_REPLICAS: '1',
+  }
+
+  // Review is separately opt-in, but inherits the shared realtime production
+  // gate and its single-replica ticket/session-affinity constraint.
+  // It must not inherit the guided-school-specific approval requirement.
+  expect(() => validateVoiceRelease(approved)).not.toThrow()
+  expect(() => validateVoiceRelease({ ...approved, TALKORA_REALTIME_STT_ENABLED: 'false' }))
+    .toThrow(/TALKORA_REALTIME_STT_ENABLED/)
+  expect(() => validateVoiceRelease({ ...approved, TALKORA_REALTIME_STT_PRODUCTION_APPROVED: 'NO' }))
+    .toThrow(/TALKORA_REALTIME_STT_PRODUCTION_APPROVED/)
+  expect(() => validateVoiceRelease({ ...approved, TALKORA_EXPECTED_BACKEND_REPLICAS: '2' }))
+    .toThrow(/TALKORA_EXPECTED_BACKEND_REPLICAS=1/)
+})
