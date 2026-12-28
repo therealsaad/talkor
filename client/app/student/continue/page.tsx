@@ -8,6 +8,7 @@ import { curriculumService } from '@/services/curriculum-service'
 import { useAuth } from '@/components/auth/auth-provider'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { nextKGStudentRoute } from '@/services/kg-resume-service'
+import { resolveStudentResumeRuntime } from '@/services/classroom-runtime'
 
 /** Never trust the URL for a student's grade, lesson unlock, or level. */
 export default function ResumeMyLesson() {
@@ -44,16 +45,21 @@ export default function ResumeMyLesson() {
     void resume()
       .then((current) => {
         if (!current)return
-        if (current.blocked) throw new Error(current.blockedMessage ||
-          'Miss Julie is preparing your next published lesson. Your progress is saved.')
+        const runtime=resolveStudentResumeRuntime(current)
+        if (runtime.kind==='blocked' || current.blocked) {
+          throw new Error(current.blockedMessage ||
+            'Miss Julie is preparing your next published lesson. Your progress is saved.')
+        }
         if (cancelled) return
-        if (current.studentRoute) {
-          router.replace(current.studentRoute)
+        if (runtime.kind==='route') {
+          router.replace(runtime.path)
           return
         }
-        router.replace(current.lessonId
-          ? `/student/lesson/${encodeURIComponent(current.lessonId)}`
-          : '/student/home')
+        if (runtime.kind==='lesson') {
+          router.replace(`/student/lesson/${encodeURIComponent(runtime.lessonId)}`)
+          return
+        }
+        router.replace('/student/home')
       })
       .catch((cause) => {
         if (!cancelled) setError(cause instanceof Error && cause.message
