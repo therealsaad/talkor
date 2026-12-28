@@ -65,7 +65,10 @@ describe('KG lesson resume path', () => {
 
     const result = await StudentLessonFastService.next(studentId)
 
-    expect(result).toMatchObject({ grade: 0, lessonId, activityId: 'next-activity', complete: false })
+    expect(result).toMatchObject({
+      grade: 0, lessonId, activityId: 'next-activity', complete: false,
+      runtime:{version:1,kind:'lesson',lessonId,activityId:'next-activity'},
+    })
     expect(progress.levels[0].lessons[0].completedActivityIds).toEqual(beforeCompletedIds)
     expect(ProgressService.getForStudent).toHaveBeenCalledWith(studentId, classId)
   })
@@ -83,6 +86,9 @@ describe('KG lesson resume path', () => {
     expect(result.curriculumClass.grade).toBe(0)
     expect(result.lesson.id).toBe(lessonId)
     expect(result.completedActivityIds).toEqual(['finished-activity'])
+    expect(result.runtime).toEqual({
+      version:1,kind:'activity-engine',presentation:'standard',
+    })
     expect(ProgressService.assertLevelAccessible).toHaveBeenCalledWith(studentId, classId, levelId)
   })
 
