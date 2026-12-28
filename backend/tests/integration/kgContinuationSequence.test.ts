@@ -15,18 +15,9 @@ import { signToken } from '../../src/utils/jwt'
 import { connectTestDatabase, disconnectTestDatabase, clearTestDatabase } from './dbTestUtils'
 
 const app = createApp()
-const originalLevel6Enabled = process.env.KG_LEVEL6_STUDENT_ENABLED
 beforeAll(connectTestDatabase)
 afterAll(disconnectTestDatabase)
-beforeEach(() => {
-  process.env.KG_LEVEL6_STUDENT_ENABLED = 'false'
-})
-afterEach(async () => {
-  jest.restoreAllMocks()
-  await clearTestDatabase()
-  if (originalLevel6Enabled === undefined) delete process.env.KG_LEVEL6_STUDENT_ENABLED
-  else process.env.KG_LEVEL6_STUDENT_ENABLED = originalLevel6Enabled
-})
+afterEach(async () => { jest.restoreAllMocks(); await clearTestDatabase() })
 
 async function fixture() {
   const school = await School.create({
@@ -48,7 +39,6 @@ async function fixture() {
   })
   return { student, school, auth }
 }
-async function enableLevel6Video() { process.env.KG_LEVEL6_STUDENT_ENABLED = 'true' }
 const schoolAdminAuth = (schoolId: string) => 'Bearer ' + signToken({
   sub: schoolId, schoolId, role: 'SCHOOL_ADMIN', sv: 0,
 })
@@ -164,7 +154,7 @@ it('unlocks K–P only after KG Level 2 completion; no bypass of level 4, 5, 6 o
     .send({ letter: 'K', noSpeech: true, durationMs: 1000 }).expect(403)
 })
 
-it('keeps Level 6 gated, streams its private intro by byte range, and advances vowels only after feedback ACK', async () => {
+it('keeps Level 6 gated, validates its playback ticket, and advances vowels only after feedback ACK', async () => {
   const { student, school, auth } = await fixture()
   await KGLevel2Progress.updateOne({ studentId: student._id },
     { $set: { currentIndex: 6, completedAt: new Date() } })
@@ -173,7 +163,6 @@ it('keeps Level 6 gated, streams its private intro by byte range, and advances v
       studentId: student._id, schoolId: school._id, level, currentIndex: count, completedAt: new Date(),
     })
   }
-  await enableLevel6Video()
   await request(app).post('/api/kg-continuation/6/intro/start').expect(401)
   const unreadyStudent = await Student.create({
     schoolId: school._id, fullName: 'Unready KG learner', rollNumber: 'unready-kg6',
@@ -191,7 +180,13 @@ it('keeps Level 6 gated, streams its private intro by byte range, and advances v
   await request(app).post('/api/kg-continuation/6/intro/start').set('Authorization', unreadyAuth).expect(403)
 
   const heldOverview = await overview(auth).expect(200)
-  expect(heldOverview.body.data.levels.map((level: { level: number }) => level.level)).toEqual([3, 4, 5])
+  expect(heldOverview.body.data.levels.map((level: { level: number; status: string }) =>
+    ({ level: level.level, status: level.status }))).toEqual([
+    { level: 3, status: 'COMPLETED' },
+    { level: 4, status: 'COMPLETED' },
+    { level: 5, status: 'COMPLETED' },
+    { level: 6, status: 'LOCKED' },
+  ])
   expect(heldOverview.body.data.unavailableLevels).toEqual([6, 7, 8, 9, 10])
   await get(6, auth).expect(403)
   await request(app).post('/api/kg-continuation/6/intro/start').set('Authorization', auth).expect(403)
@@ -209,34 +204,26 @@ it('keeps Level 6 gated, streams its private intro by byte range, and advances v
 
   const overviewBeforeIntro = await overview(auth).expect(200)
   expect(overviewBeforeIntro.body.data.levels).toContainEqual(expect.objectContaining({
-    level: 6, title: 'The Vowels', status: 'CURRENT', totalActivities: 5,
+    level: 6, title: 'Vowels A, E, I, O and U', status: 'CURRENT', totalActivities: 5,
   }))
+  const base = '/api/kg-continuation/6'
   const started = await request(app).post('/api/kg-continuation/6/intro/start')
     .set('Authorization', auth).expect(200)
   const playbackId: string = started.body.data.playbackId
-  const videoUrl: string = started.body.data.videoUrl
-  expect(videoUrl).toBe('/kg-continuation/6/intro/video/' + playbackId)
   expect(playbackId).toMatch(/^[a-f0-9]{64}$/)
-
-  const video = await request(app).get('/api' + videoUrl).set('Range', 'bytes=0-11').expect(206)
-  expect(video.headers['content-type']).toMatch(/video\/mp4/)
-  expect(video.headers['content-range']).toMatch(/^bytes 0-11\/\d+$/)
-  expect(video.headers['cache-control']).toBe('private, no-store')
-  expect(video.body).toHaveLength(12)
-  const videoBytes = Number(video.headers['content-range'].split('/')[1])
-  expect(videoBytes).toBeGreaterThan(96)
-  await request(app).get('/api' + videoUrl)
-    .set('Range', `bytes=${videoBytes}-${videoBytes + 10}`).expect(416)
-  await KGContinuationProgress.updateOne({ studentId: student._id, level: 6 },
-    { $set: { introStartedAt: new Date(Date.now() - 2 * 60 * 60_000 - 1) } })
-  await request(app).get('/api' + videoUrl).expect(404)
+  const playback = await request(app).get(base + '/video/playback').set('Authorization', auth).expect(200)
+  expect(playback.body.data.url).toBe('/lessons/kg/level-06/vowels-introduction.mp4')
+  const videoTicket: string = playback.body.data.ticket
+  expect(videoTicket).toMatch(/^v1\./)
 
   const introHeaders = { Authorization: auth, 'X-KG-Continuation-Intro': playbackId }
-  const introBody = { playbackId, videoEnded: true }
+  const introBody = { playbackId, videoEnded: true, videoTicket }
   await request(app).post('/api/kg-continuation/6/intro/complete').set(introHeaders)
     .send(introBody).expect(409)
   await KGContinuationProgress.updateOne({ studentId: student._id, level: 6 },
     { $set: { introStartedAt: new Date(Date.now() - 110_000) } })
+  await request(app).post('/api/kg-continuation/6/intro/complete').set(introHeaders)
+    .send({ ...introBody, videoTicket: 'v1.forged.invalid' }).expect(409)
   await request(app).post('/api/kg-continuation/6/intro/complete').set(introHeaders)
     .send(introBody).expect(200)
 
@@ -248,7 +235,6 @@ it('keeps Level 6 gated, streams its private intro by byte range, and advances v
   speech.mockResolvedValueOnce({
     available: true, provider: 'sarvam', transcript: 'bee', languageCode: 'en-IN',
   } as never)
-  const base = '/api/kg-continuation/6'
   const incorrectId = 'kg6-vowel-A-retry-1234'
   const incorrect = await request(app).post(base + '/attempt').set(introHeaders).send({
     letter: 'A', submissionId: incorrectId, durationMs: 1000,
@@ -486,6 +472,20 @@ it('gates Level 6 by Level 5 completion and approval, resumes A–U, retries, an
     nextLevel: null, nextStudentRoute: '/student/kg/map',
   })
   expect(await KGContinuationAttempt.countDocuments({ studentId: student._id, level: 6 })).toBe(6)
+
+  const completedProgressBeforeReplay = await KGContinuationProgress.findOne({
+    studentId: student._id, schoolId: school._id, level: 6,
+  }).lean()
+  const attemptsBeforeReplay = await KGContinuationAttempt.countDocuments({ studentId: student._id, level: 6 })
+  const replay = await request(app).post(base + '/review/attempt').set('Authorization', auth)
+    .send({ letter: 'A', durationMs: 1000, noSpeech: true }).expect(200)
+  expect(replay.body.data).toMatchObject({ outcome: 'unclear', replay: true })
+  expect(await KGContinuationProgress.findOne({ studentId: student._id, schoolId: school._id, level: 6 }).lean())
+    .toMatchObject({
+      currentIndex: completedProgressBeforeReplay?.currentIndex,
+      completedAt: completedProgressBeforeReplay?.completedAt,
+    })
+  expect(await KGContinuationAttempt.countDocuments({ studentId: student._id, level: 6 })).toBe(attemptsBeforeReplay)
 })
 
 it('uses reviewed fixed narration cache only after the KG3 intro and does not call live Azure', async () => {
