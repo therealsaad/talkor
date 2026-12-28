@@ -8,6 +8,11 @@ on:
       - 'backend/src/services/distributed-voice-admission.ts'
       - 'backend/src/services/progress.service.ts'
       - 'backend/src/services/achievement.service.ts'
+      - 'backend/src/services/voice.service.ts'
+      - 'backend/src/config/mongo-transaction-support.ts'
+      - 'backend/tests/integration/progressTransactions.test.ts'
+      - 'backend/src/services/progress.service.ts'
+      - 'backend/src/services/achievement.service.ts'
       - 'backend/src/services/guided-recognition-receipts.ts'
       - 'backend/src/services/guided-turn-admission.ts'
       - 'backend/src/config/mongo-transaction-support.ts'
@@ -27,6 +32,11 @@ on:
   pull_request:
     paths:
       - 'backend/src/services/distributed-voice-admission.ts'
+      - 'backend/src/services/progress.service.ts'
+      - 'backend/src/services/achievement.service.ts'
+      - 'backend/src/services/voice.service.ts'
+      - 'backend/src/config/mongo-transaction-support.ts'
+      - 'backend/tests/integration/progressTransactions.test.ts'
       - 'backend/src/services/guided-recognition-receipts.ts'
       - 'backend/src/services/guided-turn-admission.ts'
       - 'backend/src/services/realtime-stt.service.ts'
