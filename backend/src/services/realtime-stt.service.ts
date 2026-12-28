@@ -18,7 +18,7 @@ import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage } from './realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage, configuredAutoLanguage } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
 interface Peer {
@@ -97,7 +97,9 @@ async function authorize(ticket: TicketScope) {
   if (!realtimeActivityAllowed(access.studentGrade, access.activity.activityKey, process.env.TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') &&
       !matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access)))
     throw ApiError.forbidden()
-  return {session,guidedScope:null,schoolId:p.schoolId,autoLanguage:matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access))}
+  const autoLanguage=matchesVoiceTransport(session.metadata?.voiceTransport,universalVoiceTransport(access))||
+    configuredAutoLanguage(env.sarvamSttLanguage)
+  return {session,guidedScope:null,schoolId:p.schoolId,autoLanguage}
 }
 
 export async function issueRealtimeSttTicket(studentId: string, sessionId: string, token: string, correlation?: string) {
@@ -222,6 +224,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
               const recognitionSet:Record<string,unknown>={
                 'metadata.recognizedTranscript':final.transcript,
                 'metadata.recognitionProvider':'sarvam',
+                'metadata.recognitionAutoLanguage':autoLanguage,
                 // Fixed-language lessons retain their configured English default.
                 // Auto-language sessions preserve "unknown" rather than claiming English.
                 ...(canonicalDetectedLanguage(final.languageCode,autoLanguage)?{'metadata.recognitionLanguage':canonicalDetectedLanguage(final.languageCode,autoLanguage)}:{})
@@ -231,6 +234,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
                 ...(autoLanguage?{'metadata.recognizedTranscript':{$exists:false}}:{})
               },{
                 $set:recognitionSet,
+                ...(!autoLanguage?{$unset:{'metadata.recognitionAutoLanguage':1}}:{}),
                 ...(autoLanguage&&!canonicalDetectedLanguage(final.languageCode,true)?{$unset:{'metadata.recognitionLanguage':1}}:{})
               })
               if(state!=='saving')return
