@@ -4,10 +4,16 @@ on:
     paths:
       - 'backend/src/services/realtime-stt.service.ts'
       - 'backend/src/services/realtime-stt-protocol.ts'
+      - 'backend/src/services/review-voice-transport.ts'
+      - 'backend/src/services/voice.service.ts'
       - 'backend/src/services/voice-latency-context.ts'
       - 'backend/src/services/voice-lifecycle.ts'
       - 'backend/tests/unit/realtimeSttProtocol.test.ts'
+      - 'backend/tests/unit/reviewVoiceTransport.test.ts'
       - 'backend/tests/unit/voiceLifecycle.test.ts'
+      - 'backend/tests/unit/kgPilotVoiceSession.test.ts'
+      - 'backend/tests/unit/openConversationEvaluation.test.ts'
+      - 'backend/tests/unit/class1SttLanguage.test.ts'
       - 'backend/tests/unit/voiceLatencyContext.test.ts'
       - 'backend/tests/unit/guidedRecognitionReceipts.test.ts'
       - 'backend/tests/unit/guidedTurnAdmission.test.ts'
@@ -52,7 +58,7 @@ jobs:
         run: pnpm build
         working-directory: backend
       - name: Run realtime protocol, release guard, receipts, admission and progressive Azure tests
-        run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/voiceLifecycle.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/azureProgressiveAudio.test.ts
+        run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/voiceLifecycle.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/kgPilotVoiceSession.test.ts tests/unit/openConversationEvaluation.test.ts tests/unit/class1SttLanguage.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/azureProgressiveAudio.test.ts
         working-directory: backend
       - name: Run authenticated synthetic Sarvam WebSocket and Mongo integration test
         run: pnpm exec jest --runInBand tests/integration/coloursAuthenticatedProgress.test.ts
