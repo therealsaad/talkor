@@ -20,7 +20,7 @@ export function withVoiceTiming<T>(header: unknown, stage: 'sttRequest' | 'teach
   })
 }
 
-const metrics = ['durationMs', 'firstAudioMs', 'firstFrameMs', 'finalizationMs', 'bytes', 'success', 'reused', 'preconnected'] as const
+const metrics = ['durationMs', 'firstAudioMs', 'firstFrameMs', 'finalizationMs', 'audioMs', 'bytes', 'success', 'reused', 'preconnected'] as const
 type TimingStage = 'sttRequest' | 'teachingRequest' | 'audioRequest' | 'azureSdk' | 'azureFramed' | 'azureHandoff' | 'sarvamRealtime' | 'qwenBridge'
 export function voiceTiming(stage: TimingStage, values: Record<string, unknown>) {
   recordVoiceTiming(voiceTimingId(), stage, values)

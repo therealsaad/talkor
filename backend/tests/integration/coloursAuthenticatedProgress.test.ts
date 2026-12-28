@@ -161,7 +161,15 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    const message=JSON.parse(raw)
    if(message.event==='audio_input')this.sample=Buffer.from(message.audio,'base64')[0]
    if(message.event==='speech_end'){
-    this.emit('message',Buffer.from(JSON.stringify({event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'})),false)
+    // speech_end closes the utterance and yields transcript.final. It does not
+    // finish the Sarvam session.
+    this.emit('message',Buffer.from(JSON.stringify({
+     event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'
+    })),false)
+    if(this.sample===3)this.close() // missing session.end must never issue a receipt
+   }
+   if(message.event==='end'&&this.sample!==3){
+    this.emit('message',Buffer.from(JSON.stringify({event:'session.end',audio_duration_s:0.3})),false)
     this.close()
    }
   }
@@ -227,6 +235,11 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    expect(result.type).toBe('final');expect(result.recognitionReceipt).toMatch(/^[a-f0-9]{48}$/)
   }
   expect(aFinal.recognitionReceipt).not.toBe(bFinal.recognitionReceipt)
+  // A final transcript without the explicit provider session.end is not complete.
+  const incompleteTicket=(await ticketRequest(otherToken,bPrompt).expect(200)).body.data.ticket
+  const incomplete=await connect(incompleteTicket)
+  expect(await finish(incomplete.ws,3)).toEqual({type:'unavailable'})
+  await incomplete.closed
   const calls=restRecognition.mock.calls.length
   // A foreign receipt never grants credit; it uses ordinary REST. The exact
   // receipt skips duplicate STT but still needs the existing accepted ACK.

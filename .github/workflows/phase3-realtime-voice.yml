@@ -2,26 +2,39 @@ name: Phase 3 realtime multilingual voice checks
 on:
   pull_request:
     paths:
-      - 'backend/src/services/realtime-stt*'
-      - 'backend/src/providers/speech/**'
-      - 'backend/src/routes/spoken-v2-voice-handlers.ts'
-      - 'backend/src/services/review-voice-transport.ts'
+      - 'backend/src/services/realtime-stt.service.ts'
+      - 'backend/src/services/realtime-stt-protocol.ts'
+      - 'backend/src/services/voice-latency-context.ts'
+      - 'backend/src/services/voice-lifecycle.ts'
       - 'backend/tests/unit/realtimeSttProtocol.test.ts'
-      - 'backend/tests/unit/sarvamSpeechProvider.test.ts'
-      - 'backend/tests/unit/reviewVoiceTransport.test.ts'
       - 'backend/tests/unit/voiceLifecycle.test.ts'
-      - 'backend/tests/unit/voiceContracts.test.ts'
+      - 'backend/tests/unit/voiceLatencyContext.test.ts'
+      - 'backend/tests/unit/guidedRecognitionReceipts.test.ts'
+      - 'backend/tests/unit/guidedTurnAdmission.test.ts'
+      - 'backend/tests/unit/reviewVoiceTransport.test.ts'
+      - 'backend/tests/unit/azureFramedAudio.test.ts'
+      - 'backend/tests/unit/azureProgressiveAudio.test.ts'
+      - 'backend/tests/integration/coloursAuthenticatedProgress.test.ts'
+      - 'backend/.env.example'
       - 'client/services/realtime-stt.ts'
-      - 'client/lib/voice-turn-safety.ts'
-      - 'client/features/lessons/use-story-voice.ts'
+      - 'client/public/talkora-pcm-worklet.js'
+      - 'client/lib/class1-microphone-recovery.ts'
+      - 'client/lib/acoustic-barge-in.ts'
+      - 'client/features/lessons/guided-recognition-deadline.ts'
+      - 'client/components/lessons/lesson-experience.tsx'
       - 'client/tests/ui/guided-realtime-deadline.test.mjs'
+      - 'client/tests/ui/acoustic-barge-in.test.mjs'
+      - 'client/tests/ui/class1-voice-runtime-contract.test.mjs'
       - 'client/tests/voice-turn-safety.test.mjs'
-      - 'docs/phase3-shared-voice-runtime.md'
+      - 'client/tests/kg-voice-fallback.unit.test.mjs'
+      - 'client/package.json'
+      - 'client/pnpm-lock.yaml'
+      - 'docs/guided-realtime-stt.md'
       - '.github/workflows/phase3-realtime-voice.yml'
 jobs:
-  backend-voice:
+  realtime-voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -35,15 +48,30 @@ jobs:
       - name: Install locked backend dependencies
         run: pnpm install --frozen-lockfile
         working-directory: backend
-      - name: Build the complete backend
+      - name: Type-check and build complete backend
         run: pnpm build
         working-directory: backend
-      - name: Test realtime protocol, REST recovery and authorized review transport
-        run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/sarvamSpeechProvider.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/voiceLifecycle.test.ts tests/unit/voiceContracts.test.ts tests/unit/voiceServiceOrigins.test.ts
+      - name: Run realtime protocol, release guard, receipts, admission and progressive Azure tests
+        run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/voiceLifecycle.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/azureProgressiveAudio.test.ts
         working-directory: backend
-  browser-voice-safety:
+      - name: Run authenticated synthetic Sarvam WebSocket and Mongo integration test
+        run: pnpm exec jest --runInBand tests/integration/coloursAuthenticatedProgress.test.ts
+        working-directory: backend
+        env:
+          MONGOMS_VERSION: '7.0.14'
+      - name: Assert no production feature activation or real provider credentials in this test path
+        run: |
+          matches="$(grep -R -nE 'process\.env\.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED[[:space:]]*=[[:space:]]*[\x22\x27]YES|SARVAM_API_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}|AZURE_SPEECH_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}' tests || true)"
+          unsafe="$(printf '%s\n' "$matches" | grep -viE 'synthetic|fixture|test-key|dummy|example|placeholder' || true)"
+          if [ -n "$unsafe" ]; then
+            printf '%s\n' "$unsafe"
+            echo "Phase 3 tests must use explicitly synthetic values, never production provider credentials or approvals."
+            exit 1
+          fi
+        working-directory: backend
+  client-voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -57,6 +85,9 @@ jobs:
       - name: Install locked client dependencies
         run: pnpm install --frozen-lockfile
         working-directory: client
-      - name: Test bounded realtime final, REST fallback, microphone lifecycle and automatic reopen
-        run: node --test tests/ui/guided-realtime-deadline.test.mjs tests/voice-turn-safety.test.mjs
+      - name: Exercise realtime ticket paths, acoustic barge-in, mic safety and fallback
+        run: node --test tests/ui/guided-realtime-deadline.test.mjs tests/ui/acoustic-barge-in.test.mjs tests/ui/class1-voice-runtime-contract.test.mjs tests/voice-turn-safety.test.mjs tests/kg-voice-fallback.unit.test.mjs
+        working-directory: client
+      - name: Build complete Next.js client
+        run: pnpm build
         working-directory: client

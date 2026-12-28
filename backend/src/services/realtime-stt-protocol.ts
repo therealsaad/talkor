@@ -2,6 +2,22 @@ export const MAX_PCM_BYTES = 320_000 // 10 seconds, mono 16kHz signed 16-bit
 export const MAX_FRAME_BYTES = 6_400
 export const MIN_PCM_BYTES = 8_000
 
+/** Process-local tickets and active socket state require one replica until
+ * a shared, affinity-aware realtime session service has been implemented. */
+export function realtimeSttReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
+  if(!production)return true
+  return config.TALKORA_PRODUCTION_VOICE_GUARD==='true'&&
+    config.TALKORA_VOICE_CAPACITY_ENABLED==='true'&&
+    config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED==='YES'&&
+    config.TALKORA_EXPECTED_BACKEND_REPLICAS==='1'
+}
+/** The guided school pilot has one additional explicit approval gate. */
+export function guidedRealtimeReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
+  if(!production)return true
+  return realtimeSttReleaseAllowed(true,config)&&
+    config.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED==='YES'
+}
+
 export function sarvamRealtimeUrl(language: string, mode: string): string {
   const lang = ['unknown', '', 'auto'].includes(language) ? 'auto' : language
   if (!['auto', 'en-IN', 'hi-IN', 'mr-IN'].includes(lang) ||
@@ -17,6 +33,13 @@ export function validPcmFrame(bytes: number, total: number): boolean {
     bytes <= MAX_FRAME_BYTES && total + bytes <= MAX_PCM_BYTES
 }
 
+/** Preserve the absence of Sarvam auto-language metadata. Fixed-language
+ * lesson sessions may retain their configured English default. */
+export function canonicalDetectedLanguage(value:unknown,autoLanguage:boolean):'en-IN'|'hi-IN'|'mr-IN'|undefined{
+  if(value==='en-IN'||value==='hi-IN'||value==='mr-IN')return value
+  return autoLanguage?undefined:'en-IN'
+}
+
 export function finalTranscript(event: { event?: unknown; text?: unknown; language?: unknown }) {
   if (event.event !== 'transcript.final' || typeof event.text !== 'string' ||
       !event.text.trim() || event.text.trim().length > 500) return null
@@ -30,28 +53,4 @@ export function finalTranscript(event: { event?: unknown; text?: unknown; langua
 export function realtimeActivityAllowed(grade: number, activityKey: string | undefined, class1Enabled: boolean): boolean {
   return grade === 2 && Boolean(activityKey?.startsWith('class2-l01-v1-')) ||
     grade === 1 && class1Enabled && /^class1-l01-v(?:3|4)-/.test(activityKey || '')
-}
-
-
-export type SarvamLanguageCode='en-IN'|'hi-IN'|'mr-IN'
-
-/** Preserve real auto-detection results. Never invent English when auto-detection
- * omitted a language; for fixed-language sessions the server config is the source. */
-export function resolvedRecognitionLanguage(
- detected:unknown,
- configured:unknown,
- autoDetected:boolean,
-):SarvamLanguageCode|undefined{
- const supported=(value:unknown):value is SarvamLanguageCode=>
-  value==='en-IN'||value==='hi-IN'||value==='mr-IN'
- if(supported(detected))return detected
- return !autoDetected&&supported(configured)?configured:undefined
-}
-
-export type RealtimeSttState='ticket'|'opening'|'listening'|'finishing'|'saving'|'closed'
-
-/** Once a validated final arrives, upstream socket errors/close must not cancel
- * the authorized database finalization in flight. */
-export function finalPersistenceInProgress(state:RealtimeSttState):boolean{
- return state==='saving'
 }
