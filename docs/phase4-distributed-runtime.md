@@ -27,7 +27,7 @@ When enabled, production must use `rediss://` unless the operator explicitly att
 
 ## Distributed realtime ticket and receipt state — OFF by default
 
-A second opt-in flag moves one-use realtime tickets and signed recognition receipts into the same Redis service:
+A second opt-in flag moves one-use realtime tickets, signed recognition receipts and guided/review/Colours progressive reply tickets into the same Redis service:
 
 ```env
 TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED=false
@@ -37,11 +37,11 @@ TALKORA_REDIS_STATE_ENCRYPTION_KEY=
 
 When enabled, realtime state requires distributed voice admission and a canonical base64-encoded 32-byte AES-256-GCM key shared by every Node replica. Redis stores only AES-GCM ciphertext and HMAC-derived lookup keys; bearer JWTs, student identifiers, prompts and transcripts are never stored in plaintext. Receipt lookup keys are additionally bound to the SHA-256 scope of activity, step, authorization and prompt ticket. A wrong scope derives a different key and cannot consume the legitimate receipt.
 
-Tickets retain a 12-second Redis TTL; recognition receipts retain a 15-second TTL. Lua GET+DEL makes consume atomic across replicas. A token is one-use even when two replicas try to consume it at the same time. If Redis is unavailable, ticket acceptance fails closed; recognition receipt lookup returns to the existing REST STT recovery path. The flag remains OFF by default.
+Realtime tickets retain a 12-second Redis TTL; recognition receipts and progressive reply tickets retain a 15-second TTL. Lua GET+DEL makes consume atomic across replicas. A token is one-use even when two replicas try to consume it at the same time. Progressive reply payloads contain only bounded teacher text, language and optional English return text; they are encrypted at rest in Redis and bound to the exact activity, step, authorization and prompt ticket. If Redis is unavailable, realtime ticket acceptance fails closed, recognition receipt lookup returns to the existing REST STT recovery path, and progressive-reply creation falls back to ordinary buffered Azure audio rather than creating a process-local ticket. The flag remains OFF by default.
 
 **Key handling:** generate one cryptographically random 32-byte value (for example `openssl rand -base64 32`) per environment. Supply the exact same canonical 44-character base64 value to every Node replica through the secret manager; never place it in source control, browser config or logs. Use different keys for staging and production. For rotation, stop issuing new realtime tickets, drain all active realtime sockets and receipt writes, wait until the 12-second ticket and 15-second receipt TTL windows have elapsed, deploy the new key consistently to every replica, then restore ingress. A rolling key change while old receipts are still in flight makes them unreadable.
 
-**Progressive audio handoff tickets/cancellation remain process-local.** Multi-replica release is therefore rejected whenever `TALKORA_PROGRESSIVE_SUPPORT_ENABLED`, `TALKORA_GUIDED_PROGRESSIVE_ENABLED`, `TALKORA_REVIEW_PROGRESSIVE_ENABLED`, or `TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED` is enabled. Single-replica use is unchanged. Redis admission plus shared realtime tickets/receipts does not by itself certify multi-replica classroom capacity or production release.
+**The separate validated Class 2 progressive audio/viseme handoff and its cancellation state remain process-local.** Multi-replica release is therefore rejected whenever `TALKORA_PROGRESSIVE_SUPPORT_ENABLED` is enabled. Guided, review and Colours progressive reply tickets now use the encrypted Redis state store when distributed realtime state is enabled; they retain the existing single-process store when that flag is OFF. Redis admission plus shared tickets/receipts/reply handoffs does not by itself certify multi-replica classroom capacity or production release.
 
 ## MongoDB transactional learner progress
 
@@ -79,7 +79,7 @@ These checks do not certify production Redis durability, failover, network topol
 
 ## Remaining Phase 4 work
 
-1. Move progressive audio handoff tickets and cancellation coordination to shared state, or keep those modes single-replica as the current release guard requires.
+1. Move the separate validated Class 2 progressive audio/viseme handoff buffers and cancellation coordination to shared state, or keep `TALKORA_PROGRESSIVE_SUPPORT_ENABLED` single-replica as the current release guard requires.
 2. Finish the map/set inventory across both services; classify remaining caches as request-local, worker-local or distributed.
 3. Add dashboards/alerts for global active/queued/rejected/expired lease counts without student IDs or transcripts.
 4. Measure MongoDB pool settings and indexes before changing them; do not increase pools until the deployed tier and replica connection budget are known.
