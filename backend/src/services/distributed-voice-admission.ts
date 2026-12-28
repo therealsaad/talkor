@@ -128,6 +128,15 @@ export function distributedVoiceAdmissionEnabled(){
  return process.env.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED==='true'
 }
 
+/** One deterministic limit set for every distributed voice path. A shared
+ * Redis counter must never be incremented with route-dependent ceilings. */
+export function distributedVoiceCapacity(){
+ return {
+  maxActive:capacityInt('TALKORA_DISTRIBUTED_VOICE_MAX_ACTIVE',8,1,64),
+  maxPerSchool:capacityInt('TALKORA_DISTRIBUTED_VOICE_MAX_PER_SCHOOL',4,1,32),
+ }
+}
+
 export async function prepareDistributedVoiceAdmission(){
  if(!distributedVoiceAdmissionEnabled())return {enabled:false,coordination:'process-local'}
  if(admission&&client?.isReady)return {enabled:true,coordination:'redis-distributed'}
