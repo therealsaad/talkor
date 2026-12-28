@@ -41,6 +41,8 @@ test('multiple backend replicas require encrypted shared realtime state',()=>{
  expect(()=>validateCloudDeployment(multi)).not.toThrow()
  expect(cloudDeploymentChecks({...multi,TALKORA_REDIS_STATE_ENCRYPTION_KEY:'bad'})
   .find(c=>c.name==='backend_replica_contract')?.passed).toBe(false)
+ expect(cloudDeploymentChecks({...multi,TALKORA_PROGRESSIVE_SUPPORT_ENABLED:'true'})
+  .find(c=>c.name==='backend_replica_contract')?.passed).toBe(false)
 })
 
 test('cloud production cannot accidentally launch in shadow or with Class 2 evaluation disabled',()=>{
