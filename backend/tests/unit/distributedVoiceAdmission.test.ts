@@ -1,8 +1,9 @@
 import {createClient} from '@redis/client'
 import {randomBytes} from 'node:crypto'
 import {
- RedisVoiceAdmission,distributedVoiceCapacity,prepareDistributedVoiceAdmission,
- acquireDistributedVoiceAdmission,closeDistributedVoiceAdmission,
+ RedisVoiceAdmission,RedisRealtimeState,distributedVoiceCapacity,prepareDistributedVoiceAdmission,
+ acquireDistributedVoiceAdmission,closeDistributedVoiceAdmission,storeDistributedRealtimeState,
+ consumeDistributedRealtimeState,distributedRealtimeStateEnabled,
 } from '../../src/services/distributed-voice-admission'
 
 const redisUrl=process.env.TALKORA_REDIS_TEST_URL
@@ -140,6 +141,98 @@ describe('distributed voice capacity configuration',()=>{
   }finally{
    await closeDistributedVoiceAdmission()
    if(observer.isOpen)observer.destroy()
+   for(const name of names){
+    const previous=saved.get(name)
+    if(previous===undefined)delete process.env[name]
+    else process.env[name]=previous
+   }
+  }
+ })
+})
+
+
+;(integration?describe:describe.skip)('encrypted distributed realtime state',()=>{
+ let clientA:ReturnType<typeof createClient>
+ let clientB:ReturnType<typeof createClient>
+ let namespace:string
+ const encryptionKey=Buffer.alloc(32,73)
+ beforeAll(async()=>{
+  clientA=createClient({url:redisUrl,disableOfflineQueue:true})
+  clientB=createClient({url:redisUrl,disableOfflineQueue:true})
+  clientA.on('error',()=>undefined);clientB.on('error',()=>undefined)
+  await Promise.all([clientA.connect(),clientB.connect()])
+  namespace=makeNamespace()
+ })
+ afterAll(async()=>{
+  if(clientA?.isReady){
+   const keys=await clientA.keys(namespace+'*')
+   if(keys.length)await clientA.del(keys)
+  }
+  if(clientA?.isOpen)clientA.destroy()
+  if(clientB?.isOpen)clientB.destroy()
+ })
+
+ it('keeps ticket/receipt payloads encrypted and consumes each reference once across clients',async()=>{
+  const a=new RedisRealtimeState(clientA,encryptionKey,namespace)
+  const b=new RedisRealtimeState(clientB,encryptionKey,namespace)
+  const ticketId=randomBytes(24).toString('hex')
+  const ticketPayload={token:'private-bearer-token',studentId:'student-secret',guidedPrompt:'signed-prompt'}
+  await a.put('ticket',ticketId,ticketPayload,5000)
+  const ticketKey=a.redisKey('ticket',ticketId)
+  const sealed=await clientA.get(ticketKey)
+  expect(sealed).toBeTruthy()
+  expect(sealed).not.toContain(ticketPayload.token)
+  expect(sealed).not.toContain(ticketPayload.studentId)
+  expect(await clientB.pTTL(ticketKey)).toBeGreaterThan(0)
+  const ticketConsumers=await Promise.all([
+   a.take('ticket',ticketId),b.take('ticket',ticketId),
+  ])
+  expect(ticketConsumers.filter(Boolean)).toHaveLength(1)
+  expect(ticketConsumers.filter(Boolean)[0]).toEqual(ticketPayload)
+  expect(await a.take('ticket',ticketId)).toBeNull()
+
+  const receiptId=randomBytes(24).toString('hex')
+  const receiptPayload={transcript:'private child transcript',languageCode:'hi-IN'}
+  await a.put('recognition',receiptId,{binding:'scope-a',result:receiptPayload},5000,'scope-a')
+  const receiptKey=a.redisKey('recognition',receiptId,'scope-a')
+  const receiptCiphertext=await clientA.get(receiptKey)
+  expect(receiptCiphertext).toBeTruthy()
+  expect(receiptCiphertext).not.toContain(receiptPayload.transcript)
+  // A different authorization binding derives a different Redis key and
+  // cannot burn the legitimate receipt by presenting the same reference.
+  expect(await b.take('recognition',receiptId,'scope-b')).toBeNull()
+  expect(await clientA.exists(receiptKey)).toBe(1)
+  const receiptConsumers=await Promise.all([
+   a.take('recognition',receiptId,'scope-a'),b.take('recognition',receiptId,'scope-a'),
+  ])
+  expect(receiptConsumers.filter(Boolean)).toHaveLength(1)
+  expect(receiptConsumers.filter(Boolean)[0]).toEqual({binding:'scope-a',result:receiptPayload})
+  expect(await b.take('recognition',receiptId,'scope-a')).toBeNull()
+ })
+})
+
+describe('distributed realtime state startup contract',()=>{
+ it('requires shared voice admission and a valid 32-byte encryption key',async()=>{
+  const names=[
+   'TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED',
+   'TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED',
+   'TALKORA_REDIS_STATE_ENCRYPTION_KEY',
+   'TALKORA_REDIS_URL',
+   'TALKORA_REDIS_VOICE_NAMESPACE',
+  ] as const
+  const saved=new Map(names.map(name=>[name,process.env[name]]))
+  try{
+   process.env.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED='true'
+   delete process.env.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED
+   await expect(prepareDistributedVoiceAdmission())
+    .rejects.toThrow('requires distributed voice admission')
+   process.env.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED='true'
+   process.env.TALKORA_REDIS_STATE_ENCRYPTION_KEY='invalid-key'
+   await expect(prepareDistributedVoiceAdmission())
+    .rejects.toThrow('base64-encoded 32-byte key')
+   expect(distributedRealtimeStateEnabled()).toBe(true)
+  }finally{
+   await closeDistributedVoiceAdmission()
    for(const name of names){
     const previous=saved.get(name)
     if(previous===undefined)delete process.env[name]
