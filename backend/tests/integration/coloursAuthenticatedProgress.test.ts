@@ -169,7 +169,9 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
     })),false)
     // Cover both provider event orders; the client must receive one final only
     // after the final transcript AND the Sarvam terminal session event.
-    if(this.sample===1){final();ended()}else{ended();final()}
+    if(this.sample===1){final();ended()}
+    else if(this.sample===2){ended();final()}
+    else {final();this.close();return} // missing session.end must never issue a receipt
     this.close()
    }
   }
@@ -235,6 +237,11 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    expect(result.type).toBe('final');expect(result.recognitionReceipt).toMatch(/^[a-f0-9]{48}$/)
   }
   expect(aFinal.recognitionReceipt).not.toBe(bFinal.recognitionReceipt)
+  // A final transcript without Sarvam's terminal session.end is not complete.
+  const incompleteTicket=(await ticketRequest(otherToken,bPrompt).expect(200)).body.data.ticket
+  const incomplete=await connect(incompleteTicket)
+  expect(await finish(incomplete.ws,3)).toEqual({type:'unavailable'})
+  await incomplete.closed
   const calls=restRecognition.mock.calls.length
   // A foreign receipt never grants credit; it uses ordinary REST. The exact
   // receipt skips duplicate STT but still needs the existing accepted ACK.
