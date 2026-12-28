@@ -30,26 +30,6 @@ type Mode = keyof typeof poses
 
 const movie = '/lessons/spoken-v2/class-02/level-01/greetings-and-manners-introduction.mp4'
 
-type StaffFilmProps = { source?: string; title?: string; finish: () => void }
-
-export function Introduction(props: StaffFilmProps & { mapHref?: string }) {
-  const [status, setStatus] = useState<'loading'|'ready'|'error'>('loading')
-  const {source = movie, title = 'Greetings and Manners', finish} = props
-  return <section className={s.film}>
-    <h1>{title}</h1>
-    <video className={s.video} src={source} lang="en" aria-label="English introduction"
-      controls playsInline preload="auto" onEnded={finish}
-      onWaiting={() => setStatus('loading')} onCanPlay={() => setStatus('ready')}
-      onPlaying={() => setStatus('ready')} onError={() => setStatus('error')} />
-    <footer>
-      <span role="status">{status === 'loading' ? 'Loading introduction…' :
-        status === 'error' ? 'Video unavailable. Reload to retry.' : 'English introduction'}</span>
-      {props.mapHref && <Link className={s.back} href={props.mapHref}>Learning Map</Link>}
-      <button onClick={finish}>Preview teaching →</button>
-    </footer>
-  </section>
-}
-
 export function GreetingsPreview() {
   const { status, role } = useAuth()
   if (status !== 'authenticated' || (role !== 'TEACHER' && role !== 'SCHOOL_ADMIN')) return null
@@ -84,7 +64,6 @@ export function StudentFilm({finish,source=movie,duration=90,mapHref}:{finish:()
     if(v)void v.play().then(()=>setResume(false)).catch(()=>setResume(true))
   },[])
   useEffect(()=>{play()},[play])
-  useEffect(()=>()=>{const video=ref.current;if(video){video.pause();video.removeAttribute('src');video.load()}},[])
   return <section className={s.cinema}>
     {mapHref && <Link className={s.back} href={mapHref}>Learning Map</Link>}
     <video ref={ref} className={s.video} controls={false} playsInline disablePictureInPicture disableRemotePlayback
@@ -154,10 +133,10 @@ export function Classroom({student=false,position,watched=false,finishFilm,repla
 
   const startedTurn = useRef<string | null>(null)
   useEffect(() => {
-    if (!student || intro || !available || phase !== 'idle' || startedTurn.current === id || document.hidden) return
+    if (intro || !available || phase !== 'idle' || startedTurn.current === id || document.hidden) return
     startedTurn.current = id
     void start('practice', false)
-  }, [student, intro, available, phase, id, start])
+  }, [intro, available, phase, id, start])
 
   // Student feedback is acknowledged by the server before the cursor moves.
   useEffect(() => {
@@ -193,7 +172,11 @@ export function Classroom({student=false,position,watched=false,finishFilm,repla
       <strong>Staff preview · No scores or saved progress</strong></>}
       <LanguageSelector />
     </header>
-    {intro && student ? <StudentFilm mapHref="/student/levels" finish={async()=>{await finishFilm!();setIntro(false)}}/> : intro ? <Introduction mapHref="/school/teacher-dashboard#class2-learning-map" finish={() => open(state.index)} /> :
+    {intro ? <StudentFilm mapHref={student ? '/student/levels' : '/school/teacher-dashboard#class2-learning-map'} finish={async()=>{
+      if (student) await finishFilm!()
+      startedTurn.current = null
+      setIntro(false)
+    }}/> :
     <section className={s.stage}>
       <div className={s.scene}>
         <Entrance />

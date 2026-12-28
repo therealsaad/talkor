@@ -6,7 +6,7 @@ import { HomeScene } from './HomeScene'
 
 export const homeMovie = '/lessons/spoken-v2/class-02/level-02/my-home-introduction.mp4'
 const home = {
-  title:'My Home', level:2 as const, movie:homeMovie, cards,
+  title:'My Home', level:2 as const, movie:homeMovie, duration:80, cards,
   scene: (card:typeof cards[number], index:number, last:boolean) =>
     <HomeScene scene={card.scene} plural={index===10} independent={last}/>,
 }

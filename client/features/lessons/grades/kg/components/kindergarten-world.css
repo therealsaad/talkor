@@ -387,3 +387,6 @@
   }
 }
 
+
+.kg-live-wave { display: inline-flex; align-items: center; gap: 2px; width: 53px; height: 28px; }
+.kg-live-wave i { width: 3px; border-radius: 4px; background: currentColor; }

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "spoken-v2-g04-l02-s01",
+    "art": 0,
+    "title": "Customer",
+    "phase": "Learn",
+    "en": "A customer buys things. Say the final sound in buy-s.",
+    "hi": "ग्राहक सामान खरीदता है। buys की आखिरी आवाज़ बोलो।",
+    "mr": "ग्राहक वस्तू खरेदी करतो. buys मधला शेवटचा आवाज बोल.",
+    "model": "The customer buys tomatoes."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s01-t1",
+    "art": 1,
+    "title": "Shopkeeper",
+    "phase": "Learn",
+    "en": "A shopkeeper sells things. Let the P and K sounds pop.",
+    "hi": "दुकानदार सामान बेचता है। प और क साफ़ बोलो।",
+    "mr": "दुकानदार वस्तू विकतो. प आणि क स्पष्ट बोल.",
+    "model": "The shopkeeper sells carrots."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s02",
+    "art": 2,
+    "title": "Rupee",
+    "phase": "Learn",
+    "en": "A rupee is a unit of money. Say the P clearly.",
+    "hi": "रुपया पैसे की एक इकाई है। प साफ़ बोलो।",
+    "mr": "रुपया हे पैशाचे एकक आहे. प स्पष्ट बोल.",
+    "model": "I have one rupee."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s02-t1",
+    "art": 3,
+    "title": "Change",
+    "phase": "Learn",
+    "en": "Change is the money you get back. Listen for the ending of rupees.",
+    "hi": "बचे हुए पैसे वापस मिलते हैं। rupees का आखिरी स्वर सुनो।",
+    "mr": "उरलेले पैसे परत मिळतात. rupees चा शेवटचा आवाज ऐक.",
+    "model": "I get five rupees in change."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s02-t2",
+    "art": 4,
+    "title": "Bargain",
+    "phase": "Learn",
+    "en": "To bargain is to ask for a better price. Be polite.",
+    "hi": "मोलभाव करते समय कम दाम के लिए विनम्रता से पूछो।",
+    "mr": "भाव करताना कमी किमतीसाठी नम्रपणे विचार.",
+    "model": "We bargain for a better price."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s02-t3",
+    "art": 5,
+    "title": "Discount",
+    "phase": "Learn",
+    "en": "A discount lowers the price. Finish with a clear T.",
+    "hi": "छूट से दाम कम होता है। अंत में ट साफ़ बोलो।",
+    "mr": "सवलतीमुळे किंमत कमी होते. शेवटचा ट स्पष्ट बोल.",
+    "model": "Can I get a discount?"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s03",
+    "art": 6,
+    "title": "Basket",
+    "phase": "Learn",
+    "en": "Carry vegetables in a basket. Make the K and T clear.",
+    "hi": "टोकरी में सब्ज़ियाँ रखो। क और ट साफ़ बोलो।",
+    "mr": "टोपलीत भाज्या ठेव. क आणि ट स्पष्ट बोल.",
+    "model": "I put carrots in my basket."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s03-t1",
+    "art": 7,
+    "title": "Kilo",
+    "phase": "Learn",
+    "en": "A kilo measures weight. Start with a crisp K.",
+    "hi": "किलो से वज़न मापते हैं। क साफ़ बोलो।",
+    "mr": "किलोमध्ये वजन मोजतात. क स्पष्ट बोल.",
+    "model": "I need a kilo of potatoes."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s03-t2",
+    "art": 8,
+    "title": "Fresh",
+    "phase": "Learn",
+    "en": "Fresh leaves look bright and crisp. Listen for the plural ending.",
+    "hi": "ताज़ी पत्तियाँ हरी और कुरकुरी हैं। बहुवचन की आखिरी आवाज़ सुनो।",
+    "mr": "ताजी पाने हिरवी आणि कुरकुरीत आहेत. अनेकवचनाचा शेवट ऐक.",
+    "model": "These leaves are fresh."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s03-t3",
+    "art": 9,
+    "title": "Weight",
+    "phase": "Learn",
+    "en": "The scale shows how heavy something is. End weight with T.",
+    "hi": "तराज़ू वज़न दिखाता है। अंत में ट बोलो।",
+    "mr": "तराजूवर वजन दिसते. शेवटी ट बोल.",
+    "model": "What is the weight?"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s04",
+    "art": 10,
+    "title": "Ask the price",
+    "phase": "Use",
+    "en": "Use how much to ask the price of tomatoes.",
+    "hi": "टमाटर का दाम पूछने के लिए how much कहो।",
+    "mr": "टोमॅटोचा भाव विचारण्यासाठी how much म्हण.",
+    "model": "How much is one kilo?"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s05",
+    "art": 11,
+    "title": "Ask for less",
+    "phase": "Use",
+    "en": "Half a kilo is five hundred grams. Ask politely.",
+    "hi": "आधा किलो पाँच सौ ग्राम है। विनम्रता से माँगो।",
+    "mr": "अर्धा किलो म्हणजे पाचशे ग्रॅम. नम्रपणे माग.",
+    "model": "Can I have half a kilo?"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s06",
+    "art": 8,
+    "title": "Find the greens",
+    "phase": "Use",
+    "en": "Start with where to ask about a place.",
+    "hi": "जगह पूछने के लिए where से शुरू करो।",
+    "mr": "जागा विचारताना where ने सुरुवात कर.",
+    "model": "Where is the fresh spinach?"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s07",
+    "art": 10,
+    "title": "Question 1 of 3",
+    "phase": "Perform",
+    "en": "You are the customer. Ask the price of one kilo of tomatoes.",
+    "hi": "तुम ग्राहक हो। एक किलो टमाटर का दाम पूछो।",
+    "mr": "तू ग्राहक आहेस. एक किलो टोमॅटोचा भाव विचार.",
+    "model": null,
+    "task": "price"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s07-t1",
+    "art": 11,
+    "title": "Question 2 of 3",
+    "phase": "Perform",
+    "en": "Ask me where the carrots are.",
+    "hi": "मुझसे पूछो कि गाजर कहाँ हैं।",
+    "mr": "गाजरे कुठे आहेत ते मला विचार.",
+    "model": null,
+    "task": "where"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s08",
+    "art": 8,
+    "title": "Question 3 of 3",
+    "phase": "Perform",
+    "en": "Ask which vegetables are fresh today.",
+    "hi": "पूछो कि आज कौन सी सब्ज़ियाँ ताज़ी हैं।",
+    "mr": "आज कोणत्या भाज्या ताज्या आहेत ते विचार.",
+    "model": null,
+    "task": "fresh"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s09",
+    "art": 10,
+    "title": "Buy item 1 of 2",
+    "phase": "Perform",
+    "en": "Order one kilo of tomatoes in English.",
+    "hi": "अंग्रेज़ी में एक किलो टमाटर माँगो।",
+    "mr": "इंग्रजीत एक किलो टोमॅटो माग.",
+    "model": null,
+    "task": "tomato"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s09-t1",
+    "art": 11,
+    "title": "Buy item 2 of 2",
+    "phase": "Perform",
+    "en": "Now order half a kilo of carrots.",
+    "hi": "अब आधा किलो गाजर माँगो।",
+    "mr": "आता अर्धा किलो गाजरे माग.",
+    "model": null,
+    "task": "carrot"
+  },
+  {
+    "id": "spoken-v2-g04-l02-s10",
+    "art": 6,
+    "title": "Plural endings",
+    "phase": "Review",
+    "en": "Listen to the endings of carrots and baskets. Now say the sentence.",
+    "hi": "carrots और baskets के आखिरी स्वर सुनो। अब वाक्य बोलो।",
+    "mr": "carrots आणि baskets चे शेवटचे आवाज ऐक. आता वाक्य बोल.",
+    "model": "The carrots are in two baskets."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s11",
+    "art": 9,
+    "title": "Clear sounds",
+    "phase": "Review",
+    "en": "Listen for P in put, T in tomatoes and K in kilo.",
+    "hi": "प, ट और क की आवाज़ सुनो और वाक्य बोलो।",
+    "mr": "प, ट आणि क हे आवाज ऐक आणि वाक्य बोल.",
+    "model": "Put one kilo of tomatoes on the scale."
+  },
+  {
+    "id": "spoken-v2-g04-l02-s12",
+    "art": 11,
+    "title": "Unit check",
+    "phase": "Review",
+    "en": "On your own, ask how much one kilo of carrots costs.",
+    "hi": "खुद एक किलो गाजर का दाम पूछो।",
+    "mr": "स्वतः एक किलो गाजरांचा भाव विचार.",
+    "model": null,
+    "task": "check"
+  }
+]

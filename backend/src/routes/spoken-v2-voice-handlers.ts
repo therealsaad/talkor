@@ -1,3 +1,5 @@
+import { marketId, marketFeedback, marketNarration } from '../curriculum/spoken-v2/market'
+import marketCards from '../curriculum/spoken-v2/market.json'
 import {authorizeReviewVoice,reviewVoiceRuntimeEnabled,reviewRealtimeEnabled,reviewProgressiveEnabled} from '../services/review-voice-transport'
 import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
 import { likesPractice } from '../services/likes-practice'
@@ -57,7 +59,7 @@ import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken
 import { greetingsId, greetingTurn, greetingFeedback } from '../curriculum/spoken-v2/greetings'
 const router=Router()
 const isReplayRequest=(req: {baseUrl?:string})=>req.baseUrl?.endsWith('/replay')===true
-const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g04-l01-s\d{2}|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
+const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g04-l01-s\d{2}|g04-l02-s\d{2}(?:-t[1-3])?|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
 function parse(body:unknown){
  const parsed=request.safeParse(body)
  if(!parsed.success)throw ApiError.badRequest('Invalid story preview request')
@@ -66,7 +68,9 @@ function parse(body:unknown){
  if(!session)throw ApiError.notFound()
  const greeting = session.unit.levelId===greetingsId ? greetingTurn(id,Number(part??0)) : null
  if(session.unit.levelId===greetingsId && !greeting)throw ApiError.notFound()
- return {...parsed.data,session,greeting}
+ const market=session.unit.levelId===marketId ? marketCards.find(card=>card.id===parsed.data.sessionId) : undefined
+ if(session.unit.levelId===marketId && !market)throw ApiError.notFound()
+ return {...parsed.data,session,greeting,market}
 }
 function providerConfigured(){
  if(env.speechProvider!=='sarvam'||env.sarvamSttModel!=='saaras:v4'||!env.sarvamApiKey.trim()||!process.env.AZURE_SPEECH_KEY?.trim())return false
@@ -89,17 +93,17 @@ export async function azure(text:string,language:string,signal:AbortSignal,engli
  return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
 router.get('/availability',catchAsync(async(req,res)=>{
- if((req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
+ if((req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
   res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
  }
  checkProvider()
- const classTwo = ['greetings','home','toys','likes'].includes(String(req.query.lesson))
+ const classTwo = ['greetings','home','toys','likes','market'].includes(String(req.query.lesson))
  const guidedState=!classTwo && await guidedClassroomEligible(req.auth)?(await guidedAccess(req.auth)).state:undefined
  res.setHeader('Cache-Control','no-store'); const replay=isReplayRequest(req)
  ok(res,{available:true,classroomMode:guidedState?'guided':'legacy',conversationConfigured:!!guidedState&&conversationEnabled(),guidedRealtime:!!guidedState&&guidedRealtimeEnabled()&&guidedPilotEligible(req.auth),guidedProgressive:!!guidedState&&guidedProgressiveEnabled()&&guidedPilotEligible(req.auth),reviewVoiceRuntime:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewVoiceRuntimeEnabled(),reviewRealtime:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewRealtimeEnabled(),reviewProgressive:!replay&&classTwo&&req.auth?.role==='STUDENT'&&reviewProgressiveEnabled(),...(guidedState?{guidedState}:{})})
 }))
 router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
- const {session,locale,sessionId,greeting}=parse(req.body)
+ const {session,locale,sessionId,greeting,market}=parse(req.body)
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
@@ -117,11 +121,11 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(market || greeting || classTwoPractice || session.unit.levelId===likesId){
   if(!review&&access?.audience!=='staff')throw ApiError.forbidden()
   const {text,englishReturn}=greeting
    ? {text:locale==='en'?greeting.text:greeting[locale],englishReturn:locale==='en'?'':greeting.text}
-   : homeNarration(session.prompt,locale)
+   : market ? marketNarration(market,locale) : homeNarration(session.prompt,locale)
   const audio=await azure(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   const ticket=issueTeacherContext(scope,{kind:'practice',topic:sessionId,attempts:0},[sessionId])
@@ -185,7 +189,7 @@ router.post('/review/progressive-reply',voiceMediaLimiter,guidedSchoolVoiceLimit
 router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
  const upload=req as VoiceUploadRequest
  const fields=upload.voiceFields||{}
- const {sessionId,locale,session,greeting}=parse({sessionId:fields.sessionId,locale:fields.locale})
+ const {sessionId,locale,session,greeting,market}=parse({sessionId:fields.sessionId,locale:fields.locale})
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
@@ -210,7 +214,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid preview recording')
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(market || greeting || classTwoPractice || session.unit.levelId===likesId){
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   if((!review&&access?.audience!=='staff')||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
  }
@@ -230,6 +234,17 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
    if(streamTicket)return {streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:''}
   }
   return azure(text,language,abort.signal,englishReturn)
+ }
+ if(market){
+  const feedback=marketFeedback(market,result.transcript??'',locale)
+  const language=spokenLanguage(feedback.advance?'en':locale)
+  const line=locale==='en'?feedback.message+' '+feedback.englishReturn:feedback.message
+  const audio=await azure(line,language,abort.signal,locale==='en'?undefined:feedback.englishReturn||undefined)
+  if(!res.destroyed&&!abort.signal.aborted){
+   res.setHeader('Cache-Control','no-store')
+   ok(res,{...feedback,language,...audio})
+  }
+  return
  }
  if(session.unit.levelId===likesId){
   const initial=likesFeedback(session.prompt,result.transcript??'',locale)
