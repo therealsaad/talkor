@@ -2,14 +2,20 @@ export const MAX_PCM_BYTES = 320_000 // 10 seconds, mono 16kHz signed 16-bit
 export const MAX_FRAME_BYTES = 6_400
 export const MIN_PCM_BYTES = 8_000
 
-/** Production guided sockets are opt-in only after the voice guard, bounded
- * admission and single-replica ticket/session-affinity contract are declared. */
-export function guidedRealtimeReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
+/** Process-local tickets and active socket state require one replica until
+ * a shared, affinity-aware realtime session service has been implemented. */
+export function realtimeSttReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
   if(!production)return true
   return config.TALKORA_PRODUCTION_VOICE_GUARD==='true'&&
     config.TALKORA_VOICE_CAPACITY_ENABLED==='true'&&
-    config.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED==='YES'&&
+    config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED==='YES'&&
     config.TALKORA_EXPECTED_BACKEND_REPLICAS==='1'
+}
+/** The guided school pilot has one additional explicit approval gate. */
+export function guidedRealtimeReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
+  if(!production)return true
+  return realtimeSttReleaseAllowed(true,config)&&
+    config.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED==='YES'
 }
 
 export function sarvamRealtimeUrl(language: string, mode: string): string {
