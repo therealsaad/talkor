@@ -194,13 +194,13 @@ export class RedisRealtimeState{
   // Separate the lookup-key derivation from the AES-GCM encryption key.
   this.indexKey=createHmac('sha256',key).update('talkora-realtime-state-index-v1').digest()
  }
- redisKey(kind:'ticket'|'recognition',id:string,scopeBinding=''){
+ redisKey(kind:'ticket'|'recognition'|'progressive',id:string,scopeBinding=''){
   if(!/^[a-f0-9]{48}$/.test(id))throw new Error('Invalid realtime state reference')
   const reference=createHmac('sha256',this.indexKey).update(kind).update('\\0')
    .update(scopeBinding).update('\\0').update(id).digest('hex')
   return this.prefix+kind+':'+reference
  }
- async put(kind:'ticket'|'recognition',id:string,value:unknown,ttlMs:number,scopeBinding=''){
+ async put(kind:'ticket'|'recognition'|'progressive',id:string,value:unknown,ttlMs:number,scopeBinding=''){
   if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
   if(!Number.isSafeInteger(ttlMs)||ttlMs<1000||ttlMs>120_000)throw new Error('Invalid realtime state TTL')
   try{
@@ -210,7 +210,7 @@ export class RedisRealtimeState{
    if(result!==1)throw new Error('Realtime state reference collision')
   }catch{throw new DistributedVoiceAdmissionUnavailable()}
  }
- async take<T=unknown>(kind:'ticket'|'recognition',id:string,scopeBinding=''):Promise<T|null>{
+ async take<T=unknown>(kind:'ticket'|'recognition'|'progressive',id:string,scopeBinding=''):Promise<T|null>{
   if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
   try{
    const sealed=await this.redis.eval(STATE_TAKE,{keys:[this.redisKey(kind,id,scopeBinding)],arguments:[]})
@@ -222,11 +222,11 @@ export class RedisRealtimeState{
 
 let realtimeState:RedisRealtimeState|undefined
 
-export async function storeDistributedRealtimeState(kind:'ticket'|'recognition',id:string,value:unknown,ttlMs:number,scopeBinding=''){
+export async function storeDistributedRealtimeState(kind:'ticket'|'recognition'|'progressive',id:string,value:unknown,ttlMs:number,scopeBinding=''){
  if(!distributedRealtimeStateEnabled()||!realtimeState)throw new DistributedVoiceAdmissionUnavailable()
  await realtimeState.put(kind,id,value,ttlMs,scopeBinding)
 }
-export async function consumeDistributedRealtimeState<T=unknown>(kind:'ticket'|'recognition',id:string,scopeBinding=''):Promise<T|null>{
+export async function consumeDistributedRealtimeState<T=unknown>(kind:'ticket'|'recognition'|'progressive',id:string,scopeBinding=''):Promise<T|null>{
  if(!distributedRealtimeStateEnabled()||!realtimeState)throw new DistributedVoiceAdmissionUnavailable()
  return realtimeState.take<T>(kind,id,scopeBinding)
 }
