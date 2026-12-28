@@ -10,6 +10,7 @@ import { verifyToken } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
 import { capacityInt } from '../providers/voice/azure-capacity'
 import { logger } from '../utils/logger'
+import {errorCategory} from '../utils/error-category'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { universalVoiceTransport, matchesVoiceTransport } from './universal-voice-policy'
 import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
@@ -154,7 +155,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
   let pendingFinal: ReturnType<typeof finalTranscript> = null
   let sessionAudioMs: number | undefined
 
-  const armTimeout=(ms:number)=>{clearTimeout(timer);timer=setTimeout(()=>close(true),ms)}
+  const armTimeout=(ms:number)=>{clearTimeout(timer);timer=setTimeout(()=>{
+    logger.warn('Realtime STT stage timed out',{stage:state,sessionEnded:upstreamSessionEnded,finalReceived:!!pendingFinal})
+    close(true)
+  },ms)}
   // Browser cancellation is immediate. Normal completion only closes the
   // provider socket after the documented Sarvam session.end event.
   const close = (failure = false,upstreamComplete = false) => {
@@ -193,7 +197,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       state = 'opening'
       armTimeout(22_000)
       const claimed = ticket
-      void authorize(claimed).then(async authorized => {
+      void authorize(claimed).then(authorized => {
         if (state !== 'opening') return
         if(distributedVoiceAdmissionEnabled()){
           const {maxActive,maxPerSchool}=distributedVoiceCapacity()
@@ -218,7 +222,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
           const final=pendingFinal
           // Re-authorize only after both provider terminal events are received.
           // This prevents a late final or provider close from writing partial state.
-          armTimeout(10_000)
+          armTimeout(15_000)
           void authorize(claimed).then(async authorizedFinal=>{
             if(state!=='saving')return
             let finalMessage:object
@@ -263,7 +267,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             })
             send(peer,finalMessage)
             close(false,true)
-          }).catch(()=>close(true))
+          }).catch(error=>{
+            logger.warn('Realtime STT finalization failed',{errorCategory:errorCategory(error),sessionEnded:upstreamSessionEnded})
+            close(true)
+          })
         }
         upstream.on('error',()=>{
           if(state==='closed')return
@@ -303,8 +310,10 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             // speech_end finalizes this utterance; end finishes the session.
             // Drain session.end only after asking the provider to end.
             if(!upstream||upstream.readyState!==OPEN){close(true);return}
-            send(upstream,{event:'end'})
+            // Set the guard before send(): test peers may synchronously emit
+            // session.end from send(), while real WebSocket peers are async.
             upstreamEndSent=true
+            send(upstream,{event:'end'})
             completeFinal()
           }else if(event.event==='session.end'&&(state==='finishing'||state==='saving')){
             // Saaras v4 must first return transcript.final; Node then sends end
@@ -338,7 +347,9 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
 }
 /** The ticket endpoint uses the existing authenticated per-student rate limits.
  * Browser socket upgrades also require an allowed origin and a single-use ticket.
- * Single Node process pilot only: keep the issuer and upgrade on the same instance. */
+ * Redis admission coordinates active sockets across replicas when the opt-in
+ * distributed flag is enabled. Ticket issuance and signed recognition receipts
+ * remain process-local, so issuer/upgrade routing must still be sticky. */
 export function attachRealtimeStt(server: Server,connectUpstream:UpstreamFactory=(url,options)=>new WS(url,options)): () => void {
   if (!enabled()) return () => undefined
   const wss = new WS.WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: false })
