@@ -296,6 +296,23 @@ export const VoiceService = {
         Boolean(session.metadata?.voiceTransport||session.metadata?.recognitionAutoLanguage),
         env.sarvamSttLanguage)
     }
+    const class1DemoTurn=/^class1-l01-v(?:3|4)-/.test(activity?.activityKey||'')
+    if(class1DemoTurn){
+      if(inputMode==='MIC'){
+        if(session.metadata?.recognizedTranscript!==input.transcript.trim()||
+           session.metadata.recognitionProvider!=='sarvam'){
+          throw ApiError.conflict('Record your answer in this voice session before submitting it')
+        }
+        // The language hint is read from authenticated server-side STT metadata,
+        // never from a browser-supplied field.
+        input.detectedLanguage=canonicalDetectedLanguage(
+          session.metadata.recognitionLanguage,
+          Boolean(session.metadata.voiceTransport||session.metadata.recognitionAutoLanguage),
+          env.sarvamSttLanguage)
+      }else{
+        input.detectedLanguage=undefined
+      }
+    }
     // The code comes from Sarvam's single existing STT request. A missing or
     // ambiguous code leaves explicit spoken requests and conversation history
     // in charge. Only canonical Class 1 demo tutoring uses this preference.
