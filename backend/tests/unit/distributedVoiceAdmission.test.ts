@@ -1,0 +1,83 @@
+import {createClient} from '@redis/client'
+import {randomBytes} from 'node:crypto'
+import {RedisVoiceAdmission} from '../../src/services/distributed-voice-admission'
+
+const redisUrl=process.env.TALKORA_REDIS_TEST_URL
+const integration=Boolean(redisUrl)
+const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
+
+async function waitFor(predicate:()=>Promise<boolean>,timeoutMs=1_000){
+ const deadline=Date.now()+timeoutMs
+ while(Date.now()<deadline){
+  if(await predicate())return
+  await pause(10)
+ }
+ throw new Error('Redis condition timed out')
+}
+
+(integration?describe:describe.skip)('distributed guided voice admission',()=>{
+ let clientA:ReturnType<typeof createClient>
+ let clientB:ReturnType<typeof createClient>
+ let namespace:string
+ let gateA:RedisVoiceAdmission
+ let gateB:RedisVoiceAdmission
+
+ beforeAll(async()=>{
+  clientA=createClient({url:redisUrl,disableOfflineQueue:true})
+  clientB=createClient({url:redisUrl,disableOfflineQueue:true})
+  clientA.on('error',()=>undefined)
+  clientB.on('error',()=>undefined)
+  await Promise.all([clientA.connect(),clientB.connect()])
+  namespace=`talkora:jest:{voice-${randomBytes(8).toString('hex')}}`
+  gateA=new RedisVoiceAdmission(clientA,namespace,5_000)
+  gateB=new RedisVoiceAdmission(clientB,namespace,5_000)
+ })
+ afterAll(async()=>{
+  if(clientA?.isReady){
+   const keys=await clientA.keys(namespace+'*')
+   if(keys.length)await clientA.del(keys)
+  }
+  if(clientA?.isOpen)clientA.destroy()
+  if(clientB?.isOpen)clientB.destroy()
+ })
+
+ it('shares global, per-school and duplicate-student limits across clients',async()=>{
+  const releaseA=await gateA.acquire({id:'student-a',schoolId:'school-a'},2,1)
+  expect(releaseA).toEqual(expect.any(Function))
+  // A second worker cannot acquire the same student's lease.
+  await expect(gateB.acquire({id:'student-a',schoolId:'school-a'},2,1)).resolves.toBeNull()
+  // Per-school capacity is independent of the global active limit.
+  await expect(gateB.acquire({id:'student-b',schoolId:'school-a'},2,1)).resolves.toBeNull()
+  const releaseB=await gateB.acquire({id:'student-c',schoolId:'school-b'},2,1)
+  expect(releaseB).toEqual(expect.any(Function))
+  // Global capacity is shared across schools and Node client instances.
+  await expect(gateA.acquire({id:'student-d',schoolId:'school-c'},2,2)).resolves.toBeNull()
+
+  releaseA!()
+  releaseA!()
+  const releaseC=await gateB.acquire({id:'student-b',schoolId:'school-a'},2,1)
+  expect(releaseC).toEqual(expect.any(Function))
+  releaseB!()
+  releaseC!()
+ })
+
+ it('renews active leases beyond their initial expiry until the owner releases',async()=>{
+  const release=await gateA.acquire({id:'long-turn',schoolId:'school-a'},1,1)
+  expect(release).toEqual(expect.any(Function))
+  await pause(5_300)
+  await expect(gateB.acquire({id:'other-turn',schoolId:'school-b'},1,1)).resolves.toBeNull()
+  release!()
+  await waitFor(async()=>await clientB.zCard(namespace+':active')===0)
+  const recovered=await gateB.acquire({id:'other-turn',schoolId:'school-b'},1,1)
+  expect(recovered).toEqual(expect.any(Function))
+  recovered!()
+ })
+
+ it('fails closed when its Redis client is not ready',async()=>{
+  const offline=createClient({url:redisUrl,disableOfflineQueue:true})
+  const gate=new RedisVoiceAdmission(offline,namespace+':offline',5_000)
+  await expect(gate.acquire({id:'student',schoolId:'school'},1,1))
+   .rejects.toThrow('Distributed voice admission unavailable')
+  offline.destroy()
+ })
+})
