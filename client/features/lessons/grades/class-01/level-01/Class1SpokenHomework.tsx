@@ -47,7 +47,9 @@ export function Class1SpokenHomework({
         const recognition = await voiceService.transcribeAudioDetailed(
           recorder.audioBlob, recorder.durationMs, 'class1-home-practice', 'fast', activeVoiceSessionId,
         )
-        spokenWords = recognition.transcript.trim().slice(0, 850)
+        // Keep the exact bounded STT transcript for the authenticated
+        // coaching session; the separate homework reflection is shortened below.
+        spokenWords = recognition.transcript.trim()
         if (!spokenWords) transcriptionUnavailable = true
         setTranscript(spokenWords)
       } catch (caught) {
@@ -68,7 +70,7 @@ export function Class1SpokenHomework({
       : coachMessage || 'Thank you for telling me about school. I saved your speaking practice for your teacher to hear.'
     try {
       await progressService.saveHomePractice(
-        spokenWords ? `I said: ${spokenWords}` : teacherReviewText,
+        spokenWords ? `I said: ${spokenWords.slice(0, 850)}` : teacherReviewText,
         recorder.audioBlob,
         'class1-first-day',
       )
