@@ -1,4 +1,5 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
+import { createHash } from 'node:crypto'
 import { VoiceSession, type IVoiceSession } from '../models/VoiceSession'
 import { validatedAudioHandoff } from './validated-audio-handoff'
 import { prepareProgressiveSupport, takeProgressiveSupport, cancelProgressiveSupport, progressiveSupportEnabled } from './progressive-support-handoff'
@@ -301,12 +302,12 @@ export const VoiceService = {
       if(inputMode==='MIC'){
         if(activity?.activityKey==='class1-l01-v4-poem-full'){
           const submittedSections=input.transcript.split('\n').map(part=>part.replace(/\s+/g,' ').trim())
-          const storedSections=session.metadata?.poemSections as Array<{transcript?:unknown;provider?:unknown}>|undefined
+          const storedSections=session.metadata?.poemSections as Array<{digest?:unknown;provider?:unknown}>|undefined
           const exactEvidence=Array.isArray(storedSections)&&storedSections.length===5&&
             submittedSections.length===5&&submittedSections.every((part,index)=>
-              typeof storedSections[index]?.transcript==='string'&&
+              typeof storedSections[index]?.digest==='string'&&
               storedSections[index]?.provider==='sarvam'&&
-              storedSections[index].transcript===part)
+              storedSections[index].digest===createHash('sha256').update(part,'utf8').digest('hex'))
           if(!exactEvidence)throw ApiError.conflict('Record all five poem sections in order before submitting the finale.')
         }else if(session.metadata?.recognizedTranscript!==input.transcript.trim()||
                  session.metadata.recognitionProvider!=='sarvam'){
@@ -792,7 +793,8 @@ export const VoiceService = {
           ...sectionOrderFilter,
         },{
           $push:{'metadata.poemSections':{
-            transcript:recognizedTranscript,provider:provider.name,
+            digest:createHash('sha256').update(recognizedTranscript,'utf8').digest('hex'),
+            length:recognizedTranscript.length,provider:provider.name,
             ...(recognizedLanguage?{languageCode:recognizedLanguage}:{})
           }},
           $set:{
