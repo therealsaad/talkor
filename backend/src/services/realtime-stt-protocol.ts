@@ -31,3 +31,27 @@ export function realtimeActivityAllowed(grade: number, activityKey: string | und
   return grade === 2 && Boolean(activityKey?.startsWith('class2-l01-v1-')) ||
     grade === 1 && class1Enabled && /^class1-l01-v(?:3|4)-/.test(activityKey || '')
 }
+
+
+export type SarvamLanguageCode='en-IN'|'hi-IN'|'mr-IN'
+
+/** Preserve real auto-detection results. Never invent English when auto-detection
+ * omitted a language; for fixed-language sessions the server config is the source. */
+export function resolvedRecognitionLanguage(
+ detected:unknown,
+ configured:unknown,
+ autoDetected:boolean,
+):SarvamLanguageCode|undefined{
+ const supported=(value:unknown):value is SarvamLanguageCode=>
+  value==='en-IN'||value==='hi-IN'||value==='mr-IN'
+ if(supported(detected))return detected
+ return !autoDetected&&supported(configured)?configured:undefined
+}
+
+export type RealtimeSttState='ticket'|'opening'|'listening'|'finishing'|'saving'|'closed'
+
+/** Once a validated final arrives, upstream socket errors/close must not cancel
+ * the authorized database finalization in flight. */
+export function finalPersistenceInProgress(state:RealtimeSttState):boolean{
+ return state==='saving'
+}
