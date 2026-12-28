@@ -45,7 +45,7 @@ export type StudentResumeRuntime =
   | {
       version: typeof STUDENT_CLASSROOM_RUNTIME_VERSION
       kind: 'route'
-      path: Exclude<StudentRuntimeRoute, '/student/likes-and-dislikes'>
+      path: StudentRuntimeRoute
     }
   | {
       version: typeof STUDENT_CLASSROOM_RUNTIME_VERSION
@@ -101,7 +101,7 @@ export function lessonResumeRuntime(lessonId: string, activityId: string | null)
   }
 }
 
-export type StudentResumeRoute = Exclude<StudentRuntimeRoute, '/student/likes-and-dislikes'>
+export type StudentResumeRoute = StudentRuntimeRoute
 
 export function routeResumeRuntime(path: StudentResumeRoute): StudentResumeRuntime {
   return { version: STUDENT_CLASSROOM_RUNTIME_VERSION, kind: 'route', path }
