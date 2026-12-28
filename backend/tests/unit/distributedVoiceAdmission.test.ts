@@ -1,6 +1,9 @@
 import {createClient} from '@redis/client'
 import {randomBytes} from 'node:crypto'
-import {RedisVoiceAdmission,distributedVoiceCapacity} from '../../src/services/distributed-voice-admission'
+import {
+ RedisVoiceAdmission,distributedVoiceCapacity,prepareDistributedVoiceAdmission,
+ acquireDistributedVoiceAdmission,closeDistributedVoiceAdmission,
+} from '../../src/services/distributed-voice-admission'
 
 const redisUrl=process.env.TALKORA_REDIS_TEST_URL
 const integration=Boolean(redisUrl)
@@ -101,3 +104,35 @@ describe('distributed voice capacity configuration',()=>{
   if(offline.isOpen)offline.destroy()
  })
 })
+
+(integration?describe:describe.skip)('distributed voice startup contract',()=>{
+ it('requires Redis and verifies Lua execution before acquiring a global lease',async()=>{
+  const names=[
+   'TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED','TALKORA_REDIS_URL',
+   'TALKORA_REDIS_VOICE_NAMESPACE','TALKORA_GUIDED_ADMISSION_LEASE_MS',
+  ] as const
+  const saved=new Map(names.map(name=>[name,process.env[name]]))
+  const namespace=makeNamespace()
+  try{
+   process.env.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED='true'
+   process.env.TALKORA_REDIS_URL=redisUrl
+   process.env.TALKORA_REDIS_VOICE_NAMESPACE=namespace
+   process.env.TALKORA_GUIDED_ADMISSION_LEASE_MS='5000'
+   await expect(prepareDistributedVoiceAdmission())
+    .resolves.toEqual({enabled:true,coordination:'redis-distributed'})
+   const release=await acquireDistributedVoiceAdmission(
+    {id:'preflight-student',schoolId:'preflight-school'},1,1)
+   expect(release).toEqual(expect.any(Function))
+   release!()
+   await waitFor(async()=>await clientA.zCard(namespace+':active')===0)
+  }finally{
+   await closeDistributedVoiceAdmission()
+   for(const name of names){
+    const previous=saved.get(name)
+    if(previous===undefined)delete process.env[name]
+    else process.env[name]=previous
+   }
+  }
+ })
+})
+
