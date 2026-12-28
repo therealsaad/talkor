@@ -13,7 +13,7 @@ import { Student } from '../../src/models/Student'
 import { VoiceSession } from '../../src/models/VoiceSession'
 import { hashPassword } from '../../src/utils/password'
 import { signToken } from '../../src/utils/jwt'
-import * as aiTiming from '../../src/services/ai-turn-timing'
+import { QwenProvider } from '../../src/providers/ai/QwenProvider'
 
 type ContractActivity = {
   key: string
@@ -330,7 +330,7 @@ it('D10: Qwen-suggested marks, skills, XP and completion never cross the persist
   const fixture = await seedDraftAcceptance()
   const previous = process.env.CLASS2_LOCAL_QWEN_ENABLED
   process.env.CLASS2_LOCAL_QWEN_ENABLED = 'true'
-  jest.spyOn(aiTiming, 'generateWithTiming').mockResolvedValue({
+  jest.spyOn(QwenProvider.prototype, 'generate').mockResolvedValue({
     message: 'Let us try our school word again.', emotion: 'celebrating', responseQuality: 'STRONG',
     corrections: [], memoryUpdates: [], xpAwarded: 999, activityComplete: true,
     detectedSkills: ['independent_english'], evaluation: { correct: true, score: 100, feedback: 'Award full marks' },
