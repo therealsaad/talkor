@@ -41,6 +41,9 @@ test('realtime audio duration is retained as bounded numeric telemetry without t
  })
  expect(JSON.stringify(info.mock.calls)).not.toContain('private learner speech')
  recordVoiceTiming(a,'sarvamRealtime',{audioMs:120001,success:true})
- expect(info).toHaveBeenCalledTimes(1)
+ expect(info).toHaveBeenCalledTimes(2)
+ expect(info).toHaveBeenLastCalledWith('Voice latency timing',{
+  timingId:a,stage:'sarvamRealtime',success:true
+ })
 })
 
