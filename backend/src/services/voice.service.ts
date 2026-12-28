@@ -748,12 +748,17 @@ export const VoiceService = {
     const provider = getSpeechProvider()
     const autoLanguage=Boolean(session&&(session.metadata?.voiceTransport||configuredAutoLanguage(env.sarvamSttLanguage)))
     const result = await provider.transcribe({...input,...(session?{detectLanguage:autoLanguage}:{})})
+    let responseResult=result
     if (session && result.available && result.transcript?.trim()) {
+      // Keep the authenticated STT evidence within the submit-transcript API's
+      // exact 2,000-character contract so the browser and session metadata match.
+      const recognizedTranscript=result.transcript.trim().slice(0,2000)
+      responseResult={...result,transcript:recognizedTranscript}
       const language=(result as {languageCode?:string}).languageCode
       const recognizedLanguage=canonicalDetectedLanguage(language,autoLanguage,env.sarvamSttLanguage)
       const saved=await VoiceSession.updateOne({_id:session._id,studentId,status:'active'},{
         $set:{
-          'metadata.recognizedTranscript':result.transcript.trim(),
+          'metadata.recognizedTranscript':recognizedTranscript,
           'metadata.recognitionProvider':provider.name,
           ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
           ...(recognizedLanguage?{'metadata.recognitionLanguage':recognizedLanguage}:{})
@@ -763,6 +768,6 @@ export const VoiceService = {
       })
       if(!saved.matchedCount)throw ApiError.conflict('The recording was cancelled. Please record again.')
     }
-    return result
+    return responseResult
   },
 }
