@@ -49,7 +49,10 @@ test('release guard rejects unsafe config without exposing secrets', () => {
     CLASS2_SHARED_BRAIN_ENABLED:'true', TALKORA_CLASS1_QWEN_PILOT:'true'
   }
   expect(() => validateVoiceRelease(config)).not.toThrow()
-  const universal = {...config, TALKORA_UNIVERSAL_VOICE_ENABLED:'true', TALKORA_SHARED_BRAIN_ENABLED:'true', TALKORA_REALTIME_STT_ENABLED:'true', TALKORA_UNIVERSAL_VOICE_LEVELS:'g04-l02', TALKORA_SHARED_BRAIN_LEVELS:'g04-l02'}
+  const universal = {...config, TALKORA_UNIVERSAL_VOICE_ENABLED:'true', TALKORA_SHARED_BRAIN_ENABLED:'true',
+    TALKORA_REALTIME_STT_ENABLED:'true', TALKORA_REALTIME_STT_PRODUCTION_APPROVED:'YES',
+    TALKORA_EXPECTED_BACKEND_REPLICAS:'1', TALKORA_UNIVERSAL_VOICE_LEVELS:'g04-l02',
+    TALKORA_SHARED_BRAIN_LEVELS:'g04-l02'}
   expect(() => validateVoiceRelease(universal)).not.toThrow()
   expect(() => validateVoiceRelease({...universal,TALKORA_UNIVERSAL_VOICE_LEVELS:'*'})).toThrow(/exact reviewed level allowlists/)
   expect(() => validateVoiceRelease({...universal,TALKORA_SHARED_BRAIN_LEVELS:'g04-l03'})).toThrow(/exact reviewed level allowlists/)
