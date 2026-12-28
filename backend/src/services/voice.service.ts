@@ -288,8 +288,12 @@ export const VoiceService = {
           !(class2DraftAcceptance ? ['sarvam', 'python-faster-whisper'] : ['sarvam']).includes(String(session.metadata?.recognitionProvider))) {
         throw ApiError.conflict('Record your answer in this voice session before submitting it')
       }
-      input.detectedLanguage = ['en-IN', 'hi-IN', 'mr-IN'].includes(String(session.metadata?.recognitionLanguage))
-        ? session.metadata?.recognitionLanguage as 'en-IN' | 'hi-IN' | 'mr-IN' : 'en-IN'
+      const savedLanguage=session.metadata?.recognitionLanguage
+      const recognizedLanguage=savedLanguage==='en-IN'||savedLanguage==='hi-IN'||savedLanguage==='mr-IN'
+        ? savedLanguage : undefined
+      // Universal realtime sessions use Sarvam auto detection. A missing
+      // provider language stays unknown; never trust a browser-supplied guess.
+      input.detectedLanguage=recognizedLanguage??(session.metadata?.voiceTransport?undefined:'en-IN')
     }
     // The code comes from Sarvam's single existing STT request. A missing or
     // ambiguous code leaves explicit spoken requests and conversation history
@@ -726,12 +730,19 @@ export const VoiceService = {
     const provider = getSpeechProvider()
     const result = await provider.transcribe({...input,detectLanguage:Boolean(session?.metadata?.voiceTransport)})
     if (session && result.available && result.transcript?.trim()) {
-      const language = (result as { languageCode?: string }).languageCode
-      const saved = await VoiceSession.updateOne({ _id: session._id, studentId, status: 'active' }, { $set: {
-        'metadata.recognizedTranscript': result.transcript.trim(), 'metadata.recognitionProvider': provider.name,
-        'metadata.recognitionLanguage': language || 'en-IN',
-      } })
-      if (!saved.matchedCount) throw ApiError.conflict('The recording was cancelled. Please record again.')
+      const language=(result as {languageCode?:string}).languageCode
+      const autoLanguage=Boolean(session.metadata?.voiceTransport)
+      const knownLanguage=language==='en-IN'||language==='hi-IN'||language==='mr-IN'?language:undefined
+      const saved=await VoiceSession.updateOne({_id:session._id,studentId,status:'active'},{
+        $set:{
+          'metadata.recognizedTranscript':result.transcript.trim(),
+          'metadata.recognitionProvider':provider.name,
+          ...(!autoLanguage?{'metadata.recognitionLanguage':knownLanguage||'en-IN'}:
+            knownLanguage?{'metadata.recognitionLanguage':knownLanguage}:{})
+        },
+        ...(autoLanguage&&!knownLanguage?{$unset:{'metadata.recognitionLanguage':1}}:{})
+      })
+      if(!saved.matchedCount)throw ApiError.conflict('The recording was cancelled. Please record again.')
     }
     return result
   },
