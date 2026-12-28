@@ -300,6 +300,11 @@ export const VoiceService = {
     const class1DemoTurn=activity?.activityKey?.startsWith('class1-l01-')===true
     if(class1DemoTurn){
       if(inputMode==='MIC'){
+        // Historical/incomplete sessions may not contain STT metadata. Fail closed
+        // before reading language or accepting any recording evidence.
+        if(!session.metadata) throw ApiError.conflict(activity?.activityKey==='class1-l01-v4-poem-full'
+          ? 'Record all five poem sections in order before submitting the finale.'
+          : 'Record your answer in this voice session before submitting it')
         if(activity?.activityKey==='class1-l01-v4-poem-full'){
           const submittedSections=input.transcript.split('\n').map(part=>part.replace(/\s+/g,' ').trim())
           const storedSections=session.metadata?.poemSections as Array<{digest?:unknown;provider?:unknown}>|undefined
