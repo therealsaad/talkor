@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 jest.mock('../../src/models/VoiceSession', () => ({ VoiceSession: { create: jest.fn(), findOne: jest.fn(), updateOne: jest.fn() } }))
 jest.mock('../../src/models/Activity', () => ({ Activity: { findById: jest.fn() } }))
 jest.mock('../../src/services/curriculum-access.service', () => ({
@@ -144,7 +144,7 @@ describe('KG pilot voice sessions', () => {
       }
       for(let index=0;index<5;index++){
         expect(writes[index][1].$push['metadata.poemSections']).toMatchObject({
-          digest:createHash('sha256').update(transcripts[index],'utf8').digest('hex'),
+          digest:createHmac('sha256',env.jwtSecret).update(transcripts[index],'utf8').digest('hex'),
           length:transcripts[index].length,provider:'sarvam',
         })
       }
