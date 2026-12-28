@@ -134,6 +134,10 @@ export async function prepareDistributedVoiceAdmission(){
  const url=(process.env.TALKORA_REDIS_URL||'').trim()
  if(!url.startsWith('redis://')&&!url.startsWith('rediss://'))
   throw new Error('TALKORA_REDIS_URL required for distributed voice admission')
+ if(env.isProd&&url.startsWith('redis://')&&process.env.TALKORA_REDIS_PRIVATE_NETWORK_APPROVED!=='YES')
+  throw new Error('Production Redis requires TLS or explicit private-network approval')
+ if(env.isProd&&!process.env.TALKORA_REDIS_VOICE_NAMESPACE?.trim())
+  throw new Error('Production requires an explicit voice Redis namespace')
  const instance=createClient({
   url,
   disableOfflineQueue:true,
