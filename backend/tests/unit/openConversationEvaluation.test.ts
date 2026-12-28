@@ -75,10 +75,10 @@ describe('open conversation evaluation', () => {
     ;(ActivityAttempt.exists as jest.Mock).mockResolvedValue(null)
     ;(MissJulieService.converse as jest.Mock).mockResolvedValue({message:'Wonderful trying!',emotion:'celebrating'})
     await VoiceService.submitTranscript('student-1',session._id,{
-      transcript:sections.join('\\n'),inputMode:'MIC',detectedLanguage:'en-IN',
+      transcript:sections.join('\n'),inputMode:'MIC',detectedLanguage:'en-IN',
     })
     expect(MissJulieService.converse).toHaveBeenCalledWith('student-1',expect.objectContaining({
-      message:sections.join('\\n'),preferredExplanationLanguage:'Marathi',inputMode:'MIC',
+      message:sections.join('\n'),preferredExplanationLanguage:'Marathi',inputMode:'MIC',
     }))
   })
 
@@ -96,7 +96,7 @@ describe('open conversation evaluation', () => {
     ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
     ;(Activity.findById as jest.Mock).mockReturnValue({select:async()=>activity})
     await expect(VoiceService.submitTranscript('student-1',session._id,{
-      transcript:['See me skip.','See me run.','I hear the bell.','I walk to school.','Hip hip hooray!'].join('\\n'),
+      transcript:['See me skip.','See me run.','I hear the bell.','I walk to school.','Hip hip hooray!'].join('\n'),
       inputMode:'MIC',
     })).rejects.toThrow('Record all five poem sections in order')
     expect(MissJulieService.converse).not.toHaveBeenCalled()
