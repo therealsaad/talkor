@@ -165,7 +165,7 @@ async function auditDatabase(client: MongoClient, databaseName: string) {
 
 async function main() {
   const { uri, host, selectedDatabase } = requiredUri()
-  const expectedDatabase = process.env.MONGODB_DATABASE?.trim() || 'talkora'
+  const expectedDatabase = process.env.MONGODB_DATABASE?.trim() || 'test'
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 15000 })
   try {
     await client.connect()

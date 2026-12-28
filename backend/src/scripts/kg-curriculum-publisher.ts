@@ -1,4 +1,5 @@
 import dotenv from 'dotenv'
+import { resolveMongoTarget } from '../config/mongo-target'
 import { MongoClient, ObjectId, type ClientSession } from 'mongodb'
 import { lessons as kgUnits } from '../curriculum/kg/lessons'
 import {
@@ -131,6 +132,8 @@ async function main() {
   const uri = process.env.MONGODB_URI
   if (!uri) throw new Error('MONGODB_URI is required. The publisher will not use an implicit database.')
   verifyExplicitMongoDatabase(uri, database)
+  const target = resolveMongoTarget(uri, process.env.NODE_ENV ?? 'development', process.env.MONGODB_DATABASE)
+  if (target.databaseName !== database) throw new Error('Publisher target does not match the verified database')
 
   // The native driver does not invoke Mongoose model initialization or create indexes.
   const client = new MongoClient(uri)

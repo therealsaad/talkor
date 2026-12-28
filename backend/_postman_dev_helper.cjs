@@ -13,7 +13,14 @@ if (!MONGODB_URI) { console.error('MONGODB_URI not set'); process.exit(1) }
 const KNOWN_CODE = 'DEMO'   // We will reset the chosen student to this code
 
 async function run() {
-  await mongoose.connect(MONGODB_URI)
+  // Never reset a classroom student's credentials. This old helper is reserved
+  // for an explicitly acknowledged local development fixture only.
+  if (process.env.NODE_ENV !== 'development' || !process.argv.includes('--allow-destructive-local-seed') ||
+      !/^mongodb:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/talkora-test$/.test(MONGODB_URI) ||
+      (process.env.MONGODB_DATABASE && process.env.MONGODB_DATABASE !== 'talkora-test')) {
+    throw new Error('Postman demo reset is disabled outside the explicit local talkora-test fixture')
+  }
+  await mongoose.connect(MONGODB_URI, { dbName: 'talkora-test', autoIndex: false, autoCreate: false })
 
   // ── 1. Find active school ──────────────────────────────────────────────────
   const schoolSchema = new mongoose.Schema({ code: String, status: String }, { collection: 'schools', strict: false })

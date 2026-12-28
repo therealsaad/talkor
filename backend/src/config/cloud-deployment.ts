@@ -1,6 +1,7 @@
 import {brainOrigin} from './voice-service-origins'
 import {buildCorsOptions} from './cors-options'
 import {productionClassroomSemanticConfiguration} from './semantic-runtime'
+import {resolveMongoTarget} from './mongo-target'
 
 type Check={name:string;passed:boolean}
 /** Config-only preflight. No credentials, URLs, DB connection, provider calls,
@@ -13,7 +14,9 @@ export function cloudDeploymentChecks(config:NodeJS.ProcessEnv):Check[]{
  add('production_environment',config.NODE_ENV==='production')
  add('jwt_secret',strong('JWT_SECRET'))
  add('service_secret',strong('TALKORA_SERVICE_KEY')&&config.JWT_SECRET?.trim()!==config.TALKORA_SERVICE_KEY?.trim())
- add('mongodb_uri',/^mongodb(?:\+srv)?:\/\//.test(config.MONGODB_URI||''))
+ try {
+  add('mongodb_uri',resolveMongoTarget(config.MONGODB_URI||'','production',config.MONGODB_DATABASE).canonicalAtlas)
+ } catch { add('mongodb_uri',false) }
  add('s3_configuration',['AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_REGION','AWS_S3_BUCKET'].every(present))
  add('sarvam_saaras',config.SPEECH_PROVIDER==='sarvam'&&config.SARVAM_STT_MODEL==='saaras:v4'&&present('SARVAM_API_KEY'))
  add('azure_voice',present('AZURE_SPEECH_KEY')&&present('AZURE_SPEECH_REGION')&&config.CONVERSATION_VOICE_PROVIDER==='azure')

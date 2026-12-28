@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import mongoose, { type ClientSession } from 'mongoose'
+import { resolveMongoTarget } from '../config/mongo-target'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Level } from '../models/Level'
 import { Lesson } from '../models/Lesson'
@@ -116,7 +117,8 @@ async function main() {
   const args = process.argv.slice(2)
   const uri = process.env.MONGODB_URI
   if (!uri || args.length > 1 || (args.length && args[0] !== '--apply')) throw Error('Invalid configuration')
-  await mongoose.connect(uri, { autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 })
+  const target = resolveMongoTarget(uri, process.env.NODE_ENV ?? 'development', process.env.MONGODB_DATABASE)
+  await mongoose.connect(uri, { dbName: target.databaseName, autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 })
   try {
     const result = await class2Release(args[0] === '--apply')
     console.log(JSON.stringify(result, null, 2))

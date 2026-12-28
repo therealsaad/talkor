@@ -1,5 +1,6 @@
 ﻿import mongoose from 'mongoose'
 import { env } from './src/config/env'
+import { connectDatabase } from './src/config/db'
 import { CurriculumClass } from './src/models/CurriculumClass'
 import { Level } from './src/models/Level'
 import { Lesson } from './src/models/Lesson'
@@ -14,7 +15,7 @@ import { helloPreviewPrompts } from './src/curriculum/spoken-v2/hello-preview'
 async function main() {
   const apply = process.argv.includes('--apply')
 
-  await mongoose.connect(env.mongodbUri)
+  await connectDatabase({ autoIndex: false })
 
   try {
     const grade = await CurriculumClass.findOne({

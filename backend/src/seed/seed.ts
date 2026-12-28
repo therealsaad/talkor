@@ -3,6 +3,7 @@ import {
   disconnectDatabase,
 } from '../config/db'
 import { env } from '../config/env'
+import { assertLegacySeedTarget } from '../config/mongo-target'
 import { logger } from '../utils/logger'
 import { hashPassword } from '../utils/password'
 import { generateCode } from '../utils/idGenerator'
@@ -468,6 +469,7 @@ const ACHIEVEMENTS = [
    ========================================================= */
 
 async function seed() {
+  assertLegacySeedTarget(env.mongodbUri, env.nodeEnv, process.argv.includes('--allow-destructive-local-seed'), process.env.MONGODB_DATABASE)
   await connectDatabase()
 
   logger.info(

@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import mongoose from 'mongoose'
+import { resolveMongoTarget } from '../config/mongo-target'
 import { writeFileSync, appendFileSync } from 'fs'
 import { Student } from '../models/Student'
 import { newUniquePin } from '../utils/student-pin'
@@ -9,7 +10,8 @@ async function main() {
   const apply = process.argv.includes('--apply')
   const uri = process.env.MONGODB_URI || process.env.MONGO_URI
   if (!uri) throw new Error('Set MONGODB_URI (or MONGO_URI) before running')
-  await mongoose.connect(uri)
+  const target = resolveMongoTarget(uri, process.env.NODE_ENV ?? 'development', process.env.MONGODB_DATABASE)
+  await mongoose.connect(uri, { dbName: target.databaseName, autoIndex: false, autoCreate: false })
   try {
     const candidates = await Student.find({ $or: [{ pinLookup: { $exists: false } }, { pinLookup: null }] }).select('_id schoolId fullName rollNumber grade').lean()
     console.log(`Students requiring PIN migration: ${candidates.length}`)
