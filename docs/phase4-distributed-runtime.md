@@ -25,16 +25,21 @@ TALKORA_DISTRIBUTED_VOICE_MAX_PER_SCHOOL=4
 
 When enabled, production must use `rediss://` unless the operator explicitly attests to an approved private network, and must supply a non-default environment-specific namespace. Use network ACLs and a dedicated Redis service/namespace per environment. Do not put Redis credentials in browser variables or logs.
 
-## Still process-local
+## Distributed realtime ticket and receipt state — OFF by default
 
-This increment does **not** migrate these short-lived records:
+A second opt-in flag moves one-use realtime tickets and signed recognition receipts into the same Redis service:
 
-- Realtime websocket ticket map and one-use ticket consumption.
-- Guided recognition receipt map.
-- Progressive audio handoff tickets and their cancellation state.
-- Any component still using an in-memory Map/Set for browser-to-backend session continuity.
+```env
+TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED=false
+TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED=false
+TALKORA_REDIS_STATE_ENCRYPTION_KEY=
+```
 
-Realtime issuer and upgrade must therefore still land on the same Node process. The new Redis lease prevents multiple replicas from exceeding the configured active voice limits, but it does not yet make a realtime session portable between replicas. Keep realtime and progressive features within their existing approved/single-instance constraints until the ticket/receipt migration and cross-replica tests are complete.
+When enabled, realtime state requires distributed voice admission and a canonical base64-encoded 32-byte AES-256-GCM key shared by every Node replica. Redis stores only AES-GCM ciphertext and HMAC-derived lookup keys; bearer JWTs, student identifiers, prompts and transcripts are never stored in plaintext. Receipt lookup keys are additionally bound to the SHA-256 scope of activity, step, authorization and prompt ticket. A wrong scope derives a different key and cannot consume the legitimate receipt.
+
+Tickets retain a 12-second Redis TTL; recognition receipts retain a 15-second TTL. Lua GET+DEL makes consume atomic across replicas. A token is one-use even when two replicas try to consume it at the same time. If Redis is unavailable, ticket acceptance fails closed; recognition receipt lookup returns to the existing REST STT recovery path. The flag remains OFF by default.
+
+**Progressive audio handoff tickets/cancellation remain process-local.** Until that separate state is migrated, progressive playback remains constrained to its current single-instance/development-only rules. Redis admission plus shared realtime tickets/receipts does not by itself certify multi-replica classroom capacity or production release.
 
 ## Acceptance tests
 
