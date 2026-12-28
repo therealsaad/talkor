@@ -55,6 +55,7 @@ test('all production realtime STT paths require voice guard, capacity approval a
  }
  expect(realtimeSttReleaseAllowed(true,sharedMultiReplica)).toBe(true)
  expect(realtimeSttReleaseAllowed(true,{...sharedMultiReplica,TALKORA_REDIS_STATE_ENCRYPTION_KEY:'bad'})).toBe(false)
+ expect(realtimeSttReleaseAllowed(true,{...sharedMultiReplica,TALKORA_REDIS_STATE_ENCRYPTION_KEY:'A'.repeat(10_000)})).toBe(false)
  expect(realtimeSttReleaseAllowed(true,{...sharedMultiReplica,TALKORA_PROGRESSIVE_SUPPORT_ENABLED:'true'})).toBe(false)
  expect(realtimeSttReleaseAllowed(true,{...sharedMultiReplica,TALKORA_GUIDED_PROGRESSIVE_ENABLED:'true'})).toBe(false)
  expect(guidedRealtimeReleaseAllowed(true,common)).toBe(false)
