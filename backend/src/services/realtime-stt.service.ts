@@ -214,16 +214,21 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             }else{
               const session=authorizedFinal.session
               if(!session){close(true);return}
+              const autoLanguage='autoLanguage' in authorizedFinal&&authorizedFinal.autoLanguage===true
+              const recognitionSet:Record<string,unknown>={
+                'metadata.recognizedTranscript':final.transcript,
+                'metadata.recognitionProvider':'sarvam',
+                // Fixed-language lessons retain their configured English default.
+                // Auto-language sessions preserve "unknown" rather than claiming English.
+                ...(!autoLanguage?{'metadata.recognitionLanguage':final.languageCode||'en-IN'}:
+                  final.languageCode?{'metadata.recognitionLanguage':final.languageCode}:{})
+              }
               const saved=await VoiceSession.updateOne({
                 _id:session._id,studentId:claimed.studentId,status:'active',
-                ...(('autoLanguage' in authorizedFinal&&authorizedFinal.autoLanguage)
-                  ?{'metadata.recognizedTranscript':{$exists:false}}:{})
+                ...(autoLanguage?{'metadata.recognizedTranscript':{$exists:false}}:{})
               },{
-                $set:{
-                  'metadata.recognizedTranscript':final.transcript,
-                  'metadata.recognitionProvider':'sarvam',
-                  'metadata.recognitionLanguage':final.languageCode||'en-IN'
-                }
+                $set:recognitionSet,
+                ...(autoLanguage&&!final.languageCode?{$unset:{'metadata.recognitionLanguage':1}}:{})
               })
               if(state!=='saving')return
               if(!saved.matchedCount){close(true);return}
