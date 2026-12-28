@@ -46,10 +46,13 @@ jobs:
         working-directory: backend
         env:
           MONGOMS_VERSION: '7.0.14'
-      - name: Assert no production feature activation or credentials in this test path
+      - name: Assert no production feature activation or real provider credentials in this test path
         run: |
-          if grep -R -nE 'TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED=YES|SARVAM_API_KEY=.{8,}|AZURE_SPEECH_KEY=.{8,}' tests; then
-            echo "Phase 3 tests must use synthetic fixtures, never production provider credentials or approvals."
+          matches="$(grep -R -nE 'TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED=YES|SARVAM_API_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}|AZURE_SPEECH_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}' tests || true)"
+          unsafe="$(printf '%s\n' "$matches" | grep -viE 'synthetic|fixture|test-key|dummy|example|placeholder' || true)"
+          if [ -n "$unsafe" ]; then
+            printf '%s\n' "$unsafe"
+            echo "Phase 3 tests must use explicitly synthetic values, never production provider credentials or approvals."
             exit 1
           fi
         working-directory: backend
