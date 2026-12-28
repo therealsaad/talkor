@@ -17,7 +17,7 @@ The existing active voice session and curriculum access are checked before issui
 
 ## Production release gate
 
-All flags remain OFF by default. In production the guided realtime endpoints additionally require `TALKORA_PRODUCTION_VOICE_GUARD=true`, `TALKORA_VOICE_CAPACITY_ENABLED=true`, `TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED=YES`, and `TALKORA_EXPECTED_BACKEND_REPLICAS=1`. This explicit operator attestation does not replace the existing student/school rollout, review, consent, origin and one-use ticket checks. Realtime ticket and receipt state is process-local; do not add replicas until session routing and ephemeral state have a tested shared implementation.
+All flags remain OFF by default. In production all realtime ticket/socket paths additionally require `TALKORA_PRODUCTION_VOICE_GUARD=true`, `TALKORA_VOICE_CAPACITY_ENABLED=true`, `TALKORA_REALTIME_STT_PRODUCTION_APPROVED=YES`, and `TALKORA_EXPECTED_BACKEND_REPLICAS=1`. Guided school activities require the extra `TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED=YES` attestation. This explicit operator attestation does not replace the existing student/school rollout, review, consent, origin and one-use ticket checks. Realtime ticket and receipt state is process-local; do not add replicas until session routing and ephemeral state have a tested shared implementation.
 
 ## Verification
 
