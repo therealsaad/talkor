@@ -14,6 +14,7 @@ import { getPronunciationProvider } from '../../src/providers/pronunciation'
 import { VoiceService } from '../../src/services/voice.service'
 
 describe('open conversation evaluation', () => {
+  beforeEach(() => jest.clearAllMocks())
   it('rejects Class 1 microphone transcripts that are not bound to the server STT result',async()=>{
     const session={
       _id:'class1-voice-1',studentId:'student-1',activityId:'activity-1',
