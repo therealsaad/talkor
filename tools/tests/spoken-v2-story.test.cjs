@@ -423,7 +423,7 @@ test('guided realtime speech reuses the authenticated transport without trusting
  assert.match(realtime,/verifyGuidedTicket\(access,ticket.guidedPrompt,\['prompt'\]\)/)
  assert.match(realtime,/finalMessage=\{type:'final',recognitionReceipt:receipt\}/)
  assert.match(realtime,/send\(peer,finalMessage\)/)
- assert.match(realtime,/!claimed.guidedPrompt && typeof event.text/)
+ assert.match(realtime,/if\(!claimed\.guidedPrompt&&typeof event\.text==='string'&&!claimed\.reviewPrompt/)
  assert.match(route,/consumeGuidedRecognitionReceipt\(contextScope,fields.recognitionReceipt\)/)
  assert.match(route,/realtime\?\{\.\.\.realtime,available:true\}:provider.transcribe/)
  assert.match(capture,/function beginCapture<T>/)
