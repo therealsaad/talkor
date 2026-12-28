@@ -44,6 +44,14 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
     if (config.TALKORA_SHARED_BRAIN_ENABLED !== 'true' || config.TALKORA_REALTIME_STT_ENABLED !== 'true') issues.push('universal voice requires shared brain and realtime STT')
     if ([...voice,...brain].some(key => !canonical.test(key)) || voice.some(key => !brain.includes(key))) issues.push('universal voice requires exact reviewed level allowlists')
   }
+  const distributedStateKey=(config.TALKORA_REDIS_STATE_ENCRYPTION_KEY||'').trim()
+  const decodedDistributedStateKey=Buffer.from(distributedStateKey,'base64')
+  const distributedStateReady=config.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED==='true'&&
+    config.TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED==='true'&&
+    decodedDistributedStateKey.length===32&&decodedDistributedStateKey.toString('base64')===distributedStateKey
+  const expectedReplicas=Number(config.TALKORA_EXPECTED_BACKEND_REPLICAS)
+  const replicaContract=expectedReplicas===1||
+    (Number.isInteger(expectedReplicas)&&expectedReplicas>1&&distributedStateReady)
   const guidedRealtimeRequested=config.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'||
     config.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED==='true'
   const realtimeRequested=config.TALKORA_REALTIME_STT_ENABLED==='true'||guidedRealtimeRequested
@@ -54,7 +62,7 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
   if(realtimeRequested){
     if(config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED!=='YES')issues.push('TALKORA_REALTIME_STT_PRODUCTION_APPROVED')
     if(config.TALKORA_VOICE_CAPACITY_ENABLED!=='true')issues.push('TALKORA_VOICE_CAPACITY_ENABLED')
-    if(config.TALKORA_EXPECTED_BACKEND_REPLICAS!=='1')issues.push('TALKORA_EXPECTED_BACKEND_REPLICAS=1 (realtime ticket/session affinity)')
+    if(!replicaContract)issues.push('TALKORA_EXPECTED_BACKEND_REPLICAS=1 unless encrypted distributed realtime state is enabled')
   }
   if(guidedRealtimeRequested){
     if(config.TALKORA_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_REALTIME_STT_ENABLED')
