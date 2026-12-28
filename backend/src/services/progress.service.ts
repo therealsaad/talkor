@@ -1802,7 +1802,43 @@ export const ProgressService = {
     levelId: string,
     xpReward: number,
   ) {
-    const progress = await this.getForStudent(studentId, classId)
+    for (let retry = 0; retry < 4; retry += 1) {
+      const session = await mongoose.startSession()
+      try {
+        try {
+          let result: any
+          await session.withTransaction(async () => {
+            result = await this._completeSpeakingLevelInTransaction(
+              studentId, classId, levelId, xpReward, session,
+            )
+          }, {
+            readConcern: { level: 'snapshot' },
+            writeConcern: { w: 'majority' },
+            readPreference: 'primary',
+          })
+          return result
+        } catch (error) {
+          if (isMongoTransactionUnsupported(error) && process.env.NODE_ENV !== 'production') {
+            return this._completeSpeakingLevelInTransaction(studentId, classId, levelId, xpReward)
+          }
+          if (isMongoDuplicateKeyError(error) && retry < 3) continue
+          throw error
+        }
+      } finally {
+        await session.endSession()
+      }
+    }
+    throw ApiError.conflict('Progress is busy; retry speaking-level completion.')
+  },
+
+  async _completeSpeakingLevelInTransaction(
+    studentId: string,
+    classId: string,
+    levelId: string,
+    xpReward: number,
+    session?: ClientSession,
+  ) {
+    const progress = await this.ensureProgress(studentId, classId, session)
     const levelProgress = progress.levels.find(item => item.levelId.toString() === levelId)
     if (!levelProgress || levelProgress.status === 'locked') {
       throw ApiError.activityUnavailable('Finish your previous level before completing this lesson')
@@ -1811,12 +1847,11 @@ export const ProgressService = {
 
     levelProgress.status = 'completed'
     levelProgress.completedAt ||= new Date()
-    await LearningEvent.create({
-      studentId,
-      type: 'level_completed',
-      levelId,
-    })
-    await this._unlockNextLevel(progress, classId, levelId)
+    await LearningEvent.create(
+      [{ studentId, type: 'level_completed', levelId }],
+      session ? { session } : {},
+    )
+    await this._unlockNextLevel(progress, classId, levelId, false, false, session)
 
     const reward = Number.isFinite(xpReward) ? Math.max(0, Math.round(xpReward)) : 0
     progress.xp += reward
@@ -1824,7 +1859,7 @@ export const ProgressService = {
     const now = new Date()
     progress.streak = computeDailyStreak(progress.streak, progress.lastActivityAt, now)
     progress.lastActivityAt = now
-    await progress.save()
+    await progress.save(session ? { session } : undefined)
     return progress
   },
 
