@@ -59,6 +59,7 @@ describe('review voice authorization',()=>{
   expect(reviewRealtimeAllowed(true,{...approved,TALKORA_EXPECTED_BACKEND_REPLICAS:'2'})).toBe(false)
   expect(reviewRealtimeAllowed(true,{...approved,TALKORA_REALTIME_STT_PRODUCTION_APPROVED:'NO'})).toBe(false)
   expect(reviewRealtimeAllowed(true,{...approved,TALKORA_REVIEW_REALTIME_STT_ENABLED:'false'})).toBe(false)
+  expect(reviewRealtimeAllowed(true,{...approved,TALKORA_REALTIME_STT_ENABLED:'false'})).toBe(false)
  })
 
  it('is explicitly off by default',()=>{
