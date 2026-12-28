@@ -79,12 +79,8 @@ jobs:
         working-directory: backend
       - name: Confirm distributed coordination stays opt-in in example config
         run: |
-          grep -q '^TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED=false
- .env.example
-          grep -q '^TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED=false
- .env.example
-          grep -q '^TALKORA_REDIS_STATE_ENCRYPTION_KEY=
- .env.example
-          grep -q '^TALKORA_REDIS_URL=
- .env.example
+          grep -Fqx 'TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED=false' .env.example
+          grep -Fqx 'TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED=false' .env.example
+          grep -Fqx 'TALKORA_REDIS_STATE_ENCRYPTION_KEY=' .env.example
+          grep -Fqx 'TALKORA_REDIS_URL=' .env.example
         working-directory: backend
