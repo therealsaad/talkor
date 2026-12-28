@@ -769,6 +769,7 @@ export const ProgressService = {
     studentId: string,
     classId: string,
     levelId: string,
+    session?: ClientSession,
   ) {
     const { isKGPilot, isClass1Demo } = await CurriculumAccessService.context(studentId)
     /*
@@ -778,6 +779,7 @@ export const ProgressService = {
       await this.ensureProgress(
         studentId,
         classId,
+        session,
       )
 
     /* =====================================================
@@ -812,6 +814,7 @@ export const ProgressService = {
         .select(
           '_id',
         )
+        .session(session ?? null)
         .lean()
 
     if (!level) {
@@ -845,25 +848,64 @@ export const ProgressService = {
    * → mistakes
    * → achievements
    */
-  async submitAttempt(input: {
-    studentId: string
-
-    activityId: string
-
-    answer: string
-
-    startedAt: Date
-
-    hintsUsed: number
-
-    idempotencyKey?: string
-
-    evaluation?: {
-      score: number
-
-      feedback?: string
+  async submitAttempt(input: SubmitAttemptInput) {
+    // Attempt, progress, events, mistakes, memory and achievements commit as
+    // one unit. Mongo retries write conflicts; the outer loop retries unique
+    // attemptNumber collisions after another replica commits first.
+    for (let collision = 0; collision < 6; collision += 1) {
+      const session = await mongoose.startSession()
+      try {
+        let result: any
+        try {
+          await session.withTransaction(async () => {
+            result = await this._submitAttemptInTransaction(input, session)
+          }, {
+            readConcern: { level: 'snapshot' },
+            writeConcern: { w: 'majority' },
+            readPreference: 'primary',
+          })
+          if (result === undefined) throw new Error('Progress transaction returned no result')
+          return result
+        } catch (error) {
+          // Standalone MongoDB is retained for local/test compatibility only.
+          // Production must use a replica-set/sharded deployment that supports
+          // transactions so an attempt can never commit without its progress.
+          if (isMongoTransactionUnsupported(error) && process.env.NODE_ENV !== 'production') {
+            return this._submitAttemptInTransaction(input)
+          }
+          if (isMongoDuplicateKeyError(error)) {
+            if (input.idempotencyKey) {
+              const existing = await ActivityAttempt.findOne({
+                studentId: input.studentId,
+                idempotencyKey: input.idempotencyKey,
+              }).lean()
+              if (existing) {
+                const progress = await Progress.findOne({
+                  studentId: input.studentId,
+                  classId: existing.classId,
+                })
+                if (!progress) throw new Error('Committed attempt is missing its progress document')
+                return {
+                  attempt: existing,
+                  progress,
+                  alreadyProcessed: true,
+                  xpAwarded: 0,
+                  score: existing.score,
+                }
+              }
+            }
+            if (collision < 5) continue
+          }
+          throw error
+        }
+      } finally {
+        await session.endSession()
+      }
     }
-  }) {
+    throw ApiError.conflict('Progress is busy; retry this attempt with the same idempotency key.')
+  },
+
+  async _submitAttemptInTransaction(input: SubmitAttemptInput, session?: ClientSession) {
     /* =====================================================
        ACTIVITY GRADE SECURITY
        ===================================================== */
