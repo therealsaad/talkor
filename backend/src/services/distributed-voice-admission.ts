@@ -26,10 +26,14 @@ redis.call('ZREMRANGEBYSCORE',KEYS[2],'-inf',now)
 if redis.call('GET',KEYS[3]) then return 0 end
 if redis.call('ZCARD',KEYS[1])>=tonumber(ARGV[1]) then return 0 end
 if redis.call('ZCARD',KEYS[2])>=tonumber(ARGV[2]) then return 0 end
-local expiry=now+tonumber(ARGV[3])
+local leaseTtl=tonumber(ARGV[3])
+local expiry=now+leaseTtl
 redis.call('ZADD',KEYS[1],expiry,ARGV[4])
 redis.call('ZADD',KEYS[2],expiry,ARGV[4])
-redis.call('SET',KEYS[3],ARGV[4],'PX',ARGV[3])
+-- Keep only bounded-lived empty sorted-set keys after the final lease leaves.
+redis.call('PEXPIRE',KEYS[1],leaseTtl*2)
+redis.call('PEXPIRE',KEYS[2],leaseTtl*2)
+redis.call('SET',KEYS[3],ARGV[4],'PX',leaseTtl)
 return 1
 `
 
@@ -44,6 +48,8 @@ if tonumber(globalExpiry)<=now or tonumber(schoolExpiry)<=now then return 0 end
 local expiry=now+tonumber(ARGV[2])
 redis.call('ZADD',KEYS[1],expiry,ARGV[1])
 redis.call('ZADD',KEYS[2],expiry,ARGV[1])
+redis.call('PEXPIRE',KEYS[1],tonumber(ARGV[2])*2)
+redis.call('PEXPIRE',KEYS[2],tonumber(ARGV[2])*2)
 redis.call('PEXPIRE',KEYS[3],ARGV[2])
 return 1
 `
