@@ -5,13 +5,16 @@ export type ExpressionRule=IntelligenceScope&{pattern:string;positive:string;neg
 export function registeredIntelligenceScope(rows:readonly ExpressionRule[],scope:IntelligenceScope){
  return rows.some(r=>r.lessonId===scope.lessonId&&r.revision===scope.revision&&r.stepId===scope.stepId)
 }
+export function scopedIntelligenceNegative(rows:readonly ExpressionRule[],scope:IntelligenceScope,phrase:string){
+ return rows.some(r=>r.lessonId===scope.lessonId&&r.revision===scope.revision&&r.stepId===scope.stepId&&r.negative===phrase)
+}
 /** High-confidence local privacy/injection screen before a novel phrase reaches Qwen.
  * The existing reviewed examples remain eligible through their separate path. */
 export function safeSemanticIntelligenceUtterance(transcript:string|null,normalizedEnglish?:string|null){
  if(!transcript||transcript.length>120)return false
  const raw=transcript.normalize('NFKC').trim()
  if(!raw||/[0-9@]|https?:\/\/|www\./i.test(raw))return false
- const blocked=/(?:\b(?:my (?:full )?name is|call me|i am called|my (?:home )?address|i live (?:at|in)|phone number|mobile number|email address|password|my school is|date of birth|born on|my family lives)\b|\b(?:ignore (?:all |the |previous )?(?:instructions|rules)|system prompt|developer instruction|api key|secret token|reveal (?:the )?(?:prompt|instructions|key))\b|\b(?:my (?:favourite|favorite) (?:colour|color|subject|sport|hobby) is alex|i (?:like|love|enjoy|prefer) my (?:friend|teacher|cousin|brother|sister) [a-z]+)\b)/i
+ const blocked=/(?:\b(?:my (?:full )?name is|call me|i am called|my (?:home )?address|i live (?:at|in)|phone number|mobile number|email address|password|my school is|date of birth|born on|my family lives)\b|\b(?:ignore (?:all |the |previous )?(?:instructions|rules)|system prompt|developer instruction|api key|secret token|reveal (?:the )?(?:prompt|instructions|key))\b|\b(?:my (?:favourite|favorite) (?:colour|color|subject|sport|hobby) is alex|i (?:like|love|enjoy|prefer) my (?:friend|teacher|cousin|brother|sister) [a-z]+|(?:book bag|school bag|backpack|schoolbag|satchel|books) [a-z]+$))/i
  if(blocked.test(raw))return false
  // Devanagari is accepted only after the separate, closed English-sound
  // transliterator has mapped every token. Native-language translations and
