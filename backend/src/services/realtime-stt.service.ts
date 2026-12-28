@@ -199,7 +199,8 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
           :tickets.get(key)??undefined
       }catch{close(true);return}
       tickets.delete(key)
-      if(!ticket||ticket.expires<=Date.now()||activeStudents.has(ticket.studentId)||
+      const expiredLocally=!distributedRealtimeStateEnabled()&&ticket?.expires!==undefined&&ticket.expires<=Date.now()
+      if(!ticket||expiredLocally||activeStudents.has(ticket.studentId)||
         activeStudents.size>=MAX_CONNECTIONS||!enabled()){close(true);return}
       activeStudents.add(ticket.studentId)
       ownsStudent = true
@@ -356,9 +357,9 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
 }
 /** The ticket endpoint uses the existing authenticated per-student rate limits.
  * Browser socket upgrades also require an allowed origin and a single-use ticket.
- * Redis admission coordinates active sockets across replicas when the opt-in
- * distributed flag is enabled. Ticket issuance and signed recognition receipts
- * remain process-local, so issuer/upgrade routing must still be sticky. */
+ * With distributed realtime state enabled, encrypted one-use tickets and signed
+ * recognition receipts are shared across Node replicas using atomic consume.
+ * Progressive audio handoff remains process-local until its separate migration. */
 export function attachRealtimeStt(server: Server,connectUpstream:UpstreamFactory=(url,options)=>new WS(url,options)): () => void {
   if (!enabled()) return () => undefined
   const wss = new WS.WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: false })
