@@ -1,0 +1,85 @@
+name: Phase 5 universal curriculum runtime contract
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/services/student-classroom-runtime.ts'
+      - 'backend/src/services/student-lesson-fast.service.ts'
+      - 'backend/tests/unit/studentClassroomRuntime.test.ts'
+      - 'backend/tests/unit/kgLessonResume.test.ts'
+      - 'backend/tests/integration/sequential110Levels.test.ts'
+      - 'backend/tests/integration/likesStudentRouting.test.ts'
+      - 'backend/tests/integration/coloursAuthenticatedProgress.test.ts'
+      - 'client/services/classroom-runtime.ts'
+      - 'client/services/curriculum-service.ts'
+      - 'client/app/student/lesson/[id]/page.tsx'
+      - 'client/app/student/continue/page.tsx'
+      - 'client/tests/classroom-runtime.test.mjs'
+      - 'client/features/lessons/registry.ts'
+      - 'client/features/lessons/grades/**/config.ts'
+      - 'tools/verify-110-levels.cjs'
+      - 'docs/phase5-universal-curriculum-runtime-audit.md'
+      - '.github/workflows/phase5-universal-curriculum-runtime.yml'
+
+jobs:
+  workspace-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify all 110 lesson workspaces and student/staff-preview boundaries
+        run: node tools/verify-110-levels.cjs
+      - name: Run staff-preview and Spoken V2 structural guards
+        run: node --test tools/tests/staff-preview-boundaries.test.cjs tools/tests/spoken-v2-scope.test.cjs tools/tests/spoken-v2-story.test.cjs
+
+  backend-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install frozen backend dependency graph
+        run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - name: Build complete backend
+        run: pnpm build
+        working-directory: backend
+      - name: Test versioned runtime builders and KG resume preservation
+        run: pnpm exec jest --runInBand tests/unit/studentClassroomRuntime.test.ts tests/unit/kgLessonResume.test.ts
+        working-directory: backend
+      - name: Verify sequential level unlock, direct-route authorization and Class 1 adapters
+        run: pnpm exec jest --runInBand tests/integration/sequential110Levels.test.ts tests/integration/likesStudentRouting.test.ts tests/integration/coloursAuthenticatedProgress.test.ts
+        working-directory: backend
+
+  client-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+      - name: Install frozen client dependency graph
+        run: pnpm install --frozen-lockfile
+        working-directory: client
+      - name: Test API-driven lesson and resume dispatch
+        run: node --test tests/classroom-runtime.test.mjs tests/lesson-registry.test.mjs tests/frontend-safety-contract.test.mjs
+        working-directory: client
+      - name: Build complete Next.js client
+        run: pnpm build
+        working-directory: client
