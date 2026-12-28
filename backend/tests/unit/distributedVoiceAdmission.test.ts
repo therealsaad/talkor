@@ -9,6 +9,7 @@ const redisUrl=process.env.TALKORA_REDIS_TEST_URL
 const integration=Boolean(redisUrl)
 jest.setTimeout(15_000)
 const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
+const makeNamespace=()=>`talkora:jest:{voice-${randomBytes(8).toString('hex')}}`
 
 async function waitFor(predicate:()=>Promise<boolean>,timeoutMs=1_000){
  const deadline=Date.now()+timeoutMs
@@ -49,7 +50,7 @@ describe('distributed voice capacity configuration',()=>{
   clientA.on('error',()=>undefined)
   clientB.on('error',()=>undefined)
   await Promise.all([clientA.connect(),clientB.connect()])
-  namespace=`talkora:jest:{voice-${randomBytes(8).toString('hex')}}`
+  namespace=makeNamespace()
   gateA=new RedisVoiceAdmission(clientA,namespace,5_000)
   gateB=new RedisVoiceAdmission(clientB,namespace,5_000)
  })
@@ -105,7 +106,7 @@ describe('distributed voice capacity configuration',()=>{
  })
 })
 
-(integration?describe:describe.skip)('distributed voice startup contract',()=>{
+;(integration?describe:describe.skip)('distributed voice startup contract',()=>{
  it('requires Redis and verifies Lua execution before acquiring a global lease',async()=>{
   const names=[
    'TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED','TALKORA_REDIS_URL',
@@ -113,6 +114,9 @@ describe('distributed voice capacity configuration',()=>{
   ] as const
   const saved=new Map(names.map(name=>[name,process.env[name]]))
   const namespace=makeNamespace()
+  const observer=createClient({url:redisUrl,disableOfflineQueue:true})
+  observer.on('error',()=>undefined)
+  await observer.connect()
   try{
    process.env.TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED='true'
    process.env.TALKORA_REDIS_URL=redisUrl
@@ -124,9 +128,10 @@ describe('distributed voice capacity configuration',()=>{
     {id:'preflight-student',schoolId:'preflight-school'},1,1)
    expect(release).toEqual(expect.any(Function))
    release!()
-   await waitFor(async()=>await clientA.zCard(namespace+':active')===0)
+   await waitFor(async()=>await observer.zCard(namespace+':active')===0)
   }finally{
    await closeDistributedVoiceAdmission()
+   if(observer.isOpen)observer.destroy()
    for(const name of names){
     const previous=saved.get(name)
     if(previous===undefined)delete process.env[name]
