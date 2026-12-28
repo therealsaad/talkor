@@ -6,20 +6,20 @@ export const config = {
   "grade": 0,
   "level": 6,
   "gradeLabel": "Kindergarten",
-  "title": "Family Words",
+  "title": "The Vowels",
   "editorialStatus": "draft",
   "studentPlayable": false,
-  "description": "Family Words — a distinct rainbow valley adventure for KG learners.",
+  "description": "A jungle-garden introduction to A, E, I, O and U, taught one at a time.",
   "syllabus": {
     "objectives": [
-      "Identify inclusive fictional family pictures using English words without asking for personal family details.",
-      "Listen to Miss Julie, attempt one word and practise a simple friendly greeting.",
-      "Review previous KG words and finish with short offline spoken homework."
+      "Recognize and speak the five English vowels in sequence.",
+      "Listen to Miss Julie model one displayed vowel, then repeat it into the microphone.",
+      "Advance only after the current vowel is correctly recognized."
     ],
     "skills": [
       "listening",
       "speaking",
-      "picture-recognition"
+      "letter-recognition"
     ],
     "boardReviewRequired": true,
     "sourceBook": null,
@@ -27,21 +27,21 @@ export const config = {
     "syllabusVerified": false
   },
   "experience": {
-    "themeId": "kg-06-family-words",
-    "world": "Rainbow Valley",
-    "sceneDescription": "sky bridges, color ribbons and clouds",
+    "themeId": "kg-06-vowel-garden",
+    "world": "Jungle Garden",
+    "sceneDescription": "Reuse the standalone jungle background and a CSS-built teaching board.",
     "layout": "big-board",
     "palette": {
-      "background": "#fcd2c2",
-      "backgroundDeep": "#e6bc91",
-      "primary": "#8f4225",
-      "secondary": "#5db853",
-      "accent": "#d4f536",
-      "ink": "#183246",
-      "surface": "#ffffff"
+      "background": "#eaf2d8",
+      "backgroundDeep": "#29553a",
+      "primary": "#9a5c2e",
+      "secondary": "#55a875",
+      "accent": "#f1bd45",
+      "ink": "#233b31",
+      "surface": "#fff9e8"
     },
-    "motif": "rainbow",
-    "animationMood": "bounce",
+    "motif": "leaves-and-vowels",
+    "animationMood": "gentle",
     "musicMood": "gentle-marimba",
     "useReducedMotionFallback": true,
     "minTouchTargetPx": 48
@@ -53,11 +53,11 @@ export const config = {
     "introRequired": true,
     "introMustComplete": true,
     "speechLanguage": "en-IN",
-    "beginnerHindiSupport": true,
+    "beginnerHindiSupport": false,
     "spontaneousFeedbackTTS": "azure-uncached",
-    "staticAudioStrategy": "s3-first-with-azure-fallback",
+    "staticAudioStrategy": "azure-uncached",
     "sendMicrophoneAudioToBackend": true,
-    "homeworkRequired": true
+    "homeworkRequired": false
   },
   "staffOnlyPreview": true
 } as const satisfies LevelDesignConfig

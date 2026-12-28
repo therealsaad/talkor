@@ -128,6 +128,15 @@ export function TeachingPreview({
   )
   return (
     <section aria-label="Miss Julie teaching-flow simulation">
+      {plan.config.grade === 0 && plan.config.level === 6 ? (
+        <p
+          className={styles.statusBadge}
+          role="status"
+          aria-label="Editorial status: Draft"
+        >
+          Editorial status: Draft · staff preview only · student access remains release-gated.
+        </p>
+      ) : null}
       <div className={styles.sectionHead}>
         <div>
           <span className={styles.eyebrow}>A TEACHING TURN, MADE VISIBLE</span>

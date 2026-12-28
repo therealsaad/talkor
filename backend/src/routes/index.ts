@@ -32,6 +32,9 @@ router.use('/auth', authRoutes)
 router.use('/schools', schoolRoutes)
 router.use('/teachers', teacherRoutes)
 router.use('/students', studentRoutes)
+// Mount before the authenticated root curriculum router: the Level 6 video
+// route is a short-lived bearer capability used by native <video> requests.
+router.use('/kg-continuation', kgContinuationRoutes)
 router.use('/', curriculumRoutes) // exposes /classes, /levels, /lessons, /activities
 router.use('/progress', progressRoutes)
 router.use('/achievements', achievementRoutes)
@@ -42,7 +45,6 @@ router.use('/voice', voiceRoutes)
 router.use('/kg-alphabet', kgAlphabetRoutes)
 router.use('/kg-level2-preview', kgLevel2PreviewRoutes)
 router.use('/kg-level2', kgLevel2StudentRoutes)
-router.use('/kg-continuation', kgContinuationRoutes)
 router.use('/kg-level3-preview', kgLevel3PreviewRoutes)
 router.use('/kg-level4-preview', kgLevel4PreviewRoutes)
 router.use('/kg-level5-preview', kgLevel5PreviewRoutes)

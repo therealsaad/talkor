@@ -12,6 +12,7 @@ export interface IStudent extends Document {
   authVersion: number
   grade: number // 0 = KG, 1-10 = grades
   kgAlphabetPilotEnabled?: boolean // school-admin-approved ABCD pilot only; independent of legacy KG drafts
+  kgLevel6ReleaseApproved?: boolean // school-admin approval required in addition to Level 5 completion
   className?: string // e.g. "4A" — display/section label, distinct from grade
   avatar?: string
   avatarType: 'BOY' | 'GIRL'
@@ -46,6 +47,7 @@ const studentSchema = new Schema<IStudent>(
     authVersion: { type: Number, default: 0 },
     grade: { type: Number, required: true, min: 0, max: 10 },
     kgAlphabetPilotEnabled: { type: Boolean, default: false },
+    kgLevel6ReleaseApproved: { type: Boolean, default: false },
     className: { type: String, trim: true },
     avatar: { type: String },
     avatarType: { type: String, enum: ['BOY', 'GIRL'], required: true, default: 'BOY' },

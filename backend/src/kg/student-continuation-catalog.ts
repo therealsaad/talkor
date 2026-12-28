@@ -1,6 +1,7 @@
 import { LEVEL3_LETTERS, LEVEL3_WORDS, LEVEL3_NARRATION, gradeLevel3Transcription, type Level3Letter } from './level3-content'
 import { LEVEL4_LETTERS, LEVEL4_WORDS, LEVEL4_NARRATION, gradeLevel4Transcription, type Level4Letter } from './level4-content'
 import { LEVEL5_LETTERS, LEVEL5_NARRATION, gradeLevel5Transcription, type Level5Letter } from './level5-content'
+import { LEVEL6_NARRATION, LEVEL6_VOWELS, LEVEL6_WORDS, gradeLevel6VowelTranscription, isLevel6Vowel } from './level6-vowel-content'
 
 /**
  * The only KG continuation lessons offered to opted-in student pilots.
@@ -10,13 +11,22 @@ import { LEVEL5_LETTERS, LEVEL5_NARRATION, gradeLevel5Transcription, type Level5
  */
 export const KG_CONTINUATION_LEVELS = [3, 4, 5] as const
 export type KGContinuationLevel = (typeof KG_CONTINUATION_LEVELS)[number]
-export function isKGContinuationLevel(value: number): value is KGContinuationLevel {
-  return KG_CONTINUATION_LEVELS.some((level) => level === value)
+export type KGPlayableContinuationLevel = KGContinuationLevel | 6
+export function isKGContinuationLevel(value: number): value is KGPlayableContinuationLevel {
+  return value === 6 || KG_CONTINUATION_LEVELS.some((level) => level === value)
 }
 
 const words5 = { W: 'wolf', X: 'xylophone', Y: 'yak', Z: 'zebra' } as const
 
-export function continuationLesson(level: KGContinuationLevel) {
+export function continuationLesson(level: KGPlayableContinuationLevel) {
+  if (level === 6) return {
+    level, title: 'The Vowels', letters: LEVEL6_VOWELS, words: LEVEL6_WORDS,
+    narration: LEVEL6_NARRATION as Readonly<Record<string, string>>,
+    grade: (raw: string, letter: string, uncertain: boolean) =>
+      isLevel6Vowel(letter)
+        ? gradeLevel6VowelTranscription(raw, letter, uncertain)
+        : 'incorrect' as const,
+  }
   if (level === 3) return { level, title: 'Letters K to P', letters: LEVEL3_LETTERS,
     words: LEVEL3_WORDS, narration: LEVEL3_NARRATION as Readonly<Record<string, string>>,
     grade: (raw: string, letter: string, uncertain: boolean) =>
@@ -31,7 +41,7 @@ export function continuationLesson(level: KGContinuationLevel) {
       gradeLevel5Transcription(raw, letter as Level5Letter, uncertain) }
 }
 
-export function getKGContinuationNarration(level: KGContinuationLevel, id: string): string | null {
+export function getKGContinuationNarration(level: KGPlayableContinuationLevel, id: string): string | null {
   const lesson = continuationLesson(level)
   if (!Object.prototype.hasOwnProperty.call(lesson.narration, id)) return null
   // Level 5's staff preview pictures use wolf/yak rather than whale/yo-yo.

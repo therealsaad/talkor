@@ -16,8 +16,39 @@ test('allowed origins and credentials behave exactly as before', () => {
   assert.equal(prod.credentials, true)
   assert.deepEqual(prod.exposedHeaders, ['X-KG-Feedback-Receipt', 'X-Class1-Feedback-Receipt', 'X-Request-Id'])
   const dev = buildCorsOptions({ clientUrl: 'http://localhost:3000', isProd: false })
-  assert.deepEqual(dev.origin, ['http://localhost:3000'], 'duplicates collapse and localhost is only added outside production')
+  assert.deepEqual(dev.origin, ['http://localhost:3000', 'http://localhost:3001'], 'development explicitly allows both local frontend ports')
   assert.ok(!buildCorsOptions({ clientUrl: 'https://x.in', isProd: true }).origin.includes('http://localhost:3000'))
+  assert.ok(!buildCorsOptions({ clientUrl: 'https://x.in', isProd: true }).origin.includes('http://localhost:3001'))
+})
+
+test('development preflights allow both localhost frontend ports with credentials while production excludes them', async () => {
+  const express = require('express')
+  const cors = require('cors')
+  const request = require('supertest')
+  const devApp = express()
+  devApp.use(cors(buildCorsOptions({ clientUrl: 'http://localhost:3000', isProd: false })))
+  devApp.post('/api/auth/school/login', (_req, res) => res.sendStatus(200))
+
+  for (const origin of ['http://localhost:3000', 'http://localhost:3001']) {
+    const response = await request(devApp)
+      .options('/api/auth/school/login')
+      .set('Origin', origin)
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type,authorization')
+      .expect(204)
+    assert.equal(response.headers['access-control-allow-origin'], origin)
+    assert.equal(response.headers['access-control-allow-credentials'], 'true')
+    assert.ok(response.headers['access-control-allow-methods'].includes('POST'))
+  }
+
+  const prodApp = express()
+  prodApp.use(cors(buildCorsOptions({ clientUrl: 'https://app.example.in', isProd: true })))
+  const blocked = await request(prodApp)
+    .options('/api/auth/school/login')
+    .set('Origin', 'http://localhost:3001')
+    .set('Access-Control-Request-Method', 'POST')
+    .expect(204)
+  assert.equal(blocked.headers['access-control-allow-origin'], undefined)
 })
 
 test('cross-origin teacher audio exposes the Class 1 receipt required to advance', async () => {

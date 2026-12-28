@@ -26,5 +26,6 @@ router.delete('/:id', StudentController.remove)
 router.post('/:id/deactivate', StudentController.deactivate)
 router.post('/:id/reset-code', StudentController.resetCode)
 router.patch('/:id/kg-alphabet-pilot', requireRole('SCHOOL_ADMIN'), StudentController.setKGAlphabetPilot)
+router.patch('/:id/kg-level6-release', requireRole('SCHOOL_ADMIN'), StudentController.setKGLevel6Release)
 
 export default router

@@ -1,25 +1,25 @@
-# Kindergarten Level 6 — staff authoring pack
+# Kindergarten Level 6 — vowel garden
 
-**Code:** `g00-l06` · **Status:** DRAFT / NOT STUDENT PLAYABLE · **Teacher approval:** required.
+**Code:** `g00-l06` · **Curriculum Studio status:** DRAFT · **Student release:** gated, not published by this preview.
 
 ## Curriculum
 
-Inclusive fictional people and family words; no questions about the student's household.
+Miss Julie introduces A, E, I, O and U in order. The student hears one displayed vowel, speaks it into the microphone, and advances automatically only after server-side recognition confirms the current vowel. Incorrect or unclear responses remain on the same vowel. There is no Next button or extra activity.
 
-This workspace now sources **eight original, concrete educator-review beats** from `../future-level-drafts.ts`. The pack includes a Miss Julie intro storyboard, original picture design briefs, target and review vocabulary, measurable evidence and short spoken homework. Teacher and school have not approved the content. It is neither a generated AI lesson nor a connected student progress engine yet.
+The student route and backend progression flow are implemented, but the lesson remains a draft. The staff preview at `/school/kg-preview/level-6` plays the real lesson without creating student progress; the separate Curriculum Studio editorial status is not publication. Non-production student access additionally requires `KG_LEVEL6_STUDENT_ENABLED=true`, the valid local video at `backend/private-media/kg/level-06/vowels-introduction.mp4`, same-school school-administrator approval, and completed Level 5. Production access is disabled.
 
-- `activities.ts` calls `kgFutureDraftActivities(6)`: every step is `approved:false`.
-- `config.ts` deliberately preserves `studentPlayable:false`, `syllabusVerified:false`, `boardReviewRequired:true`, and marks full intro required *before any future publication*.
-- `assets.json` contains no invented URLs; intro video, art, audio and browser playback remain uncreated and unverified.
-- `LevelExperience.tsx` is a staff-only preview, not the student route.
-- `interactions.ts` now permits the authored guided dialogue in the staff preview.
+- `activities.ts` contains five vowel-only staff review beats, all `approved:false`.
+- `config.ts` deliberately preserves `studentPlayable:false`, `syllabusVerified:false`, `boardReviewRequired:true`, and requires the complete introduction.
+- The student route reuses the standalone Level 5 jungle background and a CSS-built board. Existing apple, elephant and orange pictures are reused; igloo and umbrella illustrations remain missing.
+- `assets.json` records those existing assets and omissions. The supplied `D:\vowels.mp4.mp4` is byte-identical to the staged introduction. It is stored outside the public web root and streamed through the existing backend range service using a student watch ticket or a separate short-lived educator-preview ticket; no external video host is used.
+- `LevelExperience.tsx` remains a staff-only preview. The student route uses the separate authenticated continuation service.
+- The video service currently supports a fixed local file path for non-production only. Existing S3 infrastructure is for audio and no Level 6 video object is configured or assumed.
 
 ## Release blockers
 
-1. Teacher validates content against the actual KG school syllabus, safeguarding and required age-level understanding.
-2. Produce and approve an original full-screen video using the approved neutral Miss Julie character. Enforce an actual no-skip intro ticket on the server, not only the design flag.
-3. Produce real optimized illustrations, accessible alt text, voices, safe retries and listening/English-mastery rubrics. Never fabricate media paths.
-4. Implement and test authenticated server-owned activity sequence, new progress persistence and **correct + fully played voice feedback** before student unlock. One login must always resume first unfinished level, not allow URL bypass.
-5. Supervised lab acceptance: real microphone, Sarvam, appropriate bounded AI, Azure/approved TTS, no double XP, and next-day PIN resume.
+1. A KG teacher validates the vowels, pronunciations, examples, and sequence against the actual KG syllabus; the plan remains `syllabusVerified:false` until then.
+2. Keep production access disabled until the media packaging and release-approval workflow are reviewed for the production hosting environment.
+3. Produce and approve optimized, accessible igloo and umbrella illustrations, and review all reused images and animation/audio behavior.
+4. Complete supervised browser acceptance for microphone permissions, speech recognition, narration, retry/resume, and final completion before any student release.
 
-**Staff preview:** `/school/curriculum-studio/0/6`. KG6–10 remain locked in the authoritative student catalog and map.
+**Staff preview:** `/school/kg-preview/level-6` and `/school/curriculum-studio/0/6`. Both are staff-only; the lesson preview labels itself **Draft**, and Curriculum Studio reports editorial status and live school publication separately. Preview speech checks are ephemeral and do not update student progress. Level 6 is not listed on an unapproved student’s map. Do not enable it for production yet.

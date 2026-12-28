@@ -10,7 +10,11 @@ export const PREFLIGHT_MAX_AGE_SECONDS = 86400
 export function buildCorsOptions(input: { clientUrl: string; extraClientUrls?: string; isProd: boolean }) {
   const extra = (input.extraClientUrls || '').split(',').map((url) => url.trim()).filter(Boolean)
   return {
-    origin: Array.from(new Set([input.clientUrl, ...extra, ...(input.isProd ? [] : ['http://localhost:3000'])])),
+    origin: Array.from(new Set([
+      input.clientUrl,
+      ...extra,
+      ...(input.isProd ? [] : ['http://localhost:3000', 'http://localhost:3001']),
+    ])),
     credentials: true,
     // Final Class 1 audio must expose its signed receipt so the browser can
     // acknowledge playback and unlock the next scene across API origins.

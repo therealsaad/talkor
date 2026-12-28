@@ -8,10 +8,12 @@ function read(relativePath) {
 }
 
 test('five-digit PIN login is both restricted and submitted without persistent student storage', () => {
-  const login = read('../app/login/student/page.tsx')
+  const loginRoute = read('../app/login/student/page.tsx')
+  const login = read('../app/page.tsx')
   const service = read('../services/auth-service.ts')
   const api = read('../lib/api-client.ts')
 
+  assert.match(loginRoute, /redirect\('\/'\)/)
   assert.match(login, /\/\^\\d\{5\}\$\//)
   assert.match(login, /pattern="\[0-9\]\{5\}"/)
   assert.match(login, /replace\(\/\\D\/g, ''\)/)

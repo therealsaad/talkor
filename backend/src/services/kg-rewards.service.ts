@@ -2,7 +2,7 @@ import { Types } from 'mongoose'
 import { KGAlphabetProgress } from '../models/KGAlphabetProgress'
 import { KGContinuationProgress } from '../models/KGContinuationProgress'
 import { KGLevel2Progress } from '../models/KGLevel2Progress'
-import { continuationLesson } from '../kg/student-continuation-catalog'
+import { continuationLesson, type KGPlayableContinuationLevel } from '../kg/student-continuation-catalog'
 import { logger } from '../utils/logger'
 
 const LEVEL_NAMES: Record<number, string> = {
@@ -20,7 +20,7 @@ async function completedLevels(studentId: Types.ObjectId, schoolId: Types.Object
   if (level1?.currentIndex === 8) completed.add(1)
   if (level2?.currentIndex === 6 && level2.completedAt) completed.add(2)
   for (const row of continuation) {
-    if (row.completedAt && row.currentIndex === continuationLesson(row.level as 3 | 4 | 5).letters.length) {
+    if (row.completedAt && row.currentIndex === continuationLesson(row.level as KGPlayableContinuationLevel).letters.length) {
       completed.add(row.level)
     }
   }

@@ -16,7 +16,7 @@ import { KGLevel2Progress } from '../models/KGLevel2Progress'
 import { KGContinuationProgress } from '../models/KGContinuationProgress'
 import { ApiError } from '../utils/ApiError'
 import { Lesson } from '../models/Lesson'
-import { continuationLesson } from '../kg/student-continuation-catalog'
+import { continuationLesson, type KGPlayableContinuationLevel } from '../kg/student-continuation-catalog'
 import { teacherStudentFilter } from './teacher-student-access.service'
 import {
   LEARNING_PROGRESS_METRIC_DEFINITIONS,
@@ -240,7 +240,7 @@ async function kgVerifiedCompletions(
       levelNumber: 2, levelTitle: 'KG Level 2', source: 'kg_level2' as const,
     })),
     ...continuationRows
-      .filter((row) => row.currentIndex === continuationLesson(row.level as 3 | 4 | 5).letters.length)
+      .filter((row) => row.currentIndex === continuationLesson(row.level as KGPlayableContinuationLevel).letters.length)
       .map((row) => ({
         studentId: row.studentId, completedAt: row.completedAt!, levelId: `kg-continuation-l${row.level}`,
         levelNumber: row.level, levelTitle: `KG Level ${row.level}`, source: 'kg_continuation' as const,

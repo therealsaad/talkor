@@ -33,7 +33,7 @@ export const schoolEventsService = {
       from: from.toISOString(),
       to: to.toISOString(),
     })
-    return apiClient<SchoolEvent[]>(`/schools/events?${query.toString()}`)
+    return apiClient(`/schools/events?${query.toString()}`)
   },
 
   create(input: SchoolEventInput): Promise<SchoolEvent> {

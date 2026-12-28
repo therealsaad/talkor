@@ -82,16 +82,19 @@ test('old KG resume response cannot select a level or erase a newer login reques
   assert.equal(await b, '/student/kg')
 })
 
-test('failed KG resume can retry; unknown, external and KG6–10 routes fail closed', async () => {
+test('failed KG resume can retry; Level 6 is server-authorized and unknown, external, and future routes fail closed', async () => {
   const h = resumeHarness()
   const failed = h.next()
   h.requests[0].reject(Error('Offline'))
   await assert.rejects(failed, /Offline/)
-  for (const route of [undefined, '/student/kg/level-6', '/school/dashboard', 'https://example.test']) {
+  for (const route of [undefined, '/student/kg/level-7', '/school/dashboard', 'https://example.test']) {
     const retry = h.next()
     h.requests.at(-1).resolve({ nextStudentRoute: route })
     await assert.rejects(retry, /next lesson could not open/)
   }
+  const approvedLevel6 = h.next()
+  h.requests.at(-1).resolve({ nextStudentRoute: '/student/kg/level-6' })
+  assert.equal(await approvedLevel6, '/student/kg/level-6')
   h.setToken(null)
   const count = h.requests.length
   await assert.rejects(h.next(), /sign in/)
