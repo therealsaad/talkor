@@ -184,15 +184,18 @@ function decryptRealtimeState(value:string,key:Buffer):unknown{
  * and HMAC-derived keys from opaque random references, never bearer tokens or transcripts. */
 export class RedisRealtimeState{
  private readonly prefix:string
+ private readonly indexKey:Buffer
  constructor(private readonly redis:RedisClient,private readonly key:Buffer,namespace=redisNamespace()){
   if(key.length!==32)throw new Error('Realtime state encryption key must be 32 bytes')
   if((namespace.match(/\\{/g)||[]).length!==1||(namespace.match(/\\}/g)||[]).length!==1||
     namespace.indexOf('{')>namespace.indexOf('}'))throw new Error('Realtime state keys must share one Redis hash slot')
   this.prefix=namespace+':state:'
+  // Separate the lookup-key derivation from the AES-GCM encryption key.
+  this.indexKey=createHmac('sha256',key).update('talkora-realtime-state-index-v1').digest()
  }
  redisKey(kind:'ticket'|'recognition',id:string,scopeBinding=''){
   if(!/^[a-f0-9]{48}$/.test(id))throw new Error('Invalid realtime state reference')
-  const reference=createHmac('sha256',this.key).update(kind).update('\\0')
+  const reference=createHmac('sha256',this.indexKey).update(kind).update('\\0')
    .update(scopeBinding).update('\\0').update(id).digest('hex')
   return this.prefix+kind+':'+reference
  }
