@@ -138,12 +138,17 @@ test('novel Qwen paraphrases require the reviewed Grade 4 scope and intelligence
  }
 })
 
-test('Hinglish spoken-English variants are bounded transliterations, not native-language translations',()=>{
- const keys=['TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED'] as const
+test('Hinglish spoken-English variants are bounded transliterations, not native-language translations',async()=>{
+ const keys=['TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED',
+  'TALKORA_SEMANTIC_MULTILINGUAL_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED',
+  'TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY'] as const
  const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]))
  try{
-  process.env.TALKORA_GRADE4_SEMANTIC_ENABLED='true'
-  process.env.TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED='true'
+  Object.assign(process.env,{
+   TALKORA_GRADE4_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED:'true',
+   TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',
+   TALKORA_SEMANTIC_EVALUATION_MODE:'approve',TALKORA_SERVICE_KEY:'synthetic-semantic-bridge-key-000000',
+  })
   const prompt=likesPrompts[0]
   const step={id:prompt.id,text:prompt.question,targets:prompt.words,listenAfter:true,independent:false}
   const rubric=registeredValidationRubric(likesId,LIKES_SEMANTIC_REVISION,step)
@@ -151,7 +156,21 @@ test('Hinglish spoken-English variants are bounded transliterations, not native-
   const candidate=boundedRubricCandidate(rubric!,'आय एन्जॉय ब्लू द मोस्ट',true)
   expect(candidate).toEqual({phrase:'i enjoy blue the most',local:'uncertain'})
   expect(boundedRubricCandidate(rubric!,'मुझे नीला रंग पसंद है',true)).toBeNull()
+
+  const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
+   const {phrase,...scope}=JSON.parse(String(options?.body))
+   expect(phrase).toBe('i enjoy blue the most')
+   return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+  })
+  const result=await evaluateUniversalAnswer(likesId,LIKES_SEMANTIC_REVISION,step,
+   'आय एन्जॉय ब्लू द मोस्ट',new AbortController().signal)
+  expect(result).toEqual({verdict:'match',source:'QWEN_SEMANTIC'})
+  const native=await evaluateUniversalAnswer(likesId,LIKES_SEMANTIC_REVISION,step,
+   'मुझे नीला रंग पसंद है',new AbortController().signal)
+  expect(native).toEqual({verdict:'retry',source:'RULE'})
+  expect(fetcher).toHaveBeenCalledTimes(1)
  }finally{
+  jest.restoreAllMocks()
   for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key]}
  }
 })
