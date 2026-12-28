@@ -1,0 +1,55 @@
+name: Phase 3 realtime multilingual voice checks
+on:
+  pull_request:
+    paths:
+      - 'backend/src/services/realtime-stt.service.ts'
+      - 'backend/src/services/realtime-stt-protocol.ts'
+      - 'backend/src/services/voice-latency-context.ts'
+      - 'backend/src/services/voice-lifecycle.ts'
+      - 'backend/tests/unit/realtimeSttProtocol.test.ts'
+      - 'backend/tests/unit/voiceLifecycle.test.ts'
+      - 'backend/tests/unit/voiceLatencyContext.test.ts'
+      - 'backend/tests/unit/guidedRecognitionReceipts.test.ts'
+      - 'backend/tests/unit/guidedTurnAdmission.test.ts'
+      - 'backend/tests/unit/reviewVoiceTransport.test.ts'
+      - 'backend/tests/unit/azureFramedAudio.test.ts'
+      - 'backend/tests/unit/azureProgressiveAudio.test.ts'
+      - 'backend/tests/integration/coloursAuthenticatedProgress.test.ts'
+      - 'backend/.env.example'
+      - 'docs/guided-realtime-stt.md'
+      - '.github/workflows/phase3-realtime-voice.yml'
+jobs:
+  realtime-voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install locked backend dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - name: Type-check and build complete backend
+        run: pnpm build
+        working-directory: backend
+      - name: Run realtime protocol, release guard, receipts, admission and progressive Azure tests
+        run: pnpm exec jest --runInBand tests/unit/realtimeSttProtocol.test.ts tests/unit/voiceLifecycle.test.ts tests/unit/voiceLatencyContext.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/azureFramedAudio.test.ts tests/unit/azureProgressiveAudio.test.ts
+        working-directory: backend
+      - name: Run authenticated synthetic Sarvam WebSocket and Mongo integration test
+        run: pnpm exec jest --runInBand tests/integration/coloursAuthenticatedProgress.test.ts
+        working-directory: backend
+        env:
+          MONGOMS_VERSION: '7.0.14'
+      - name: Assert no production feature activation or credentials in this test path
+        run: |
+          if grep -R -nE 'TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED=YES|SARVAM_API_KEY=.{8,}|AZURE_SPEECH_KEY=.{8,}' tests; then
+            echo "Phase 3 tests must use synthetic fixtures, never production provider credentials or approvals."
+            exit 1
+          fi
+        working-directory: backend
