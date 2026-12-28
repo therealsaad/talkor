@@ -78,6 +78,35 @@ describe('KG pilot voice sessions', () => {
     }
   })
 
+  it('returns the same 2,000-character transcript that it stores as session evidence',async()=>{
+    const previousLanguage=env.sarvamSttLanguage
+    const session={_id:'voice-session-bounded',activityId,metadata:{}}
+    const rawTranscript='word '.repeat(500)
+    const configuredTranscribe=jest.fn().mockResolvedValue({
+      transcript:rawTranscript,available:true,provider:'sarvam',languageCode:'en-IN',
+    })
+    ;(env as any).sarvamSttLanguage='en-IN'
+    ;(VoiceSession.findOne as jest.Mock).mockResolvedValue(session)
+    ;(VoiceSession.updateOne as jest.Mock).mockResolvedValue({matchedCount:1})
+    ;(CurriculumAccessService.assertActivity as jest.Mock).mockResolvedValue({isClass1Demo:true})
+    ;(CurriculumAccessService.context as jest.Mock).mockResolvedValue({})
+    ;(getSpeechProvider as jest.Mock).mockReturnValue({name:'sarvam',transcribe:configuredTranscribe})
+    try{
+      const result=await VoiceService.transcribeAudio({
+        audioBase64:'YXVkaW8=',sessionId:'voice-session-bounded',
+      },studentId)
+      expect(result.transcript).toHaveLength(2000)
+      expect(VoiceSession.updateOne).toHaveBeenCalledWith(
+        {_id:'voice-session-bounded',studentId,status:'active'},
+        expect.objectContaining({$set:expect.objectContaining({
+          'metadata.recognizedTranscript':result.transcript,
+        })})
+      )
+    }finally{
+      ;(env as any).sarvamSttLanguage=previousLanguage
+    }
+  })
+
   it('keeps configured fixed Hindi when the provider omits a language code', async () => {
     const previousLanguage=env.sarvamSttLanguage
     const session={_id:'voice-session-fixed',activityId,metadata:{}}
