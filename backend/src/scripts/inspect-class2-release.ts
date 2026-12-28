@@ -1,48 +1,132 @@
-import { MongoClient } from 'mongodb'
+/** Class 2 spoken routing uses published levels with no active Lesson candidates. */
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import mongoose, { type ClientSession } from 'mongoose'
+import { CurriculumClass } from '../models/CurriculumClass'
+import { Level } from '../models/Level'
+import { Lesson } from '../models/Lesson'
+import { Activity } from '../models/Activity'
 import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registry'
-import { greetingsId } from '../curriculum/spoken-v2/greetings'
-import { homeId } from '../curriculum/spoken-v2/my-home'
-import { toysId } from '../curriculum/spoken-v2/toys-and-play'
+import toysIntro from '../curriculum/spoken-v2/toys-intro.json'
 
-// Deliberately avoid application startup, index synchronization and progress initialization.
-async function inspect() {
-  const uri = process.env.MONGODB_URI
-  if (!uri) throw new Error('Missing database configuration')
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 })
-  try {
-    const db = client.db()
-    const grades = await db.collection('curriculumclasses').find({ grade: 2, status: 'active' }).limit(2).toArray()
-    if (grades.length !== 1) throw new Error('Expected one active Class 2')
-    const levels = await db.collection('levels').find({
-      classId: grades[0]._id, number: { $in: [1, 2, 3] },
-    }).toArray()
-    const titles = ['Greetings and Manners', 'My Home', 'Toys and Play']
-    let previous: string | undefined
-    for (const [index, id] of [greetingsId, homeId, toysId].entries()) {
-      const number = index + 1
-      const unit = spokenTeachingRegistry.getUnit(id)
-      const matches = levels.filter(level => level.number === number)
-      const level = matches[0]
-      const issues: string[] = []
-      if (matches.length !== 1) issues.push('missing or duplicate level')
-      if (unit?.grade !== 2 || unit.level !== number) issues.push('registry mismatch')
-      if (level) {
-        if (level.title !== titles[index]) issues.push('title mismatch')
-        if (level.status !== 'active' || level.availability !== 'PUBLISHED') issues.push('unpublished')
-        if (level.requiredLevelId?.toString() !== previous) issues.push('prerequisite mismatch')
-        const count = await db.collection('lessons').countDocuments({ levelId: level._id, status: 'active' })
-        if (count) issues.push('active lesson records take precedence over spoken routing')
-      }
-      previous = level?._id.toString()
-      console.log({ number, release: unit?.releaseId, issues })
-      if (issues.length) process.exitCode = 1
+const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
+const read = (name: string) => readFileSync(resolve(__dirname, '../../..', name))
+const titles = ['Greetings and Manners', 'My Home', 'Toys and Play']
+
+function packages() {
+  return titles.map((title, index) => {
+    const number = index + 1
+    const key = 'g02-l0' + number
+    const unit = spokenTeachingRegistry.getUnit('spoken-v2-' + key)
+    const draft = JSON.parse(read('docs/class2-release-review/' + key + '.json').toString())
+    const source = read(draft.source).toString().replace(/\r\n/g, '\n')
+    const cards: { turns?: unknown[] }[] = JSON.parse(source)
+    if (!unit || unit.grade !== 2 || unit.level !== number || draft.title !== title ||
+        draft.grade !== 2 || draft.level !== number || draft.settings.experienceId !== unit.levelId ||
+        draft.settings.spokenV2Release !== unit.releaseId || draft.settings.narrationRevision !== unit.publishedRevision ||
+        draft.prerequisite !== (index ? 'spoken-v2-g02-l0' + index : null) ||
+        cards.length !== unit.prompts.length || draft.sessions !== cards.length ||
+        draft.turns !== cards.reduce((n, card) => n + (card.turns?.length ?? 1), 0) ||
+        hash(source) !== draft.sourceSha256 || hash(read(draft.intro)) !== draft.introSha256 ||
+        draft.introSeconds !== [90, 80, toysIntro.durationSeconds][index] ||
+        (index === 2 && (!toysIntro.accepted || draft.intro !== 'client/public' + toysIntro.source))) {
+      throw Error('Class 2 package mismatch: ' + key)
     }
+    return { number, title, release: unit.releaseId, revision: hash(JSON.stringify(draft)) }
+  })
+}
+
+async function inspect(session: ClientSession | null) {
+  const manifest = packages()
+  const grades = await CurriculumClass.find({ grade: 2 }).sort('_id').session(session).lean()
+  const grade = grades[0]
+  const levels = await Level.find({ classId: { $in: grades.map(g => g._id) } }).sort('number _id').session(session).lean()
+  const lessons = await Lesson.find({ levelId: { $in: levels.map(l => l._id) } })
+    .select('levelId status updatedAt').sort('_id').session(session).lean()
+  const activities = await Activity.find({ lessonId: { $in: lessons.map(l => l._id) } })
+    .select('lessonId status stage required core updatedAt').sort('_id').session(session).lean()
+  const blockers: string[] = []
+  if (grades.length > 1 || (grade && !['active','draft'].includes(grade.status))) blockers.push('Ambiguous class')
+  if (grade?.status === 'draft' && levels.some(l => ![1,2,3].includes(l.number) &&
+      l.status === 'active' && l.availability === 'PUBLISHED')) blockers.push('Activation would expose other levels')
+  const rows = manifest.map(({ number, title, release }) => {
+    const matches = levels.filter(l => l.number === number)
+    const level = matches[0]
+    const previous = levels.find(l => l.number === number - 1)
+    const candidates = lessons.filter(l => matches.some(m => m._id.equals(l.levelId)))
+    const linked = activities.filter(a => candidates.some(l => l._id.equals(a.lessonId)))
+    const counts = (rows: {status: string}[]) => ({ total: rows.length, active: rows.filter(r => r.status === 'active').length })
+    if (matches.length > 1 || (level && (level.title !== title || level.order !== number ||
+        !['active','draft'].includes(level.status) || !['UPCOMING','PUBLISHED'].includes(level.availability) ||
+        (level.requiredLevelId && !previous?._id.equals(level.requiredLevelId))))) {
+      blockers.push('Conflicting level ' + number)
+    }
+    if (counts(candidates).active) blockers.push('Active lessons override spoken route ' + number)
+    const required = linked.filter(a => a.status !== 'archived' && a.required !== false && a.core !== false)
+    if (required.length) blockers.push('Existing required activities need assessment reconciliation for level ' + number)
+    const action = !level ? 'create' : level.status === 'active' && level.availability === 'PUBLISHED' &&
+      (number === 1 || level.requiredLevelId) ? 'retain' : 'activate or link'
+    return { number, release, action, status: level?.status ?? 'missing', availability: level?.availability,
+      prerequisite: level?.requiredLevelId ? 'linked' : 'none', lessons: counts(candidates), activities: counts(linked),
+      lessonRecords: candidates.map(l => ({ id: l._id, status: l.status })),
+      activityRecords: linked.map(a => ({ id: a._id, lessonId: a.lessonId, status: a.status, stage: a.stage })) }
+  })
+  const snapshot = hash(JSON.stringify([mongoose.connection.host, mongoose.connection.port, mongoose.connection.name,
+    manifest, grades, levels, lessons, activities]))
+  return { grade, levels, manifest, report: { classStatus: grade?.status ?? 'missing', rows, blockers, snapshot } }
+}
+
+const gates = ['CURRICULUM', 'ASSESSMENT', 'MEDIA', 'DEVICE', 'PUBLICATION'] as const
+
+export async function class2Release(apply: boolean, approvals: NodeJS.ProcessEnv = process.env) {
+  const { report } = await inspect(null)
+  const pending = gates.filter(g => approvals['TALKORA_CLASS2_' + g + '_APPROVED'] !== report.snapshot)
+  if (!apply) return { ...report, pending }
+  if (pending.length || report.blockers.length) throw Error('Publication blocked by approvals or conflicting records')
+  await mongoose.connection.transaction(async session => {
+    const live = await inspect(session)
+    if (live.report.blockers.length || live.report.snapshot !== report.snapshot) throw Error('Release snapshot changed')
+    const grade = live.grade ?? await new CurriculumClass({ grade: 2, name: 'Class 2', order: 2 }).save({ session })
+    if (live.grade && live.grade.status !== 'active') {
+      await CurriculumClass.updateOne({ _id: grade._id, grade: 2 }, { $set: { status: 'active' } }, { session })
+    }
+    let requiredLevelId: mongoose.Types.ObjectId | undefined
+    for (const { number, title, release } of live.manifest) {
+      const existing = live.levels.find(l => l.number === number)
+      const fields = { status: 'active', availability: 'PUBLISHED', requiredLevelId }
+      if (!existing) {
+        const level = new Level({ classId: grade._id, number, title, order: number, unitNumber: number,
+          place: title, curriculumVersion: release, ...fields })
+        await level.save({ session })
+        requiredLevelId = level._id
+      } else {
+        if (existing.status !== 'active' || existing.availability !== 'PUBLISHED' ||
+            existing.requiredLevelId?.toString() !== requiredLevelId?.toString()) {
+          await Level.updateOne({ _id: existing._id, classId: grade._id }, { $set: fields }, { session, runValidators: true })
+        }
+        requiredLevelId = existing._id
+      }
+    }
+  })
+  return { ...(await inspect(null)).report, pending: [] }
+}
+
+async function main() {
+  const args = process.argv.slice(2)
+  const uri = process.env.MONGODB_URI
+  if (!uri || args.length > 1 || (args.length && args[0] !== '--apply')) throw Error('Invalid configuration')
+  await mongoose.connect(uri, { autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 })
+  try {
+    const result = await class2Release(args[0] === '--apply')
+    console.log(JSON.stringify(result, null, 2))
+    if (result.blockers.length || result.classStatus !== 'active' || result.rows.some(r => r.action !== 'retain')) process.exitCode = 1
   } finally {
-    await client.close()
+    await mongoose.disconnect()
   }
 }
 
-inspect().catch(() => {
-  console.error('Unable to inspect Class 2. Check database access and the active grade record.')
+if (require.main === module) main().catch(() => {
+  console.error('Class 2 release failed. Check database access, package integrity, preflight and approvals.')
   process.exitCode = 1
 })
