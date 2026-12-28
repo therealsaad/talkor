@@ -161,17 +161,15 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    const message=JSON.parse(raw)
    if(message.event==='audio_input')this.sample=Buffer.from(message.audio,'base64')[0]
    if(message.event==='speech_end'){
-    const final=()=>this.emit('message',Buffer.from(JSON.stringify({
+    // speech_end closes the utterance and yields transcript.final. It does not
+    // finish the Sarvam session.
+    this.emit('message',Buffer.from(JSON.stringify({
      event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'
     })),false)
-    const ended=()=>this.emit('message',Buffer.from(JSON.stringify({
-     event:'session.end',audio_duration_s:0.3
-    })),false)
-    // Cover both provider event orders; the client must receive one final only
-    // after the final transcript AND the Sarvam terminal session event.
-    if(this.sample===1){final();ended()}
-    else if(this.sample===2){ended();final()}
-    else {final();this.close();return} // missing session.end must never issue a receipt
+    if(this.sample===3)this.close() // missing session.end must never issue a receipt
+   }
+   if(message.event==='end'&&this.sample!==3){
+    this.emit('message',Buffer.from(JSON.stringify({event:'session.end',audio_duration_s:0.3})),false)
     this.close()
    }
   }
@@ -237,7 +235,7 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    expect(result.type).toBe('final');expect(result.recognitionReceipt).toMatch(/^[a-f0-9]{48}$/)
   }
   expect(aFinal.recognitionReceipt).not.toBe(bFinal.recognitionReceipt)
-  // A final transcript without Sarvam's terminal session.end is not complete.
+  // A final transcript without the explicit provider session.end is not complete.
   const incompleteTicket=(await ticketRequest(otherToken,bPrompt).expect(200)).body.data.ticket
   const incomplete=await connect(incompleteTicket)
   expect(await finish(incomplete.ws,3)).toEqual({type:'unavailable'})
