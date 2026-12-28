@@ -29,6 +29,20 @@ test('missing media credentials, insecure origins and additional replicas fail c
  expect(JSON.stringify(cloudDeploymentChecks(valid))).not.toContain(valid.JWT_SECRET)
 })
 
+test('multiple backend replicas require encrypted shared realtime state',()=>{
+ const multi={
+  ...valid,
+  TALKORA_EXPECTED_BACKEND_REPLICAS:'3',
+  TALKORA_DISTRIBUTED_VOICE_ADMISSION_ENABLED:'true',
+  TALKORA_DISTRIBUTED_REALTIME_STATE_ENABLED:'true',
+  TALKORA_REDIS_STATE_ENCRYPTION_KEY:Buffer.alloc(32,3).toString('base64'),
+ }
+ expect(cloudDeploymentChecks(multi).every(c=>c.passed)).toBe(true)
+ expect(()=>validateCloudDeployment(multi)).not.toThrow()
+ expect(cloudDeploymentChecks({...multi,TALKORA_REDIS_STATE_ENCRYPTION_KEY:'bad'})
+  .find(c=>c.name==='backend_replica_contract')?.passed).toBe(false)
+})
+
 test('cloud production cannot accidentally launch in shadow or with Class 2 evaluation disabled',()=>{
  expect(()=>validateCloudDeployment({...valid,TALKORA_SEMANTIC_EVALUATION_MODE:'shadow'})).toThrow(/semantic_authority/)
  expect(()=>validateCloudDeployment({...valid,TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED:'false'})).toThrow(/semantic_authority/)
