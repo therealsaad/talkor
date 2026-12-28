@@ -32,7 +32,7 @@ TALKORA_SEMANTIC_MULTILINGUAL_ENABLED=false
 TALKORA_ADAPTIVE_RETRY_ENABLED=false
 ```
 
-The corresponding Python service must have the matching Grade 4 and V2 flags. Node and Python must load identical registry content and revisions; the authenticated semantic-capabilities preflight compares registry fingerprints and effective flags.
+The corresponding Python service must have the matching Grade 4 and V2 flags. Node and Python must load identical registry content and revisions; the authenticated semantic-capabilities preflight compares registry fingerprints, effective flags, and explicit `semanticInputPolicy` / `semanticIntelligencePolicy` versions. Matching registry hashes alone are insufficient if the two services' screening or verdict prompts have drifted.
 
 The following are separate concerns and must not be inferred from the Phase 2 flags:
 - `TALKORA_SEMANTIC_EVALUATION_MODE=approve` is still required by the existing semantic approval path.
