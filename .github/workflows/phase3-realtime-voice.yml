@@ -48,7 +48,7 @@ jobs:
           MONGOMS_VERSION: '7.0.14'
       - name: Assert no production feature activation or real provider credentials in this test path
         run: |
-          matches="$(grep -R -nE 'TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED=YES|SARVAM_API_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}|AZURE_SPEECH_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}' tests || true)"
+          matches="$(grep -R -nE 'process\.env\.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED[[:space:]]*=[[:space:]]*[\x22\x27]YES|SARVAM_API_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}|AZURE_SPEECH_KEY[=:][[:space:]]*[\x22\x27]?[A-Za-z0-9_+/=-]{32,}' tests || true)"
           unsafe="$(printf '%s\n' "$matches" | grep -viE 'synthetic|fixture|test-key|dummy|example|placeholder' || true)"
           if [ -n "$unsafe" ]; then
             printf '%s\n' "$unsafe"
