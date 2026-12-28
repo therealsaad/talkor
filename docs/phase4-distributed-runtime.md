@@ -43,6 +43,19 @@ Tickets retain a 12-second Redis TTL; recognition receipts retain a 15-second TT
 
 **Progressive audio handoff tickets/cancellation remain process-local.** Multi-replica release is therefore rejected whenever `TALKORA_PROGRESSIVE_SUPPORT_ENABLED`, `TALKORA_GUIDED_PROGRESSIVE_ENABLED`, `TALKORA_REVIEW_PROGRESSIVE_ENABLED`, or `TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED` is enabled. Single-replica use is unchanged. Redis admission plus shared realtime tickets/receipts does not by itself certify multi-replica classroom capacity or production release.
 
+## MongoDB transactional learner progress
+
+The existing shared MongoDB rate-limit store remains in place. This Phase 4 increment also makes the canonical learner activity write transactionally consistent:
+
+- An activity attempt insert, progress aggregate update, completion events, mistake upsert/resolution, demonstrated-vocabulary memory and achievement progress/unlock writes share one Mongo transaction.
+- Concurrent activity submissions for one learner serialize through Mongo write-conflict retry; attempt-number unique-index collisions are retried after rereading committed state.
+- Replaying the same `idempotencyKey` returns the committed attempt without awarding XP or re-emitting completion events.
+- The separate speaking-level completion and XP/unlock path uses the same transactional pattern.
+- Production startup runs MongoDB `hello` topology preflight and refuses a standalone Mongo server. Replica sets and `mongos` are required so production can never silently drop to a non-atomic read/modify/save path.
+- Local/test standalone Mongo remains a compatibility-only fallback; the new concurrency tests use an in-memory single-node replica set and real transaction support.
+
+The new integration cases cover concurrent completion of different activities, concurrent attempts against the same activity/attempt-number index, and concurrent replay of a single idempotency key. Pool sizing is intentionally unchanged until the deployed Mongo tier, connection budget and replica count are measured. No index migration or production database operation is part of this PR.
+
 ## Acceptance tests
 
 The Phase 4 Node workflow uses an isolated Redis 7.4 service and two independent client connections to test:
@@ -63,7 +76,6 @@ These checks do not certify production Redis durability, failover, network topol
 2. Move progressive audio handoff tickets/cancellation coordination to shared state or prove they remain single-instance only.
 3. Verify all admission and cache Maps/Sets in both services; classify each as request-local, worker-local or distributed.
 4. Add dashboards/alerts for global active/queued/rejected/expired lease counts without student IDs or transcripts.
-5. Verify atomic MongoDB progress writes and idempotency under duplicate completion and retry.
 6. Measure MongoDB pool settings and indexes before changing them.
 7. Provision Redis with approved TLS/ACLs, environment-specific namespaces, eviction/availability policy, monitoring and a recovery drill only through a separately authorized infrastructure change.
 
