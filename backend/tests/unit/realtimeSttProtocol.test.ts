@@ -1,4 +1,4 @@
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, guidedRealtimeReleaseAllowed } from '../../src/services/realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, canonicalDetectedLanguage } from '../../src/services/realtime-stt-protocol'
 
 describe('Sarvam realtime STT protocol', () => {
   it('uses the same model with real PCM, manual boundaries and auto language', () => {
@@ -48,5 +48,15 @@ test('guided realtime requires production voice guard, capacity approval and sin
  expect(guidedRealtimeReleaseAllowed(true,{...approved,TALKORA_VOICE_CAPACITY_ENABLED:'false'})).toBe(false)
  expect(guidedRealtimeReleaseAllowed(true,{...approved,TALKORA_EXPECTED_BACKEND_REPLICAS:'2'})).toBe(false)
  expect(guidedRealtimeReleaseAllowed(true,{...approved,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'NO'})).toBe(false)
+})
+
+test('auto language stays unknown when Sarvam omits its detected language; fixed lessons retain configured English default',()=>{
+ expect(canonicalDetectedLanguage('hi-IN',true)).toBe('hi-IN')
+ expect(canonicalDetectedLanguage('mr-IN',true)).toBe('mr-IN')
+ expect(canonicalDetectedLanguage('en-IN',true)).toBe('en-IN')
+ expect(canonicalDetectedLanguage(undefined,true)).toBeUndefined()
+ expect(canonicalDetectedLanguage('unknown',true)).toBeUndefined()
+ expect(canonicalDetectedLanguage(undefined,false)).toBe('en-IN')
+ expect(canonicalDetectedLanguage('unknown',false)).toBe('en-IN')
 })
 
