@@ -63,8 +63,15 @@ The Phase 4 Node workflow uses an isolated Redis 7.4 service and two independent
 - per-school capacity and duplicate-student protection;
 - idempotent release and capacity recovery;
 - lease renewal beyond the initial TTL;
-- fail-closed behavior when Redis is not ready;
-- backend TypeScript build and existing guided-turn/realtime protocol tests.
+- encrypted ticket/receipt payloads, scope-bound lookup and atomic one-use consume;
+- fail-closed behavior when Redis or required encryption configuration is unavailable;
+- backend TypeScript build and existing guided-turn/realtime protocol contracts.
+
+The same workflow starts a one-node Mongo replica set and verifies transactional learner progress under concurrent requests:
+- two different activity completions update one Progress document without lost writes;
+- two submissions for one activity receive distinct attempt numbers after retry;
+- concurrent replay of one idempotency key commits one attempt, XP award and completion event;
+- production topology preflight detects replica-set support.
 
 The AI repository has corresponding Redis integration tests for global Qwen queue order, wait limits, cancellation, worker lease expiry and stale lease renewal.
 
@@ -72,11 +79,10 @@ These checks do not certify production Redis durability, failover, network topol
 
 ## Remaining Phase 4 work
 
-1. Move realtime one-use tickets and recognition receipts into Redis using atomic issue/consume semantics and short TTLs, with strict student/session binding.
-2. Move progressive audio handoff tickets/cancellation coordination to shared state or prove they remain single-instance only.
-3. Verify all admission and cache Maps/Sets in both services; classify each as request-local, worker-local or distributed.
-4. Add dashboards/alerts for global active/queued/rejected/expired lease counts without student IDs or transcripts.
-6. Measure MongoDB pool settings and indexes before changing them.
-7. Provision Redis with approved TLS/ACLs, environment-specific namespaces, eviction/availability policy, monitoring and a recovery drill only through a separately authorized infrastructure change.
+1. Move progressive audio handoff tickets and cancellation coordination to shared state, or keep those modes single-replica as the current release guard requires.
+2. Finish the map/set inventory across both services; classify remaining caches as request-local, worker-local or distributed.
+3. Add dashboards/alerts for global active/queued/rejected/expired lease counts without student IDs or transcripts.
+4. Measure MongoDB pool settings and indexes before changing them; do not increase pools until the deployed tier and replica connection budget are known.
+5. Provision Redis with approved TLS/ACLs, environment-specific namespaces, eviction/availability policy, monitoring and a recovery drill only through a separately authorized infrastructure change.
 
 No Redis instance is provisioned here. No live environment variables, secrets, database documents, student progress, S3 objects or deployed service were changed.
