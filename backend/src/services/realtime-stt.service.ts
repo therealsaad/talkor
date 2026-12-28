@@ -218,7 +218,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
           const final=pendingFinal
           // Re-authorize only after both provider terminal events are received.
           // This prevents a late final or provider close from writing partial state.
-          armTimeout(4_000)
+          armTimeout(10_000)
           void authorize(claimed).then(async authorizedFinal=>{
             if(state!=='saving')return
             let finalMessage:object
@@ -298,7 +298,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
             if(!pendingFinal){close(true);return}
             finalHandled=true
             state='saving'
-            armTimeout(4_000)
+            armTimeout(10_000)
             // Saaras v4 manual mode has two distinct boundaries:
             // speech_end finalizes this utterance; end finishes the session.
             // Drain session.end only after asking the provider to end.
@@ -316,7 +316,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
                event.audio_duration_s>=0&&event.audio_duration_s<=10){
               sessionAudioMs=Math.round(event.audio_duration_s*1000)
             }
-            armTimeout(4_000)
+            armTimeout(10_000)
             completeFinal()
           }
         })
