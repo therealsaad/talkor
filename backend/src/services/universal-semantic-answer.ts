@@ -1,5 +1,5 @@
 import intelligenceExpressions from '../curriculum/spoken-v2/semantic-intelligence-expressions.json'
-import {intelligenceEnabled,scopedIntelligenceCandidate,capIncompleteVerdict} from './semantic-intelligence'
+import {intelligenceEnabled,registeredIntelligenceScope,safeSemanticIntelligenceUtterance,scopedIntelligenceCandidate,capIncompleteVerdict} from './semantic-intelligence'
 import coloursLessonWideRegistry from '../curriculum/spoken-v2/semantic-colours-lesson-wide.json'
 import lessonWideRegistry from '../curriculum/spoken-v2/semantic-hello-lesson-wide.json'
 import likesLessonWideRegistry from '../curriculum/spoken-v2/semantic-likes-lesson-wide.json'
@@ -107,6 +107,11 @@ export function boundedRubricCandidate(r:Rubric|LessonWideRubric|DraftPracticeRo
  if((r.candidates as readonly string[]).includes(phrase))return {phrase,local:'uncertain' as const}
  if((r.partials as readonly string[]).includes(phrase))return {phrase,local:'partial' as const}
  if(composedPictureCandidate(r,phrase)||composedColourCandidate(r,phrase)||composedContextCandidate(r,phrase)||composedClassroomCandidate(r,phrase)||scopedIntelligenceCandidate(intelligenceExpressions,r,phrase,intelligenceEnabled()))return {phrase,local:'uncertain' as const}
+ // A registered semantic-intelligence scope may send unfamiliar wording to
+ // Qwen for a meaning-based verdict. Unknown lessons never inherit this path.
+ const scope={lessonId:r.lessonId,revision:r.revision,stepId:r.stepId}
+ if(intelligenceEnabled()&&registeredIntelligenceScope(intelligenceExpressions,scope)&&
+    safeSemanticIntelligenceUtterance(transcript))return {phrase,local:'uncertain' as const}
  return null
 }
 export function parseUniversalDecision(value:unknown,scope:Record<string,string>):UniversalVerdict|null{
