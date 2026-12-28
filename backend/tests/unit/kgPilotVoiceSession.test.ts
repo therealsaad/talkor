@@ -124,10 +124,10 @@ describe('KG pilot voice sessions', () => {
       expect(configuredTranscribe).toHaveBeenCalledWith({audioBase64:'YXVkaW8=',sessionId:'voice-session-fixed',detectLanguage:false})
       expect(VoiceSession.updateOne).toHaveBeenCalledWith(
         {_id:'voice-session-fixed',studentId,status:'active'},
-        expect.objectContaining({$set:expect.objectContaining({
-          'metadata.recognitionAutoLanguage':false,
-          'metadata.recognitionLanguage':'hi-IN',
-        })})
+        expect.objectContaining({
+          $set:expect.objectContaining({'metadata.recognitionLanguage':'hi-IN'}),
+          $unset:expect.objectContaining({'metadata.recognitionAutoLanguage':1}),
+        })
       )
     } finally {
       ;(env as any).sarvamSttLanguage=previousLanguage
