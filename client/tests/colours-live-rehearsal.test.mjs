@@ -38,10 +38,27 @@ test('canonical student lesson route selects Colours only after a grade-authoriz
 })
 
 test('completion offers a server-resolved next lesson and colours choreography remains scoped',async()=>{
- const [player,actor,css]=await Promise.all(['client/features/lessons/Class1AdventurePlayer.tsx','client/features/lessons/JulieGardenActor.tsx','client/features/lessons/julie-garden-actor.module.css'].map(read))
+ const [player,actor,css,studentView,art]=await Promise.all([
+  'client/features/lessons/Class1AdventurePlayer.tsx',
+  'client/features/lessons/JulieGardenActor.tsx',
+  'client/features/lessons/julie-garden-actor.module.css',
+  'client/features/lessons/grades/class-01/level-02/StudentColours.tsx',
+  'client/features/lessons/grades/class-01/level-02/ColourObjectArt.tsx',
+ ].map(read))
  assert.match(player,/guidedState&&guidedState.cursor===guidedState.total/)
+ assert.match(player,/\['spoken-v2-g01-l01','spoken-v2-g01-l02'\]\.includes\(plan\.levelId\)/)
  assert.match(player,/data-next-approved-level/)
  assert.match(player,/coloursChoreography=\{plan.levelId==='spoken-v2-g01-l02'\}/)
+ assert.match(player,/!hidePictureLabels&&pictureWords\.length===1\?presentation\.wordAccent\?\.\(pictureWords\[0\]\):undefined/)
  assert.match(actor,/data-julie-theme/)
+ assert.match(actor,/celebratingPose/)
+ assert.match(actor,/coloursChoreography&&phase==='feedback'\?celebratingPose/)
  assert.match(css,/prefers-reduced-motion:reduce/)
+ assert.match(css,/\.activeColourHalo\{display:none\}/)
+ assert.match(studentView,/initialGuidedState=\{initialGuidedState\}/)
+ assert.match(studentView,/autoStart=\{autoStart\}/)
+ for(const colour of ['red','blue','green','yellow','black','white','pink','orange','brown','purple']){
+  assert.match(art,new RegExp(`colour === '${colour}'`))
+ }
+ assert.doesNotMatch(art,/<text\b/i)
 })

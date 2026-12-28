@@ -14,11 +14,11 @@ type Actor = { role: string; id: string; schoolId?: string }
 
 // Only server-owned curriculum definitions can configure a release.
 export function classTwoPractice(config: {
-  number: 2 | 3; title: string; field: 'homePractice' | 'toysPractice'
+  number: 2 | 3; title: string; field: 'homePractice' | 'toysPractice' | 'homeReplay' | 'toysReplay'
   prefix: 'home' | 'toys'; prompts: TeachingPrompt[]
-  accepted: boolean; duration: number | null
+  accepted: boolean; duration: number | null; replayOnly?: boolean
 }) {
-  const {number, title, field, prefix, prompts, accepted, duration} = config
+  const {number, title, field, prefix, prompts, accepted, duration, replayOnly = false} = config
   async function scopeFor(actor?: Actor, allowCompleted = false) {
     if (!accepted || !duration || !Number.isFinite(duration) || duration <= 0) throw ApiError.forbidden()
     if (actor?.role !== 'STUDENT' || !actor.schoolId) throw ApiError.forbidden()
@@ -45,18 +45,20 @@ export function classTwoPractice(config: {
         ...chain.slice(0,-1).map(prerequisite => ({
           $elemMatch: {levelId: prerequisite._id, status: 'completed', completedAt: {$type: 'date'}},
         })),
-        {$elemMatch: {levelId: current._id, status: {$in: allowCompleted ? ['unlocked', 'in-progress', 'completed'] : ['unlocked', 'in-progress']}}},
+        {$elemMatch: {levelId: current._id, status: {$in: replayOnly
+          ? ['completed']
+          : allowCompleted ? ['unlocked', 'in-progress', 'completed'] : ['unlocked', 'in-progress']}}},
       ]},
     }
     return {filter, levelId: current._id, durationMs: duration * 1000, classId: grade._id.toString()}
   }
 
   async function readState(actor?: Actor, action: 'read'|'start'|'finish' = 'read', attempt?: unknown) {
-    const {filter, levelId, durationMs, classId} = await scopeFor(actor, action === 'read')
+    const {filter, levelId, durationMs, classId} = await scopeFor(actor, replayOnly || action === 'read')
     if (action === 'start') {
-      await Progress.updateOne({...filter, $or: [
+      await Progress.updateOne({...filter, ...(replayOnly ? {} : {$or: [
         {[field + '.watched']: {$ne: true}}, {[field + '.levelId']: {$ne: levelId}},
-      ]}, {$set: {[field]: {levelId, started: new Date(), watched: false, cursor: 0, attempt: randomUUID()}}})
+      ]})}, {$set: {[field]: {levelId, started: new Date(), watched: false, cursor: 0, attempt: randomUUID()}}})
     }
     if (action === 'finish') {
       if (typeof attempt !== 'string') throw ApiError.forbidden()
@@ -71,11 +73,11 @@ export function classTwoPractice(config: {
     const state = row[field]?.levelId?.equals(levelId) ? row[field] : undefined
     const cursor = state?.cursor ?? 0
     const levelStatus = row.levels.find(l => l.levelId.equals(levelId))?.status
-    if(levelStatus==='completed'&&(!state?.watched||cursor!==prompts.length))throw ApiError.forbidden()
+    if(!replayOnly&&levelStatus==='completed'&&(!state?.watched||cursor!==prompts.length))throw ApiError.forbidden()
     // A final signed ACK may have committed the cursor just before a process
     // restart or DB error. Reconcile that exact server-owned evidence on read,
     // without replaying speech or granting XP or premature completion.
-    if(state?.watched&&cursor===prompts.length&&levelStatus!=='completed'&&actor){
+    if(!replayOnly&&state?.watched&&cursor===prompts.length&&levelStatus!=='completed'&&actor){
       const progress=await ProgressService.getForStudent(actor.id,classId)
       const levelProgress=progress.levels.find(item=>item.levelId.equals(levelId))
       if(levelProgress&&['unlocked','in-progress'].includes(levelProgress.status)){
@@ -114,7 +116,7 @@ export function classTwoPractice(config: {
     verifyGuidedTicket(receipt,ticket,['accepted'])
     if(receipt.cursor>=0&&state.cursor===receipt.cursor+1&&state.cursor===prompts.length)return state
     if(state.sessionId!==id||state.cursor!==receipt.cursor)throw ApiError.forbidden()
-    const {filter, levelId} = await scopeFor(actor)
+    const {filter, levelId} = await scopeFor(actor, replayOnly)
     await Progress.updateOne({...filter, [field + '.levelId']: levelId,
       [field + '.watched']: true, [field + '.attempt']: state.attempt, [field + '.cursor']: state.cursor,
     }, {$inc: {[field + '.cursor']: 1}, $set:{[field+'.failedAttemptIds']:[]}})
@@ -127,7 +129,7 @@ export function classTwoPractice(config: {
   async function retryPractice(actor:Actor|undefined,id:string,attemptId?:string){
     const state=await checkTurn(actor,id)
     if(prompts[state.cursor].independent || state.cursor>=prompts.length-1)throw ApiError.forbidden()
-    const {filter,levelId}=await scopeFor(actor)
+    const {filter,levelId}=await scopeFor(actor, replayOnly)
     return practiceRetry(field,{...filter,[field+'.levelId']:levelId,[field+'.attempt']:state.attempt},state.cursor,id,attemptId)
   }
   return {readState, checkTurn, receiptFor, acknowledge, retryPractice}

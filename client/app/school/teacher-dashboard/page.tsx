@@ -28,7 +28,7 @@ type TeacherStudent = {
 }
 
 export default function TeacherDashboardPage() {
-  const { session } = useAuth()
+  const { session, role } = useAuth()
   const isKGTeacher = session?.user?.teacherScope === 'KG_A'
   const [students, setStudents] = useState<TeacherStudent[]>([])
   const [total, setTotal] = useState(0)
@@ -258,7 +258,7 @@ export default function TeacherDashboardPage() {
         {teachingCalendar?.classrooms.some((classroom) => classroom.grade === 4) && <section style={panelStyle}>
           <Link href="/school/classes/grade/4">Class 4 · Curriculum and lesson previews</Link>
         </section>}
-        {class2Authorized && <section id="class2-learning-map" style={panelStyle}>
+        {(class2Authorized || role === 'SCHOOL_ADMIN') && <section id="class2-learning-map" style={panelStyle}>
           <Class2LearningMap mode="staff" />
         </section>}
 

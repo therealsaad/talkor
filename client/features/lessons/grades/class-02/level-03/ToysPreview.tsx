@@ -17,6 +17,6 @@ export function ToysPreview() {
   return <StaffLesson lesson={lesson}/>
 }
 
-export function ToysLesson(props:{student?:boolean;cursor?:number}) {
+export function ToysLesson(props:{student?:boolean;cursor?:number;replay?:boolean}) {
   return <ClassTwoLesson lesson={lesson} {...props}/>
 }

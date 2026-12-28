@@ -3,7 +3,7 @@
   "status": "authored-assets-pending",
   "assetsRoot": "/lessons/class-04/level-02/",
   "introVideo": null,
-  "images": [],
+  "images": ["bazaar.webp", "illustrations.webp"],
   "animations": [],
   "audio": [],
   "music": null,
@@ -12,5 +12,5 @@
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "note": "Introduction pending. Staff rehearsal only."
 }

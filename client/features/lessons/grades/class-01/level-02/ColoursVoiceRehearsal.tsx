@@ -4,6 +4,7 @@ import {apiClient} from '@/lib/api-client'
 import {useLanguage} from '@/components/i18n/language-provider'
 import {useStoryVoice} from '../../../use-story-voice'
 import {JulieGardenActor} from '../../../JulieGardenActor'
+import {COLOUR_HEX as paints} from './ColourObjectArt'
 import styles from './rainbow-workshop.module.css'
 type Turn={id:string;sessionId:string;kind:string;cue:string;gesture:string;listenAfter:boolean;independent:boolean}
 const copy={
@@ -11,7 +12,6 @@ const copy={
  hi:{title:'मिस जूली • आवाज़ का अभ्यास',notice:'केवल शिक्षकों के लिए। लाइव Azure नमूने, स्वीकृत Priya ऑडियो नहीं। छात्र की प्रगति दर्ज नहीं होती। निजी जानकारी न दें।',unavailable:'आवाज़ का अभ्यास उपलब्ध नहीं है।',listen:'जूली को सुनो',speak:'सुनो और बोलो',stop:'रुको',next:'आगे',previous:'पीछे',retry:'कनेक्शन जाँचें',ready:'तैयार',loading:'तैयारी',speaking:'जूली बोल रही हैं',listening:'तुम्हारी बारी',thinking:'उत्तर जाँच रहे हैं',feedback:'अभ्यास सुना',error:'आवाज़ उपलब्ध नहीं',again:'फिर कोशिश करो'},
  mr:{title:'मिस ज्युली • आवाजाचा सराव',notice:'फक्त शिक्षकांसाठी. थेट Azure नमुने, मंजूर Priya ध्वनी नाहीत. विद्यार्थी प्रगती जतन होत नाही. वैयक्तिक माहिती देऊ नका.',unavailable:'आवाजाचा सराव उपलब्ध नाही.',listen:'ज्युलींना ऐका',speak:'ऐका आणि बोला',stop:'थांबा',next:'पुढे',previous:'मागे',retry:'कनेक्शन तपासा',ready:'तयार',loading:'तयारी',speaking:'ज्युली बोलत आहेत',listening:'तुमची पाळी',thinking:'उत्तर तपासत आहोत',feedback:'सराव ऐकला',error:'आवाज उपलब्ध नाही',again:'पुन्हा प्रयत्न करा'}
 } as const
-const paints:Record<string,string>={red:'#d83b48',blue:'#326bd4',green:'#24834b',yellow:'#f6cf3d',black:'#242531',white:'#ffffff',pink:'#e67cad',orange:'#ee862d',brown:'#865639',purple:'#8852c8'}
 export function ColoursVoiceRehearsal(){
  const {locale}=useLanguage()
  const t=copy[locale]
