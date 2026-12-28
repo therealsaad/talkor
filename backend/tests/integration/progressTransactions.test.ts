@@ -11,15 +11,19 @@ import {LearningEvent} from '../../src/models/LearningEvent'
 import {hashPassword} from '../../src/utils/password'
 import {ProgressService} from '../../src/services/progress.service'
 import {requireMongoTransactionSupport} from '../../src/config/mongo-transaction-support'
+import type {ICurriculumClass} from '../../src/models/CurriculumClass'
+import type {ILevel} from '../../src/models/Level'
+import type {ILesson} from '../../src/models/Lesson'
+import type {IActivity} from '../../src/models/Activity'
 
 jest.setTimeout(90_000)
 
 type CurriculumFixture={
- klass:Awaited<ReturnType<typeof CurriculumClass.create>>[number]
- level:Awaited<ReturnType<typeof Level.create>>[number]
- lesson:Awaited<ReturnType<typeof Lesson.create>>[number]
- first:Awaited<ReturnType<typeof Activity.create>>[number]
- second:Awaited<ReturnType<typeof Activity.create>>[number]
+ klass:ICurriculumClass
+ level:ILevel
+ lesson:ILesson
+ first:IActivity
+ second:IActivity
 }
 let curriculum:CurriculumFixture
 
