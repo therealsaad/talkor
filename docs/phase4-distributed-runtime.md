@@ -39,7 +39,7 @@ When enabled, realtime state requires distributed voice admission and a canonica
 
 Tickets retain a 12-second Redis TTL; recognition receipts retain a 15-second TTL. Lua GET+DEL makes consume atomic across replicas. A token is one-use even when two replicas try to consume it at the same time. If Redis is unavailable, ticket acceptance fails closed; recognition receipt lookup returns to the existing REST STT recovery path. The flag remains OFF by default.
 
-**Progressive audio handoff tickets/cancellation remain process-local.** Until that separate state is migrated, progressive playback remains constrained to its current single-instance/development-only rules. Redis admission plus shared realtime tickets/receipts does not by itself certify multi-replica classroom capacity or production release.
+**Progressive audio handoff tickets/cancellation remain process-local.** Multi-replica release is therefore rejected whenever `TALKORA_PROGRESSIVE_SUPPORT_ENABLED`, `TALKORA_GUIDED_PROGRESSIVE_ENABLED`, `TALKORA_REVIEW_PROGRESSIVE_ENABLED`, or `TALKORA_COLOURS_GUIDED_PROGRESSIVE_ENABLED` is enabled. Single-replica use is unchanged. Redis admission plus shared realtime tickets/receipts does not by itself certify multi-replica classroom capacity or production release.
 
 ## Acceptance tests
 
