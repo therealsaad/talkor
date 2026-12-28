@@ -10,6 +10,8 @@ on:
       - 'backend/tests/unit/semanticExpandedAcceptance.test.ts'
       - 'backend/tests/unit/universalSemanticAnswer.test.ts'
       - 'backend/tests/unit/likes.test.ts'
+      - 'backend/.env.example'
+      - 'docs/phase2-semantic-intelligence.md'
       - '.github/workflows/phase2-semantic-intelligence.yml'
 jobs:
   semantic-intelligence:
