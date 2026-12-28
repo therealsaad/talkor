@@ -184,31 +184,32 @@ function decryptRealtimeState(value:string,key:Buffer):unknown{
  * and HMAC-derived keys from opaque random references, never bearer tokens or transcripts. */
 export class RedisRealtimeState{
  private readonly prefix:string
- constructor(private readonly redis:RedisClient,namespace=redisNamespace(),private readonly key:Buffer){
+ constructor(private readonly redis:RedisClient,private readonly key:Buffer,namespace=redisNamespace()){
   if(key.length!==32)throw new Error('Realtime state encryption key must be 32 bytes')
   if((namespace.match(/\\{/g)||[]).length!==1||(namespace.match(/\\}/g)||[]).length!==1||
     namespace.indexOf('{')>namespace.indexOf('}'))throw new Error('Realtime state keys must share one Redis hash slot')
   this.prefix=namespace+':state:'
  }
- redisKey(kind:'ticket'|'recognition',id:string){
+ redisKey(kind:'ticket'|'recognition',id:string,scopeBinding=''){
   if(!/^[a-f0-9]{48}$/.test(id))throw new Error('Invalid realtime state reference')
-  const reference=createHmac('sha256',this.key).update(kind).update('\\0').update(id).digest('hex')
+  const reference=createHmac('sha256',this.key).update(kind).update('\\0')
+   .update(scopeBinding).update('\\0').update(id).digest('hex')
   return this.prefix+kind+':'+reference
  }
- async put(kind:'ticket'|'recognition',id:string,value:unknown,ttlMs:number){
+ async put(kind:'ticket'|'recognition',id:string,value:unknown,ttlMs:number,scopeBinding=''){
   if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
   if(!Number.isSafeInteger(ttlMs)||ttlMs<1000||ttlMs>120_000)throw new Error('Invalid realtime state TTL')
   try{
    const result=Number(await this.redis.eval(STATE_PUT,{
-    keys:[this.redisKey(kind,id)],arguments:[encryptRealtimeState(value,this.key),String(ttlMs)],
+    keys:[this.redisKey(kind,id,scopeBinding)],arguments:[encryptRealtimeState(value,this.key),String(ttlMs)],
    }))
    if(result!==1)throw new Error('Realtime state reference collision')
   }catch{throw new DistributedVoiceAdmissionUnavailable()}
  }
- async take<T=unknown>(kind:'ticket'|'recognition',id:string):Promise<T|null>{
+ async take<T=unknown>(kind:'ticket'|'recognition',id:string,scopeBinding=''):Promise<T|null>{
   if(!this.redis.isReady)throw new DistributedVoiceAdmissionUnavailable()
   try{
-   const sealed=await this.redis.eval(STATE_TAKE,{keys:[this.redisKey(kind,id)],arguments:[]})
+   const sealed=await this.redis.eval(STATE_TAKE,{keys:[this.redisKey(kind,id,scopeBinding)],arguments:[]})
    if(typeof sealed!=='string')return null
    return decryptRealtimeState(sealed,this.key) as T
   }catch{throw new DistributedVoiceAdmissionUnavailable()}
@@ -217,13 +218,13 @@ export class RedisRealtimeState{
 
 let realtimeState:RedisRealtimeState|undefined
 
-export async function storeDistributedRealtimeState(kind:'ticket'|'recognition',id:string,value:unknown,ttlMs:number){
+export async function storeDistributedRealtimeState(kind:'ticket'|'recognition',id:string,value:unknown,ttlMs:number,scopeBinding=''){
  if(!distributedRealtimeStateEnabled()||!realtimeState)throw new DistributedVoiceAdmissionUnavailable()
- await realtimeState.put(kind,id,value,ttlMs)
+ await realtimeState.put(kind,id,value,ttlMs,scopeBinding)
 }
-export async function consumeDistributedRealtimeState<T=unknown>(kind:'ticket'|'recognition',id:string):Promise<T|null>{
+export async function consumeDistributedRealtimeState<T=unknown>(kind:'ticket'|'recognition',id:string,scopeBinding=''):Promise<T|null>{
  if(!distributedRealtimeStateEnabled()||!realtimeState)throw new DistributedVoiceAdmissionUnavailable()
- return realtimeState.take<T>(kind,id)
+ return realtimeState.take<T>(kind,id,scopeBinding)
 }
 
 /** One deterministic limit set for every distributed voice path. A shared
@@ -248,7 +249,7 @@ export async function prepareDistributedVoiceAdmission(){
  if(!distributedVoiceAdmissionEnabled())return {enabled:false,coordination:'process-local'}
  if(admission&&client?.isReady){
   if(distributedRealtimeStateEnabled()&&!realtimeState)
-   realtimeState=new RedisRealtimeState(client,undefined,realtimeStateKeyMaterial())
+   realtimeState=new RedisRealtimeState(client,realtimeStateKeyMaterial())
   return {enabled:true,coordination:'redis-distributed'}
  }
  const url=(process.env.TALKORA_REDIS_URL||'').trim()
@@ -278,7 +279,7 @@ export async function prepareDistributedVoiceAdmission(){
   admission=new RedisVoiceAdmission(instance,undefined,
    capacityInt('TALKORA_GUIDED_ADMISSION_LEASE_MS',30_000,5_000,120_000))
   client=instance
-  if(distributedRealtimeStateEnabled())realtimeState=new RedisRealtimeState(instance,undefined,realtimeStateKeyMaterial())
+  if(distributedRealtimeStateEnabled())realtimeState=new RedisRealtimeState(instance,realtimeStateKeyMaterial())
   logger.info('Distributed voice admission ready')
   return {enabled:true,coordination:'redis-distributed'}
  }catch{
