@@ -126,7 +126,10 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  process.env.TALKORA_COLOURS_STUDENT_ENABLED='YES'
  expect((await availability().expect(200)).body.data.guidedState.cursor).toBe(0)
  expect(await StudentLessonFastService.next(String(a._id))).toMatchObject({lessonId:String(lesson._id),complete:false})
- expect(await StudentLessonFastService.lesson(String(a._id),String(lesson._id))).toMatchObject({experienceId:COLOURS_LEVEL,activities:[]})
+ expect(await StudentLessonFastService.lesson(String(a._id),String(lesson._id))).toMatchObject({
+  experienceId:COLOURS_LEVEL,activities:[],
+  runtime:{version:1,kind:'dedicated-page',page:'class1-colours',experienceId:'spoken-v2-g01-l02'},
+ })
  const journey=await StudentCurriculumService.get(String(a._id))
  expect(journey.units.find(u=>u.id===String(level1._id))).toMatchObject({status:'COMPLETED',progress:100})
  expect(journey.units.find(u=>u.id===String(level2._id))).toMatchObject({status:'CURRENT',progress:0})
