@@ -57,13 +57,20 @@ test('release guard rejects unsafe config without exposing secrets', () => {
   expect(() => validateVoiceRelease({...config,TALKORA_CLASS1_AI_URL:'https://brain.example.invalid'})).toThrow(/TALKORA_BRAIN_REMOTE_APPROVED/)
   expect(() => validateVoiceRelease({...config,TALKORA_CLASS1_AI_URL:'https://brain.example.invalid',TALKORA_BRAIN_REMOTE_APPROVED:'YES'})).not.toThrow()
   expect(() => validateVoiceRelease({...config,TALKORA_CLASS1_AI_URL:'http://brain.example.invalid',TALKORA_BRAIN_REMOTE_APPROVED:'YES'})).toThrow(/TALKORA_CLASS1_AI_URL/)
+  expect(() => validateVoiceRelease({...config,TALKORA_REALTIME_STT_ENABLED:'true'}))
+    .toThrow(/TALKORA_REALTIME_STT_PRODUCTION_APPROVED/)
   expect(() => validateVoiceRelease({...config,TALKORA_GUIDED_REALTIME_STT_ENABLED:'true'}))
-    .toThrow(/TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED/)
-  const guidedRealtime={...config,TALKORA_GUIDED_REALTIME_STT_ENABLED:'true',
-    TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'YES',TALKORA_EXPECTED_BACKEND_REPLICAS:'1'}
+    .toThrow(/TALKORA_REALTIME_STT_PRODUCTION_APPROVED/)
+  const baseRealtime={...config,TALKORA_REALTIME_STT_ENABLED:'true',
+    TALKORA_REALTIME_STT_PRODUCTION_APPROVED:'YES',TALKORA_EXPECTED_BACKEND_REPLICAS:'1'}
+  expect(() => validateVoiceRelease(baseRealtime)).not.toThrow()
+  const guidedRealtime={...baseRealtime,TALKORA_GUIDED_REALTIME_STT_ENABLED:'true',
+    TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'YES'}
   expect(() => validateVoiceRelease(guidedRealtime)).not.toThrow()
   expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_EXPECTED_BACKEND_REPLICAS:'2'}))
     .toThrow(/TALKORA_EXPECTED_BACKEND_REPLICAS=1/)
+  expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'NO'}))
+    .toThrow(/TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED/)
   expect(() => validateVoiceRelease({...guidedRealtime,TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED:'true',
     TALKORA_GUIDED_REALTIME_STT_ENABLED:'false'})).toThrow(/TALKORA_GUIDED_REALTIME_STT_ENABLED/)
   try { validateVoiceRelease({...config, TALKORA_CLASS1_AI_URL:'https://private-host/secret'}) }
