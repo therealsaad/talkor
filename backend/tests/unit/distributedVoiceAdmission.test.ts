@@ -4,6 +4,7 @@ import {RedisVoiceAdmission} from '../../src/services/distributed-voice-admissio
 
 const redisUrl=process.env.TALKORA_REDIS_TEST_URL
 const integration=Boolean(redisUrl)
+jest.setTimeout(15_000)
 const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
 
 async function waitFor(predicate:()=>Promise<boolean>,timeoutMs=1_000){
@@ -55,10 +56,12 @@ async function waitFor(predicate:()=>Promise<boolean>,timeoutMs=1_000){
 
   releaseA!()
   releaseA!()
+  await waitFor(async()=>await clientB.zCard(namespace+':active')===1)
   const releaseC=await gateB.acquire({id:'student-b',schoolId:'school-a'},2,1)
   expect(releaseC).toEqual(expect.any(Function))
   releaseB!()
   releaseC!()
+  await waitFor(async()=>await clientB.zCard(namespace+':active')===0)
  })
 
  it('renews active leases beyond their initial expiry until the owner releases',async()=>{
@@ -78,6 +81,6 @@ async function waitFor(predicate:()=>Promise<boolean>,timeoutMs=1_000){
   const gate=new RedisVoiceAdmission(offline,namespace+':offline',5_000)
   await expect(gate.acquire({id:'student',schoolId:'school'},1,1))
    .rejects.toThrow('Distributed voice admission unavailable')
-  offline.destroy()
+  if(offline.isOpen)offline.destroy()
  })
 })
