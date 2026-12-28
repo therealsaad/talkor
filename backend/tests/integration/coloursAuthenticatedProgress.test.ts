@@ -110,7 +110,14 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  await request(app).get(route+'/availability').expect(401)
  await availability(signToken({sub:String(school._id),schoolId:String(school._id),role:'SCHOOL_ADMIN'})).expect(403)
  await availability().expect(403) // L1 locked
- expect((await StudentLessonFastService.next(String(a._id))).lessonId).toBe(String(hello._id))
+ const nextHello=await StudentLessonFastService.next(String(a._id))
+ expect(nextHello).toMatchObject({
+  lessonId:String(hello._id),runtime:{version:1,kind:'lesson',lessonId:String(hello._id),activityId:null},
+ })
+ expect(await StudentLessonFastService.lesson(String(a._id),String(hello._id))).toMatchObject({
+  runtime:{version:1,kind:'spoken-story',experienceId:'spoken-v2-g01-l01'},
+  spokenV2Practice:{experienceId:'spoken-v2-g01-l01'},
+ })
  await expect(StudentLessonFastService.lesson(String(a._id),String(lesson._id))).rejects.toThrow()
  await GuidedClassroomProgress.create([{_id:teachingId(a),cursor:guidedSteps.length},{_id:teachingId(b),cursor:guidedSteps.length}])
  await availability().expect(403) // L2 not published
