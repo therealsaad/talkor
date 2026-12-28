@@ -403,6 +403,7 @@ async submitTranscript(
     mode: 'fast' | 'accurate' = 'fast',
     sessionId?: string,
     timingId?: string,
+    sectionIndex?: number,
   ): Promise<VoiceTranscription> {
     if (!audio.size) throw new Error('The recording is empty. Please try again.')
     markLabSpeechActivity()
@@ -420,6 +421,7 @@ async submitTranscript(
     if (Number.isFinite(durationMs)) form.append('durationMs', String(Math.round(durationMs!)))
     form.append('mode', mode)
     if (sessionId) form.append('sessionId', sessionId)
+    if (sectionIndex !== undefined) form.append('sectionIndex', String(sectionIndex))
 
     const token = getStoredToken()
     let response: Response
