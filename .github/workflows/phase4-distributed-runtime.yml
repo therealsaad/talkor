@@ -10,7 +10,10 @@ on:
       - 'backend/src/services/achievement.service.ts'
       - 'backend/src/services/voice.service.ts'
       - 'backend/src/services/guided-recognition-receipts.ts'
+      - 'backend/src/services/guided-progressive-reply.ts'
       - 'backend/src/services/guided-turn-admission.ts'
+      - 'backend/src/routes/spoken-v2-voice-handlers.ts'
+      - 'backend/src/routes/spoken-v2-colours-guided.routes.ts'
       - 'backend/src/services/realtime-stt.service.ts'
       - 'backend/src/config/mongo-transaction-support.ts'
       - 'backend/src/routes/spoken-v2-colours-guided.routes.ts'
@@ -33,7 +36,10 @@ on:
       - 'backend/src/services/achievement.service.ts'
       - 'backend/src/services/voice.service.ts'
       - 'backend/src/services/guided-recognition-receipts.ts'
+      - 'backend/src/services/guided-progressive-reply.ts'
       - 'backend/src/services/guided-turn-admission.ts'
+      - 'backend/src/routes/spoken-v2-voice-handlers.ts'
+      - 'backend/src/routes/spoken-v2-colours-guided.routes.ts'
       - 'backend/src/services/realtime-stt.service.ts'
       - 'backend/src/config/mongo-transaction-support.ts'
       - 'backend/src/routes/spoken-v2-colours-guided.routes.ts'
@@ -83,7 +89,7 @@ jobs:
         run: pnpm build
         working-directory: backend
       - name: Verify Redis admission across independent clients and voice paths
-        run: pnpm exec jest --runInBand tests/unit/distributedVoiceAdmission.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/realtimeSttProtocol.test.ts
+        run: pnpm exec jest --runInBand tests/unit/distributedVoiceAdmission.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/guidedProgressiveReply.test.ts tests/unit/realtimeSttProtocol.test.ts
         working-directory: backend
       - name: Verify Mongo transaction concurrency and progress idempotency
         run: pnpm exec jest --runInBand tests/integration/progressTransactions.test.ts
