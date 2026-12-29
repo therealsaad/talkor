@@ -83,7 +83,9 @@ export async function apiClient<T = any>(
   options: RequestInit = {}
 ): Promise<T> {
   const token = getStoredToken()
-  const requestPage = typeof window === 'undefined' ? '' : window.location.pathname
+  const lessonRoute = /^\/students\/me\/lessons\/[^/?]+(?:\?|$)/.test(endpoint) ||
+    /^\/spoken-v2-student\//.test(endpoint) || /^\/(voice|ai)\//.test(endpoint)
+  const requestPage = lessonRoute && typeof window !== 'undefined' ? window.location?.pathname || '' : ''
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
 
   const headers: Record<string, string> = { ...(options.headers as Record<string, string>) }
@@ -132,10 +134,8 @@ export async function apiClient<T = any>(
 
   // Only successful, authorized lesson traffic can start or sustain a learning
   // timer. Never emit a response body, transcript, token or learner identifier.
-  const lessonRoute = /^\/students\/me\/lessons\/[^/?]+(?:\?|$)/.test(endpoint) ||
-    /^\/spoken-v2-student\//.test(endpoint) || /^\/(voice|ai)\//.test(endpoint)
   const availability = typeof data.data === 'object' && data.data !== null && 'available' in data.data && data.data.available === false
-  if (lessonRoute && !availability && token && typeof window !== 'undefined' && requestPage === window.location.pathname && token === getStoredToken()) {
+  if (lessonRoute && requestPage && !availability && token && typeof window !== 'undefined' && requestPage === window.location?.pathname && token === getStoredToken()) {
     window.dispatchEvent(new CustomEvent(LEARNING_ACTIVITY_EVENT, { detail: { path: requestPage } }))
   }
   return data.data as T
