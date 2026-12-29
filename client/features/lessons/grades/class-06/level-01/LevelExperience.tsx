@@ -100,7 +100,7 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
           <div role="status">{done&&skipped?'Rehearsal finished · Some practice skipped':status}
             {listening && <div className={s.wave} aria-hidden="true">{voice.levels.map((v,i)=><i key={i} style={{height:4+v*15}}/>)}</div>}
           </div>
-          {phase==='retry' && !last && voice.failedAttempts>=3 && <button onClick={()=>{setSkipped(true);setIndex(i=>i+1)}}>Next</button>}
+          {phase==='retry' && !!card.model && !last && voice.failedAttempts>=3 && <button onClick={()=>{setSkipped(true);setIndex(i=>i+1)}}>{locale==='mr'?'वगळा':locale==='hi'?'छोड़ें':'Skip'}</button>}
           {retry && !voice.staffVoiceDisabled && <button type="button" onClick={()=>{
             if(availabilityFailed){auto.current=true;voice.recheck()}
             else void voice.start('practice',false)

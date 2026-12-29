@@ -124,7 +124,7 @@ export function OpinionLesson({student=false,cursor=0,failedAttempts=0,onSkip}:{
   },[available,phase,voice])
   const hints=recovery[locale]
   const retry=availabilityFailed||phase==='error'||phase==='retry'
-  const canSkip=phase==='retry'&&student&&card.model!==null&&voice.failedAttempts>=3&&Boolean(onSkip)
+  const canSkip=phase==='retry'&&card.model!==null&&voice.failedAttempts>=3&&(student?Boolean(onSkip):!last)
   const status=availabilityFailed||problem==='service'?t[4]:problem==='permission'?
     needsGesture?t[1]:device==='denied'?t[2]:device==='missing'?hints[1]:hints[2]:problem==='silence'?t[3]:
     phase==='listening'?t[7]+' · '+t[0]:phase==='thinking'?'…':voice.messageKind==='feedback'?voice.message:t[1]
@@ -171,6 +171,12 @@ export function OpinionLesson({student=false,cursor=0,failedAttempts=0,onSkip}:{
             }}><RotateCcw size={18}/>{needsGesture?hints[0]:t[6]}</button>}
           {canSkip &&
             <button className={styles.skip} disabled={skipPending} onClick={async()=>{
+              if(!student){
+                voice.stop()
+                auto.current=true
+                setIndex(index+1)
+                return
+              }
               if(!onSkip||skipPending)return
               voice.stop()
               setSkipPending(true)
