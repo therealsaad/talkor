@@ -643,7 +643,7 @@ function hasDemoData(): boolean {
 export interface FastLessonPackage {
   previousLessonId?: string
   spokenV2Practice?: {lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
-  studentRoute?: '/student/likes-and-dislikes'
+  studentRoute?: '/student/likes-and-dislikes' | '/student/describing-people'
   grade: number
   experienceId?: string
   class2ChapterIntroduction?: string

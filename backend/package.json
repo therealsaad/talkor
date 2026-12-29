@@ -8,6 +8,8 @@
     "check:colours:qwen": "tsx src/scripts/check-colours-qwen.ts",
     "check:colours:production": "tsx src/scripts/check-colours-production.ts",
     "narration:colours": "tsx src/scripts/spoken-v2-hello-narration.ts --colours-draft --all",
+    "narration:describing-people": "tsx src/scripts/describing-people-priya-audio.ts --all",
+    "publish:describing-people": "tsx src/scripts/publish-describing-people.ts",
     "smoke:class1-azure-voice": "tsx src/scripts/smoke-class1-azure-voice-e2e.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",

@@ -1,0 +1,257 @@
+import { createHash } from 'node:crypto'
+import data from './describing-people.json'
+import { SPOKEN_PRIYA_VOICE } from './fixed-narration-manifest'
+
+export type DescribingPeopleLocale = 'en' | 'hi' | 'mr'
+export type DescribingPeopleTurnProfile = 'short-sentence' | 'conversational' | 'multi-sentence' | 'assessment'
+export type DescribingPeopleSentenceMode = 'demo' | 'guided' | 'independent' | 'assessment'
+
+export type DescribingPeopleSession = (typeof data.sessions)[number]
+export type DescribingPeopleCharacter = (typeof data.characters)[number]
+export type DescribingPeopleCoreWord = (typeof data.coreVocabulary)[number]
+
+export const DESCRIBING_PEOPLE_LEVEL_ID = 'spoken-v2-g05-l01'
+export const DESCRIBING_PEOPLE_REVISION = data.revision
+export const DESCRIBING_PEOPLE_DATA = data
+
+/** Canonical S3 object key for a pre-generated Priya v7 narration clip. */
+export function buildDescribingPeopleAudioKey(id: string, text: string, revision = DESCRIBING_PEOPLE_REVISION) {
+  const textHash = createHash('sha256').update(text).digest('hex')
+  const output = `${id}-${textHash.slice(0, 16)}.wav`
+  const s3Key = `spoken-v2/class-05/level-01/narration/${revision}/${SPOKEN_PRIYA_VOICE}/${output}`
+  return { textHash, output, s3Key, voice: SPOKEN_PRIYA_VOICE }
+}
+
+const CORE_WORD_SET = new Set(data.coreVocabulary.map(w => w.word.toLowerCase()))
+const EXTENDED_WORD_SET = new Set(data.extendedVocabulary.map(w => w.word.toLowerCase()))
+
+export function getDescribingPeopleSession(sessionId: string): DescribingPeopleSession | undefined {
+  return data.sessions.find(s => s.id === sessionId)
+}
+
+export function getListeningBudget(profile: DescribingPeopleTurnProfile) {
+  switch (profile) {
+    case 'short-sentence':
+      return { silenceAfterSpeechMs: 1800, noSpeechTimeoutMs: 9000, maxDurationMs: 12000 }
+    case 'conversational':
+      return { silenceAfterSpeechMs: 2400, noSpeechTimeoutMs: 10000, maxDurationMs: 12000 }
+    case 'multi-sentence':
+      return { silenceAfterSpeechMs: 3200, noSpeechTimeoutMs: 11000, maxDurationMs: 12000 }
+    case 'assessment':
+      return { silenceAfterSpeechMs: 3600, noSpeechTimeoutMs: 12000, maxDurationMs: 12000 }
+  }
+}
+
+export type MultiSentenceRubricResult = {
+  verdict: 'correct' | 'partial' | 'grammar_improvable' | 'retry' | 'unclear'
+  accepted: boolean
+  decisionSource: 'DETERMINISTIC_FALLBACK' | 'QWEN_SEMANTIC'
+  wordCount: number
+  sentenceCount: number
+  coreWordsUsed: string[]
+  extendedWordsUsed: string[]
+  charactersMentioned: string[]
+  grammarSignals: {
+    hasIsOrAre: boolean
+    hasHasOrHave: boolean
+    hasComparative: boolean
+    hasThan: boolean
+    hasConnector: boolean
+    hasBecause: boolean
+    hasBoth: boolean
+  }
+  rubric: {
+    vocabulary: { score: number; status: 'scored' }
+    grammar: { score: number; status: 'scored' }
+    fluency: { score: number | null; status: 'unverified' | 'scored' }
+    pronunciation: { score: null; status: 'unverified'; note: string }
+  }
+  strengths: string[]
+  focusSkill: string
+  feedbackMessage: string
+  suggestedExample: string | null
+}
+
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9\s'.!?,-]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function countSentences(raw: string): number {
+  const parts = raw
+    .split(/[.!?]+|\b(?:and also|also|then)\b/gi)
+    .map(p => p.trim())
+    .filter(p => p.split(/\s+/).length >= 3)
+  return Math.max(parts.length, raw.trim().split(/\s+/).length >= 5 ? 1 : 0)
+}
+
+/**
+ * Deterministic evidence evaluator for Class 5 Level 1.
+ * Used as fallback when Qwen is unreachable and to compute objective
+ * text-derived rubric signals. NEVER fabricates pronunciation scores!
+ */
+export function evaluateDescribingPeopleDeterministic(
+  session: DescribingPeopleSession,
+  rawTranscript: string,
+  locale: DescribingPeopleLocale = 'en',
+  timingEvidence?: { durationMs?: number; pauseCount?: number },
+): MultiSentenceRubricResult {
+  const cleaned = normalize(rawTranscript)
+  const tokens = cleaned.replace(/[.,!?]/g, ' ').split(/\s+/).filter(Boolean)
+  const wordCount = tokens.length
+  const sentenceCount = countSentences(rawTranscript)
+  const tokenSet = new Set(tokens)
+
+  const coreWordsUsed = [...CORE_WORD_SET].filter(w =>
+    tokenSet.has(w) ||
+    (w === 'tall' && tokenSet.has('taller')) ||
+    (w === 'short' && tokenSet.has('shorter')) ||
+    (w === 'kind' && tokenSet.has('kinder')) ||
+    (w === 'funny' && tokenSet.has('funnier')) ||
+    (w === 'strong' && tokenSet.has('stronger')) ||
+    (w === 'shy' && tokenSet.has('shyer')) ||
+    (w === 'curly' && tokenSet.has('curlier')) ||
+    (w === 'friendly' && tokenSet.has('friendlier'))
+  )
+  const extendedWordsUsed = [...EXTENDED_WORD_SET].filter(w => tokenSet.has(w))
+  const charactersMentioned = session.characters.filter(c => tokenSet.has(c.toLowerCase()))
+
+  const hasIsOrAre = /\b(is|are|am|'s|'re)\b/i.test(cleaned)
+  const hasHasOrHave = /\b(has|have)\b/i.test(cleaned)
+  const hasComparative = /\b(taller|shorter|kinder|stronger|funnier|quieter|shyer|curlier|friendlier|more\s+[a-z]{4,})\b/i.test(cleaned)
+  const hasThan = /\bthan\b/i.test(cleaned)
+  const hasConnector = /\b(and|but|because|while|both)\b/i.test(cleaned)
+  const hasBecause = /\bbecause\b/i.test(cleaned)
+  const hasBoth = /\bboth\b/i.test(cleaned)
+
+  const hasTargetVocab = session.acceptance.requiredAnyVocab.some(w => tokenSet.has(w.toLowerCase()))
+  const grammarHits = [hasIsOrAre, hasHasOrHave, hasComparative, hasThan, hasConnector, hasBecause, hasBoth].filter(Boolean).length
+
+  // Score vocabulary & grammar from text evidence (1–4 scale)
+  const vocabTargetCount = session.mode === 'assessment' ? 5 : session.turnProfile === 'multi-sentence' ? 3 : 1
+  const totalUsefulVocab = coreWordsUsed.length + extendedWordsUsed.length
+  const vocabularyScore =
+    totalUsefulVocab >= vocabTargetCount && (hasTargetVocab || coreWordsUsed.length >= 2) ? (totalUsefulVocab >= vocabTargetCount + 1 ? 4 : 3)
+      : totalUsefulVocab >= 1 ? 2 : 1
+
+  const grammarScore =
+    session.mode === 'assessment'
+      ? (hasComparative && hasThan && hasIsOrAre && hasConnector ? 4 : hasComparative && hasIsOrAre ? 3 : hasIsOrAre || hasHasOrHave ? 2 : 1)
+      : (grammarHits >= 2 ? 4 : grammarHits >= 1 ? 3 : wordCount >= 3 ? 2 : 1)
+
+  const hasFluencyTiming = typeof timingEvidence?.durationMs === 'number' && timingEvidence.durationMs > 0
+  const fluencyScore = hasFluencyTiming
+    ? (wordCount >= 18 && sentenceCount >= 4 ? 4 : wordCount >= 8 && sentenceCount >= 2 ? 3 : wordCount >= 3 ? 2 : 1)
+    : null
+
+  const strengths: string[] = []
+  if (coreWordsUsed.length) strengths.push(`Used core words: ${coreWordsUsed.join(', ')}`)
+  if (extendedWordsUsed.length) strengths.push(`Bonus vocabulary: ${extendedWordsUsed.join(', ')}`)
+  if (hasComparative && hasThan) strengths.push('Used a comparative sentence with "than"')
+  if (hasBecause) strengths.push('Supported a description with "because"')
+  if (hasBoth) strengths.push('Compared both characters using "both"')
+
+  // Detect common Class 5 grammar slip gently: "she is curly hair" / "he is hair"
+  const curlyHairWithIs = /\b(?:is|are)\s+(?:a\s+)?curly\s+hair\b/i.test(cleaned)
+  const missingThanWithComparative = hasComparative && !hasThan && session.acceptance.preferredGrammar.includes('than')
+
+  let verdict: MultiSentenceRubricResult['verdict'] = 'retry'
+  let accepted = false
+  let focusSkill = 'Try adding one more describing word in a full sentence.'
+  let feedbackMessage = ''
+
+  if (wordCount === 0) {
+    verdict = 'unclear'
+    focusSkill = 'Speak clearly near the microphone.'
+    feedbackMessage = locale === 'mr'
+      ? 'मला आवाज स्पष्ट ऐकू आला नाही. कृपया पुन्हा बोल.'
+      : locale === 'hi'
+        ? 'आवाज़ साफ़ सुनाई नहीं दी। कृपया फिर से बोलो।'
+        : "I didn't catch that clearly. Take a breath and try speaking again."
+  } else if (curlyHairWithIs) {
+    verdict = 'grammar_improvable'
+    accepted = wordCount >= session.acceptance.minWords && totalUsefulVocab >= 1
+    focusSkill = 'Use "has" with hair: "She has curly hair."'
+    feedbackMessage = locale === 'mr'
+      ? 'छान प्रयत्न! केसांसाठी "has" वापर: "Riya has curly hair."'
+      : locale === 'hi'
+        ? 'अच्छा प्रयास! बालों के लिए "has" लगाओ: "Riya has curly hair."'
+        : 'Nice idea! For hair we use "has": "Riya has curly hair." Give it another try!'
+  } else if (missingThanWithComparative) {
+    verdict = 'grammar_improvable'
+    accepted = false
+    focusSkill = 'Add "than" when comparing two characters: "taller than".'
+    feedbackMessage = locale === 'mr'
+      ? 'तुलना करताना "than" वापर, जसे: "Aarav is taller than Meera."'
+      : locale === 'hi'
+        ? 'तुलना करते समय "than" लगाओ, जैसे: "Aarav is taller than Meera."'
+        : 'Great comparative! Remember to add "than" when comparing two people: "Aarav is taller than Meera."'
+  } else if (session.mode === 'assessment') {
+    if (charactersMentioned.length >= 2 && sentenceCount >= 4 && coreWordsUsed.length >= 4 && hasComparative) {
+      verdict = 'correct'
+      accepted = true
+      focusSkill = 'Keep practising word stress and TH sounds in everyday stories!'
+      feedbackMessage = 'Wonderful independent speaking! You described both characters, used strong describing words, and compared them clearly.'
+    } else if (wordCount >= 10 && coreWordsUsed.length >= 2) {
+      verdict = 'partial'
+      accepted = false
+      focusSkill = charactersMentioned.length < 2
+        ? 'Describe both Aarav and Riya.'
+        : !hasComparative
+          ? 'Add a comparative sentence using "-er than" or "more ... than".'
+          : 'Add one or two more sentences to reach around six sentences.'
+      feedbackMessage = `Good start! ${focusSkill}`
+    } else {
+      verdict = 'retry'
+      focusSkill = 'Try describing both characters using at least five core words and a comparison.'
+      feedbackMessage = 'Let us try again. Tell me about both Aarav and Riya, and compare them in about six sentences.'
+    }
+  } else if (wordCount >= session.acceptance.minWords && (hasTargetVocab || coreWordsUsed.length >= 1)) {
+    verdict = 'correct'
+    accepted = true
+    focusSkill = 'Keep building richer sentences with "and", "but", or "because".'
+    feedbackMessage = locale === 'mr'
+      ? 'शाब्बास! तू छान आणि स्पष्ट इंग्रजी वाक्य बोललेस.'
+      : locale === 'hi'
+        ? 'शाबाश! तुमने बहुत अच्छा और साफ़ अंग्रेज़ी वाक्य बोला।'
+        : strengths.length > 0
+          ? `Well done! ${strengths[0]}.`
+          : 'Great speaking! You expressed your idea clearly in English.'
+  } else if (totalUsefulVocab >= 1 || wordCount >= 2) {
+    verdict = 'partial'
+    accepted = false
+    focusSkill = `Build a complete sentence with ${session.acceptance.minWords}+ words.`
+    feedbackMessage = session.sentenceMode === 'independent' || session.sentenceMode === 'assessment'
+      ? 'Good effort! Add a little more detail in a full sentence.'
+      : `Almost there! Try using the sentence frame: ${session.sentenceTemplate || 'My friend is ___.'}`
+  } else {
+    verdict = 'retry'
+    focusSkill = `Try a word from this activity: ${session.coreWords.slice(0, 3).join(', ')}.`
+    feedbackMessage = `Nice try! ${session.hints[1] || session.hints[0] || focusSkill}`
+  }
+
+  return {
+    verdict,
+    accepted,
+    decisionSource: 'DETERMINISTIC_FALLBACK',
+    wordCount,
+    sentenceCount,
+    coreWordsUsed,
+    extendedWordsUsed,
+    charactersMentioned,
+    grammarSignals: { hasIsOrAre, hasHasOrHave, hasComparative, hasThan, hasConnector, hasBecause, hasBoth },
+    rubric: {
+      vocabulary: { score: vocabularyScore, status: 'scored' },
+      grammar: { score: grammarScore, status: 'scored' },
+      fluency: { score: fluencyScore, status: hasFluencyTiming ? 'scored' : 'unverified' },
+      pronunciation: {
+        score: null,
+        status: 'unverified',
+        note: 'Transcript-only evaluation cannot verify phoneme accuracy. Requires acoustic scoring or educator review.',
+      },
+    },
+    strengths,
+    focusSkill,
+    feedbackMessage,
+    suggestedExample: session.sentenceMode === 'assessment' ? null : session.demoSentence,
+  }
+}

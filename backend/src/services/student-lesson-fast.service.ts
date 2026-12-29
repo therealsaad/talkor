@@ -31,6 +31,8 @@ import { likesId } from '../curriculum/spoken-v2/likes'
 import { reviewState } from './greetings-review'
 import { homePractice, toysPractice } from './my-home-practice'
 import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_RELEASE } from './describing-people-practice'
+import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 
 type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
 
@@ -137,6 +139,22 @@ export const StudentLessonFastService = {
 
     const spokenClassFour=student.grade===4 && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
     const likes=spokenClassFour ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    if (student.grade === 5 && student.schoolId) {
+      const describing = await publishedDescribingPeopleForStudent(studentId, String(student.schoolId))
+      if (describing) {
+        const done = hasCompletedDescribingPeople(progress, describing)
+        if (!done) {
+          return {
+            grade: 5,
+            lessonId: String(describing.lessonId),
+            unitTitle: 'Describing People',
+            activityId: null,
+            complete: false,
+            studentRoute: '/student/describing-people',
+          }
+        }
+      }
+    }
     let previousId:Types.ObjectId|undefined
     let expected=1
     for (const unit of units) {
@@ -228,6 +246,27 @@ export const StudentLessonFastService = {
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     const requested = await CurriculumAccessService.assertLesson(studentId, lessonId)
     const level = requested.level
+    if (student.grade === 5 && level.number === 1) {
+      const release = await publishedDescribingPeopleForStudent(studentId, student.schoolId.toString())
+      if (release && String(requested.lesson._id) === String(release.lessonId)) {
+        return {
+          grade: student.grade,
+          experienceId: DESCRIBING_PEOPLE_LEVEL_ID,
+          studentRoute: '/student/describing-people',
+          spokenV2Release: DESCRIBING_PEOPLE_RELEASE,
+          curriculumClass: {
+            id: curriculumClass._id.toString(),
+            grade: student.grade,
+            name: curriculumClass.name,
+            order: curriculumClass.order,
+          },
+          level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+          lesson: { ...requested.lesson, id: requested.lesson._id.toString(), levelId: level._id.toString() },
+          activities: [],
+          completedActivityIds: [],
+        }
+      }
+    }
     if (student.grade === 4 && level.number === 1) {
       const release = await publishedLikesForStudent(studentId, student.schoolId.toString())
       if (!release) {

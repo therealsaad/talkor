@@ -1,0 +1,334 @@
+.world {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  color: #0f172a;
+  background: linear-gradient(135deg, #0ea5e9 0%, #10b981 55%, #facc15 100%);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.backdropImg {
+  object-fit: cover;
+  filter: saturate(1.18) brightness(0.98);
+}
+
+.backdropScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.22) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(15, 23, 42, 0.28) 100%);
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.28);
+  z-index: 10;
+}
+
+.hudBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logoMark {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #facc15, #f97316);
+  color: #0f172a;
+}
+
+.hudBrand strong {
+  display: block;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.hudBrand small {
+  font-size: 0.78rem;
+  color: #e2e8f0;
+}
+
+.hudActions {
+  display: flex;
+  gap: 8px;
+}
+
+.hudBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mapStage {
+  position: relative;
+  flex: 1;
+  min-height: 580px;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.pathSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stopNode {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.2s ease;
+}
+
+.stopNode:hover {
+  transform: translate(-50%, -54%) scale(1.06);
+  z-index: 6;
+}
+
+.stopThumb {
+  width: 96px;
+  height: 56px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 3px solid #ffffff;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.35);
+}
+
+.stopThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stopBadge {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  border: 4px solid #ffffff;
+  background: var(--stop-accent, #0ea5e9);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  font-weight: 900;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.34);
+}
+
+.stopNode[data-state='locked'] .stopBadge {
+  background: #64748b;
+  opacity: 0.92;
+}
+
+.stopNode[data-state='completed'] .stopBadge {
+  background: linear-gradient(135deg, #10b981, #14b8a6);
+}
+
+.stopNode[data-state='current'] .stopBadge {
+  animation: c5Pulse 2s ease-out infinite;
+}
+
+.stopCard {
+  min-width: 124px;
+  max-width: 162px;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid var(--stop-accent, #0ea5e9);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
+  text-align: center;
+}
+
+.stopCard small {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.stopCard strong {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.starRow {
+  margin-top: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.soonChip {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(8px);
+}
+
+.modalCard {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 24px;
+  border-radius: 28px;
+  background: #ffffff;
+  border: 4px solid var(--stop-accent, #0ea5e9);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.42);
+  text-align: center;
+}
+
+.modalClose {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 0;
+  background: #f1f5f9;
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.modalEyebrow {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--stop-accent, #0ea5e9);
+}
+
+.modalCard h2 {
+  margin: 4px 0 12px;
+  font-size: 1.55rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.modalHero {
+  border-radius: 18px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.modalHero img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.modalText {
+  margin: 0 0 12px;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.modalProgressBar {
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.modalProgressBar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #10b981);
+}
+
+.modalActions {
+  display: flex;
+  justify-content: center;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.35);
+}
+
+@keyframes c5Pulse {
+  0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.65); }
+  100% { box-shadow: 0 0 0 18px rgba(14, 165, 233, 0); }
+}
+
+@media (max-width: 720px) {
+  .stopThumb { display: none; }
+  .stopBadge { width: 44px; height: 44px; font-size: 1rem; }
+  .stopCard { min-width: 96px; padding: 5px 8px; }
+  .stopCard strong { font-size: 0.72rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stopNode[data-state='current'] .stopBadge { animation: none; }
+}

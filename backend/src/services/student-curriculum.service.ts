@@ -24,6 +24,8 @@ import {
 import { spokenClass1Journey } from './spoken-class1-journey'
 import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
 import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_TOTAL_SESSIONS } from './describing-people-practice'
+import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
 import { publishedHelloForStudent,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
 import greetingsTurns from '../curriculum/spoken-v2/greetings-turns.json'
@@ -152,6 +154,7 @@ export const StudentCurriculumService = {
             .lean()
         : []
     const likes = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
     const helloPractice = hello?await helloPracticeState(studentId,hello):null
     const journey=hello?await spokenClass1Journey(studentId,hello,String(student.schoolId)):null
@@ -403,7 +406,10 @@ export const StudentCurriculumService = {
                 : null
           const likesUnit = !!likes && unit.number===1
           const likesCursor = likes && progress.likesPractice?.lessonId.equals(likes.lessonId) ? progress.likesPractice.cursor : 0
-          const completionPercent = likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+          const describingPeopleUnit = !!describingPeople && unit.number===1
+          const describingPeopleCursor = describingPeople && progress.describingPeoplePractice?.lessonId?.equals(describingPeople.lessonId) ? progress.describingPeoplePractice.cursor : 0
+          const describingPeopleComplete = describingPeople ? hasCompletedDescribingPeople(progress, describingPeople) : false
+          const completionPercent = describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
             student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
@@ -430,7 +436,11 @@ export const StudentCurriculumService = {
            * Anything other than explicitly PUBLISHED
            * must not become playable.
            */
-          if (likes && !likesUnit && (!hasCompletedLikes(progress,likes) || !unitLessons.length || !units.some(prior=>prior.number===unit.number-1 &&
+          if (describingPeopleUnit) {
+            status = describingPeopleComplete ? 'COMPLETED' : 'CURRENT'
+          } else if (describingPeople && !describingPeopleUnit) {
+            status = unit.availability === 'PUBLISHED' && describingPeopleComplete ? 'LOCKED' : 'UPCOMING'
+          } else if (likes && !likesUnit && (!hasCompletedLikes(progress,likes) || !unitLessons.length || !units.some(prior=>prior.number===unit.number-1 &&
             prior.availability==='PUBLISHED' && (!unit.requiredLevelId || prior._id.equals(unit.requiredLevelId)) && progressByUnit.get(String(prior._id))?.status==='completed'))) {
             status='LOCKED'
           } else if (helloUnit) {
@@ -545,7 +555,7 @@ export const StudentCurriculumService = {
               unit.unitType,
 
             curriculumVersion:
-              likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
+              describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
 
             availability:
               hello&&!helloUnit&&!coloursUnit?'UPCOMING' as const:unit.availability,
