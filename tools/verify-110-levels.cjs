@@ -51,7 +51,12 @@ for(let grade=0;grade<=10;grade++){
    assert.equal(config.learningPolicy.introMustComplete,true);
    assert.equal(config.editorialStatus,'draft');
    assert.equal(config.syllabus.boardReviewRequired,true);
-   assert.equal(JSON.parse(read(dir+'/assets.json')).introVideo,null);
+   const film=JSON.parse(read(dir+'/assets.json')).introVideo;
+   if(id==='g04-l02'){
+     assert.deepEqual(film,{accepted:true,source:'/lessons/spoken-v2/class-04/level-02/market-and-money-introduction.mp4',durationSeconds:100});
+     const bytes=fs.statSync(path.join(root,'client/public',film.source)).size;
+     assert.ok(bytes>0 && bytes<=10*1024*1024);
+   }else assert.equal(film,null);
   }else if(id==='g04-l01'||id==='g02-l01'||id===class1Pilot||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)){
    // These previews may require an intro, but it cannot be skippable.
    assert.equal(config.learningPolicy.introRequired,config.learningPolicy.introMustComplete);

@@ -72,7 +72,10 @@ it('publishes only the three spoken levels and resumes a new PIN through signed 
   const next = () => request(app).get('/api/students/me/next-lesson').set('Authorization', auth)
   const map = async () => (await request(app).get('/api/students/me/curriculum').set('Authorization', auth)
     .expect(200)).body.data.units.map((u: {status:string}) => u.status)
-  expect((await next()).text).toContain('Published curriculum is not available for Class 2')
+  const pending = (await next().expect(200)).body.data
+  expect(pending).toMatchObject({grade:2,blocked:true,complete:false,lessonId:null,activityId:null,
+    blockedMessage:'Published curriculum is not available for Class 2'})
+  expect(pending.studentRoute).toBeUndefined()
   await class2Release(true, await fixtureApprovals())
   expect(await Level.countDocuments()).toBe(3)
   expect((await CurriculumClass.findById(other.id))?.status).toBe('draft')

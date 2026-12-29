@@ -297,7 +297,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      setFailedAttempts(++spokenFailures)
      if(spokenFailures<3){await listen();return}
     }
-    if(market && reply.retry && attempts<3){await listen();return}
+    if(market && reply.retry){
+     setFailedAttempts(value=>value+1)
+     if(attempts<3){await listen();return}
+    }else if(market && reply.advance&&!reply.retry)setFailedAttempts(0)
     if(reviewCanListen(reply)){await listen();return}
     if(likes&&audience==='student'&&!reviewStudent){
      if(reply.heard&&reply.retry){
@@ -315,6 +318,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   }
   const silenceRetry=()=>{
    if(story && ++silentTurns===1){void listen().catch(fail);return}
+   if(market)setFailedAttempts(value=>value+1)
    if(classTwo)setProblem('silence')
    if(!guided){setPhase('retry');return}
    setPhase('thinking')
@@ -424,9 +428,16 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
  const toggleAcoustic=()=>{if(acousticOwner.current){acousticOwner.current=null;resources.current.stopAcoustic?.();resources.current.stopAcoustic=null;setAcousticListening(false);setAcousticEnabled(false);return}const token=getStoredToken();if((guidedProgressive&&micro||reviewVoiceRuntime&&reviewProgressive)&&token&&!document.hidden){acousticOwner.current=token;setAcousticEnabled(true)}}
- const canSkip=audience==='student'&&(home||toys||greetings)&&phase==='retry'&&failedAttempts>=3
+ const canSkip=(audience==='student'&&(home||toys||greetings)||market)&&phase==='retry'&&failedAttempts>=3
  const skipPractice=async()=>{
   if(!canSkip||document.hidden)return
+  if(market){
+   cleanup()
+   setFailedAttempts(0)
+   setCompletedSession(sessionId)
+   setPhase('feedback')
+   return
+  }
   cleanup()
   const seq=generation.current
   const abort=new AbortController()

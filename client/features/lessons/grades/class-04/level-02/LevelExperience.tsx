@@ -18,9 +18,9 @@ type Intro = { accepted: boolean; source: string; durationSeconds: number }
 const film: Intro | null = assets.introVideo
 const phases = ['Learn','Use','Perform','Review']
 const copy = {
-  en: ['Listen to Miss Julie','Your turn · Speak in English','Listening back…','Try again','Start lesson','Check voice access','Unit check complete','Speak in English','Allow microphone access'],
-  hi: ['मिस जूली को सुनो','अपनी बारी · अंग्रेज़ी में बोलो','सुन रही हूँ…','फिर से बोलो','पाठ शुरू करें','आवाज़ जाँचें','अभ्यास पूरा हुआ','अंग्रेज़ी में बोलो','माइक की अनुमति दो'],
-  mr: ['मिस जुलीचे ऐक','तुझी पाळी · इंग्रजीत बोल','ऐकत आहे…','पुन्हा बोल','धडा सुरू करा','आवाज तपासा','सराव पूर्ण झाला','इंग्रजीत बोल','माइकची परवानगी दे'],
+  en: ['Listen to Miss Julie','Your turn · Speak in English','Listening back…','Try again','Start lesson','Check voice access','Unit check complete','Speak in English','Allow microphone access','Skip'],
+  hi: ['मिस जूली को सुनो','अपनी बारी · अंग्रेज़ी में बोलो','सुन रही हूँ…','फिर से बोलो','पाठ शुरू करें','आवाज़ जाँचें','अभ्यास पूरा हुआ','अंग्रेज़ी में बोलो','माइक की अनुमति दो','छोड़ें'],
+  mr: ['मिस जुलीचे ऐक','तुझी पाळी · इंग्रजीत बोल','ऐकत आहे…','पुन्हा बोल','धडा सुरू करा','आवाज तपासा','सराव पूर्ण झाला','इंग्रजीत बोल','माइकची परवानगी दे','सोडा'],
 }
 
 export default function LevelExperience({division}: LevelExperienceProps & {division?:Division}) {
@@ -37,7 +37,7 @@ function Market({division,intro}:{division?:Division;intro:Intro|null}) {
   const card=cards[index]
   const playing=!!intro?.accepted && !watched
   const voice=useStoryVoice(card.id,locale,'staff',undefined,!playing)
-  const {phase,available,availabilityFailed,problem}=voice
+  const {phase,available,availabilityFailed,problem,canSkip,skipPractice}=voice
   const auto=useRef(true)
   const last=index===cards.length-1
   const done=last && phase==='feedback'
@@ -116,6 +116,7 @@ function Market({division,intro}:{division?:Division;intro:Intro|null}) {
             if(availabilityFailed){auto.current=true;voice.recheck()}
             else void voice.start('practice',false)
           }}><RotateCcw size={16}/>{gesture?t[4]:t[3]}</button>}
+          {canSkip && <button type="button" onClick={()=>void skipPractice()}>{t[9]}</button>}
         </footer>
       </section>
     </div>
