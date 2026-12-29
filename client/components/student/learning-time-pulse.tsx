@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { apiClient } from '@/lib/api-client'
+import { apiClient, LEARNING_ACTIVITY_EVENT } from '@/lib/api-client'
 
 /** Only actual learning surfaces, never login, maps, reports, dashboards or KG. */
 export function isMeasuredLessonPath(path: string) {
@@ -20,8 +20,9 @@ export function LearningTimePulse({ path, enabled }: { path: string; enabled: bo
     let receipt: string | null = null
     let timer: number | undefined
     let pending = false
-    let lastActivity = Date.now()
-    const active = () => document.visibilityState === 'visible' && document.hasFocus() && (
+    let authorized = false
+    let lastActivity = 0
+    const active = () => authorized && document.visibilityState === 'visible' && document.hasFocus() && (
       Date.now() - lastActivity <= 180_000 ||
       [...document.querySelectorAll<HTMLMediaElement>('audio,video')].some(media => !media.paused && !media.ended)
     )
@@ -31,7 +32,7 @@ export function LearningTimePulse({ path, enabled }: { path: string; enabled: bo
     }
     async function pulse() {
       if (!running || pageHidden || pending) return
-      if (!active()) { receipt = null; schedule(5000); return }
+      if (!active()) { receipt = null; if (authorized) schedule(5000); return }
       pending = true
       const epoch = generation
       try {
@@ -52,24 +53,33 @@ export function LearningTimePulse({ path, enabled }: { path: string; enabled: bo
       receipt = null
       window.clearTimeout(timer)
       if (running && active()) { lastActivity = Date.now(); if (!pending && !pageHidden) void pulse() }
-      else schedule(5000)
+      else if (authorized) schedule(5000)
     }
     function stopOnPageHide() { pageHidden = true; generation++; receipt = null; window.clearTimeout(timer) }
     function resumeOnPageShow() { pageHidden = false; reset() }
     function markActivity() {
+      if (!authorized) return
       const wasIdle = Date.now() - lastActivity > 180_000
       lastActivity = Date.now()
       if (wasIdle && active()) reset()
     }
+    function markAuthorized(event: Event) {
+      if ((event as CustomEvent<{ path: string }>).detail?.path !== path) return
+      const first = !authorized
+      authorized = true
+      if (first) { lastActivity = Date.now(); reset() }
+      else markActivity()
+    }
+    window.addEventListener(LEARNING_ACTIVITY_EVENT, markAuthorized)
     document.addEventListener('visibilitychange', reset)
     window.addEventListener('focus', reset)
     window.addEventListener('blur', reset)
     window.addEventListener('pagehide', stopOnPageHide)
     window.addEventListener('pageshow', resumeOnPageShow)
     for (const event of ['pointerdown', 'keydown', 'touchstart', 'play']) document.addEventListener(event, markActivity, true)
-    void pulse()
     return () => {
       running = false; generation++; receipt = null; window.clearTimeout(timer)
+      window.removeEventListener(LEARNING_ACTIVITY_EVENT, markAuthorized)
       document.removeEventListener('visibilitychange', reset)
       window.removeEventListener('focus', reset)
       window.removeEventListener('blur', reset)
