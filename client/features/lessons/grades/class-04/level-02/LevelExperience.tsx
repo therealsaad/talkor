@@ -37,9 +37,10 @@ function Market({division,intro}:{division?:Division;intro:Intro|null}) {
   const card=cards[index]
   const playing=!!intro?.accepted && !watched
   const voice=useStoryVoice(card.id,locale,'staff',undefined,!playing)
-  const {phase,available,availabilityFailed,problem,canSkip,skipPractice}=voice
+  const {phase,available,availabilityFailed,problem}=voice
   const auto=useRef(true)
   const last=index===cards.length-1
+  const canSkip=phase==='retry' && !!card.model && !last && voice.failedAttempts>=3
   const done=last && phase==='feedback'
   const retry=phase==='retry'||phase==='error'||availabilityFailed
   const gesture=problem==='permission' && !voice.message
@@ -116,7 +117,7 @@ function Market({division,intro}:{division?:Division;intro:Intro|null}) {
             if(availabilityFailed){auto.current=true;voice.recheck()}
             else void voice.start('practice',false)
           }}><RotateCcw size={16}/>{gesture?t[4]:t[3]}</button>}
-          {canSkip && <button type="button" onClick={()=>void skipPractice()}>{t[9]}</button>}
+          {canSkip && <button type="button" onClick={()=>{voice.stop();setIndex(index+1)}}>{t[9]}</button>}
         </footer>
       </section>
     </div>

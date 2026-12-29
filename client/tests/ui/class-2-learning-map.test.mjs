@@ -93,12 +93,13 @@ test('shared grade dashboards show ordered levels and grade-specific staff previ
   assert.equal(registry.STAFF_PREVIEW_LEVELS.filter((level) => level.grade === 0).length, 6)
   assert.equal(registry.STAFF_PREVIEW_LEVELS.filter((level) => level.grade === 1).length, 2)
   assert.equal(registry.STAFF_PREVIEW_LEVELS.filter((level) => level.grade === 2).length, 3)
-  assert.equal(registry.STAFF_PREVIEW_LEVELS.filter((level) => level.grade === 4).length, 1)
+  assert.equal(registry.STAFF_PREVIEW_LEVELS.filter((level) => level.grade === 4).length, 2)
   assert.equal(registry.getStaffPreviewLevel(1, 1).href, '/school/spoken-v2/story/spoken-v2-g01-l01')
   assert.equal(registry.getStaffPreviewLevel(2, 1).href, '/school/spoken-v2/story/spoken-v2-g02-l01')
   assert.equal(registry.getStaffPreviewLevel(4, 1).href, '/school/spoken-v2/story/spoken-v2-g04-l01')
   assert.equal(registry.getStaffPreviewLevel(3, 1), undefined)
-  assert.equal(registry.getStaffPreviewLevel(4, 2), undefined)
+  assert.equal(registry.getStaffPreviewLevel(4, 2).href, '/school/spoken-v2/story/spoken-v2-g04-l02')
+  assert.equal(registry.getStaffPreviewLevel(4, 3), undefined)
 })
 
 test('principal, teacher and student surfaces retain their grade-specific learning routes', () => {

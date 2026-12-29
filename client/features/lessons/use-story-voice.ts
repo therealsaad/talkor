@@ -35,6 +35,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const story=audience==='staff'&&sessionId.startsWith('spoken-v2-g06-l01-')
  const retell=story&&sessionId.endsWith('-s12')
  const market=audience==='staff'&&sessionId.startsWith('spoken-v2-g04-l02-')
+ const staffPractice=story||market||(likes&&audience==='staff')
  const classTwo=story||market||likes||greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
@@ -109,7 +110,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setProviderMissing(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  const query=story?'?lesson=retelling':likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':replayMode?'?mode=replay':''
+  const query=story?'?lesson=retelling':market?'?lesson=market':likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':replayMode?'?mode=replay':''
   setStaffVoiceDisabled(false)
   if(story && storyReadiness.current){
    const state=storyReadiness.current
@@ -292,15 +293,11 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
      if(likes)setFailedAttempts(0)
     }
     if(audience==='student'&&reply.failedAttempts!==undefined)setFailedAttempts(reply.failedAttempts)
-    if(story && reply.retry && !reply.heard && silentTurns===1){await listen();return}
-    if(story && reply.retry && reply.heard){
+    if(staffPractice && reply.retry && !reply.heard && silentTurns===1){await listen();return}
+    if(staffPractice && reply.retry && reply.heard){
      setFailedAttempts(++spokenFailures)
      if(spokenFailures<3){await listen();return}
     }
-    if(market && reply.retry){
-     setFailedAttempts(value=>value+1)
-     if(attempts<3){await listen();return}
-    }else if(market && reply.advance&&!reply.retry)setFailedAttempts(0)
     if(reviewCanListen(reply)){await listen();return}
     if(likes&&audience==='student'&&!reviewStudent){
      if(reply.heard&&reply.retry){
@@ -317,8 +314,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    setPhase(reply.retry?'retry':'feedback')
   }
   const silenceRetry=()=>{
-   if(story && ++silentTurns===1){void listen().catch(fail);return}
-   if(market)setFailedAttempts(value=>value+1)
+   if(staffPractice && ++silentTurns===1){void listen().catch(fail);return}
    if(classTwo)setProblem('silence')
    if(!guided){setPhase('retry');return}
    setPhase('thinking')
@@ -428,16 +424,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  }
  const stop=()=>{cleanup();setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')}
  const toggleAcoustic=()=>{if(acousticOwner.current){acousticOwner.current=null;resources.current.stopAcoustic?.();resources.current.stopAcoustic=null;setAcousticListening(false);setAcousticEnabled(false);return}const token=getStoredToken();if((guidedProgressive&&micro||reviewVoiceRuntime&&reviewProgressive)&&token&&!document.hidden){acousticOwner.current=token;setAcousticEnabled(true)}}
- const canSkip=(audience==='student'&&(home||toys||greetings)||market)&&phase==='retry'&&failedAttempts>=3
+ const canSkip=audience==='student'&&(home||toys||greetings)&&phase==='retry'&&failedAttempts>=3
  const skipPractice=async()=>{
   if(!canSkip||document.hidden)return
-  if(market){
-   cleanup()
-   setFailedAttempts(0)
-   setCompletedSession(sessionId)
-   setPhase('feedback')
-   return
-  }
   cleanup()
   const seq=generation.current
   const abort=new AbortController()
