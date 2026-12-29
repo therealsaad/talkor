@@ -324,7 +324,17 @@ test('Class 6 staff storybook fits phones and desktops without publishing or rec
   await waitText(page,'Beginning')
   for (const [width,height] of [[1440,900],[768,1024],[375,812]]) {
     await page.setViewport({width,height})
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    const measurements = await page.evaluate(async () => {
+      await document.fonts.ready
+      const pageTurn = document.querySelector('article')?.getAnimations()[0]
+      const widths = [document.documentElement.scrollWidth]
+      if (pageTurn) {
+        await pageTurn.finished
+        widths.push(document.documentElement.scrollWidth)
+      }
+      return widths
+    })
+    assert.ok(measurements.every(value => value <= width), JSON.stringify({width,measurements}))
     await page.click('button[aria-expanded="false"]:has(svg.lucide-sprout)')
     await waitText(page,'Safety and Helping Others')
     assert.equal(await page.$$eval('main section button:disabled',items=>items.length),7)

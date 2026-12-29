@@ -9,9 +9,9 @@
 .retelling button:disabled{background:#ebe5d9;color:#656176;cursor:default}
 .stage{display:grid;grid-template-columns:34% 66%;align-items:center;min-height:80dvh;margin-top:20px}
 .actor{height:min(70dvh,650px)}
-.board,.garden{background:linear-gradient(100deg,#efdbb6,#fff9e9 6%,#fffdf4 80%,#fff2d6);color:#282449;border:6px solid #b9714a;border-radius:14px 38px 38px 14px;box-shadow:0 6px #efd5a4,0 11px #914533,0 20px 35px #100d3144;padding:clamp(14px,3vw,36px);text-align:center}
+.board,.garden{min-width:0;background:linear-gradient(100deg,#efdbb6,#fff9e9 6%,#fffdf4 80%,#fff2d6);color:#282449;border:6px solid #b9714a;border-radius:14px 38px 38px 14px;box-shadow:0 6px #efd5a4,0 11px #914533,0 20px 35px #100d3144;padding:clamp(14px,3vw,36px);text-align:center}
 .heading{color:#744638;letter-spacing:.05em}
-.card{animation:turn .55s ease-out;transform-origin:left}
+.card{min-width:0;overflow-wrap:anywhere;animation:turn .55s ease-out;transform-origin:left}
 .card svg{width:100%;height:clamp(100px,24dvh,235px);margin:16px auto}
 .card h1,.garden h1{font:bold clamp(1.85rem,4vw,3.1rem) Georgia;color:#72394b}
 .card p{font-size:clamp(1rem,1.6vw,1.24rem);max-width:48ch;margin:10px auto}
@@ -24,7 +24,7 @@
 .garden{max-width:640px;margin:24px auto}
 .garden button{width:100%;margin-top:8px}
 .fish{animation:swim 3s ease-in-out infinite alternate}
-@keyframes turn{from{opacity:0;transform:perspective(800px) rotateY(-18deg)}}
+@keyframes turn{from{opacity:0;transform:perspective(800px) rotateY(18deg)}}
 @keyframes swim{to{transform:translate(9px,-6px)}}
 @media(max-width:720px){.stage{display:block;margin-top:8px}.actor{height:24dvh}.toolbar{justify-content:center;gap:8px}.toolbar button{font-size:.85rem}.card svg{height:15dvh;margin:8px auto}.voice{margin-top:10px;padding-top:10px}.board{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){.card,.fish{animation:none}}
