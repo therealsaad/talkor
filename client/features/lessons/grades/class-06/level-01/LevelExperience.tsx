@@ -1,8 +1,8 @@
 'use client'
 
-import { spokenGradePlan } from '../../../spoken-curriculum-registry'
+import { GardenMap } from './Class6Garden'
 import { useEffect, useRef, useState } from 'react'
-import { Sprout, Lock, Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
+import { Sprout, BookOpen, Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import type { LevelExperienceProps } from '../../../registry'
 import { StaffCurriculumPreviewGuard } from '../../../StaffCurriculumPreviewGuard'
@@ -71,21 +71,17 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
 
   if(playing && intro)return <StudentFilm source={intro.source} duration={intro.durationSeconds}
     finish={async()=>setWatched(true)}/>
-  return <main className={s.retelling} data-phase={phase}>
+  return <main className={garden?s.outdoors:s.retelling} data-phase={phase}>
     <header className={s.toolbar}>
       <button onClick={()=>setGarden(!garden)} aria-expanded={garden}><Sprout/>My Garden</button>
       <div><b>Class 6 · Level 1</b><span>Staff preview{!intro?.accepted?' · Intro pending':''}</span></div>
       <fieldset disabled={phase==='feedback'&&!done}><LanguageSelector/></fieldset>
     </header>
-    {garden ? <section className={s.garden}>
-      <h1>My Garden · Class 6</h1>
-      <p>Staff preview · Student progress is unchanged.</p>
-      {spokenGradePlan(6)?.levels.map((level,i)=>
-        <button key={level.id} disabled={i!==0} onClick={()=>setGarden(false)}>
-          {i+1}. {level.title.en} {i ? <Lock aria-label="Locked"/> : 'Resume preview'}
-        </button>)}
-    </section> : <div className={s.stage}>
-      <aside className={s.actor}><JulieGardenActor phase={phase} pointing={phase==='idle'}/></aside>
+    {garden ? <GardenMap onPreview={()=>setGarden(false)}/> : <div className={s.stage}>
+      <aside className={s.actor}>
+        <JulieGardenActor phase={phase} pointing={phase==='idle'}/>
+        <div className={s.podium} aria-hidden="true"><BookOpen/></div>
+      </aside>
       <section className={s.board} aria-label="Story Retelling">
         <div className={s.heading}><strong>Story Retelling</strong><span>{index+1} / {cards.length}</span></div>
         <article key={card.id} className={s.card}>
