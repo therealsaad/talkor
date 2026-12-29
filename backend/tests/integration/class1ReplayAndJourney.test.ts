@@ -108,7 +108,7 @@ it('supports permanent unlock, isolated Level 1 & Level 2 replay, cross-mode tic
     sha256,
   })
   jest.spyOn(S3Service, 'getAudio').mockResolvedValue(wav)
-  jest.spyOn(voiceHandlers, 'checkProvider').mockImplementation(() => {})
+  jest.spyOn(voiceHandlers, 'checkProvider').mockImplementation(() => { })
   jest.spyOn(voiceHandlers, 'azure').mockResolvedValue({
     audioBase64: wav.toString('base64'),
     provider: 'azure',

@@ -7081,6 +7081,7 @@ import {
   Class1JourneyModal,
   earnedStarsForProgress,
 } from '@/features/lessons/grades/class-01/Class1JourneyModal'
+import { Class5JourneyMap } from '@/features/lessons/grades/class-05/Class5JourneyMap'
 import { apiClient } from '@/lib/api-client'
 
 type MapStatus =
@@ -7962,6 +7963,16 @@ export default function AdventureMapPage() {
 
   if (student?.grade === 2 && curriculum) {
     return <Class2LearningMap mode="student" units={curriculum.units} />
+  }
+
+  if (student?.grade === 5) {
+    return (
+      <Class5JourneyMap
+        studentName={student.fullName || ''}
+        curriculum={curriculum}
+        onLogout={logout}
+      />
+    )
   }
 
   return (
