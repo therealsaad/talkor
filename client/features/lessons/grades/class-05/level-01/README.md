@@ -1,32 +1,22 @@
-# Class 5 / Level 01 — Describing People (`spoken-v2-g05-l01` / `g05-l01`)
+# Class 5 Level 1 — Describing People
 
-**Theme:** The Friendship & Personality Adventure (CEFR A2, Term 1, 16 Sessions)  
-**Editorial Status:** `draft` (`staffOnlyPreview: true`, `studentPlayable: false`)
+**Stable IDs:** `spoken-v2-g05-l01` / `g05-l01`. The existing 16 session IDs, database release ID and order are preserved. No publishing script, student progress migration, new database, rollout flag or provider credentials are needed for these source changes.
 
-## What Is Implemented
-- **16-session curriculum data:** `backend/src/curriculum/spoken-v2/describing-people.json` & `describing-people.ts`
-  - Week 1 (Learn): Welcome to Friendship Campus, Appearance (`is` vs `has`), Personality & Feelings, Actions & Positive Qualities
-  - Week 2 (Use): Complete Sentences, Fictional Friends, Comparatives (`-er + than`), Advanced Comparisons (`more` / `-ier`)
-  - Week 3 (Perform): TH Pronunciation Studio (`/θ/` vs `/ð/`), Word Stress & Rhythm, Guess the Character, Meet a New Classmate
-  - Week 4 (Review & Assess): Describe & Explain (`because`), Compare Two Characters, Independent Speaking Challenge, Final 6-Sentence Assessment
-- **Original Class 5 WebP artwork** in `client/public/lessons/class-05/level-01/`:
-  - `discovery-garden-landscape.webp` (199.9 KB)
-  - `teamwork-library-landscape.webp` (122.7 KB)
-  - `campus-courtyard-portrait.webp` (114.9 KB)
-  - `char-kabir.webp` (39.2 KB, transparent cutout)
-  - `char-riya.webp` (49.2 KB, transparent cutout)
-  - `char-aditya.webp` (42.0 KB, transparent cutout)
-  - `level-thumbnail.webp` (57.4 KB)
-- **Staff voice backend route:** `backend/src/routes/spoken-v2-describing-people.routes.ts` mounted under `/spoken-v2-staff-voice/describing-people`
-  - Sarvam STT (`detectLanguage: true`) + universal Talkora AI provider + deterministic fallback + Azure TTS
-  - Optional accessible text input (`/accessible-turn`) strictly excluded from pronunciation/fluency scores
-- **Cinematic classroom UI:** `DescribingPeopleClassroom.tsx`, `SmartMicDock.tsx`, `SceneStageContent.tsx`, `describing-people.module.css`
-  - Large circular state-coded microphone (teaching, listening, detecting, thinking, retry, accepted, paused, error)
-  - Animated sentence blanks and live transcript dock directly below the microphone
-  - Screen rotation (`useClassroomDisplay.rotate()`), fullscreen, language help (`EN`/`HI`/`MR`), mute/unmute, pause/resume
+## Classroom and syllabus
 
-## Remaining Gates Before Student Publication
-1. Generate remaining 6 assets blocked by image-generation HTTP 429 quota (`campus-courtyard-landscape`, `pronunciation-studio-landscape`, `assessment-stage-landscape`, `char-aarav`, `char-meera`, `char-anaya`) and upload all approved media to S3.
-2. Live voice E2E certification with active Sarvam, Qwen/cloud inference, and Azure credentials.
-3. Educator review against Maharashtra State Board textbook alignment (syllabus PDF notes CEFR-only mapping).
-4. Canonical MongoDB idempotent curriculum registration and student route enablement after approval.
+The supplied Maharashtra English speaking syllabus (pp. 6–7) specifies A2, 10–12 minute practice, 3–4 sessions per week, low Marathi support, ten core words, comparisons in six spoken sentences, TH sounds and word stress. This unit retains 16 Learn / Use / Perform / Review sessions across four weeks. Prompts now explain or model the target before a clearly stated speaking task; the practice builds from descriptions, through complete sentences, comparatives, sound practice and role-play, to reason-giving and independent description/comparison. The final task calls for six connected sentences. Session duration is a curriculum target, not a measured classroom result; the current server checks a response per session, plus retries and optional teaching-word playback.
+
+Student and guarded staff routes use the same classroom and programmatically transition through the same scene component. Miss Julie uses the existing transparent animated WebM pose layer, including speaking, listening, thinking, feedback and pointing. The dialogue sits over the class stage, with Julie and all six fictional pupils aligned on a common visual floor, responsive artwork, a large voice-state mic, actual completed-session progress, a sentence area and accessible typing. Staff retain a session selector for review; no simulated microphone-state buttons appear in the live lesson. Independent tasks do not expose answer hints or character biographies.
+
+All six cast cutouts are present: Riya, Kabir and Aditya retain the existing artwork; Aarav, Meera and Anaya are new transparent WebP assets generated to match the existing cast. Three dedicated background scenes remain to be reviewed/generated; current campus and library images are intentionally reused without dead links, in both orientations. There are no fabricated S3 upload claims.
+
+## Voice and progress
+
+- The existing Sarvam REST recognition runs with detected language metadata; detected English/Hindi/Marathi controls feedback language, and code-mixed recognition remains enabled.
+- Authenticated configured AI provider feedback, conservative lesson-specific fallback, Azure teacher/word speech and existing signed student publication/grade checks.
+- Multi-sentence/assessment turns have 24/28-second recording budgets using the existing bounded Sarvam story-retell transport limit. Microphone permission/autoplay failures pause instead of silently starting a recording; silence retries are bounded. Word playback cancels active capture before speech, then resumes one capture.
+- Completion is acknowledged only after feedback and confirmed server cursor response. The server signs the rubric with a scoped receipt; immediate duplicate receipts are idempotent. Replay uses the separate review cursor. No pronunciation or fluency scores are inferred from a transcript or clip duration.
+
+## Verification and remaining release gates
+
+Standalone testing exercised 22 real evaluator cases, all 16 session IDs, six character paths, independent hint suppression and listening budgets. TS/TSX syntax was also parsed. New Jest unit and disposable-Mongo integration tests cover objective evidence, signed progress receipts, cross-learner denial, duplicate acknowledgement and isolated replay. The full repository clone/build, real browser render, CI and live Sarvam → configured AI → Azure school-device acceptance must still pass. The user-facing config's educator review/publication metadata is not changed by this code; CEFR syllabus alignment is not a claim of Maharashtra textbook approval. Do not merge/deploy merely on a standalone syntax pass.

@@ -1,7 +1,7 @@
 {
   "levelId": "spoken-v2-g05-l01",
   "workspaceId": "g05-l01",
-  "status": "partially-generated-quota-blocked",
+  "status": "six-character-cutouts-generated-three-dedicated-backdrops-pending",
   "assetsRoot": "/lessons/class-05/level-01/",
   "storageStatus": "local-public-webp-s3-upload-pending",
   "introVideo": null,
@@ -61,6 +61,30 @@
       "dimensions": "640x360",
       "sizeKb": 57.4,
       "source": "derived-from-discovery-garden-landscape"
+    },
+    {
+      "id": "char-aarav",
+      "path": "/lessons/class-05/level-01/char-aarav.webp",
+      "type": "character-cutout",
+      "dimensions": "410x820",
+      "sizeKb": 54.0,
+      "source": "original-generated-webp-transparent"
+    },
+    {
+      "id": "char-meera",
+      "path": "/lessons/class-05/level-01/char-meera.webp",
+      "type": "character-cutout",
+      "dimensions": "417x820",
+      "sizeKb": 57.6,
+      "source": "original-generated-webp-transparent"
+    },
+    {
+      "id": "char-anaya",
+      "path": "/lessons/class-05/level-01/char-anaya.webp",
+      "type": "character-cutout",
+      "dimensions": "419x820",
+      "sizeKb": 60.1,
+      "source": "original-generated-webp-transparent"
     }
   ],
   "pendingGenerationDueToQuota": [
@@ -78,21 +102,6 @@
       "id": "assessment-stage-landscape",
       "reason": "HTTP 429 RESOURCE_EXHAUSTED (model quota reset ~168h)",
       "brief": "16:9 vibrant Outdoor Campus Amphitheatre & Celebration Stage with festive solid-colour bunting, tropical plants, golden sunlight bokeh, zero text/UI."
-    },
-    {
-      "id": "char-aarav",
-      "reason": "HTTP 429 RESOURCE_EXHAUSTED",
-      "brief": "Full-body 3D animated tall Indian Class 5 boy with round glasses, turquoise polo, navy shorts, coral sneakers, waving and holding a notebook on solid white background."
-    },
-    {
-      "id": "char-meera",
-      "reason": "HTTP 429 RESOURCE_EXHAUSTED",
-      "brief": "Full-body 3D animated shorter Indian Class 5 girl with twin braids, emerald cardigan, mustard skirt, holding sketchbook and paintbrush on solid white background."
-    },
-    {
-      "id": "char-anaya",
-      "reason": "HTTP 429 RESOURCE_EXHAUSTED",
-      "brief": "Full-body 3D animated Indian Class 5 girl with coral headband, purple denim jacket, returning a lost yellow pencil on solid white background."
     }
   ],
   "animations": [
@@ -112,5 +121,5 @@
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "No dead links or placeholder URLs. Pending assets fall back cleanly to generated Class 5 campus artwork and accessible character cards until image-gen quota resets."
+  "note": "All six original fictional cast cutouts resolve. The three remaining scene-specific landscape assets use existing campus/library artwork until educator/art review."
 }
