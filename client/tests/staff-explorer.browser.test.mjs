@@ -317,3 +317,20 @@ test('teaching preview waits and retries the same prompt with Hindi and Marathi 
   assert.equal(await page.$eval('[aria-label="Preview chapter or activity"]', el => el.value), 'chapter-1.5')
   await f.check()
 }))
+
+test('Class 6 staff storybook fits phones and desktops without publishing or recording on service failure', () => using(async ({page,login,errors}) => {
+  await login('school')
+  await page.goto(base+'/school/spoken-v2/story/spoken-v2-g06-l01', {waitUntil:'networkidle0'})
+  await waitText(page,'Beginning')
+  for (const [width,height] of [[1440,900],[768,1024],[375,812]]) {
+    await page.setViewport({width,height})
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.click('button[aria-expanded="false"]:has(svg.lucide-sprout)')
+    await waitText(page,'Safety and Helping Others')
+    assert.equal(await page.$$eval('main section button:disabled',items=>items.length),7)
+    await page.click('main section button:enabled')
+    await waitText(page,'Beginning')
+  }
+  assert.equal(await page.evaluate(()=>window.__staffMicrophoneRequests),0)
+  assert.deepEqual(errors,[])
+}))

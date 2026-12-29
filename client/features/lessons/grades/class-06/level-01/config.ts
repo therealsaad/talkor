@@ -6,13 +6,13 @@ export const config = {
   "grade": 6,
   "level": 1,
   "gradeLabel": "Class 6",
-  "title": "Express Opinions",
+  "title": "Story Retelling",
   "editorialStatus": "draft",
   "studentPlayable": false,
-  "description": "Express Opinions — a distinct petal garden adventure for Class 6 learners.",
+  "description": "Retell a river adventure in the past simple.",
   "syllabus": {
     "objectives": [
-      "Understand, practise, and communicate confidently about express opinions."
+      "Retell a story independently with first, then and finally. Practise intonation and past -ed endings."
     ],
     "skills": [
       "listening",
@@ -21,14 +21,14 @@ export const config = {
       "writing"
     ],
     "boardReviewRequired": true,
-    "sourceBook": null,
-    "sourcePages": [],
+    "sourceBook": "English Speaking Syllabus: Grades 1 to 8 (Maharashtra)",
+    "sourcePages": [8],
     "syllabusVerified": false
   },
   "experience": {
-    "themeId": "class-06-01-express-opinions",
-    "world": "Petal Garden",
-    "sceneDescription": "flowers and gently floating butterflies",
+    "themeId": "class-06-01-story-retelling",
+    "world": "River Tales",
+    "sceneDescription": "An illustrated river storybook",
     "layout": "split-story",
     "palette": {
       "background": "#c2edfc",
@@ -49,8 +49,8 @@ export const config = {
     "voiceFirst": true,
     "invisibleAdaptive": true,
     "autoResume": true,
-    "introRequired": false,
-    "introMustComplete": false,
+    "introRequired": true,
+    "introMustComplete": true,
     "speechLanguage": "en-IN",
     "beginnerHindiSupport": false,
     "spontaneousFeedbackTTS": "azure-uncached",

@@ -1,3 +1,4 @@
+import { retellingId, retellingFeedback, retellingNarration } from '../curriculum/spoken-v2/retelling'
 import { marketId, marketFeedback, marketNarration } from '../curriculum/spoken-v2/market'
 import marketCards from '../curriculum/spoken-v2/market.json'
 import {authorizeReviewVoice,reviewVoiceRuntimeEnabled,reviewRealtimeEnabled,reviewProgressiveEnabled} from '../services/review-voice-transport'
@@ -60,7 +61,7 @@ import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken
 import { greetingsId, greetingTurn, greetingFeedback } from '../curriculum/spoken-v2/greetings'
 const router=Router()
 const isReplayRequest=(req: {baseUrl?:string})=>req.baseUrl?.endsWith('/replay')===true
-const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g04-l01-s\d{2}|g04-l02-s\d{2}(?:-t[1-3])?|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
+const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g06-l01-s\d{2}|g04-l01-s\d{2}|g04-l02-s\d{2}(?:-t[1-3])?|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
 function parse(body:unknown){
  const parsed=request.safeParse(body)
  if(!parsed.success)throw ApiError.badRequest('Invalid story preview request')
@@ -94,7 +95,7 @@ export async function azure(text:string,language:string,signal:AbortSignal,engli
  return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
 router.get('/availability',catchAsync(async(req,res)=>{
- if((req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
+ if((req.query.lesson==='retelling'||req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
   res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
  }
  checkProvider()
@@ -128,10 +129,11 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(market || greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
   if(!review&&access?.audience!=='staff')throw ApiError.forbidden()
   const {text,englishReturn}=greeting
    ? {text:locale==='en'?greeting.text:greeting[locale],englishReturn:locale==='en'?'':greeting.text}
+   : session.unit.levelId===retellingId ? retellingNarration(session.prompt,locale)
    : market ? marketNarration(market,locale) : homeNarration(session.prompt,locale)
   const audio=await azure(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
@@ -218,10 +220,10 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  checkProvider()
  const file=upload.voiceFile
  const durationMs=Number(fields.durationMs)
- if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid preview recording')
+ if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>(sessionId===retellingId+'-s12'?28000:12000))throw ApiError.badRequest('Invalid preview recording')
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(market || greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   if((!review&&access?.audience!=='staff')||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
  }
@@ -230,7 +232,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const published=access?.audience==='published'
  const reviewScope=review&&(reviewRealtimeEnabled()||reviewProgressiveEnabled())?await authorizeReviewVoice(req.auth,sessionId,req.headers.authorization||'',locale,fields.ticket):null
  const realtime=reviewScope&&reviewRealtimeEnabled()?guidedRecognitionReceipts.consume(reviewScope,fields.recognitionReceipt):null
- const result=realtime?{...realtime,available:true}:await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published||review?{detectLanguage:true}:{})})
+ const result=realtime?{...realtime,available:true}:await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(sessionId===retellingId+'-s12'?{storyRetell:true}:{}),...(published||review?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  // Only optional, non-advancing support may stream. An unavailable/expired
@@ -242,8 +244,8 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   }
   return azure(text,language,abort.signal,englishReturn)
  }
- if(market){
-  const feedback=marketFeedback(market,result.transcript??'',locale)
+ if(market || session.unit.levelId===retellingId){
+  const feedback=market ? marketFeedback(market,result.transcript??'',locale) : retellingFeedback(session.prompt,result.transcript??'',locale)
   const language=spokenLanguage(feedback.advance?'en':locale)
   const line=locale==='en'?feedback.message+' '+feedback.englishReturn:feedback.message
   const audio=await azure(line,language,abort.signal,locale==='en'?undefined:feedback.englishReturn||undefined)

@@ -14,6 +14,7 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     audioBase64: string
     mimeType?: string
     durationMs?: number
+    storyRetell?: boolean
     signal?: AbortSignal
     detectLanguage?: boolean
     languageCode?: 'en-IN' | 'hi-IN' | 'mr-IN'
@@ -22,7 +23,7 @@ export class SarvamSpeechProvider implements SpeechRecognitionProvider {
     const audioBase64 = input.audioBase64?.trim()
     if (!audioBase64 || audioBase64.length > 8_000_000) throw ApiError.badRequest('Audio payload is missing or too large')
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64) || audioBase64.length % 4 !== 0) throw ApiError.badRequest('Audio payload is invalid')
-    if (input.durationMs !== undefined && (!Number.isFinite(input.durationMs) || input.durationMs < 250 || input.durationMs > 12_000)) throw ApiError.badRequest('Audio duration must be between 250ms and 12 seconds')
+    if (input.durationMs !== undefined && (!Number.isFinite(input.durationMs) || input.durationMs < 250 || input.durationMs > (input.storyRetell ? 28_000 : 12_000))) throw ApiError.badRequest('Invalid speech duration')
     const mimeType = (input.mimeType || 'audio/webm').split(';', 1)[0].trim().toLowerCase()
     if (!isSupportedVoiceAudioMimeType(mimeType)) throw ApiError.badRequest('Unsupported audio type')
     const extensions: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/opus': 'ogg', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/x-m4a': 'm4a' }
