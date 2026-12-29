@@ -71,6 +71,30 @@ export interface IProgress extends Document {
     failedAttemptIds?: string[]
     skippedSessionIds?: string[]
   }
+  describingPeopleReview?: IProgress['describingPeoplePractice']
+  describingPeoplePractice?: {
+    lessonId: Types.ObjectId
+    started: Date
+    cursor: number
+    attempt: string
+    replayCount?: number
+    failedAttemptIds?: string[]
+    completedSessionIds?: string[]
+    adaptiveSignals?: {
+      struggledWords: string[]
+      comparativeIssues: number
+      totalHintsUsed: number
+    }
+    lastRubric?: {
+      vocabulary: number
+      grammar: number
+      fluency: number | null
+      pronunciation: null
+      pronunciationStatus: 'unverified'
+      decisionSource: string
+      recordedAt: Date
+    }
+  }
   spokenV2HelloPractice?: { practisedSessionIds: string[] }
   xp: number
   stars: number
@@ -154,6 +178,36 @@ const likesCheckpoint = new Schema({
   skippedSessionIds: { type: [String], default: [] },
 }, { _id: false })
 
+const describingPeopleCheckpoint = new Schema({
+  lessonId: Schema.Types.ObjectId,
+  started: Date,
+  cursor: { type: Number, default: 0 },
+  attempt: String,
+  replayCount: { type: Number, default: 0 },
+  failedAttemptIds: { type: [String], default: [] },
+  completedSessionIds: { type: [String], default: [] },
+  adaptiveSignals: {
+    type: new Schema({
+      struggledWords: { type: [String], default: [] },
+      comparativeIssues: { type: Number, default: 0 },
+      totalHintsUsed: { type: Number, default: 0 },
+    }, { _id: false }),
+    default: undefined,
+  },
+  lastRubric: {
+    type: new Schema({
+      vocabulary: Number,
+      grammar: Number,
+      fluency: { type: Number, default: null },
+      pronunciation: { type: Number, default: null },
+      pronunciationStatus: { type: String, default: 'unverified' },
+      decisionSource: String,
+      recordedAt: Date,
+    }, { _id: false }),
+    default: undefined,
+  },
+}, { _id: false })
+
 const progressSchema = new Schema<IProgress>(
   {
     studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true, index: true },
@@ -163,6 +217,8 @@ const progressSchema = new Schema<IProgress>(
     class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
     likesPractice: { type: likesCheckpoint, default: undefined },
     likesReview: { type: likesCheckpoint, default: undefined },
+    describingPeoplePractice: { type: describingPeopleCheckpoint, default: undefined },
+    describingPeopleReview: { type: describingPeopleCheckpoint, default: undefined },
     homePractice: { type: classTwoCheckpoint, default: undefined },
     toysPractice: { type: classTwoCheckpoint, default: undefined },
     greetingsReview: { type: new Schema({ started: Date, watched: Boolean, cursor: Number, failedAttemptIds: [String], skippedSessionIds: [String] }, { _id: false }), default: undefined },

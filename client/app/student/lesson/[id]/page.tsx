@@ -52,6 +52,10 @@ export default function StudentLessonPage() {
     const load=async()=>{
       const data=await curriculumService.getLessonPackage(lessonId)
       if(!live)return
+      if(student.grade===5&&data.grade===5&&data.studentRoute==='/student/describing-people'){
+        router.replace(runMode==='replay'?`${data.studentRoute}?mode=replay`:data.studentRoute)
+        return
+      }
       if(student.grade===4&&data.grade===4&&data.studentRoute==='/student/likes-and-dislikes'){
         router.replace(data.studentRoute)
         return

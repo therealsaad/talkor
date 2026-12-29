@@ -1,16 +1,116 @@
 {
-  "levelId": "g05-l01",
-  "status": "authored-assets-pending",
+  "levelId": "spoken-v2-g05-l01",
+  "workspaceId": "g05-l01",
+  "status": "partially-generated-quota-blocked",
   "assetsRoot": "/lessons/class-05/level-01/",
+  "storageStatus": "local-public-webp-s3-upload-pending",
   "introVideo": null,
-  "images": [],
-  "animations": [],
+  "images": [
+    {
+      "id": "discovery-garden-landscape",
+      "path": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
+      "type": "background-landscape",
+      "dimensions": "1344x756",
+      "sizeKb": 199.9,
+      "source": "original-generated-webp"
+    },
+    {
+      "id": "teamwork-library-landscape",
+      "path": "/lessons/class-05/level-01/teamwork-library-landscape.webp",
+      "type": "background-landscape",
+      "dimensions": "1344x756",
+      "sizeKb": 122.7,
+      "source": "original-generated-webp"
+    },
+    {
+      "id": "campus-courtyard-portrait",
+      "path": "/lessons/class-05/level-01/campus-courtyard-portrait.webp",
+      "type": "background-portrait",
+      "dimensions": "756x1344",
+      "sizeKb": 114.9,
+      "source": "original-generated-webp"
+    },
+    {
+      "id": "char-kabir",
+      "path": "/lessons/class-05/level-01/char-kabir.webp",
+      "type": "character-cutout",
+      "dimensions": "285x820",
+      "sizeKb": 39.2,
+      "source": "original-generated-webp-transparent"
+    },
+    {
+      "id": "char-riya",
+      "path": "/lessons/class-05/level-01/char-riya.webp",
+      "type": "character-cutout",
+      "dimensions": "345x820",
+      "sizeKb": 49.2,
+      "source": "original-generated-webp-transparent"
+    },
+    {
+      "id": "char-aditya",
+      "path": "/lessons/class-05/level-01/char-aditya.webp",
+      "type": "character-cutout",
+      "dimensions": "321x820",
+      "sizeKb": 42.0,
+      "source": "original-generated-webp-transparent"
+    },
+    {
+      "id": "level-thumbnail",
+      "path": "/lessons/class-05/level-01/level-thumbnail.webp",
+      "type": "journey-thumbnail",
+      "dimensions": "640x360",
+      "sizeKb": 57.4,
+      "source": "derived-from-discovery-garden-landscape"
+    }
+  ],
+  "pendingGenerationDueToQuota": [
+    {
+      "id": "campus-courtyard-landscape",
+      "reason": "HTTP 429 RESOURCE_EXHAUSTED (model quota reset ~168h)",
+      "brief": "16:9 sunny modern Indian school campus courtyard with colourful turquoise, coral, yellow, emerald buildings, flowering gardens, open central pavement, unobstructed left area for Miss Julie, zero text/UI."
+    },
+    {
+      "id": "pronunciation-studio-landscape",
+      "reason": "HTTP 429 RESOURCE_EXHAUSTED (model quota reset ~168h)",
+      "brief": "16:9 bright modern Indian school Pronunciation Learning Studio with wavy purple/turquoise/coral/yellow acoustic panels, sunny arched windows, wooden stage, zero text/UI."
+    },
+    {
+      "id": "assessment-stage-landscape",
+      "reason": "HTTP 429 RESOURCE_EXHAUSTED (model quota reset ~168h)",
+      "brief": "16:9 vibrant Outdoor Campus Amphitheatre & Celebration Stage with festive solid-colour bunting, tropical plants, golden sunlight bokeh, zero text/UI."
+    },
+    {
+      "id": "char-aarav",
+      "reason": "HTTP 429 RESOURCE_EXHAUSTED",
+      "brief": "Full-body 3D animated tall Indian Class 5 boy with round glasses, turquoise polo, navy shorts, coral sneakers, waving and holding a notebook on solid white background."
+    },
+    {
+      "id": "char-meera",
+      "reason": "HTTP 429 RESOURCE_EXHAUSTED",
+      "brief": "Full-body 3D animated shorter Indian Class 5 girl with twin braids, emerald cardigan, mustard skirt, holding sketchbook and paintbrush on solid white background."
+    },
+    {
+      "id": "char-anaya",
+      "reason": "HTTP 429 RESOURCE_EXHAUSTED",
+      "brief": "Full-body 3D animated Indian Class 5 girl with coral headband, purple denim jacket, returning a lost yellow pencil on solid white background."
+    }
+  ],
+  "animations": [
+    "/miss-julie-animations/transparent/idle.webm",
+    "/miss-julie-animations/transparent/speaking.webm",
+    "/miss-julie-animations/transparent/listening.webm",
+    "/miss-julie-animations/transparent/thinking.webm",
+    "/miss-julie-animations/transparent/pointing.webm",
+    "/miss-julie-animations/transparent/encouraging.webm",
+    "/miss-julie-animations/transparent/celebrating.webm"
+  ],
   "audio": [],
   "music": null,
   "recommended": {
-    "julieAnimations": "/miss-julie-animations",
+    "julieAnimations": "/miss-julie-animations/transparent",
+    "juliePoses": "/miss-julie/",
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "note": "No dead links or placeholder URLs. Pending assets fall back cleanly to generated Class 5 campus artwork and accessible character cards until image-gen quota resets."
 }

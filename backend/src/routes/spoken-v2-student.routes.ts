@@ -11,9 +11,11 @@ import { hasPublishedTeachingAccess } from '../services/spoken-v2-teaching-acces
 import handlers from './spoken-v2-voice-handlers'
 import guidedLearningMemory from './guided-learning-memory.routes'
 import guidedColours from './spoken-v2-colours-guided.routes'
+import { createDescribingPeopleRouter } from './spoken-v2-describing-people.routes'
 const router=Router()
 router.use(authenticate,requireRole('STUDENT'))
 router.use(voiceLimiter)
+router.use('/describing-people',createDescribingPeopleRouter('student'))
 for (const [name, practice] of Object.entries({likes:likesPractice, home:homePractice, toys:toysPractice})) {
   router.get('/'+name,catchAsync(async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
