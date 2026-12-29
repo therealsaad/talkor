@@ -45,10 +45,9 @@ export function gradeLevel6Transcription(
     `vowel ${name}`,
     `the vowel ${name}`,
   ]))
-  accepted.add(letter.toLowerCase())
-  accepted.add(`letter ${letter.toLowerCase()}`)
-  accepted.add(`the letter ${letter.toLowerCase()}`)
-  accepted.add(`vowel ${letter.toLowerCase()}`)
-  accepted.add(`the vowel ${letter.toLowerCase()}`)
+  // Speech recognition can join a short vowel to the preceding label.
+  for (const prefix of ['letter', 'the letter', 'vowel', 'the vowel']) {
+    accepted.add(prefix + letter.toLowerCase())
+  }
   return accepted.has(normalized) ? 'correct' : 'incorrect'
 }

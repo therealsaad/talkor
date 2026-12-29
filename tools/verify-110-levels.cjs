@@ -46,7 +46,13 @@ for(let grade=0;grade<=10;grade++){
    assert.equal(config.staffOnlyPreview,true,`${id} must remain staff-only`);
    assert.equal(config.studentPlayable,false,`${id} cannot be published by a workspace edit`);
   }
-  if(id==='g04-l01'||id==='g02-l01'||id===class1Pilot||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)){
+  if(id==='g04-l02'||id==='g06-l01'){
+   assert.equal(config.learningPolicy.introRequired,true);
+   assert.equal(config.learningPolicy.introMustComplete,true);
+   assert.equal(config.editorialStatus,'draft');
+   assert.equal(config.syllabus.boardReviewRequired,true);
+   assert.equal(JSON.parse(read(dir+'/assets.json')).introVideo,null);
+  }else if(id==='g04-l01'||id==='g02-l01'||id===class1Pilot||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)){
    // These previews may require an intro, but it cannot be skippable.
    assert.equal(config.learningPolicy.introRequired,config.learningPolicy.introMustComplete);
    if(id==='g04-l01'||id===class1Level2Draft||id===level2Preview||id===level3Preview||id===level4Preview||futureKG.has(id)) assert.equal(config.learningPolicy.introRequired,true);

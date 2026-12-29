@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, LoaderCircle, RotateCw, Sparkles } from 'lucide-react'
+import { ArrowLeft, LoaderCircle, Mic, RotateCw, Sparkles } from 'lucide-react'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
 import { watchVoiceActivity } from '@/lib/voice-activity'
 import { AnimatedMissJulie } from '../level-01/components/AnimatedMissJulie'
@@ -24,11 +24,13 @@ export function Level6StaffPreview({ preview = false, onPreviewBack }: LevelExpe
   const router = useRouter()
   const reduceMotion = useReducedMotion()
   const [letter, setLetter] = useState<Level6Letter>('A')
+  const [wave, setWave] = useState<number[]>([])
   const [phase, setPhase] = useState<Phase>('intro')
   const [feedback, setFeedback] = useState('')
   const [outcome, setOutcome] = useState<'correct' | 'incorrect' | 'unclear' | ''>('')
   const [attemptCycle, setAttemptCycle] = useState(0)
   const [turnKey, setTurnKey] = useState(0)
+  const [needsPlay, setNeedsPlay] = useState(false)
   const [videoError, setVideoError] = useState('')
   const videoRef = useRef<HTMLVideoElement>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -145,22 +147,24 @@ export function Level6StaffPreview({ preview = false, onPreviewBack }: LevelExpe
       }
 
       recorder.start()
+      setWave([])
       setPhase('listening')
       stopWatcher = watchVoiceActivity(stream, () => {
         if (recorder?.state === 'recording') recorder.stop()
       }, {
         silenceMs: 1100,
         minimumSpeechMs: 350,
-        noSpeechTimeoutMs: 6500,
+        noSpeechTimeoutMs: 9500,
         speechThreshold: .017,
         resumeContext: true,
         sampleIntervalMs: 50,
+        onLevel: rms => { if (active) setWave(prev => [...prev.slice(-10), Math.min(1, rms * 9)]) },
         onSpeech: () => { speechDetected = true },
         onUnavailable: () => { vadAvailable = false },
       })
       hardStop = window.setTimeout(() => {
         if (recorder?.state === 'recording') recorder.stop()
-      }, 9800)
+      }, 11700)
     }
 
     const startTurn = async () => {
@@ -244,13 +248,20 @@ export function Level6StaffPreview({ preview = false, onPreviewBack }: LevelExpe
         <section className="kg-level6-preview__board" aria-label="Level 6 vowel teaching board">
           <AnimatePresence mode="wait">
             {phase === 'intro' ? (
-              <motion.div key="intro" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+              <motion.div className="kg-vowel-intro" key="intro" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
                 <video
                   ref={videoRef}
                   onSeeking={event => guardIntroSeek(event.currentTarget)}
                   className="kg-level6-preview__video"
                   src={videoUrl}
-                  controls
+                  controls={false}
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  onContextMenu={event => event.preventDefault()}
+                  onRateChange={event => { event.currentTarget.playbackRate = 1 }}
+                  onLoadedMetadata={event => { void event.currentTarget.play().catch(() => setNeedsPlay(true)) }}
+                  onPlaying={() => setNeedsPlay(false)}
+                  onPause={event => { if (!event.currentTarget.ended) setNeedsPlay(true) }}
                   playsInline
                   preload="metadata"
                   aria-label="KG Level 6 vowels introduction preview"
@@ -263,6 +274,7 @@ export function Level6StaffPreview({ preview = false, onPreviewBack }: LevelExpe
                     setVideoError(`The introduction could not play${code ? ` (media error ${code})` : ''}. Tap retry to refresh playback.`)
                   }}
                 />
+                {needsPlay && !videoError && <button type="button" className="kg-level6-preview__action" onClick={() => void videoRef.current?.play().catch(() => setNeedsPlay(true))}>Play introduction</button>}
                 {videoError ? <p role="alert">{videoError}</p> : null}
                 {videoError ? (
                   <button type="button" className="kg-level6-preview__action" onClick={() => { setVideoError(''); videoRef.current?.load() }}>
@@ -278,7 +290,7 @@ export function Level6StaffPreview({ preview = false, onPreviewBack }: LevelExpe
                 <div className="kg-level6-preview__letter" aria-label={`Vowel ${letter} lowercase ${letter.toLowerCase()}`}>
                   <span>{letter}</span><small>{letter.toLowerCase()}</small>
                 </div>
-                {phase === 'listening' ? <div className="kg-level6-preview__status" role="status">Listening...</div> : null}
+                {phase === 'listening' ? <div className="kg-level6-preview__status kg-vowel-mic" role="status"><Mic size={20} /><span className="kg-live-wave" aria-hidden="true">{wave.map((v,i) => <i key={i} style={{height: 4 + 22 * v}} />)}</span>Listening...</div> : null}
                 {phase === 'narrating' || phase === 'requesting' || phase === 'checking'
                   ? <div className="kg-level6-preview__status"><LoaderCircle className="kg-spin" size={19} /> {phase === 'narrating' ? 'Miss Julie is speaking…' : phase === 'requesting' ? 'Starting microphone…' : 'Checking your answer…'}</div>
                   : null}

@@ -89,6 +89,9 @@ async function fixture() {
       if (path.endsWith('/auth/student/pin-login')) { role = 'STUDENT'; return await json({ token: token(role), student, school }) }
       if (path.endsWith('/auth/logout')) { role = null; return await json({}) }
       if (path.endsWith('/auth/me')) return await json(unauthorized || !role ? 'Sign in required' : { role, teacher, student, school }, unauthorized || !role ? 401 : 200)
+      if (path.endsWith('/spoken-v2-staff-voice/availability') && url.searchParams.get('lesson') === 'retelling') {
+        return await json({available:false,staffVoiceDisabled:true})
+      }
       const match = /\/curriculum-map\/grades\/(\d+)(?:\/levels\/(\d+))?$/.exec(path)
       if (match) {
         if (!['TEACHER', 'SCHOOL_ADMIN'].includes(role)) return await json('Educator access required', 403)
@@ -316,4 +319,34 @@ test('teaching preview waits and retries the same prompt with Hindi and Marathi 
   assert.equal(address(), '2')
   assert.equal(await page.$eval('[aria-label="Preview chapter or activity"]', el => el.value), 'chapter-1.5')
   await f.check()
+}))
+
+test('Class 6 staff storybook fits phones and desktops without publishing or recording on service failure', () => using(async ({page,login,errors,reads,writes}) => {
+  await login('school')
+  await page.goto(base+'/school/spoken-v2/story/spoken-v2-g06-l01', {waitUntil:'networkidle0'})
+  await waitText(page,'Beginning')
+  await waitText(page,'Staff voice is disabled')
+  for (const [width,height] of [[1440,900],[768,1024],[375,812]]) {
+    await page.setViewport({width,height})
+    const measurements = await page.evaluate(async () => {
+      await document.fonts.ready
+      const pageTurn = document.querySelector('article')?.getAnimations()[0]
+      const widths = [document.documentElement.scrollWidth]
+      if (pageTurn) {
+        await pageTurn.finished
+        widths.push(document.documentElement.scrollWidth)
+      }
+      return widths
+    })
+    assert.ok(measurements.every(value => value <= width), JSON.stringify({width,measurements}))
+    await page.click('button[aria-expanded="false"]:has(svg.lucide-sprout)')
+    await waitText(page,'Safety and Helping Others')
+    assert.equal(await page.$$eval('main section button:disabled',items=>items.length),7)
+    await page.click('main section button:enabled')
+    await waitText(page,'Beginning')
+  }
+  assert.equal(await page.evaluate(()=>window.__staffMicrophoneRequests),0)
+  assert.equal(reads.filter(path=>path.endsWith('/spoken-v2-staff-voice/availability')).length,1)
+  assert.equal(writes.some(path=>path.includes('/spoken-v2-staff-voice/')),false)
+  assert.deepEqual(errors,[])
 }))

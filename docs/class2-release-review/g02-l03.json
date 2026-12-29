@@ -1,0 +1,24 @@
+{
+  "grade": 2,
+  "level": 3,
+  "title": "Toys and Play",
+  "prerequisite": "spoken-v2-g02-l02",
+  "availability": "UPCOMING",
+  "status": "draft",
+  "reviewStatus": "draft",
+  "sourceStatus": "unverified",
+  "settings": {
+    "experienceId": "spoken-v2-g02-l03",
+    "spokenV2Release": "spoken-v2-g02-l03-r1",
+    "narrationRevision": "v1",
+    "studentPlayable": false
+  },
+  "sessions": 16,
+  "turns": 16,
+  "source": "backend/src/curriculum/spoken-v2/toys-and-play.json",
+  "sourceSha256": "2c830dae514e336c6a6a0e2d32b003d1c994be22f60d80c3a7ced847ea3920e1",
+  "intro": "client/public/lessons/spoken-v2/class-02/level-03/toys-and-play-introduction.mp4",
+  "introSha256": "7898512b6d50de84685f76f527843ca63e4bfdacb26ff19c8066d9687601c719",
+  "introSeconds": 80,
+  "approval": null
+}

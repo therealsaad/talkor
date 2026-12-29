@@ -62,7 +62,7 @@ export const UNIT_ONE_COVERAGE: Readonly<
     ],
     teacher:
       'Use the textbook colour scheme for action substitutions. Provide safe, accessible movement alternatives and observe the child; voice recognition alone cannot assess an action.',
-  },
+  }, 
   '1.3': {
     title: 'I know my alphabet.',
     pages: [3, 4],
@@ -92,7 +92,7 @@ export const UNIT_ONE_COVERAGE: Readonly<
     teacher:
       'Keep physical tracing and letter-card partner matching. Stress the middle sound of the pictured words during the maze.',
   },
-  '1.4': {
+  '1.4': {                                                                                                                                                                                                                                                                                            
     title: 'Let us read.',
     pages: [5, 6],
     tasks: [

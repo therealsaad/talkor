@@ -284,7 +284,11 @@ export const KGContinuationController = {
   startIntro: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)
     const progress = await row(studentId, schoolId, level)
-    if (progress.completedAt) return ok(res, { completed: true })
+    const replay = req.body?.replay === true
+    if (replay && (level !== 6 || !progress.completedAt)) {
+      throw ApiError.forbidden('Finish this level before replaying it')
+    }
+    if (progress.completedAt && !replay) return ok(res, { completed: true })
     const id = randomBytes(32).toString('hex')
     await KGContinuationProgress.updateOne({ studentId, schoolId, level }, {
       $set: { introTicketHash: hash(id), introStartedAt: new Date() },
@@ -374,6 +378,46 @@ export const KGContinuationController = {
       return
     }
     await voice(res, narration, undefined, undefined, level === 7 ? language : undefined)
+  }),
+  reviewAttempt: catchAsync(async (req: Request, res: Response) => {
+    const { studentId, schoolId, level } = await access(req)
+    if (level !== 6) throw ApiError.notFound('Replays are not available for this level')
+    const lesson = continuationLesson(level)
+    const progress = await row(studentId, schoolId, level)
+    const completed = progress.completedAt &&
+      progress.currentIndex === continuationLesson(level).letters.length
+    if (!completed) throw ApiError.forbidden('Finish this level before replaying it')
+    const body = req.body as Record<string, unknown> | undefined
+    if (!body || typeof body.letter !== 'string' || !lesson.letters.includes(body.letter as never)) {
+      throw ApiError.badRequest('A valid Level 6 vowel is required')
+    }
+    const letter = body.letter
+    const durationMs = Number(body.durationMs)
+    if (!Number.isFinite(durationMs) || durationMs < 250 || durationMs > 12_000) {
+      throw ApiError.badRequest('Invalid recording duration')
+    }
+    let verdict: IKGContinuationAttempt['outcome'] = 'unclear'
+    if (body.noSpeech !== true) {
+      const mimeType = typeof body.mimeType === 'string' ? body.mimeType : ''
+      const audioBase64 = body.audioBase64
+      if (!isSupportedVoiceAudioMimeType(mimeType) || typeof audioBase64 !== 'string' ||
+          audioBase64.length < 128 || audioBase64.length > 11_000_000 ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64) || audioBase64.length % 4 === 1) {
+        throw ApiError.badRequest('Valid short microphone audio is required')
+      }
+      const stt = await KGSpeechService.transcribe({ mimeType, audioBase64, durationMs })
+      if (!stt.available) throw ApiError.provider('Speech recognition temporarily unavailable')
+      const confidence = 'confidence' in stt ? stt.confidence : undefined
+      const uncertain = ('uncertain' in stt && stt.uncertain === true) ||
+        (typeof confidence === 'number' && (!Number.isFinite(confidence) || confidence < 0.5))
+      verdict = lesson.grade(String(stt.transcript || ''), letter, uncertain)
+    }
+    res.setHeader('Cache-Control', 'private, no-store')
+    ok(res, {
+      outcome: verdict,
+      feedbackText: feedback(level, letter, verdict),
+      replay: true,
+    })
   }),
   attempt: catchAsync(async (req: Request, res: Response) => {
     const { studentId, schoolId, level } = await access(req)

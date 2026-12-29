@@ -23,11 +23,17 @@ const release={classId:new Types.ObjectId(),levelId:new Types.ObjectId(),lessonI
 const actor={id:new Types.ObjectId().toString(),schoolId:new Types.ObjectId().toString(),role:'STUDENT'}
 
 describe('server-owned spoken teaching registry',()=>{
- it('registers Greetings, My Home and Toys for staff and keeps Colours unavailable',()=>{
-  expect(spokenTeachingRegistry.units.map(x=>x.levelId)).toEqual([hello.unit.levelId,'spoken-v2-g02-l01','spoken-v2-g02-l02','spoken-v2-g04-l01','spoken-v2-g02-l03'])
+ it('registers Greetings, My Home, Toys and Market for staff and keeps Colours unavailable',()=>{
+  expect(spokenTeachingRegistry.units.map(x=>x.levelId)).toEqual([hello.unit.levelId,'spoken-v2-g02-l01','spoken-v2-g02-l02','spoken-v2-g04-l01','spoken-v2-g02-l03','spoken-v2-g04-l02','spoken-v2-g06-l01'])
   expect(spokenTeachingRegistry.getSession('spoken-v2-g02-l02-s01')?.prompt.model).toBe('This is my house.')
   expect(spokenTeachingRegistry.getSession(coloursId+'-s01')).toBeUndefined()
   for(const id of ['spoken-v2-g01-l01-s00','spoken-v2-g01-l01-s17','spoken-v2-g02-l02-s00','spoken-v2-g02-l02-s17','g01-l01','__proto__'])expect(spokenTeachingRegistry.getSession(id)).toBeUndefined()
+ })
+ it('keeps the Class 6 rehearsal staff-only',async()=>{
+  const session=spokenTeachingRegistry.getSession('spoken-v2-g06-l01-s12')!
+  await expect(resolveTeachingAccess(session,actor)).rejects.toThrow('not published')
+  await expect(resolveTeachingAccess(session,{...actor,role:'SCHOOL_ADMIN'})).resolves.toMatchObject({audience:'staff'})
+  await expect(resolveTeachingAccess(session,{...actor,role:'TEACHER',schoolId:undefined})).rejects.toThrow()
  })
  it('can build independent test registries for two units without changing the runtime allowlist',()=>{
   const registry=createSpokenTeachingRegistry([helloSpec,colourSpec])

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, Check, LoaderCircle, RotateCw, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, LoaderCircle, Mic, RotateCw, Sparkles } from 'lucide-react'
 import { KGRewardCelebration } from '../components/KGRewardCelebration'
 import { AnimatedMissJulie } from '../level-01/components/AnimatedMissJulie'
 import { requestKGMicrophone } from '@/lib/kg-microphone'
@@ -22,21 +22,27 @@ type AccessStage = 'checking' | 'intro' | 'saving-intro' | 'lesson' | 'denied'
 
 export function Level6StudentExperience() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const replayAll = searchParams.get('replay') === 'all'
+  const replayRef = useRef(replayAll)
   const reducedMotion = useReducedMotion()
   const [accessStage, setAccessStage] = useState<AccessStage>('checking')
   const savingIntro = useRef(false)
   const [accessError, setAccessError] = useState('')
   const stateRef = useRef<KGContinuationState | null>(null)
   const [letter, setLetter] = useState<Level6Letter>('A')
+  const [wave, setWave] = useState<number[]>([])
   const [phase, setPhase] = useState<Phase>('narrating')
   const [feedback, setFeedback] = useState('')
   const [outcome, setOutcome] = useState<'correct' | 'incorrect' | 'unclear' | ''>('')
   const [newReward, setNewReward] = useState<KGRewardCollection | null>(null)
   const [attemptCycle, setAttemptCycle] = useState(0)
   const [turnKey, setTurnKey] = useState(0)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const [videoUrl, setVideoUrl] = useState('')
   const [videoTicket, setVideoTicket] = useState('')
   const [videoLoading, setVideoLoading] = useState(true)
+  const [needsPlay, setNeedsPlay] = useState(false)
   const [videoError, setVideoError] = useState('')
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -55,6 +61,12 @@ export function Level6StudentExperience() {
       if (!active) return
       applyState(saved)
       if (saved.completed) {
+        if (replayRef.current) {
+          setLetter('A')
+          await kgContinuationStudentService.beginIntro(6, true)
+          if (active) setAccessStage('intro')
+          return
+        }
         setPhase('finished')
         setAccessStage('lesson')
         return
@@ -209,36 +221,66 @@ export function Level6StudentExperience() {
         if (!active || controller.signal.aborted) return
         setPhase('checking')
         const noSpeech = (!speechDetected && vadAvailable) || blob.size < 800
-        void kgContinuationStudentService.submit(6, {
+        const submission = {
           letter,
           submissionId: window.crypto.randomUUID(),
           audio: noSpeech ? undefined : blob,
           durationMs,
           noSpeech,
           signal: controller.signal,
-        }).then(async (result) => {
+        }
+        const submitResult = replayRef.current
+          ? kgContinuationStudentService.submitReplay(6, submission)
+          : kgContinuationStudentService.submit(6, submission)
+        void submitResult.then(async (result) => {
           if (!active || controller.signal.aborted) return
+          if (replayRef.current) {
+            setFeedback(result.feedbackText)
+            setOutcome(result.outcome)
+            setPhase('feedback')
+            if (result.outcome === 'correct') {
+              const nextIndex = LEVEL6_LETTERS.indexOf(letter) + 1
+              transitionTimer = window.setTimeout(() => {
+                if (!active) return
+                if (nextIndex < LEVEL6_LETTERS.length) {
+                  setLetter(LEVEL6_LETTERS[nextIndex])
+                  setAttemptCycle((cycle) => cycle + 1)
+                } else {
+                  setPhase('finished')
+                }
+              }, reducedMotion ? 0 : 850)
+            } else if (attemptCycle >= 2) {
+              setFeedback('Take a breath. Tap Try again when you are ready.')
+              setPhase('error')
+            } else {
+              setAttemptCycle((cycle) => cycle + 1)
+            }
+            return
+          }
+          if (!('state' in result)) return
           applyState(result.state)
           await deliverFeedback(result.submissionId, result.feedbackText, result.outcome)
         }).catch(fail)
       }
       recorder.start()
+      setWave([])
       setPhase('listening')
       stopWatcher = watchVoiceActivity(stream, () => {
         if (recorder?.state === 'recording') recorder.stop()
       }, {
         silenceMs: 1100,
         minimumSpeechMs: 350,
-        noSpeechTimeoutMs: 6500,
+        noSpeechTimeoutMs: 9500,
         speechThreshold: .017,
         resumeContext: true,
         sampleIntervalMs: 50,
+        onLevel: rms => { if (active) setWave(prev => [...prev.slice(-10), Math.min(1, rms * 9)]) },
         onSpeech: () => { speechDetected = true },
         onUnavailable: () => { vadAvailable = false },
       })
       hardStop = window.setTimeout(() => {
         if (recorder?.state === 'recording') recorder.stop()
-      }, 9800)
+      }, 11700)
     }
 
     const run = async () => {
@@ -279,6 +321,12 @@ export function Level6StudentExperience() {
   }, [accessStage, applyState, attemptCycle, letter, reducedMotion, turnKey])
 
   const beginLesson = async () => {
+    if (replayRef.current) {
+      setAccessStage('lesson')
+      setPhase('narrating')
+      setTurnKey((key) => key + 1)
+      return
+    }
     if (!videoTicket) {
       setVideoError('The introduction is not ready. Reload the video, then watch it fully.')
       return
@@ -351,7 +399,13 @@ export function Level6StudentExperience() {
 
       <div className="kg-level6-preview__scene">
         <aside className="kg-level6-preview__teacher" aria-label="Miss Julie">
-          <AnimatedMissJulie state={characterState} reducedMotion={Boolean(reducedMotion)} />
+          <div className="kg-level6-podium" aria-label="Miss Julie teaching behind a wooden podium">
+            <AnimatedMissJulie state={characterState} reducedMotion={Boolean(reducedMotion)} />
+            <div className="kg-level6-podium__top" aria-hidden="true" />
+            <div className="kg-level6-podium__front" aria-hidden="true">
+              <span><Sparkles size={15} /> English vowels</span>
+            </div>
+          </div>
           <div className="kg-level6-preview__speech" role={phase === 'error' ? 'alert' : 'status'} aria-live="polite">
             {accessStage === 'intro'
               ? 'First, watch the vowel introduction. Miss Julie will teach you next.'
@@ -372,14 +426,21 @@ export function Level6StudentExperience() {
         <section className="kg-level6-preview__board" aria-label="Level 6 vowel teaching board">
           <AnimatePresence mode="wait">
             {accessStage === 'intro' ? (
-              <motion.div key="intro" initial={reducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+              <motion.div className="kg-vowel-intro" key="intro" initial={reducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
                 {videoLoading ? (
                   <div className="kg-level6-preview__status" role="status"><LoaderCircle className="kg-spin" size={20} /> Loading the vowel introduction…</div>
                 ) : videoUrl ? (
-                  <video
+                  <video ref={videoRef}
                     className="kg-level6-preview__video"
                     src={videoUrl}
-                    controls
+                    controls={false}
+                    disablePictureInPicture
+                    disableRemotePlayback
+                    onContextMenu={event => event.preventDefault()}
+                    onRateChange={event => { event.currentTarget.playbackRate = 1 }}
+                    onLoadedMetadata={event => { void event.currentTarget.play().catch(() => setNeedsPlay(true)) }}
+                    onPlaying={() => setNeedsPlay(false)}
+                    onPause={event => { if (!event.currentTarget.ended) setNeedsPlay(true) }}
                     playsInline
                     preload="metadata"
                     aria-label="KG Level 6 vowels introduction"
@@ -391,6 +452,7 @@ export function Level6StudentExperience() {
                     }}
                   />
                 ) : null}
+                {needsPlay && !videoError && <button type="button" className="kg-level6-preview__action" onClick={() => void videoRef.current?.play().catch(() => setNeedsPlay(true))}>Play introduction</button>}
                 {videoError || accessError ? <p role="alert">{videoError || accessError}</p> : null}
                 {videoError ? (
                   <button type="button" className="kg-level6-preview__action" onClick={() => {
@@ -420,7 +482,7 @@ export function Level6StudentExperience() {
                 <div className="kg-level6-preview__letter" aria-label={`Vowel ${letter} lowercase ${letter.toLowerCase()}`}>
                   <span>{letter}</span><small>{letter.toLowerCase()}</small>
                 </div>
-                {phase === 'listening' ? <div className="kg-level6-preview__status" role="status">Listening...</div> : null}
+                {phase === 'listening' ? <div className="kg-level6-preview__status kg-vowel-mic" role="status"><Mic size={20} /><span className="kg-live-wave" aria-hidden="true">{wave.map((v,i) => <i key={i} style={{height: 4 + 22 * v}} />)}</span>Listening...</div> : null}
                 {phase === 'narrating' || phase === 'requesting' || phase === 'checking'
                   ? <div className="kg-level6-preview__status" role="status"><LoaderCircle className="kg-spin" size={19} /> {phase === 'narrating' ? 'Miss Julie is speaking…' : phase === 'requesting' ? 'Starting microphone…' : 'Checking your answer…'}</div>
                   : null}

@@ -1,0 +1,203 @@
+.retelling,.outdoors {
+  min-height:100dvh;
+  padding:clamp(12px,2.2dvh,26px) 3vw;
+  color:#482a19;
+  isolation:isolate;
+  position:relative;
+  background:#ffedc5;
+}
+.retelling {
+  background:
+    linear-gradient(125deg,#fffadc70,transparent 65%),
+    url('./library.svg') center/100% 100%,
+    url('/lessons/class-02/level-01/backgrounds/word-grove.webp') left center/65% 100% no-repeat,
+    #fae5b9;
+}
+.toolbar,.heading,.voice,.retelling button,.wave,.toolbar button,.toolbar a {
+  display:flex;align-items:center;gap:10px;
+}
+.toolbar,.heading {justify-content:space-between}
+.toolbar,.stage {max-width:1240px;margin:auto}
+.toolbar {
+  position:relative;z-index:2;flex-wrap:wrap;
+  background:#fffaf0f5;border:2px solid #fffdf6;border-radius:24px;
+  padding:7px 14px 7px 8px;box-shadow:0 5px 18px #75421130;
+  text-align:center;
+}
+.toolbar span {display:block;font-size:.79rem;color:#73472d}
+.toolbar fieldset {color:#293257;min-width:0}
+.retelling button,.toolbar button,.toolbar a {
+  background:linear-gradient(#ffea9e,#ffcb62);color:#583208;
+  border-radius:16px;padding:9px 16px;font-weight:800;min-height:44px;cursor:pointer;
+  box-shadow:0 3px #bc7227;
+}
+.toolbar button,.toolbar a {
+  background:linear-gradient(#288659,#146348);color:white;box-shadow:0 3px #0c4733;
+}
+.stage {
+  display:grid;grid-template-columns:36% 62%;gap:2%;align-items:center;
+  min-height:calc(95dvh - 82px);padding:16px 0 20px;
+}
+.actor {
+  position:relative;height:min(71dvh,640px,50vw);
+  margin:0 4% 10%;align-self:center;
+}
+.podium {
+  position:absolute;z-index:1;bottom:-12%;left:4%;width:92%;height:31%;
+  display:grid;place-items:center;color:#ffe3a2;
+  border:clamp(6px,1vw,16px) ridge #b26a38;
+  border-radius:6px;
+  background:repeating-linear-gradient(94deg,#fcb2680a 0 4px,#6f34120d 5px 7px),
+    linear-gradient(105deg,#c57840,#8b4424);
+  box-shadow:inset 0 9px 18px #53220780,0 10px 0 #622c17,0 20px 26px #62340d55;
+}
+.podium::before,.podium::after {
+  content:'';position:absolute;width:118%;height:clamp(15px,3.5dvh,34px);top:-16%;
+  background:linear-gradient(#ffe19a,#d88942 24%,#ffbf6e 30%,#b45925 68%,#693317);
+  border-radius:8px;box-shadow:0 5px 6px #52281055;
+}
+.podium::after {top:auto;bottom:-14%;width:111%;height:13%}
+.podium svg {width:42%;height:54%;filter:drop-shadow(0 3px 1px #723617)}
+.board{min-width:0;background:linear-gradient(100deg,#efdbb6,#fff9e9 6%,#fffdf4 80%,#fff2d6);color:#282449;border:6px solid #b9714a;border-radius:14px 38px 38px 14px;box-shadow:0 6px #efd5a4,0 11px #914533,0 20px 35px #100d3144;padding:clamp(14px,3dvh,32px);text-align:center}
+.heading{color:#744638;letter-spacing:.05em}
+.card{min-width:0;overflow-wrap:anywhere;animation:turn .55s ease-out;transform-origin:left}
+.card svg{width:100%;height:clamp(100px,22dvh,235px);margin:16px auto}
+.card h1{font:bold clamp(1.85rem,4vw,3.1rem) Georgia;color:#72394b}
+.card p{font-size:clamp(1rem,1.6vw,1.24rem);max-width:48ch;margin:10px auto}
+.card blockquote{font:bold clamp(1.25rem,2.2vw,2rem) Georgia;color:#116359}
+.voice{justify-content:center;flex-wrap:wrap;margin-top:20px;border-top:1px solid #d8bc93;padding-top:16px;font-weight:600}
+.indicator{background:#494875;color:white;border-radius:50%;padding:16px}
+.retelling[data-phase=listening] .indicator{background:#087c50;box-shadow:0 0 0 6px #a5ebbe}
+.wave{height:22px;justify-content:center;gap:4px}
+.wave i{background:#087c50;width:5px;border-radius:4px}
+.fish{animation:swim 3s ease-in-out infinite alternate}
+@keyframes turn{from{opacity:0;transform:perspective(800px) rotateY(18deg)}}
+@keyframes swim{to{transform:translate(9px,-6px)}}
+
+@media(min-width:721px) and (max-height:800px) {
+  .stage{padding:10px 0 16px}
+  .board{padding:12px 22px}
+  .card svg{height:19dvh;margin:8px auto}
+  .card h1{font-size:2rem}
+  .card p{font-size:1.04rem;margin:6px auto}
+  .card blockquote{font-size:1.4rem}
+  .voice{margin-top:10px;padding-top:10px}
+  .indicator{padding:10px}
+}
+@media(max-width:720px) {
+  .stage{display:block;min-height:auto}
+  .actor{height:clamp(145px,23dvh,240px);width:70%;max-width:29dvh;margin:0 auto 4dvh}
+  .toolbar{justify-content:center;gap:8px;padding:8px}
+  .toolbar button{font-size:.85rem}
+  .card svg{height:15dvh;margin:8px auto}
+  .card h1{font-size:1.7rem}
+  .voice{margin-top:8px;padding-top:8px;gap:7px;font-size:.87rem}
+  .voice button,.indicator{padding:9px}
+  .board{padding:12px}
+  .retelling{background-size:cover,155% 100%,cover,cover;background-position:26% center}
+}
+
+.outdoors {
+  overflow-x:clip;
+  background:linear-gradient(#fff7bb22,#142b1633),url('/lessons/class-02/level-01/backgrounds/word-grove.webp') center/cover;
+}
+.outdoors .toolbar {background:none;border:none;box-shadow:none;padding:0}
+.outdoors .toolbar div,.outdoors fieldset {background:#fff7d9;border-radius:18px;padding:5px 20px}
+.garden {
+  --coin:clamp(56px,min(7.2vw,10dvh),100px);
+  text-align:center;max-width:1440px;margin:0 auto;
+}
+.garden h1,.garden p,.label,.action {
+  width:fit-content;margin:auto;
+  border-radius:22px;font-weight:800;box-shadow:0 3px 0 #63331885,0 6px 10px #25341244;
+}
+.garden h1 {
+  display:flex;align-items:center;gap:10px;padding:6px 26px;color:#fff7cc;
+  background:linear-gradient(#ad602f,#75371a);border:4px solid #ffe398;
+  font:bold clamp(1.65rem,4dvh,3.2rem) Georgia;text-shadow:0 2px #5c2d14;
+}
+.garden h1 svg {color:#cbf58e;width:1em;height:1em}
+.garden p {background:#fff6ce;padding:3px 22px;font-size:.9rem}
+.trail {height:clamp(415px,calc(94dvh - 168px),840px);position:relative}
+.trail>svg {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;
+  fill:none;stroke:#ffda89;stroke-width:47;stroke-linecap:round;
+  filter:drop-shadow(0 4px 0 #b47e38) drop-shadow(0 4px 6px #4e441a70);
+}
+.student {min-height:calc(100dvh - 80px)}
+.student .trail {height:clamp(395px,calc(94dvh - 222px),820px)}
+.trail>svg:nth-child(2) {display:none}
+.trail ol {position:absolute;inset:0;list-style:none;margin:0;padding:0}
+.trail li {
+  position:absolute;width:24%;transform:translate(-50%,-50%);
+  color:#f9fbff;--rim:#475d61;--face:#748e8f;
+}
+.trail li:nth-child(1){left:12.5%;top:76%}
+.trail li:nth-child(2){left:37.5%;top:69%}
+.trail li:nth-child(3){left:62.5%;top:76%}
+.trail li:nth-child(4){left:87.5%;top:69%}
+.trail li:nth-child(5){left:87.5%;top:22%}
+.trail li:nth-child(6){left:62.5%;top:28%}
+.trail li:nth-child(7){left:37.5%;top:22%}
+.trail li:nth-child(8){left:12.5%;top:28%}
+.trail li.completed {--rim:#125438;--face:#30ac59}
+.trail li.current {--rim:#935009;--face:#ffba18;color:#603606}
+.trail a,.trail button {
+  display:flex;flex-direction:column;align-items:center;gap:9px;width:100%;
+  border-radius:24px;transition:transform .25s ease;cursor:pointer;
+}
+.trail button:disabled {cursor:default;opacity:1;color:inherit}
+.trail a:hover,.trail button:enabled:hover {transform:translateY(-5px)}
+.coin {
+  position:relative;display:grid;place-items:center;
+  width:var(--coin);height:var(--coin);border-radius:50%;
+  font:bold calc(var(--coin)*.52)/1 Georgia;
+  background:linear-gradient(#fff6,transparent 65%),var(--face);
+  border:4px solid #fff3cd;
+  box-shadow:0 5px var(--rim),0 9px 10px #142b1655,inset 0 -6px #0002;
+}
+.coin i {
+  position:absolute;right:-12%;bottom:-5%;width:43%;height:43%;
+  border-radius:50%;display:grid;place-items:center;background:var(--rim);color:white;
+}
+.coin i svg {width:65%;height:65%;stroke-width:3}
+.current .coin {animation:glow 2s ease-in-out infinite alternate;outline:3px solid #ffda56}
+.label,.action {
+  background:#fff8dc;color:#432815;padding:5px 12px;line-height:1.2;
+  font-size:clamp(.83rem,1.15vw,1.1rem);text-wrap:balance;
+}
+.action {
+  background:var(--rim);color:white;display:flex;align-items:center;gap:4px;
+  font-size:.9rem;margin-top:-5px;padding:5px 16px;
+}
+.action svg {width:15px;height:15px}
+@keyframes glow{from{filter:drop-shadow(0 0 5px #ffe156)}to{filter:drop-shadow(0 0 18px #fff279)}}
+@media(max-width:720px),(max-aspect-ratio:4/5) {
+  .outdoors{background-size:auto,auto 100%}
+  .outdoors .toolbar{margin-bottom:12px}
+  .garden{--coin:clamp(49px,7dvh,70px)}
+  .trail{height:max(552px,calc(94dvh - 210px))}
+  .student .trail{height:max(548px,calc(94dvh - 205px))}
+  .student .toolbar{margin-bottom:4px}
+  .student .toolbar a{min-height:40px;padding:6px 14px}
+  .outdoors{padding-block:10px}
+  .outdoors .toolbar div{display:none}
+  .outdoors fieldset{padding:3px 8px}
+  .garden h1{padding:3px 20px}
+  .garden p{font-size:.8rem}
+  .trail a,.trail button{gap:6px}
+  .action{font-size:.8rem;padding:4px 12px}
+  .trail>svg:first-child{display:none}
+  .trail>svg:nth-child(2){display:block;stroke-width:33}
+  .trail li:nth-child(n){width:47%;left:25%}
+  .trail li:is(:nth-child(2),:nth-child(3),:nth-child(6),:nth-child(7)){left:75%}
+  .trail li:nth-child(-n+2){top:87.5%}
+  .trail li:nth-child(n+3):nth-child(-n+4){top:62.5%}
+  .trail li:nth-child(n+5):nth-child(-n+6){top:37.5%}
+  .trail li:nth-child(n+7){top:12.5%}
+  .label{padding:5px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .card,.fish,.current .coin{animation:none}
+  .trail a,.trail button{transition:none}
+}

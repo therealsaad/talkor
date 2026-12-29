@@ -9,7 +9,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import { JulieGardenActor } from '../../JulieGardenActor'
 import { useStoryVoice } from '../../use-story-voice'
-import { Introduction, StudentFilm } from './level-01/GreetingsPreview'
+import { StudentFilm } from './level-01/GreetingsPreview'
 import { class2ReplayContinueHref } from './class2-replay-navigation'
 import styles from './level-02/home.module.css'
 
@@ -74,7 +74,6 @@ export function ClassTwoLesson({lesson,student=false,cursor=0,replay=false}:{les
   const busy = ['speaking','loading','listening','thinking'].includes(phase)
   const retry = phase === 'retry' || phase === 'error'
   const autoplay = useRef(student)
-  const narratePreview = useRef(false)
   const start = useRef(voice.start)
   useEffect(() => { start.current = voice.start })
 
@@ -92,9 +91,7 @@ export function ClassTwoLesson({lesson,student=false,cursor=0,replay=false}:{les
     if (availabilityFailed) autoplay.current = false
     if (available && phase === 'idle' && autoplay.current) {
       autoplay.current = false
-      const mode = narratePreview.current ? 'listen' : 'practice'
-      narratePreview.current = false
-      void start.current(mode, false)
+      void start.current('practice', false)
     }
   }, [available, availabilityFailed, phase, id])
 
@@ -104,12 +101,11 @@ export function ClassTwoLesson({lesson,student=false,cursor=0,replay=false}:{les
     <Link href="/student/levels">Return to Learning Map</Link>
     <Link href={class2ReplayContinueHref()}>Continue Learning</Link>
   </main>
-  if (film && movie && lesson.duration) return <StudentFilm source={movie} duration={lesson.duration} mapHref={student?'/student/levels':undefined} finish={async()=>{
-    narratePreview.current = true
+  if (film && movie && lesson.duration) return <StudentFilm source={movie} duration={lesson.duration} mapHref={student?'/student/levels':'/school/teacher-dashboard#class2-learning-map'} finish={async()=>{
     autoplay.current = true
     setFilm(false)
   }}/>
-  if (film && movie) return <Introduction source={movie} title={title} mapHref={student?'/student/levels':'/school/teacher-dashboard#class2-learning-map'} finish={()=>setFilm(false)}/>
+  if (film && movie) return <p role="status">{pending[locale]}</p>
   const status = availabilityFailed ? t.offline : !available ? t.loading :
     retry && problem ? t[problem] : voice.messageKind === 'feedback' && voice.message ? voice.message :
     phase === 'error' ? t.service : phase === 'idle' && last ? t.independent : t[phase]

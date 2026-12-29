@@ -48,6 +48,7 @@ export default function LevelExperience({ preview = false, studentMode = false, 
   const reduceMotion = useReducedMotion()
   const [selected, setSelected] = useState<Level2Letter>(LEVEL2_LETTERS.includes(studentStartLetter as Level2Letter) ? studentStartLetter as Level2Letter : 'E')
   const [julieState, setJulieState] = useState<'idle' | 'speaking'>('idle')
+  const [wave, setWave] = useState<number[]>([])
   const [phase, setPhase] = useState<Phase>('narrating')
   const [feedback, setFeedback] = useState('')
   const [retryAvailable, setRetryAvailable] = useState(false)
@@ -206,6 +207,7 @@ export default function LevelExperience({ preview = false, studentMode = false, 
       }
 
       recorder.start()
+      setWave([])
       setPhase('listening')
       stopWatcher = watchVoiceActivity(stream, () => {
         if (recorder?.state === 'recording') recorder.stop()
@@ -216,6 +218,7 @@ export default function LevelExperience({ preview = false, studentMode = false, 
         speechThreshold: .017,
         resumeContext: true,
         sampleIntervalMs: 50,
+        onLevel: rms => { if (active) setWave(prev => [...prev.slice(-10), Math.min(1, rms * 9)]) },
         onSpeech: () => { speechDetected = true },
         onUnavailable: () => { vadAvailable = false },
       })
@@ -345,7 +348,7 @@ export default function LevelExperience({ preview = false, studentMode = false, 
                       if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
                     }}
                     aria-label="Finish recording my answer"
-                  ><Mic size={22} /> Done speaking</button>
+                  ><Mic size={22} /><span className="kg-live-wave" aria-hidden="true">{wave.map((v,i) => <i key={i} style={{height: 4 + 22 * v}} />)}</span> Done speaking</button>
                 : null}
               {retryAvailable
                 ? <button type="button" className="kg-level2-play__action" onClick={retryTurn}><RotateCw size={18} /> Try again</button>

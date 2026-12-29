@@ -1,0 +1,24 @@
+{
+  "grade": 2,
+  "level": 1,
+  "title": "Greetings and Manners",
+  "prerequisite": null,
+  "availability": "UPCOMING",
+  "status": "draft",
+  "reviewStatus": "draft",
+  "sourceStatus": "unverified",
+  "settings": {
+    "experienceId": "spoken-v2-g02-l01",
+    "spokenV2Release": "spoken-v2-g02-l01-r1",
+    "narrationRevision": "v1",
+    "studentPlayable": false
+  },
+  "sessions": 16,
+  "turns": 30,
+  "source": "backend/src/curriculum/spoken-v2/greetings-turns.json",
+  "sourceSha256": "d4341d979d023816e2ea6bef827cf06580386eb5bce9b1c0d8621e07c65158a9",
+  "intro": "client/public/lessons/spoken-v2/class-02/level-01/greetings-and-manners-introduction.mp4",
+  "introSha256": "96dfb43617d6711ab6ab05aef296aeb86207388e3be3b4b1cd605a3b918b00b8",
+  "introSeconds": 90,
+  "approval": null
+}

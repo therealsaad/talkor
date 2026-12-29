@@ -1,3 +1,5 @@
+import StoryPreview from '@/features/lessons/grades/class-06/level-01/LevelExperience'
+import MarketPreview from '@/features/lessons/grades/class-04/level-02/LevelExperience'
 import LikesPreview from '@/features/lessons/grades/class-04/level-01/LevelExperience'
 import { ToysPreview } from '@/features/lessons/grades/class-02/level-03/ToysPreview'
 import { HomePreview } from '@/features/lessons/grades/class-02/level-02/HomePreview'
@@ -30,6 +32,8 @@ export default async function SpokenStoryPage({ params, searchParams }: RoutePro
  if (divisionValue !== undefined && !isDivision(divisionValue)) notFound()
  const division = divisionValue && isDivision(divisionValue) ? divisionValue : undefined
 
+ if (id === 'spoken-v2-g06-l01') return <StoryPreview division={division} />
+ if (id === 'spoken-v2-g04-l02') return <MarketPreview division={division} />
  const lesson = id === 'spoken-v2-g04-l01'
   ? <LikesPreview division={division} />
   : id === 'spoken-v2-g02-l03'

@@ -1,3 +1,5 @@
+import { retellingId, retellingPrompts } from './retelling'
+import { marketId, marketPrompts } from './market'
 import { likesId, likesPrompts } from './likes'
 import { toysId, toyPrompts } from './toys-and-play'
 import { homeId, homePrompts } from './my-home'
@@ -66,6 +68,12 @@ export const spokenTeachingRegistry=createSpokenTeachingRegistry([{
 },{
  levelId:toysId,releaseId:toysId+'-r1',publishedRevision:'v1',publishedTempo:1,
  prompts:toyPrompts,staffNarration:()=>[],
+},{
+ levelId:marketId,releaseId:marketId+'-r1',publishedRevision:'v1',publishedTempo:1,
+ prompts:marketPrompts,staffNarration:()=>[],
+},{
+ levelId:retellingId,releaseId:retellingId+'-r1',publishedRevision:'v1',publishedTempo:1,
+ prompts:retellingPrompts,staffNarration:()=>[],
 }])
 
 export function teachingNarrationLine(session:TeachingSession,audience:TeachingAudience){

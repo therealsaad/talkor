@@ -27,3 +27,9 @@ it('checks joined letter names without accepting a different target or uncertain
     expect(gradeLevel2Transcription('', letter)).toBe('unclear')
   }
 })
+
+it.each(LEVEL2_LETTERS)("accepts joined labels for %s only when the transcript is certain", letter => {
+  expect(gradeLevel2Transcription('The letter' + letter, letter)).toBe('correct')
+  expect(gradeLevel2Transcription('Letter' + letter, letter, true)).toBe('unclear')
+  expect(gradeLevel2Transcription('Letter' + letter + ' or B', letter)).toBe('incorrect')
+})

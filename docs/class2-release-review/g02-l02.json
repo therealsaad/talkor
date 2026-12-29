@@ -1,0 +1,24 @@
+{
+  "grade": 2,
+  "level": 2,
+  "title": "My Home",
+  "prerequisite": "spoken-v2-g02-l01",
+  "availability": "UPCOMING",
+  "status": "draft",
+  "reviewStatus": "draft",
+  "sourceStatus": "unverified",
+  "settings": {
+    "experienceId": "spoken-v2-g02-l02",
+    "spokenV2Release": "spoken-v2-g02-l02-r1",
+    "narrationRevision": "v1",
+    "studentPlayable": false
+  },
+  "sessions": 16,
+  "turns": 16,
+  "source": "backend/src/curriculum/spoken-v2/my-home.json",
+  "sourceSha256": "153f79474105225229d953a8cd17b9c19aa5a60a5f5aa5d4af0bc017bef959ab",
+  "intro": "client/public/lessons/spoken-v2/class-02/level-02/my-home-introduction.mp4",
+  "introSha256": "4766ce71e38d86d6ff52e905e1820dbeea6ebb44dba7788c3c01480967b578d8",
+  "introSeconds": 80,
+  "approval": null
+}
