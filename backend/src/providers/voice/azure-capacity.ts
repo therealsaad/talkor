@@ -1,3 +1,4 @@
+import { distributedRuntimeEnabled,providerRuntime } from '../../services/runtime/redis-coordination'
 import { ApiError } from '../../utils/ApiError'
 import { logger } from '../../utils/logger'
 
@@ -61,6 +62,7 @@ export class ProviderAdmission {
 
 let rest: ProviderAdmission | undefined
 export async function acquireAzureRest(signal: AbortSignal): Promise<Release | undefined> {
+  if(distributedRuntimeEnabled())return providerRuntime('azure',signal)
   if (process.env.TALKORA_VOICE_CAPACITY_ENABLED !== 'true') return undefined
   rest ??= new ProviderAdmission(capacityInt('TALKORA_AZURE_REST_MAX_ACTIVE',2,1,16),
     capacityInt('TALKORA_AZURE_REST_MAX_QUEUED',4,0,32), capacityInt('TALKORA_AZURE_REST_QUEUE_WAIT_MS',250,50,2000))

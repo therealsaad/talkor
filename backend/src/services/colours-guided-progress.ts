@@ -1,3 +1,4 @@
+import {loadApprovedMedia,saveApprovedMedia} from './runtime/approved-media-cache'
 import {createHash} from 'node:crypto'
 import {Student} from '../models/Student'
 import {School} from '../models/School'
@@ -35,13 +36,15 @@ async function approvedMedia(hash:string){
  if(cached?.hash===hash&&cached.expires>Date.now())return cached.digests
  if(inflight?.hash===hash)return inflight.promise
  const promise=(async()=>{
-  const rows:{key:string;sha256:string;textHash:string;tempo:number}[]=[]
-  for(let i=0;i<lines.length;i+=8)rows.push(...await Promise.all(lines.slice(i,i+8).map(async line=>{
+  const shared=await loadApprovedMedia(hash,lines.length)
+  const rows:{key:string;sha256:string;textHash:string;tempo:number}[]=shared??[]
+  if(!shared)for(let i=0;i<lines.length;i+=8)rows.push(...await Promise.all(lines.slice(i,i+8).map(async line=>{
    const h=await S3Service.headAudio(line.s3Key)
    if(!h?.sha256||!h.contentLength||h.contentLength<256||h.contentLength>2*1024*1024||h.contentType!=='audio/wav'||h.serverSideEncryption!=='AES256')throw ApiError.serviceUnavailable('Colours narration is incomplete')
    return {key:line.s3Key,sha256:h.sha256,textHash:line.textHash,tempo:line.tempo}
   })))
   if(digest(JSON.stringify(rows))!==hash)throw ApiError.serviceUnavailable('Colours narration review mismatch')
+  if(!shared)await saveApprovedMedia(hash,rows)
   const digests=new Map(rows.map(row=>[row.key,row.sha256]))
   cached={hash,expires:Date.now()+300000,digests}
   return digests

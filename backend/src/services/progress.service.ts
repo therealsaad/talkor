@@ -1,3 +1,4 @@
+import {insideProgressTransaction,runProgressTransaction} from './runtime/atomic-progress'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import mongoose, {
   Types,
@@ -291,6 +292,7 @@ export const ProgressService = {
     mongoose.Document &
       IProgress
   > {
+    return runProgressTransaction(async()=>{
     /* =====================================================
        GRADE SECURITY
        ===================================================== */
@@ -448,6 +450,7 @@ export const ProgressService = {
       /*
        * Concurrent ensureProgress requests may race.
        */
+      if(insideProgressTransaction())throw error
       if (
         (
           error as {
@@ -714,6 +717,7 @@ export const ProgressService = {
     }
 
     return progress
+    })
   },
 
   /* =======================================================
@@ -833,6 +837,7 @@ export const ProgressService = {
       feedback?: string
     }
   }) {
+    return runProgressTransaction(async()=>{
     /* =====================================================
        ACTIVITY GRADE SECURITY
        ===================================================== */
@@ -1117,6 +1122,7 @@ export const ProgressService = {
     } catch (
       error
     ) {
+      if(insideProgressTransaction())throw error
       if (
         typeof error ===
           'object' &&
@@ -1369,6 +1375,7 @@ export const ProgressService = {
 
       score,
     }
+    })
   },
 
   /* =======================================================
@@ -1827,6 +1834,7 @@ export const ProgressService = {
     levelId: string,
     xpReward: number,
   ) {
+    return runProgressTransaction(async()=>{
     const progress = await this.getForStudent(studentId, classId)
     const levelProgress = progress.levels.find(item => item.levelId.toString() === levelId)
     if (!levelProgress || levelProgress.status === 'locked') {
@@ -1851,6 +1859,7 @@ export const ProgressService = {
     progress.lastActivityAt = now
     await progress.save()
     return progress
+    })
   },
 
   async _unlockNextLevel(
