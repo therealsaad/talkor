@@ -21,8 +21,8 @@ export type TeachingAccess=
  * no session prefix, browser curriculum payload or catalog entry grants access. */
 export async function resolveTeachingAccess(session:TeachingSession,actor:Actor|undefined):Promise<TeachingAccess>{
  if(spokenTeachingRegistry.getSession(session.prompt.id)!==session)throw ApiError.forbidden('Speaking lesson is not published for your class')
- if(session.unit.grade===4 && actor?.role==='TEACHER'){
-  if(!actor.schoolId || !(await getTeacherPortalContext(actor.schoolId,actor.id)).classrooms.some(c=>c.grade===4))throw ApiError.forbidden()
+ if([4,6].includes(session.unit.grade) && actor?.role==='TEACHER'){
+  if(!actor.schoolId || !(await getTeacherPortalContext(actor.schoolId,actor.id)).classrooms.some(c=>c.grade===session.unit.grade))throw ApiError.forbidden()
  }
  if(actor?.role==='TEACHER'||actor?.role==='SCHOOL_ADMIN')return {audience:'staff',session}
  if(actor?.role!=='STUDENT')throw ApiError.forbidden('Speaking practice requires authentication')

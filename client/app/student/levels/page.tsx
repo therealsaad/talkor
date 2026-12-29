@@ -7062,6 +7062,7 @@ import {
 } from '@/components/brand/talkora-logo'
 
 import { useAuth } from '@/components/auth/auth-provider'
+import { Class6Garden } from '@/features/lessons/grades/class-06/level-01/Class6Garden'
 
 import {
   curriculumService,
@@ -7951,6 +7952,12 @@ export default function AdventureMapPage() {
         <AdventureStyles />
       </div>
     )
+  }
+
+  if (student?.grade === 6 && curriculum && !curriculum.units.some(unit =>
+    (unit.status === 'CURRENT' || unit.status === 'COMPLETED') &&
+    !unit.curriculumVersion?.startsWith('spoken-v2-g06-'))) {
+    return <Class6Garden units={curriculum.units} />
   }
 
   if (student?.grade === 2 && curriculum) {
