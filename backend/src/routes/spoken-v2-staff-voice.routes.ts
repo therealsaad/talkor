@@ -2,11 +2,29 @@ import { Router } from 'express'
 import { authenticate, requireRole } from '../middleware/auth'
 import { voiceLimiter } from '../middleware/rateLimit'
 import { ApiError } from '../utils/ApiError'
+import { catchAsync } from '../utils/catchAsync'
+import { ok } from '../utils/ApiResponse'
+import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registry'
+import { retellingId } from '../curriculum/spoken-v2/retelling'
+import { resolveTeachingAccess } from '../services/spoken-v2-teaching-access'
 import handlers from './spoken-v2-voice-handlers'
 import universalRehearsal from './spoken-v2-universal-rehearsal.routes'
 import coloursReview from './spoken-v2-colours-review.routes'
 const router=Router()
 router.use(authenticate,requireRole('TEACHER','SCHOOL_ADMIN'),voiceLimiter)
+// Report a closed gate to assigned staff without opening any voice operation.
+router.get('/availability',catchAsync(async(req,res,next)=>{
+ if(req.query.lesson!=='retelling')return next()
+ const session=spokenTeachingRegistry.getSession(retellingId+'-s01')
+ if(!session)throw ApiError.notFound()
+ await resolveTeachingAccess(session,req.auth)
+ if(process.env.TALKORA_SPOKEN_V2_STAFF_VOICE_ENABLED!=='true'){
+  res.setHeader('Cache-Control','no-store')
+  ok(res,{available:false,staffVoiceDisabled:true})
+  return
+ }
+ next()
+}))
 router.use((_req,_res,next)=>{
  if(process.env.TALKORA_SPOKEN_V2_STAFF_VOICE_ENABLED!=='true')return next(ApiError.notFound())
  next()
