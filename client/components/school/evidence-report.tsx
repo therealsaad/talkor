@@ -12,6 +12,7 @@ type Report = {
   title: string; schoolName: string; period: Period; generatedAt: string; window: { from: string; to: string; timeZone: string }
   student: { fullName: string; grade: number; className: string | null; rollNumber: string } | null
   metrics: { enrolled: number; activeLearners: number; activeDays: number; attempts: number; scoredAttempts: number; correctAttempts: number; correctRate: number | null; completedLevels: number; learningTime: MeasuredLearningTime }
+  guidedCoverage?: { truncated: boolean; units: Array<{ title: string; acknowledged: number; planned: number; skills: Array<{ label: string; acknowledged: number; planned: number }> }> } | null
   whatPractised: Evidence[]; strengths: Evidence[]; needsPractice: Evidence[]; completedLevels: { title: string; count: number }[]
   recommendations: string[]; aiAdvice: string[]; insightSource: string; notes: string
 }
@@ -85,6 +86,14 @@ export function EvidenceReport({ studentId }: { studentId?: string }) {
         </div>
         <p className="a4-coverage">Time coverage: {m.learningTime.trackedStudents} of {m.enrolled} learners measured{m.learningTime.firstMeasuredAt ? ' · since ' + date(m.learningTime.firstMeasuredAt) : ''}. Unmeasured time is unknown, not zero.</p>
         <EvidenceSection title="What was practised" rows={report.whatPractised} group={!studentId} empty="No saved topic attempts in this period." />
+        {report.guidedCoverage && <section className="a4-section">
+          <h3>Guided Class 1 practice · cumulative</h3>
+          {report.guidedCoverage.units.length ? <ul className="a4-evidence-list">{report.guidedCoverage.units.map((unit, i) => <li key={unit.title + i}>
+            <strong>{unit.title} · {unit.acknowledged}/{unit.planned} acknowledged speaking steps</strong>
+            <span>{unit.skills.map(skill => skill.label + ' ' + skill.acknowledged + '/' + skill.planned).join(' · ')}</span>
+          </li>)}</ul> : <p className="a4-muted">No consent-authorized guided records available.</p>}
+          <p className="a4-muted">Cumulative acknowledged practice only, not period totals or mastery scores.{report.guidedCoverage.truncated ? ' Limited to the existing authorized cohort sample.' : ''}</p>
+        </section>}
         <div className="a4-two-col">
           <EvidenceSection title="Demonstrated strengths" rows={report.strengths} group={!studentId} empty="More repeated scored practice is needed before identifying strengths." />
           <EvidenceSection title="Areas to practise" rows={report.needsPractice} group={!studentId} empty="No repeated low-scoring activities identified in this period; this is not proof of mastery." />

@@ -15,6 +15,7 @@ import { measuredTimeByStudent, sumMeasuredTime } from './learning-time.service'
 import { ApiError } from '../utils/ApiError'
 import { askEducatorGemini } from '../providers/ai/EducatorGeminiProvider'
 import { env } from '../config/env'
+import { guidedCohortInsights, guidedStudentInsights } from './guided-learning-insights'
 
 export type EvidencePeriod = 'daily' | 'weekly' | 'monthly'
 export type EvidenceFilters = { period: EvidencePeriod; grade?: number; division?: 'A' | 'B' | 'C' | 'D'; studentId?: string }
@@ -144,6 +145,22 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
       aiAdvice = result.actions.slice(0, 3).map(action => action.label.slice(0, 180)).filter(Boolean)
     } catch { /* A provider outage cannot block the factual report. */ }
   }
+  // Guided cursors are cumulative, not dated attempts. Reuse the existing
+  // consent/release gate and never infer a score from a cursor.
+  let guidedCoverage: null | { truncated: boolean; units: Array<{ title: string; acknowledged: number; planned: number; skills: Array<{ label: string; acknowledged: number; planned: number }> }> } = null
+  const guidedScope = { schoolId, ...(role === 'TEACHER' ? { teacherId: requesterId } : {}) }
+  if (process.env.TALKORA_GUIDED_INSIGHTS_ENABLED === 'YES' && (filters.studentId ? roster[0].grade === 1 : filters.grade === 1)) {
+    try {
+      const result = filters.studentId ? await guidedStudentInsights(guidedScope, filters.studentId) : await guidedCohortInsights(guidedScope, filters.division)
+      guidedCoverage = {
+        truncated: 'truncated' in result && result.truncated === true,
+        units: result.units.map(unit => ({
+          title: unit.title, acknowledged: unit.speakingAcknowledged, planned: unit.speakingPlanned,
+          skills: unit.skills.map(skill => ({ label: skill.label, acknowledged: skill.acknowledged, planned: skill.planned })),
+        })),
+      }
+    } catch { /* Revoked or unavailable guided reporting must not expose cursors. */ }
+  }
   if (role === 'TEACHER') {
     const current = await teacherStudentFilter(schoolId, requesterId)
     if (await Student.countDocuments({ $and: [current, { _id: { $in: ids }, status: 'active' }] }) !== ids.length) throw ApiError.forbidden('The authorized roster changed. Refresh the report.')
@@ -153,7 +170,7 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
     generatedAt: new Date().toISOString(), student: filters.studentId ? { fullName: roster[0].fullName, grade: roster[0].grade, className: roster[0].className || null, rollNumber: roster[0].rollNumber } : null,
     scope: { grade: filters.grade ?? null, division: filters.division ?? null },
     metrics: { enrolled: roster.length, activeLearners: activeStudents.size, activeDays: activeDays.size, attempts: attemptCount, scoredAttempts: scored, correctAttempts: correct, correctRate: percent(correct, scored), completedLevels: completed.length + extraKG, learningTime: learnerTime },
-    whatPractised, strengths, needsPractice, completedLevels: [...completionCounts].map(([title, count]) => ({ title, count })).slice(0, 8),
+    guidedCoverage, whatPractised, strengths, needsPractice, completedLevels: [...completionCounts].map(([title, count]) => ({ title, count })).slice(0, 8),
     recommendations, aiAdvice, insightSource: aiAdvice.length ? 'recorded evidence + optional generic AI suggestions' : 'recorded evidence',
     notes: 'Correct-answer rate uses saved scored attempts, not an acoustic pronunciation or mastery score. Topic evidence is limited to recorded curriculum activities. Foreground learning time is a 30-second estimate for measured Class 1–10 lesson pages; earlier, offline and KG time is not backfilled. An unmeasured learner is not a learner who spent zero time.',
   }
