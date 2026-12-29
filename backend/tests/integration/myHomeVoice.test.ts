@@ -311,3 +311,32 @@ test('completed Greetings replay starts at its own introduction cursor without r
   })
   await expect(reviewState({...actor,role:'TEACHER'},'start',true)).rejects.toMatchObject({statusCode:403})
 }, 60000)
+
+test('retelling reports disabled voice without opening prompts or other staff routes', async () => {
+  const previous = process.env
+  const school = await School.create({name:'Retelling',code:'QA6VOICE',passwordHash:'fixture'})
+  const admin = 'Bearer '+signToken({sub:school.id,role:'SCHOOL_ADMIN',schoolId:school.id})
+  const student = await Student.create({schoolId:school.id,grade:6,fullName:'Learner',rollNumber:'1',passwordHash:'fixture'})
+  const learner = 'Bearer '+signToken({sub:student.id,role:'STUDENT',schoolId:school.id})
+  const url = '/staff/availability?lesson=retelling'
+  const azure = jest.spyOn(AzureVoiceProvider.prototype,'synthesizeStream').mockRejectedValue(new Error('Unexpected narration'))
+  try {
+    process.env = {...previous,TALKORA_SPOKEN_V2_STAFF_VOICE_ENABLED:'false'}
+    await request(app).get(url).expect(401)
+    await request(app).get(url).set('Authorization',learner).expect(403)
+    const disabled = await request(app).get(url).set('Authorization',admin).expect('Cache-Control','no-store').expect(200)
+    expect(disabled.body.data).toEqual({available:false,staffVoiceDisabled:true})
+    await request(app).get('/staff/availability?lesson=likes').set('Authorization',admin).expect(404)
+    await request(app).post('/staff/prompt').set('Authorization',admin)
+      .send({sessionId:'spoken-v2-g06-l01-s01',locale:'en'}).expect(404)
+    await request(app).post('/staff/turn').set('Authorization',admin).expect(404)
+    process.env.TALKORA_SPOKEN_V2_STAFF_VOICE_ENABLED='true'
+    process.env.AZURE_SPEECH_KEY=''
+    const missing = await request(app).get(url).set('Authorization',admin).expect(200)
+    expect(missing.body.data).toEqual({available:false,providerMissing:true})
+    expect(azure).not.toHaveBeenCalled()
+  } finally {
+    azure.mockRestore()
+    process.env = previous
+  }
+})

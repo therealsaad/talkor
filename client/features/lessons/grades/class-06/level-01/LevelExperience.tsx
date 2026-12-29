@@ -47,7 +47,12 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
   const gesture=problem==='permission' && !voice.message
   const listening=phase==='listening'
   const feedback=voice.messageKind==='feedback'
-  const status=done?t[6]:availabilityFailed||problem==='service'?t[5]:problem==='permission'?
+  const disabledMessage={
+    en:'Staff voice is disabled. Ask your administrator to enable it.',
+    hi:'स्टाफ़ वॉइस बंद है। व्यवस्थापक से इसे चालू करने को कहें।',
+    mr:'स्टाफ व्हॉइस बंद आहे. प्रशासकांना ती सुरू करण्यास सांगा.',
+  }
+  const status=voice.staffVoiceDisabled?disabledMessage[locale]:done?t[6]:availabilityFailed||problem==='service'?t[5]:problem==='permission'?
     gesture?t[0]:t[8]:listening?t[1]:phase==='thinking'?t[2]:feedback?voice.message:retry?t[3]:t[0]
 
   useEffect(()=>{auto.current=true},[locale,index,playing,garden])
@@ -96,7 +101,7 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
             {listening && <div className={s.wave} aria-hidden="true">{voice.levels.map((v,i)=><i key={i} style={{height:4+v*15}}/>)}</div>}
           </div>
           {phase==='retry' && !last && voice.failedAttempts>=3 && <button onClick={()=>{setSkipped(true);setIndex(i=>i+1)}}>Next</button>}
-          {retry && <button type="button" onClick={()=>{
+          {retry && !voice.staffVoiceDisabled && <button type="button" onClick={()=>{
             if(availabilityFailed){auto.current=true;voice.recheck()}
             else void voice.start('practice',false)
           }}><RotateCcw size={16}/>{gesture?t[4]:t[3]}</button>}
