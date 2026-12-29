@@ -47,6 +47,9 @@ jobs:
       - name: Verify Class 5 shared classroom and saved-cursor contracts
         run: node --test tests/class5-classroom-contract.test.mjs
         working-directory: client
+      - name: Verify educator dashboard duration and A4 print contracts
+        run: node --experimental-strip-types --test tests/ui/educator-report-duration.test.mjs
+        working-directory: client
       - name: Guard development-only classroom preview and static asset
         run: node --test tests/ui/classroom-preview-production-gate.test.mjs
         working-directory: client
@@ -186,6 +189,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: backend
       - run: pnpm build
+        working-directory: backend
+      - name: Verify live MongoDB reporting scope and learning-time aggregation
+        run: pnpm exec jest --runInBand tests/integration/analyticsOverview.test.ts
+        working-directory: backend
+      - name: Verify server-signed, deduplicated learning-time receipt contract
+        run: node --experimental-strip-types --test tests/learning-time-receipt.node.test.mjs
         working-directory: backend
       - name: Verify isolated cloud Qwen pilot contract (offline)
         run: node --test tests/cloud-qwen-pilot.node.test.mjs

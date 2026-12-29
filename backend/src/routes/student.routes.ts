@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { learningTimeController } from '../controllers/learning-time.controller'
 import { StudentController } from '../controllers/student.controller'
 import { authenticate, requireRole } from '../middleware/auth'
 import { validate } from '../middleware/validate'
@@ -7,6 +8,7 @@ import { createStudentSchema, updateStudentSchema, listStudentsQuerySchema, upda
 const router = Router()
 
 // Student self-service routes (role: STUDENT) — identity is always derived from the token.
+router.post('/me/learning-time', authenticate, requireRole('STUDENT'), learningTimeController)
 router.get('/me', authenticate, requireRole('STUDENT'), StudentController.myProfile)
 router.patch('/me/avatar', authenticate, requireRole('STUDENT'), validate(updateStudentAvatarSchema), StudentController.updateMyAvatar)
 router.get('/me/progress', authenticate, requireRole('STUDENT'), StudentController.myProgress)

@@ -25,6 +25,7 @@ export const StudentController = {
   }),
 
   get: catchAsync(async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store')
     if (!req.auth) throw ApiError.unauthorized()
     const detail = await AnalyticsService.studentDetail(req.auth.schoolId, req.params.id, req.auth.role === 'TEACHER' ? req.auth.id : undefined)
     if (!detail) throw ApiError.notFound('Student not found')
