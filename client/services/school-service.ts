@@ -7,6 +7,13 @@ import {
   handleUnauthorizedResponse,
 } from '@/lib/api-client'
 
+export interface MeasuredLearningTime {
+  seconds: number | null
+  trackedStudents: number
+  firstMeasuredAt: string | null
+  lastMeasuredAt: string | null
+}
+
 export interface StudentListItem {
   id: string
   teacherId?: string
@@ -30,6 +37,7 @@ export interface StudentListItem {
     completedActivities?: number
     totalXp: number
     learningTimeMinutes: number
+    measuredLearningTime?: MeasuredLearningTime
     streak: number
   }
 }
@@ -246,6 +254,7 @@ export interface SchoolOverview {
   teacherCount: number
   averageProgress: number
   totalLearningMinutes: number
+  measuredLearningTime?: MeasuredLearningTime
   totalXp?: number
 }
 
@@ -263,6 +272,8 @@ export interface AnalyticsOverview {
   totalAttempts: number
   avgAccuracy: number
   totalLearningTimeMinutes: number
+  measuredLearningTime?: MeasuredLearningTime
+  classBreakdown?: Array<{ grade: number; className: string | null; division: string | null; studentCount: number; attempts: number; measuredLearningTime: MeasuredLearningTime }>
   activeTodayCount: number
 
   gradeBreakdown: Array<{
@@ -271,6 +282,7 @@ export interface AnalyticsOverview {
     attemptedStudentCount: number
     avgAccuracy: number
     avgLevelsCompleted: number
+    measuredLearningTime?: MeasuredLearningTime
   }>
 
   studentsNeedingAttention?: Array<{
@@ -929,6 +941,7 @@ export type LearningProgressOverview = {
     studentsInProgress: number
     activeLearnersInPeriod: number
     timeSpentMinutes: number | null
+    measuredLearningTime?: MeasuredLearningTime
   }
 
   recentCompletions: Array<{

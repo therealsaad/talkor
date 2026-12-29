@@ -32,7 +32,7 @@ export const LEARNING_PROGRESS_METRIC_DEFINITIONS = {
   activeLearnersInPeriod:
     'Unique enrolled students with ≥1 ActivityAttempt (or KGAlphabetAttempt) whose createdAt falls inside the selected UTC date range.',
   timeSpentMinutes:
-    'Sum of ActivityAttempt.timeTakenMs (and KGAlphabetAttempt.timeSpentMs when applicable) ÷ 60000. Shown only when attempt timestamps exist; never fabricated from attempt counts alone.',
+    'Legacy estimate from recorded attempt durations; can include idle time and overlap. Do not present as active learning time. measuredLearningTime is a foreground estimate from deduplicated signed 30-second server-observed slots; absent observations are null.',
 } as const
 
 export type LearningProgressState = 'completed' | 'in_progress' | 'not_started'

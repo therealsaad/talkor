@@ -1,3 +1,4 @@
+import { measuredTimeByStudent, noMeasuredTime, sumMeasuredTime } from './learning-time.service'
 import { Student } from '../models/Student'
 import { Teacher } from '../models/Teacher'
 import { Progress } from '../models/Progress'
@@ -17,10 +18,10 @@ async function dataFor(schoolId: string, teacherId?: string, grade?: number, div
   else conditions.push({ $or: [{ grade: { $ne: 0 } }, { grade: 0, className: 'KG-A' }] })
   if (division) conditions.push({ division })
   const students = await Student.find({ $and: conditions })
-    .select('_id fullName grade className').lean()
+    .select('_id fullName grade className division').lean()
   const ids = students.map((student) => student._id)
   const today = new Date(); today.setHours(0, 0, 0, 0)
-  const [progress, scores] = ids.length ? await Promise.all([
+  const [progress, scores, time] = ids.length ? await Promise.all([
     Progress.aggregate([
       { $match: { studentId: { $in: ids } } },
       { $project: { studentId: 1, xp: 1, lastActivityAt: 1,
@@ -30,9 +31,10 @@ async function dataFor(schoolId: string, teacherId?: string, grade?: number, div
     ActivityAttempt.aggregate([
       { $match: { studentId: { $in: ids } } },
       { $group: { _id: '$studentId', attempts: { $sum: 1 }, totalScore: { $sum: '$score' },
-        totalTimeMs: { $sum: '$timeTakenMs' }, todayAttempts: { $sum: { $cond: [{ $gte: ['$createdAt', today] }, 1, 0] } } } },
+        totalTimeMs: { $sum: '$timeTakenMs' }, lastAttemptAt: { $max: '$createdAt' }, todayAttempts: { $sum: { $cond: [{ $gte: ['$createdAt', today] }, 1, 0] } } } },
     ]).allowDiskUse(true),
-  ]) : [[], []]
+    measuredTimeByStudent(schoolId, ids),
+  ]) : [[], [], new Map<string, typeof noMeasuredTime>()] as const
   const progressMap = new Map(progress.map((row) => [String(row._id), row]))
   const scoreMap = new Map(scores.map((row) => [String(row._id), row]))
   const rows = students.map((student) => {
@@ -40,14 +42,16 @@ async function dataFor(schoolId: string, teacherId?: string, grade?: number, div
     const scoreRow = scoreMap.get(student._id.toString())
     const attempts = Number(scoreRow?.attempts || 0)
     return { studentId: student._id.toString(), fullName: student.fullName, grade: student.grade,
-      className: student.className, xp: Number(progressRow?.xp || 0),
+      className: student.className, division: student.division, xp: Number(progressRow?.xp || 0),
       completedLevels: Number(progressRow?.completedLevels || 0),
       accuracy: attempts ? Math.round(Number(scoreRow.totalScore) / attempts) : 0,
       attempts, totalScore: Number(scoreRow?.totalScore || 0),
       todayAttempts: Number(scoreRow?.todayAttempts || 0),
       learningTimeMinutes: Math.round(Number(scoreRow?.totalTimeMs || 0) / 60000),
       totalTimeMs: Number(scoreRow?.totalTimeMs || 0),
-      lastActivityAt: progressRow?.lastActivityAt || undefined,
+      measuredLearningTime: time.get(String(student._id)) || noMeasuredTime,
+      lastActivityAt: [progressRow?.lastActivityAt, scoreRow?.lastAttemptAt, time.get(String(student._id))?.lastMeasuredAt]
+        .filter(Boolean).map(value => new Date(value)).sort((a,b) => +b - +a)[0],
     }
   })
   if (teacherId) await teacherStudentFilter(schoolId, teacherId)
@@ -67,7 +71,7 @@ export const AnalyticsService = {
       return HomePractice.findOne({ studentId, unitKey: 'UNIT1_FAVOURITES' })
         .select('unitKey reflection submittedAt audioSizeBytes').lean()
     }
-    const [progress, scoreGroups, recentAttempts, levelCounts, homePractice] = await Promise.all([
+    const [progress, scoreGroups, recentAttempts, levelCounts, homePractice, measuredTime] = await Promise.all([
       Progress.find({ studentId }).lean(),
       ActivityAttempt.aggregate([
         { $match: { studentId: student._id } },
@@ -76,6 +80,7 @@ export const AnalyticsService = {
       ActivityAttempt.find({ studentId }).sort('-createdAt').limit(20).lean(),
       activeLevelCountsByGrade([student.grade]),
       homePracticeQuery(),
+      measuredTimeByStudent(schoolId, [student._id]),
     ])
     const scores = scoreGroups[0] || { attempts: 0, totalScore: 0, totalTimeMs: 0 }
     if (teacherId) await teacherStudentFilter(schoolId, teacherId)
@@ -87,6 +92,7 @@ export const AnalyticsService = {
         totalLevels: levelCounts.get(student.grade) || 0,
         totalXp: progress.reduce((sum, row) => sum + row.xp, 0),
         learningTimeMinutes: Math.round(scores.totalTimeMs / 60000),
+        measuredLearningTime: measuredTime.get(String(student._id)) || noMeasuredTime,
         streak: Math.max(0, ...progress.map((row) => row.streak)),
       },
       recentAttempts: recentAttempts.map((attempt) => ({ activityId: attempt.activityId.toString(), answer: attempt.answer, correct: attempt.correct, score: attempt.score, timeTakenSeconds: Math.round(attempt.timeTakenMs / 1000), createdAt: attempt.createdAt })),
@@ -111,7 +117,8 @@ export const AnalyticsService = {
         const totalLevels = levelCounts.get(row.grade) || 0
         return sum + (totalLevels ? Math.min(100, row.completedLevels / totalLevels * 100) : 0)
       }, 0) / rows.length) : 0,
-      totalLearningMinutes: rows.reduce((sum, row) => sum + row.learningTimeMinutes, 0),
+      totalLearningMinutes: Math.round(rows.reduce((sum, row) => sum + row.totalTimeMs, 0) / 60000),
+      measuredLearningTime: sumMeasuredTime(rows.map(row => row.measuredLearningTime)),
       totalXp: rows.reduce((sum, row) => sum + row.xp, 0),
     }
   },
@@ -120,10 +127,23 @@ export const AnalyticsService = {
     const totalAttempts = rows.reduce((sum, row) => sum + row.attempts, 0)
     const totalScore = rows.reduce((sum, row) => sum + row.totalScore, 0)
     const grades = [...new Set(rows.map((row) => row.grade))].sort((a, b) => a - b)
+    const classes = new Map<string, typeof rows>()
+    for (const row of rows) {
+      const key = JSON.stringify([row.grade, row.className || '', row.division || ''])
+      const group = classes.get(key) || []
+      group.push(row)
+      classes.set(key, group)
+    }
     return {
+      classBreakdown: [...classes.values()].map(group => ({
+        grade: group[0].grade, className: group[0].className || null, division: group[0].division || null,
+        studentCount: group.length, attempts: group.reduce((sum, row) => sum + row.attempts, 0),
+        measuredLearningTime: sumMeasuredTime(group.map(row => row.measuredLearningTime)),
+      })).sort((a,b) => a.grade - b.grade || (a.className || '').localeCompare(b.className || '') || (a.division || '').localeCompare(b.division || '')),
       totalAttempts,
       avgAccuracy: totalAttempts ? Math.round(totalScore / totalAttempts) : 0,
       totalLearningTimeMinutes: Math.round(rows.reduce((sum, row) => sum + row.totalTimeMs, 0) / 60000),
+      measuredLearningTime: sumMeasuredTime(rows.map(row => row.measuredLearningTime)),
       activeTodayCount: rows.filter((row) => row.todayAttempts > 0).length,
       gradeBreakdown: grades.map((grade) => {
         const group = rows.filter((row) => row.grade === grade)
@@ -132,7 +152,8 @@ export const AnalyticsService = {
           grade,
           studentCount: group.length,
           attemptedStudentCount: attempted.length,
-          avgAccuracy: attempted.length ? Math.round(attempted.reduce((sum, row) => sum + row.accuracy, 0) / attempted.length) : 0,
+          avgAccuracy: attempted.length ? Math.round(attempted.reduce((sum, row) => sum + row.totalScore, 0) / attempted.reduce((sum, row) => sum + row.attempts, 0)) : 0,
+          measuredLearningTime: sumMeasuredTime(group.map(row => row.measuredLearningTime)),
           avgLevelsCompleted: group.length ? Number((group.reduce((sum, row) => sum + row.completedLevels, 0) / group.length).toFixed(1)) : 0,
         }
       }),

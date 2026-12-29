@@ -6,7 +6,7 @@ import { ok } from '../utils/ApiResponse'
 import { AnalyticsController } from '../controllers/analytics.controller'
 import { LearningProgressController } from '../controllers/learning-progress.controller'
 import { authenticate, requireRole } from '../middleware/auth'
-import { CurriculumReadinessController } from '../controllers/curriculum-readiness.controller'
+import { evidenceReport, parseEvidenceFilters } from '../services/reporting-evidence.service'
 import { validate } from '../middleware/validate'
 import { analyticsOverviewQuerySchema, reportExportQuerySchema, weakestSkillsQuerySchema } from '../schemas/analytics-query.schema'
 
@@ -36,6 +36,12 @@ router.post('/guided-learning/consents/:studentId/revoke',requireRole('SCHOOL_AD
  const actor=req.auth!
  if(!actor.schoolId)throw ApiError.forbidden()
  ok(res,await revokeGuidedConsent({schoolId:actor.schoolId},req.params.studentId,req.body))
+}))
+router.get('/evidence-report', catchAsync(async (req, res) => {
+  const actor = req.auth!
+  if (!actor.schoolId || (actor.role !== 'SCHOOL_ADMIN' && actor.role !== 'TEACHER')) throw ApiError.forbidden()
+  res.setHeader('Cache-Control', 'private, no-store')
+  ok(res, await evidenceReport(actor.schoolId, actor.id, actor.role, parseEvidenceFilters(req.query)))
 }))
 router.get('/reports/export.csv', validate(reportExportQuerySchema), AnalyticsController.exportReports)
 router.get('/students/:studentId/report', AnalyticsController.studentReport)
