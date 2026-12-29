@@ -83,7 +83,17 @@ export const StudentLessonFastService = {
       if(journey.colours&&!journey.colours.complete)return {grade:1,lessonId:journey.colours.lessonId,unitTitle:'Colours',activityId:null,complete:false}
       return {grade:1,lessonId:null,unitTitle:null,activityId:null,complete:false,blocked:true,blockedMessage:'Your completed practice is saved. Miss Julie is preparing your next approved lesson.'}
     }
-    const access = await CurriculumAccessService.context(studentId)
+    // An unpublished Class 2 is a blocked journey, never a completed course.
+    // Keep missing students, other grades and lesson access errors unchanged.
+    const access = await CurriculumAccessService.context(studentId).catch((error: unknown) => {
+      if (error instanceof ApiError && error.code === 'NOT_FOUND' &&
+          error.message === CurriculumAccessService.unpublishedCurriculumMessage(2)) return null
+      throw error
+    })
+    if (!access) return {
+      grade: 2, lessonId: null, activityId: null, unitTitle: null, complete: false,
+      blocked: true, blockedMessage: CurriculumAccessService.unpublishedCurriculumMessage(2),
+    }
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     if (access.isClass2DraftAcceptance && access.class2DraftContract) {
       const level = await Level.findOne({

@@ -2,7 +2,11 @@
   "levelId": "g04-l02",
   "status": "authored-assets-pending",
   "assetsRoot": "/lessons/class-04/level-02/",
-  "introVideo": null,
+  "introVideo": {
+    "accepted": true,
+    "source": "/lessons/spoken-v2/class-04/level-02/market-and-money-introduction.mp4",
+    "durationSeconds": 100
+  },
   "images": ["bazaar.webp", "illustrations.webp"],
   "animations": [],
   "audio": [],
@@ -12,5 +16,5 @@
     "dynamicFeedback": "azure-uncached",
     "preauthoredTTS": "S3 CDN"
   },
-  "note": "Introduction pending. Staff rehearsal only."
+  "note": "Full introduction required for staff rehearsal. Student publication remains gated."
 }
