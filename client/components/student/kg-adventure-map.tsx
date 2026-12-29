@@ -21,7 +21,7 @@ type GardenStatus = 'locked' | 'available' | 'in_progress' | 'completed'
 function lessonHref(level: number, status: GardenStatus) {
   if (status === 'locked') return undefined
   if (level === 1) return status === 'completed' ? '/student/kg?replay=all' : '/student/kg'
-  if (level === 6) return '/student/kg/level-6'
+  if (level === 6) return status === 'completed' ? '/student/kg/level-6?replay=all' : '/student/kg/level-6'
   if (level >= 2 && level <= 5) {
     return status === 'completed' ? `/student/kg/review/${level}` : `/student/kg/level-${level}`
   }

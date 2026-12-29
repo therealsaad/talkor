@@ -39,6 +39,9 @@ async function fixture() {
   })
   return { student, school, auth }
 }
+const schoolAdminAuth = (schoolId: string) => 'Bearer ' + signToken({
+  sub: schoolId, schoolId, role: 'SCHOOL_ADMIN', sv: 0,
+})
 const get = (level: number, auth: string) => request(app).get('/api/kg-continuation/' + level + '/state')
   .set('Authorization', auth)
 const overview = (auth: string) => request(app).get('/api/kg-continuation/overview')
@@ -149,6 +152,141 @@ it('unlocks K–P only after KG Level 2 completion; no bypass of level 4, 5, 6 o
     .send({ letter: 'K', submissionId: 'skip-intro-123456' }).expect(409)
   await request(app).post('/api/kg-level3-preview/attempt').set('Authorization', auth)
     .send({ letter: 'K', noSpeech: true, durationMs: 1000 }).expect(403)
+})
+
+it('keeps Level 6 gated, validates its playback ticket, and advances vowels only after feedback ACK', async () => {
+  const { student, school, auth } = await fixture()
+  await KGLevel2Progress.updateOne({ studentId: student._id },
+    { $set: { currentIndex: 6, completedAt: new Date() } })
+  for (const [level, count] of [[3, 6], [4, 6], [5, 4]] as const) {
+    await KGContinuationProgress.create({
+      studentId: student._id, schoolId: school._id, level, currentIndex: count, completedAt: new Date(),
+    })
+  }
+  await request(app).post('/api/kg-continuation/6/intro/start').expect(401)
+  const unreadyStudent = await Student.create({
+    schoolId: school._id, fullName: 'Unready KG learner', rollNumber: 'unready-kg6',
+    grade: 0, passwordHash: 'hash', avatarType: 'BOY', status: 'active', kgAlphabetPilotEnabled: true,
+  })
+  const unreadyAuth = 'Bearer ' + signToken({
+    sub: unreadyStudent._id.toString(), schoolId: school._id.toString(), role: 'STUDENT', sv: 0,
+  })
+  expect(unreadyStudent.kgLevel6ReleaseApproved).toBe(false)
+  await request(app).post('/api/kg-continuation/6/intro/start').set('Authorization', unreadyAuth).expect(403)
+  expect(await KGContinuationProgress.countDocuments({ studentId: unreadyStudent._id, level: 6 })).toBe(0)
+  await request(app).patch(`/api/students/${unreadyStudent._id}/kg-level6-release`)
+    .set('Authorization', schoolAdminAuth(school._id.toString())).send({ enabled: true }).expect(200)
+  await get(6, unreadyAuth).expect(403)
+  await request(app).post('/api/kg-continuation/6/intro/start').set('Authorization', unreadyAuth).expect(403)
+
+  const heldOverview = await overview(auth).expect(200)
+  expect(heldOverview.body.data.levels.map((level: { level: number; status: string }) =>
+    ({ level: level.level, status: level.status }))).toEqual([
+    { level: 3, status: 'COMPLETED' },
+    { level: 4, status: 'COMPLETED' },
+    { level: 5, status: 'COMPLETED' },
+    { level: 6, status: 'LOCKED' },
+  ])
+  expect(heldOverview.body.data.unavailableLevels).toEqual([6, 7, 8, 9, 10])
+  await get(6, auth).expect(403)
+  await request(app).post('/api/kg-continuation/6/intro/start').set('Authorization', auth).expect(403)
+
+  const otherSchool = await School.create({
+    name: 'Other KG School', code: 'KGCNT2', passwordHash: 'hash', status: 'active',
+  })
+  const releasePath = `/api/students/${student._id}/kg-level6-release`
+  await request(app).patch(releasePath).set('Authorization', auth).send({ enabled: true }).expect(403)
+  await request(app).patch(releasePath)
+    .set('Authorization', schoolAdminAuth(otherSchool._id.toString())).send({ enabled: true }).expect(404)
+  const released = await request(app).patch(releasePath)
+    .set('Authorization', schoolAdminAuth(school._id.toString())).send({ enabled: true }).expect(200)
+  expect(released.body.data).toEqual({ studentId: student._id.toString(), enabled: true })
+
+  const overviewBeforeIntro = await overview(auth).expect(200)
+  expect(overviewBeforeIntro.body.data.levels).toContainEqual(expect.objectContaining({
+    level: 6, title: 'Vowels A, E, I, O and U', status: 'CURRENT', totalActivities: 5,
+  }))
+  const base = '/api/kg-continuation/6'
+  const started = await request(app).post('/api/kg-continuation/6/intro/start')
+    .set('Authorization', auth).expect(200)
+  const playbackId: string = started.body.data.playbackId
+  expect(playbackId).toMatch(/^[a-f0-9]{64}$/)
+  const playback = await request(app).get(base + '/video/playback').set('Authorization', auth).expect(200)
+  expect(playback.body.data.url).toBe('/lessons/kg/level-06/vowels-introduction.mp4')
+  const videoTicket: string = playback.body.data.ticket
+  expect(videoTicket).toMatch(/^v1\./)
+
+  const introHeaders = { Authorization: auth, 'X-KG-Continuation-Intro': playbackId }
+  const introBody = { playbackId, videoEnded: true, videoTicket }
+  await request(app).post('/api/kg-continuation/6/intro/complete').set(introHeaders)
+    .send(introBody).expect(409)
+  await KGContinuationProgress.updateOne({ studentId: student._id, level: 6 },
+    { $set: { introStartedAt: new Date(Date.now() - 110_000) } })
+  await request(app).post('/api/kg-continuation/6/intro/complete').set(introHeaders)
+    .send({ ...introBody, videoTicket: 'v1.forged.invalid' }).expect(409)
+  await request(app).post('/api/kg-continuation/6/intro/complete').set(introHeaders)
+    .send(introBody).expect(200)
+
+  const transcripts = ['letter a', 'E', 'eye', 'oh', 'you']
+  const speech = jest.spyOn(KGSpeechService, 'transcribe')
+  jest.spyOn(AzureVoiceProvider.prototype, 'synthesizeUncached').mockResolvedValue({
+    audio: Buffer.alloc(500, 65), contentType: 'audio/mpeg',
+  })
+  speech.mockResolvedValueOnce({
+    available: true, provider: 'sarvam', transcript: 'bee', languageCode: 'en-IN',
+  } as never)
+  const incorrectId = 'kg6-vowel-A-retry-1234'
+  const incorrect = await request(app).post(base + '/attempt').set(introHeaders).send({
+    letter: 'A', submissionId: incorrectId, durationMs: 1000,
+    audioBase64: 'Y'.repeat(160), mimeType: 'audio/webm',
+  }).expect(200)
+  expect(incorrect.body.data.outcome).toBe('incorrect')
+  expect(incorrect.body.data.state.currentIndex).toBe(0)
+  const retryAudio = await request(app).get(base + '/attempt/' + incorrectId + '/feedback-audio')
+    .set(introHeaders).expect(200)
+  const retryAck = await request(app).post(base + '/attempt/' + incorrectId + '/feedback-played')
+    .set(introHeaders).send({ feedbackReceipt: retryAudio.headers['x-kg-feedback-receipt'] }).expect(200)
+  expect(retryAck.body.data).toMatchObject({ currentIndex: 0, activity: { letter: 'A' } })
+
+  for (const [index, letter] of ['A', 'E', 'I', 'O', 'U'].entries()) {
+    speech.mockResolvedValueOnce({
+      available: true, provider: 'sarvam', transcript: transcripts[index], languageCode: 'en-IN',
+    } as never)
+    const submissionId = `kg6-vowel-${letter}-1234`
+    const submitted = await request(app).post(base + '/attempt').set(introHeaders).send({
+      letter, submissionId, durationMs: 1000, audioBase64: 'Y'.repeat(160), mimeType: 'audio/webm',
+    }).expect(200)
+    expect(submitted.body.data.outcome).toBe('correct')
+    expect(submitted.body.data.state.currentIndex).toBe(index)
+
+    if (letter === 'A') {
+      await request(app).post(base + '/attempt').set(introHeaders).send({
+        letter: 'E', submissionId: 'kg6-vowel-skip-1234', durationMs: 1000,
+        audioBase64: 'Y'.repeat(160), mimeType: 'audio/webm',
+      }).expect(409)
+    }
+
+    await request(app).post(base + '/attempt/' + submissionId + '/feedback-played').set(introHeaders)
+      .send({ feedbackReceipt: 'forged' }).expect(409)
+    const audio = await request(app).get(base + '/attempt/' + submissionId + '/feedback-audio')
+      .set(introHeaders).expect(200)
+    const finished = await request(app).post(base + '/attempt/' + submissionId + '/feedback-played')
+      .set(introHeaders).send({ feedbackReceipt: audio.headers['x-kg-feedback-receipt'] }).expect(200)
+    expect(finished.body.data.currentIndex).toBe(index + 1)
+    if (letter === 'A') {
+      const resumedAuth = 'Bearer ' + signToken({
+        sub: student._id.toString(), schoolId: school._id.toString(), role: 'STUDENT', sv: 0,
+      })
+      expect((await overview(resumedAuth).expect(200)).body.data.nextLevel).toBe(6)
+      expect((await get(6, resumedAuth).expect(200)).body.data)
+        .toMatchObject({ currentIndex: 1, activity: { letter: 'E' } })
+    }
+  }
+
+  const finalState = await get(6, auth).expect(200)
+  expect(finalState.body.data).toMatchObject({ completed: true, currentIndex: 5, activity: null })
+  expect(finalState.body.data.reward).toBeUndefined()
+  expect(await KGContinuationAttempt.countDocuments({ studentId: student._id, schoolId: school._id, level: 6 })).toBe(6)
 })
 
 it('verified final letter opens the exact next continuation level; resumes after a new PIN login and ends safely after Z', async () => {
@@ -334,6 +472,20 @@ it('gates Level 6 by Level 5 completion and approval, resumes A–U, retries, an
     nextLevel: null, nextStudentRoute: '/student/kg/map',
   })
   expect(await KGContinuationAttempt.countDocuments({ studentId: student._id, level: 6 })).toBe(6)
+
+  const completedProgressBeforeReplay = await KGContinuationProgress.findOne({
+    studentId: student._id, schoolId: school._id, level: 6,
+  }).lean()
+  const attemptsBeforeReplay = await KGContinuationAttempt.countDocuments({ studentId: student._id, level: 6 })
+  const replay = await request(app).post(base + '/review/attempt').set('Authorization', auth)
+    .send({ letter: 'A', durationMs: 1000, noSpeech: true }).expect(200)
+  expect(replay.body.data).toMatchObject({ outcome: 'unclear', replay: true })
+  expect(await KGContinuationProgress.findOne({ studentId: student._id, schoolId: school._id, level: 6 }).lean())
+    .toMatchObject({
+      currentIndex: completedProgressBeforeReplay?.currentIndex,
+      completedAt: completedProgressBeforeReplay?.completedAt,
+    })
+  expect(await KGContinuationAttempt.countDocuments({ studentId: student._id, level: 6 })).toBe(attemptsBeforeReplay)
 })
 
 it('uses reviewed fixed narration cache only after the KG3 intro and does not call live Azure', async () => {

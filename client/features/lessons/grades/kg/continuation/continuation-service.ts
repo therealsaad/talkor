@@ -86,7 +86,7 @@ function playBlob(blob: Blob, audio: HTMLAudioElement, signal?: AbortSignal, onP
 export const kgContinuationStudentService = {
   overview: () => apiClient<KGContinuationOverview>('/kg-continuation/overview', { cache: 'no-store' }),
   state: (level: KGContinuationLevel) => apiClient<KGContinuationState>(url(level) + '/state', { cache: 'no-store' }),
-  async beginIntro(level: KGContinuationLevel) {
+  async beginIntro(level: KGContinuationLevel, replay = false) {
     const token = getStoredToken()
     if (!token) throw Error('Sign in to watch Miss Julie')
     if (pending && pendingOwner === token && pendingLevel === level) { await pending; return }
@@ -94,7 +94,10 @@ export const kgContinuationStudentService = {
     pendingOwner = token
     pendingLevel = level
     let request: Promise<{ playbackId: string }>
-    request = apiClient<{ playbackId: string }>(url(level) + '/intro/start', { method: 'POST' })
+    request = apiClient<{ playbackId: string }>(url(level) + '/intro/start', {
+      method: 'POST',
+      body: JSON.stringify({ replay }),
+    })
       .then((result) => {
         if (pending === request && pendingOwner === token && pendingLevel === level && getStoredToken() === token) {
           ticket = result.playbackId
@@ -174,6 +177,34 @@ export const kgContinuationStudentService = {
         languageCode: data.languageCode, mimeType: data.audio?.type, durationMs: data.durationMs, noSpeech: data.noSpeech,
       }),
     }).then((result) => { lessonTurnTelemetry.markFor(data.submissionId, 'apiResponse'); return result })
+  },
+  async submitReplay(level: KGContinuationLevel, data: {
+    letter: string; submissionId: string; audio?: Blob; durationMs: number; noSpeech: boolean; signal?: AbortSignal
+  }) {
+    let audioBase64: string | undefined
+    if (data.audio && !data.noSpeech) {
+      audioBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '')
+        reader.onerror = () => reject(Error('Could not read the microphone recording'))
+        reader.readAsDataURL(data.audio!)
+      })
+    }
+    data.signal?.throwIfAborted()
+    return apiClient<{ outcome: 'correct' | 'incorrect' | 'unclear'; feedbackText: string; replay: true }>(
+      url(level) + '/review/attempt',
+      {
+        method: 'POST',
+        signal: data.signal,
+        body: JSON.stringify({
+          letter: data.letter,
+          audioBase64,
+          mimeType: data.audio?.type,
+          durationMs: data.durationMs,
+          noSpeech: data.noSpeech,
+        }),
+      },
+    )
   },
   async playFixedNarration(
     level: KGContinuationLevel,

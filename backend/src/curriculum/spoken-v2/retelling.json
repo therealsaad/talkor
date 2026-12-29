@@ -1,0 +1,146 @@
+[
+  {
+    "id": "spoken-v2-g06-l01-s01",
+    "title": "Beginning",
+    "en": "The beginning tells us where we are. Repeat the opening.",
+    "model": "First, a boy went to the river.",
+    "art": 0,
+    "words": [
+      "beginning"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s02",
+    "title": "Character",
+    "en": "A character is someone in the story. Meet our hero.",
+    "model": "The boy was a kind character.",
+    "art": 0,
+    "words": [
+      "character"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s03",
+    "title": "Adventure",
+    "en": "An adventure is an exciting experience. Go becomes went in the past.",
+    "model": "He went on an adventure.",
+    "art": 0,
+    "words": [
+      "adventure"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s04",
+    "title": "Middle",
+    "en": "The middle brings a change. See becomes saw.",
+    "model": "Then he saw a fish.",
+    "art": 1,
+    "words": [
+      "middle"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s05",
+    "title": "Suddenly",
+    "en": "Suddenly means without warning. Lift your voice in surprise!",
+    "model": "Suddenly, the fish jumped!",
+    "art": 1,
+    "words": [
+      "suddenly"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s06",
+    "title": "Problem",
+    "en": "A problem is something that goes wrong.",
+    "model": "The problem was a net.",
+    "art": 1,
+    "words": [
+      "problem"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s07",
+    "title": "Solution",
+    "en": "A solution fixes the problem. He opened the net. Listen for the soft d at the end of opened.",
+    "model": "He opened the net.",
+    "art": 2,
+    "words": [
+      "solution"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s08",
+    "title": "Finally",
+    "en": "Finally introduces the last action. Helped ends with a t sound.",
+    "model": "Finally, he helped the fish escape.",
+    "art": 2,
+    "words": [
+      "finally"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s09",
+    "title": "Ending",
+    "en": "At the ending, let your voice fall.",
+    "model": "The fish swam away.",
+    "art": 2,
+    "words": [
+      "ending"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s10",
+    "title": "Moral",
+    "en": "The moral is the lesson we take away.",
+    "model": "The moral is to help others.",
+    "art": 2,
+    "words": [
+      "moral"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s11",
+    "title": "Past simple",
+    "en": "Listen for three endings. Jumped ends in t, opened in d, and wanted adds a syllable. Repeat the verbs.",
+    "model": "Jumped, opened, wanted.",
+    "art": 1,
+    "words": [
+      "solution"
+    ],
+    "hi": "सुनो और अंग्रेज़ी में दोहराओ।",
+    "mr": "ऐक आणि इंग्रजीत पुन्हा म्हण."
+  },
+  {
+    "id": "spoken-v2-g06-l01-s12",
+    "title": "Your story",
+    "en": "Retell the river adventure in your own words. Use first, then and finally. Tell what happened and how it ended.",
+    "model": null,
+    "art": 3,
+    "words": [
+      "finally"
+    ],
+    "hi": "नदी की कहानी अपने शब्दों में अंग्रेज़ी में सुनाओ।",
+    "mr": "नदीची गोष्ट स्वतःच्या शब्दांत इंग्रजीत सांग."
+  }
+]

@@ -46,7 +46,7 @@ for(let grade=0;grade<=10;grade++){
    assert.equal(config.staffOnlyPreview,true,`${id} must remain staff-only`);
    assert.equal(config.studentPlayable,false,`${id} cannot be published by a workspace edit`);
   }
-  if(id==='g04-l02'){
+  if(id==='g04-l02'||id==='g06-l01'){
    assert.equal(config.learningPolicy.introRequired,true);
    assert.equal(config.learningPolicy.introMustComplete,true);
    assert.equal(config.editorialStatus,'draft');

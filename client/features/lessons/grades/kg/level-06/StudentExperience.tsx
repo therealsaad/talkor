@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, Check, LoaderCircle, Mic, RotateCw, Sparkles } from 'lucide-react'
 import { KGRewardCelebration } from '../components/KGRewardCelebration'
@@ -22,6 +22,9 @@ type AccessStage = 'checking' | 'intro' | 'saving-intro' | 'lesson' | 'denied'
 
 export function Level6StudentExperience() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const replayAll = searchParams.get('replay') === 'all'
+  const replayRef = useRef(replayAll)
   const reducedMotion = useReducedMotion()
   const [accessStage, setAccessStage] = useState<AccessStage>('checking')
   const savingIntro = useRef(false)
@@ -58,6 +61,12 @@ export function Level6StudentExperience() {
       if (!active) return
       applyState(saved)
       if (saved.completed) {
+        if (replayRef.current) {
+          setLetter('A')
+          await kgContinuationStudentService.beginIntro(6, true)
+          if (active) setAccessStage('intro')
+          return
+        }
         setPhase('finished')
         setAccessStage('lesson')
         return
@@ -212,15 +221,43 @@ export function Level6StudentExperience() {
         if (!active || controller.signal.aborted) return
         setPhase('checking')
         const noSpeech = (!speechDetected && vadAvailable) || blob.size < 800
-        void kgContinuationStudentService.submit(6, {
+        const submission = {
           letter,
           submissionId: window.crypto.randomUUID(),
           audio: noSpeech ? undefined : blob,
           durationMs,
           noSpeech,
           signal: controller.signal,
-        }).then(async (result) => {
+        }
+        const submitResult = replayRef.current
+          ? kgContinuationStudentService.submitReplay(6, submission)
+          : kgContinuationStudentService.submit(6, submission)
+        void submitResult.then(async (result) => {
           if (!active || controller.signal.aborted) return
+          if (replayRef.current) {
+            setFeedback(result.feedbackText)
+            setOutcome(result.outcome)
+            setPhase('feedback')
+            if (result.outcome === 'correct') {
+              const nextIndex = LEVEL6_LETTERS.indexOf(letter) + 1
+              transitionTimer = window.setTimeout(() => {
+                if (!active) return
+                if (nextIndex < LEVEL6_LETTERS.length) {
+                  setLetter(LEVEL6_LETTERS[nextIndex])
+                  setAttemptCycle((cycle) => cycle + 1)
+                } else {
+                  setPhase('finished')
+                }
+              }, reducedMotion ? 0 : 850)
+            } else if (attemptCycle >= 2) {
+              setFeedback('Take a breath. Tap Try again when you are ready.')
+              setPhase('error')
+            } else {
+              setAttemptCycle((cycle) => cycle + 1)
+            }
+            return
+          }
+          if (!('state' in result)) return
           applyState(result.state)
           await deliverFeedback(result.submissionId, result.feedbackText, result.outcome)
         }).catch(fail)
@@ -284,6 +321,12 @@ export function Level6StudentExperience() {
   }, [accessStage, applyState, attemptCycle, letter, reducedMotion, turnKey])
 
   const beginLesson = async () => {
+    if (replayRef.current) {
+      setAccessStage('lesson')
+      setPhase('narrating')
+      setTurnKey((key) => key + 1)
+      return
+    }
     if (!videoTicket) {
       setVideoError('The introduction is not ready. Reload the video, then watch it fully.')
       return
@@ -356,7 +399,13 @@ export function Level6StudentExperience() {
 
       <div className="kg-level6-preview__scene">
         <aside className="kg-level6-preview__teacher" aria-label="Miss Julie">
-          <AnimatedMissJulie state={characterState} reducedMotion={Boolean(reducedMotion)} />
+          <div className="kg-level6-podium" aria-label="Miss Julie teaching behind a wooden podium">
+            <AnimatedMissJulie state={characterState} reducedMotion={Boolean(reducedMotion)} />
+            <div className="kg-level6-podium__top" aria-hidden="true" />
+            <div className="kg-level6-podium__front" aria-hidden="true">
+              <span><Sparkles size={15} /> English vowels</span>
+            </div>
+          </div>
           <div className="kg-level6-preview__speech" role={phase === 'error' ? 'alert' : 'status'} aria-live="polite">
             {accessStage === 'intro'
               ? 'First, watch the vowel introduction. Miss Julie will teach you next.'
