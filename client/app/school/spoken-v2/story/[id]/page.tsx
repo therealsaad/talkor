@@ -35,6 +35,7 @@ export default async function SpokenStoryPage({ params, searchParams }: RoutePro
 
   if (id === 'spoken-v2-g06-l01') return <StoryPreview division={division} />
   if (id === 'spoken-v2-g04-l02') return <MarketPreview division={division} />
+  if (id === 'spoken-v2-g05-l01') return <DescribingPeoplePreview division={division} />
   const lesson = id === 'spoken-v2-g04-l01'
     ? <LikesPreview division={division} />
     : id === 'spoken-v2-g02-l03'

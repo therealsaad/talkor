@@ -48,6 +48,8 @@ describe('Class 5 Level 1 — Describing People curriculum & rubric', () => {
     expect(conv.silenceAfterSpeechMs).toBeGreaterThan(short.silenceAfterSpeechMs)
     expect(multi.silenceAfterSpeechMs).toBeGreaterThan(conv.silenceAfterSpeechMs)
     expect(assess.silenceAfterSpeechMs).toBeGreaterThanOrEqual(multi.silenceAfterSpeechMs)
+    expect(assess.maxDurationMs).toBe(28000)
+    expect(multi.maxDurationMs).toBe(24000)
   })
 
   it('never fabricates pronunciation scores from text-only transcripts', () => {
@@ -64,13 +66,15 @@ describe('Class 5 Level 1 — Describing People curriculum & rubric', () => {
     expect(result.rubric.pronunciation.score).toBeNull()
     expect(result.rubric.vocabulary.score).toBeGreaterThanOrEqual(3)
     expect(result.rubric.grammar.score).toBeGreaterThanOrEqual(3)
-    expect(result.rubric.fluency.status).toBe('scored')
+    expect(result.rubric.fluency.status).toBe('unverified')
+    expect(result.rubric.fluency.score).toBeNull()
   })
 
   it('catches "is curly hair" and missing "than" gently', () => {
     const s02 = getDescribingPeopleSession('spoken-v2-g05-l01-s02')!
     const curly = evaluateDescribingPeopleDeterministic(s02, 'Riya is curly hair', 'en')
     expect(curly.verdict).toBe('grammar_improvable')
+    expect(curly.accepted).toBe(false)
     expect(curly.focusSkill).toContain('has')
 
     const s07 = getDescribingPeopleSession('spoken-v2-g05-l01-s07')!
@@ -78,6 +82,23 @@ describe('Class 5 Level 1 — Describing People curriculum & rubric', () => {
     expect(comp.verdict).toBe('grammar_improvable')
     expect(comp.accepted).toBe(false)
     expect(comp.focusSkill).toContain('than')
+  })
+
+  it('requires evidence beyond vocabulary in comparison, TH, reason and independent tasks', () => {
+    const at = (n: number) => DESCRIBING_PEOPLE_DATA.sessions[n - 1]
+    expect(evaluateDescribingPeopleDeterministic(at(7), 'Aarav is very friendly and tall').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(at(7), 'Aarav is taller than Meera.').accepted).toBe(true)
+    expect(evaluateDescribingPeopleDeterministic(at(9), 'I think three.').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(at(9), 'I think that they are helpful.').accepted).toBe(true)
+    expect(evaluateDescribingPeopleDeterministic(at(13), 'Kabir is very helpful and kind.').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(at(13), 'Kabir is helpful because he carries books.').accepted).toBe(true)
+    expect(evaluateDescribingPeopleDeterministic(at(15), 'Riya is funny and helpful.').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(at(16), 'Aarav is tall. Riya is kind.').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(at(16), 'Aarav is tall and friendly. Riya has curly hair and is funny. Aarav is taller than Riya. She is kind and helpful. He likes cricket. They are both honest.').accepted).toBe(true)
+    for (const step of DESCRIBING_PEOPLE_DATA.sessions.filter(s => s.acceptance.independent)) {
+      expect(step.hints).toHaveLength(0)
+      expect(evaluateDescribingPeopleDeterministic(step, 'hello').suggestedExample).toBeNull()
+    }
   })
 
   it('answers scoped Class 5 meaning questions in EN/HI/MR', () => {

@@ -12,7 +12,6 @@ import {
   RotateCw,
   Volume2,
   VolumeX,
-  Sparkles,
   Award,
   RotateCcw,
 } from 'lucide-react'
@@ -84,13 +83,14 @@ type TurnResponse = {
   teacherContext?: string
   ackTicket?: string
   failedAttempts?: number
+  inputMode?: 'text-accessible'
 }
 
 const BUDGET_FALLBACK: Record<TurnProfile, ListeningBudget> = {
   'short-sentence': { silenceAfterSpeechMs: 1800, noSpeechTimeoutMs: 9000, maxDurationMs: 12000 },
   conversational: { silenceAfterSpeechMs: 2400, noSpeechTimeoutMs: 10000, maxDurationMs: 12000 },
-  'multi-sentence': { silenceAfterSpeechMs: 3200, noSpeechTimeoutMs: 11000, maxDurationMs: 12000 },
-  assessment: { silenceAfterSpeechMs: 3600, noSpeechTimeoutMs: 12000, maxDurationMs: 12000 },
+  'multi-sentence': { silenceAfterSpeechMs: 3200, noSpeechTimeoutMs: 11000, maxDurationMs: 24000 },
+  assessment: { silenceAfterSpeechMs: 3600, noSpeechTimeoutMs: 12000, maxDurationMs: 28000 },
 }
 
 const WEEK_LABELS = ['Week 1 · Learn', 'Week 2 · Use', 'Week 3 · Perform', 'Week 4 · Review']
@@ -114,11 +114,13 @@ export function DescribingPeopleClassroom({
   initialCursor = 0,
   runMode = 'learning',
   onCompletedAll,
+  onReplay,
 }: {
   audience?: 'staff' | 'student'
   initialCursor?: number
   runMode?: 'learning' | 'replay'
   onCompletedAll?: () => void
+  onReplay?: () => void
 }) {
   const apiBase = audience === 'student' ? '/spoken-v2-student/describing-people' : '/spoken-v2-staff-voice/describing-people'
   const display = useClassroomDisplay(true)
@@ -139,14 +141,20 @@ export function DescribingPeopleClassroom({
   const [serviceNotice, setServiceNotice] = useState<string | null>(null)
   const [completedAll, setCompletedAll] = useState(initialCursor >= data.sessions.length)
   const [completedIds, setCompletedIds] = useState<string[]>(
-    data.sessions.slice(0, clampedStart).map(s => s.id),
+    data.sessions.slice(0, Math.min(data.sessions.length, initialCursor)).map(s => s.id),
   )
-  const [previewOverride, setPreviewOverride] = useState<Class5MicState | null>(null)
+  const [playingTeacher, setPlayingTeacher] = useState(false)
 
   const session = data.sessions[sessionIndex]
   const sceneMeta = data.scenes[session.scene as keyof typeof data.scenes] ?? data.scenes['discovery-garden']
 
   const autoStartedRef = useRef<string | null>(null)
+  const autoAdvanceRef = useRef(false)
+  const hasStartedRef = useRef(false)
+  const silenceRetries = useRef(0)
+  const busyRef = useRef(false)
+  const speakerMutedRef = useRef(false)
+  const pendingAckRef = useRef<TurnResponse | null>(null)
   const beginListeningRef = useRef<((gen: number) => Promise<void>) | null>(null)
   const [needsStartTap, setNeedsStartTap] = useState(false)
 
@@ -155,6 +163,7 @@ export function DescribingPeopleClassroom({
     abort: AbortController | null
     audio: HTMLAudioElement | null
     audioUrl: string | null
+    cancelAudio: (() => void) | null
     stream: MediaStream | null
     recorder: MediaRecorder | null
     watchStop: (() => void) | null
@@ -170,6 +179,7 @@ export function DescribingPeopleClassroom({
     abort: null,
     audio: null,
     audioUrl: null,
+    cancelAudio: null,
     stream: null,
     recorder: null,
     watchStop: null,
@@ -185,6 +195,11 @@ export function DescribingPeopleClassroom({
   const cleanup = useCallback(() => {
     const r = resources.current
     r.generation += 1
+    autoAdvanceRef.current = false
+    busyRef.current = false
+    r.cancelAudio?.()
+    r.cancelAudio = null
+    setPlayingTeacher(false)
     r.abort?.abort()
     r.abort = null
     r.watchStop?.()
@@ -228,6 +243,8 @@ export function DescribingPeopleClassroom({
     setFinalTranscript('')
     setFeedbackMessage('')
     setHintLevel(0)
+    silenceRetries.current = 0
+    pendingAckRef.current = null
     setLastEvaluation(null)
     setServiceNotice(null)
     resources.current.ticket = null
@@ -253,41 +270,66 @@ export function DescribingPeopleClassroom({
   }, [cleanup])
 
   const playBase64Audio = useCallback(async (base64: string, contentType: string, gen: number) => {
-    if (!base64 || speakerMuted || resources.current.generation !== gen) return
+    if (!base64 || resources.current.generation !== gen) return
+    setPlayingTeacher(true)
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
     const url = URL.createObjectURL(new Blob([bytes], { type: contentType || 'audio/mpeg' }))
     const audio = resources.current.audio ?? new Audio()
-    audio.muted = speakerMuted
+    audio.muted = speakerMutedRef.current
     resources.current.audio = audio
     if (resources.current.audioUrl) URL.revokeObjectURL(resources.current.audioUrl)
     resources.current.audioUrl = url
     audio.src = url
     await new Promise<void>((resolve, reject) => {
+      let settled = false
       const done = (err?: Error) => {
+        if (settled) return
+        settled = true
+        resources.current.cancelAudio = null
         audio.onended = null
         audio.onerror = null
+        if (resources.current.generation === gen) setPlayingTeacher(false)
         if (err) reject(err)
         else resolve()
       }
+      resources.current.cancelAudio = () => done(new Error('Playback cancelled'))
       audio.onended = () => done()
       audio.onerror = () => done(new Error('Audio playback failed'))
       void audio.play().catch(err => done(err instanceof Error ? err : new Error('Playback blocked')))
     })
-  }, [speakerMuted])
-
-  const speakWordWithBrowser = useCallback((word: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    try {
-      window.speechSynthesis.cancel()
-      const utter = new SpeechSynthesisUtterance(word)
-      utter.lang = 'en-IN'
-      utter.rate = 0.88
-      window.speechSynthesis.speak(utter)
-    } catch {
-      /* Graceful no-op if speech synthesis unavailable */
-    }
   }, [])
 
+  const speakWord = useCallback(async (word: string) => {
+    if (session.acceptance.independent || session.order === 11 || pendingAckRef.current ||
+        muted || speakerMutedRef.current || (busyRef.current && micState !== 'listening' && micState !== 'detecting')) return
+    const resumeCapture = running && !!resources.current.ticket
+    cleanup()
+    const gen = resources.current.generation
+    const abort = new AbortController()
+    resources.current.abort = abort
+    busyRef.current = true
+    setMicState('teaching')
+    try {
+      const audio = await apiClient<{ audioBase64: string; contentType: string }>(`${apiBase}/word`, {
+        method: 'POST',
+        body: JSON.stringify({ sessionId: session.id, word, mode: runMode }),
+        signal: abort.signal,
+      })
+      if (resources.current.generation !== gen) return
+      if (!audio.audioBase64) throw new Error('Word audio unavailable')
+      await playBase64Audio(audio.audioBase64, audio.contentType, gen)
+      if (resources.current.generation !== gen) return
+      busyRef.current = false
+      if (resumeCapture) await beginListeningRef.current?.(gen)
+      else { setRunning(false); setMicState('paused') }
+    } catch {
+      if (resources.current.generation !== gen) return
+      busyRef.current = false
+      setRunning(false)
+      setMicState('error')
+      setServiceNotice('Word audio is temporarily unavailable. Tap the mic to continue.')
+    }
+  }, [apiBase, cleanup, micState, muted, playBase64Audio, running, runMode, session])
   const handleTurnResult = useCallback(async (res: TurnResponse, gen: number) => {
     if (resources.current.generation !== gen) return
     setPartialTranscript('')
@@ -298,72 +340,90 @@ export function DescribingPeopleClassroom({
     resources.current.teacherContext = res.teacherContext ?? null
 
     if (res.advance) {
+      setRunning(true)
       setMicState('accepted')
-      setCompletedIds(prev => (prev.includes(session.id) ? prev : [...prev, session.id]))
-      if (audience === 'student' && res.ackTicket) {
-        try {
-          await apiClient(`${apiBase}/ack`, {
-            method: 'POST',
-            body: JSON.stringify({
-              sessionId: session.id,
-              ticket: res.ackTicket,
-              mode: runMode,
-              rubric: res.evaluation ? {
-                vocabulary: res.evaluation.rubric.vocabulary.score,
-                grammar: res.evaluation.rubric.grammar.score,
-                fluency: res.evaluation.rubric.fluency.score,
-                decisionSource: res.evaluation.decisionSource,
-              } : undefined,
-            }),
-          })
-        } catch {
-          setServiceNotice('Could not save progress right now. Please check your connection and try again.')
-        }
-      }
+      pendingAckRef.current = res
     } else {
       setMicState('retry')
-      setHintLevel(prev => Math.min(3, (res.failedAttempts ?? prev + 1)))
+      setHintLevel(prev => Math.min(3, res.failedAttempts ?? prev + 1))
     }
 
+    // An accepted answer is not a saved session until feedback playback finishes
+    // and the authoritative student acknowledgement succeeds.
     if (res.audioBase64) {
       try {
         await playBase64Audio(res.audioBase64, res.contentType || 'audio/mpeg', gen)
       } catch {
-        /* Keep visual feedback visible even if autoplay is blocked. */
+        if (resources.current.generation !== gen) return
+        setMicState('error')
+        setRunning(false)
+        busyRef.current = false
+        setServiceNotice('Feedback playback was interrupted. Tap the mic to retry.')
+        return
       }
     }
     if (resources.current.generation !== gen) return
 
     if (res.advance) {
+      let nextCursor = sessionIndex + 1
+      if (audience === 'student') {
+        try {
+          if (!res.ackTicket) throw new Error('Missing acknowledgement')
+          const saved = await apiClient<{ cursor: number; total: number }>(`${apiBase}/ack`, {
+            method: 'POST',
+            signal: resources.current.abort?.signal,
+            body: JSON.stringify({ sessionId: session.id, ticket: res.ackTicket, mode: runMode }),
+          })
+          if (saved.total !== data.sessions.length || saved.cursor !== sessionIndex + 1) throw new Error('Cursor changed')
+          nextCursor = saved.cursor
+        } catch {
+          if (resources.current.generation !== gen) return
+          busyRef.current = false
+          setRunning(false)
+          setMicState('error')
+          setServiceNotice('Your answer was accepted, but saving is not confirmed. Tap the mic to try saving again.')
+          return
+        }
+      }
+      if (resources.current.generation !== gen) return
+      pendingAckRef.current = null
+      setCompletedIds(prev => (prev.includes(session.id) ? prev : [...prev, session.id]))
       resources.current.advanceTimer = window.setTimeout(() => {
         if (resources.current.generation !== gen) return
-        if (sessionIndex + 1 < data.sessions.length) {
-          // Stay hands-free: advance and let the auto-start effect speak + open mic!
+        busyRef.current = false
+        if (nextCursor < data.sessions.length) {
+          autoAdvanceRef.current = true
           autoStartedRef.current = null
-          setSessionIndex(idx => idx + 1)
-          setMicState('teaching')
-          setRunning(true)
+          setSessionIndex(nextCursor)
+          setMicState('paused')
         } else {
           setCompletedAll(true)
           setRunning(false)
           setMicState('accepted')
           onCompletedAll?.()
         }
-      }, 1200)
-    } else if (res.retry && !muted) {
-      // Auto-reopen mic cleanly for the student's next retry attempt!
+      }, 950)
+    } else if (res.retry && !muted && res.inputMode !== 'text-accessible') {
+      busyRef.current = false
       resources.current.advanceTimer = window.setTimeout(() => {
-        if (resources.current.generation !== gen) return
-        void beginListeningRef.current?.(gen)
+        if (resources.current.generation === gen) { setRunning(true); void beginListeningRef.current?.(gen) }
       }, 650)
+    } else {
+      busyRef.current = false
+      setRunning(false)
+      setMicState('paused')
+      setServiceNotice(res.inputMode === 'text-accessible' ? 'You can type another answer when ready.' : 'Take a moment to practise, then tap the mic to try this activity again.')
     }
   }, [apiBase, audience, locale, muted, onCompletedAll, playBase64Audio, runMode, session.id, session.teacherPrompt, sessionIndex])
 
   const beginListening = useCallback(async (gen: number) => {
-    if (resources.current.generation !== gen || muted || !getStoredToken()) {
+    if (resources.current.generation !== gen) return
+    if (busyRef.current || pendingAckRef.current) return
+    if (muted || !getStoredToken()) {
       setMicState('paused')
       return
     }
+    busyRef.current = true
     const abort = resources.current.abort ?? new AbortController()
     resources.current.abort = abort
     let stream: MediaStream
@@ -371,6 +431,8 @@ export function DescribingPeopleClassroom({
       stream = await requestKGMicrophone(abort.signal)
     } catch {
       if (resources.current.generation === gen) {
+        busyRef.current = false
+        setRunning(false)
         setMicState('error')
         setServiceNotice('Microphone permission is required for speaking. You can also use Type for accessibility.')
       }
@@ -382,8 +444,17 @@ export function DescribingPeopleClassroom({
     }
 
     resources.current.stream = stream
-    const mime = supportedVoiceMime(t => MediaRecorder.isTypeSupported(t))
-    const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
+    let recorder: MediaRecorder
+    try {
+      const mime = supportedVoiceMime(t => MediaRecorder.isTypeSupported(t))
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
+    } catch {
+      cleanup()
+      setRunning(false)
+      setMicState('error')
+      setServiceNotice('Recording is unavailable on this device. You can type an accessible answer.')
+      return
+    }
     resources.current.recorder = recorder
     const chunks: Blob[] = []
     const startedAt = performance.now()
@@ -412,11 +483,12 @@ export function DescribingPeopleClassroom({
       if (e.data.size && resources.current.generation === gen) chunks.push(e.data)
     }
     recorder.onerror = () => {
-      if (resources.current.generation === gen) setMicState('error')
+      if (resources.current.generation === gen) { cleanup(); setRunning(false); setMicState('error'); setServiceNotice('Microphone recording stopped. Tap to retry.') }
     }
     resources.current.micLossStop = monitorMicrophoneLoss(stream, () => {
       if (resources.current.generation === gen) {
-        stopCapture()
+        cleanup()
+        setRunning(false)
         setMicState('error')
         setServiceNotice('Microphone disconnected. Please reconnect or use Type.')
       }
@@ -427,11 +499,22 @@ export function DescribingPeopleClassroom({
       resources.current.recorder = null
       const durationMs = Math.round(performance.now() - startedAt)
       if (!heard || durationMs < 250 || !chunks.length || !resources.current.ticket) {
+        busyRef.current = false
         setMicState('retry')
-        setFeedbackMessage('I did not hear speech clearly. Tap the mic and try again.')
+        setFeedbackMessage('I did not hear speech clearly. Let’s try again.')
         setPartialTranscript('')
+        if (++silenceRetries.current <= 2 && !muted && resources.current.ticket) {
+          resources.current.advanceTimer = window.setTimeout(() => {
+            if (resources.current.generation === gen) void beginListeningRef.current?.(gen)
+          }, 850)
+        } else {
+          setRunning(false)
+          setMicState('paused')
+          setServiceNotice('Tap the mic when you are ready to continue.')
+        }
         return
       }
+      silenceRetries.current = 0
       const audioBlob = new Blob(chunks, { type: recorder.mimeType || chunks[0].type })
       const form = new FormData()
       form.append('audio', audioBlob, 'class5-speech')
@@ -452,13 +535,15 @@ export function DescribingPeopleClassroom({
         .then(reply => handleTurnResult(reply, gen))
         .catch(() => {
           if (resources.current.generation === gen) {
+            busyRef.current = false
+            setRunning(false)
             setMicState('error')
-            setServiceNotice('Voice service is currently unavailable. Check backend Sarvam/Azure settings or use Type.')
+            setServiceNotice('Voice service is temporarily unavailable. Tap to try again or type an answer.')
           }
         })
     }
 
-    recorder.start(150)
+    try { recorder.start(150) } catch { cleanup(); setRunning(false); setMicState('error'); return }
     setMicState('listening')
     setPartialTranscript('')
     const unwatch = watchVoiceActivity(
@@ -487,23 +572,30 @@ export function DescribingPeopleClassroom({
     )
     resources.current.watchStop = unwatch
     resources.current.maxTimer = window.setTimeout(stopCapture, budget.maxDurationMs)
-  }, [apiBase, handleTurnResult, locale, muted, runMode, session.id])
+  }, [apiBase, cleanup, handleTurnResult, locale, muted, runMode, session.id])
 
   useEffect(() => {
     beginListeningRef.current = beginListening
   }, [beginListening])
 
   const startSessionTurn = useCallback(async () => {
+    if (pendingAckRef.current || completedAll) return
     cleanup()
-    setPreviewOverride(null)
+    autoStartedRef.current = `${session.id}:${locale}`
+    resources.current.ticket = null
     setServiceNotice(null)
+    setNeedsStartTap(false)
     setRunning(true)
+    hasStartedRef.current = true
+    silenceRetries.current = 0
+    busyRef.current = true
     const gen = resources.current.generation
     const abort = new AbortController()
     resources.current.abort = abort
 
     if (!getStoredToken()) {
-      setServiceNotice('Preview mode: sign in as staff with voice service enabled for live Sarvam STT and Azure TTS.')
+      busyRef.current = false
+      setServiceNotice('Please sign in to use the live classroom.')
       setMicState('paused')
       setRunning(false)
       return
@@ -518,6 +610,7 @@ export function DescribingPeopleClassroom({
       })
       if (resources.current.generation !== gen) return
       resources.current.ticket = prompt.ticket
+      resources.current.teacherContext = null
       resources.current.listeningBudget = prompt.listeningBudget || BUDGET_FALLBACK[session.turnProfile as TurnProfile]
       setTeacherLine(prompt.text)
 
@@ -525,14 +618,24 @@ export function DescribingPeopleClassroom({
         try {
           await playBase64Audio(prompt.audioBase64, prompt.contentType, gen)
         } catch {
+          if (resources.current.generation !== gen) return
+          busyRef.current = false
+          setRunning(false)
+          setMicState('paused')
           setNeedsStartTap(true)
-          setServiceNotice('Tap "Start Class" once so your browser enables Miss Julie’s voice and auto-mic.')
+          setServiceNotice('Tap Start Class to enable Miss Julie’s voice.')
+          return
         }
       } else {
-        setServiceNotice('Azure speech key not active — displaying Miss Julie text prompt.')
+        busyRef.current = false
+        setRunning(false)
+        setMicState('error')
+        setServiceNotice('Miss Julie’s voice is temporarily unavailable. Tap to retry.')
+        return
       }
 
       if (resources.current.generation !== gen) return
+      busyRef.current = false
       if (prompt.listenAfter && !muted) {
         await beginListening(gen)
       } else {
@@ -542,25 +645,37 @@ export function DescribingPeopleClassroom({
       if (resources.current.generation !== gen) return
       setMicState('error')
       setRunning(false)
-      setServiceNotice('Class 5 voice API is offline or TALKORA_SPOKEN_V2_STAFF_VOICE_ENABLED is not enabled.')
+      busyRef.current = false
+      setServiceNotice('The classroom voice service is temporarily unavailable. Tap to retry.')
     }
-  }, [apiBase, beginListening, cleanup, hintLevel, locale, muted, playBase64Audio, runMode, session.id, session.turnProfile])
+  }, [apiBase, beginListening, cleanup, completedAll, hintLevel, locale, muted, playBase64Audio, runMode, session.id, session.turnProfile])
 
-  // Hands-free auto-start: both student and staff preview use identical automatic flow!
-  // Browser autoplay/mic permission restrictions surface the friendly single Start button once.
+  // Resume automatically only after permission is granted or a deliberate start.
+  // A pause, device error or blocked autoplay never reopens the mic by itself.
   useEffect(() => {
     if (completedAll || muted || !getStoredToken()) return
     const key = `${session.id}:${locale}`
     if (autoStartedRef.current === key) return
-    autoStartedRef.current = key
-    const timer = window.setTimeout(() => {
-      if (!document.hidden) void startSessionTurn()
-    }, 350)
-    return () => window.clearTimeout(timer)
+    const approvedAdvance = autoAdvanceRef.current
+    let cancelled = false
+    let timer: number | undefined
+    const launch = () => {
+      if (cancelled || document.hidden) return
+      timer = window.setTimeout(() => { if (!cancelled && !document.hidden) { autoAdvanceRef.current = false; void startSessionTurn() } }, 250)
+    }
+    if (approvedAdvance) launch()
+    else if (!hasStartedRef.current && navigator.permissions) {
+      void navigator.permissions.query({ name: 'microphone' as PermissionName }).then(result => {
+        if (result.state === 'granted') launch()
+        else if (!cancelled) setNeedsStartTap(true)
+      }).catch(() => { if (!cancelled) setNeedsStartTap(true) })
+    } else if (!hasStartedRef.current) setNeedsStartTap(true)
+    return () => { cancelled = true; if (timer !== undefined) window.clearTimeout(timer) }
   }, [completedAll, locale, muted, session.id, startSessionTurn])
 
   // Detect which fictional character Miss Julie is currently talking about so they spotlight live!
   const highlightedCharacterId = (() => {
+    if (session.acceptance.independent || session.order === 11) return null
     const lower = teacherLine.toLowerCase()
     for (const cid of session.characters) {
       if (lower.includes(cid.toLowerCase())) return cid
@@ -569,6 +684,7 @@ export function DescribingPeopleClassroom({
   })()
 
   const handleAccessibleSubmit = useCallback(async (text: string) => {
+    if (busyRef.current || pendingAckRef.current || completedAll) return
     setFinalTranscript(text)
     setPartialTranscript('')
     if (!getStoredToken() || !resources.current.ticket) {
@@ -577,10 +693,12 @@ export function DescribingPeopleClassroom({
       return
     }
     const gen = resources.current.generation
+    busyRef.current = true
     setMicState('thinking')
     try {
       const reply = await apiClient<TurnResponse>(`${apiBase}/accessible-turn`, {
         method: 'POST',
+        signal: resources.current.abort?.signal,
         body: JSON.stringify({
           sessionId: session.id,
           locale,
@@ -593,13 +711,16 @@ export function DescribingPeopleClassroom({
       })
       await handleTurnResult(reply, gen)
     } catch {
+      if (resources.current.generation !== gen) return
+      busyRef.current = false
+      setRunning(false)
       setMicState('error')
       setServiceNotice('Could not evaluate typed answer. Please retry.')
     }
-  }, [apiBase, handleTurnResult, locale, runMode, session.id])
+  }, [apiBase, completedAll, handleTurnResult, locale, runMode, session.id])
 
-  const effectiveMicState = previewOverride ?? micState
-  const progressPercent = Math.round(((sessionIndex + 1) / data.sessions.length) * 100)
+  const effectiveMicState = micState
+  const progressPercent = Math.round((completedIds.length / data.sessions.length) * 100)
   const canManualFinish = effectiveMicState === 'detecting' || effectiveMicState === 'listening'
 
   return (
@@ -668,8 +789,9 @@ export function DescribingPeopleClassroom({
                 cleanup()
                 setRunning(false)
                 setCompletedAll(false)
-                setPreviewOverride(null)
                 setMicState('paused')
+                autoStartedRef.current = null
+                autoAdvanceRef.current = true
                 setSessionIndex(Number(e.target.value))
               }}
             >
@@ -687,7 +809,8 @@ export function DescribingPeopleClassroom({
                 key={code}
                 type="button"
                 data-active={locale === code}
-                onClick={() => setLocale(code)}
+                disabled={!!pendingAckRef.current || locale === code}
+                onClick={() => { cleanup(); setRunning(false); setMicState('paused'); setLocale(code); autoStartedRef.current = null; autoAdvanceRef.current = running }}
               >
                 {code.toUpperCase()}
               </button>
@@ -700,6 +823,7 @@ export function DescribingPeopleClassroom({
             onClick={() => {
               setSpeakerMuted(prev => {
                 const next = !prev
+                speakerMutedRef.current = next
                 if (resources.current.audio) resources.current.audio.muted = next
                 return next
               })
@@ -715,11 +839,15 @@ export function DescribingPeopleClassroom({
             type="button"
             className={styles.iconBtn}
             onClick={() => {
-              if (running) {
+              if (pendingAckRef.current && !busyRef.current) {
+                resources.current.abort = new AbortController()
+                busyRef.current = true
+                void handleTurnResult(pendingAckRef.current, resources.current.generation)
+              } else if (running) {
                 cleanup()
                 setRunning(false)
                 setMicState('paused')
-              } else {
+              } else if (!busyRef.current && !completedAll) {
                 void startSessionTurn()
               }
             }}
@@ -758,21 +886,21 @@ export function DescribingPeopleClassroom({
       )}
 
       {completedAll ? (
-        <section className={styles.mainStage} style={{ gridTemplateColumns: '1fr', justifyItems: 'center', padding: '40px 20px' }}>
+        <section className={styles.mainStage} data-complete="true" style={{ gridTemplateColumns: '1fr', justifyItems: 'center', padding: '40px 20px' }}>
           <div className={styles.speechBubble} style={{ maxWidth: 680, textAlign: 'center' }}>
             <Award size={44} color="#f97316" style={{ margin: '0 auto 10px' }} aria-hidden="true" />
             <h2 style={{ margin: '0 0 8px', fontSize: '1.8rem' }}>Friendship Campus Complete!</h2>
             <p style={{ margin: '0 0 12px', color: '#334155', fontWeight: 600 }}>
-              Sessions completed in this preview: {completedIds.length} / {data.sessions.length}.
+              Sessions completed: {completedIds.length} / {data.sessions.length}.
               Pronunciation remains marked <strong>unverified</strong> until acoustic scoring or educator review.
             </p>
             <button
               type="button"
               className={styles.accessibleSend}
               onClick={() => {
-                setCompletedAll(false)
-                setSessionIndex(0)
-                setMicState('paused')
+                if (audience === 'student') { onReplay?.(); return }
+                cleanup(); setCompletedIds([]); setCompletedAll(false); setSessionIndex(0); setMicState('paused')
+                autoStartedRef.current = null; autoAdvanceRef.current = true
               }}
             >
               <RotateCcw size={18} />
@@ -782,17 +910,37 @@ export function DescribingPeopleClassroom({
         </section>
       ) : (
         <div className={styles.mainStage}>
+          <div className={styles.dialoguePanel}>
+            <div className={styles.speechBubble} role="status" aria-live="polite">
+              <div className={styles.speechHeader}>
+                <span className={styles.speechSpeaker}>Miss Julie · {session.title}</span>
+                <span className={styles.speechScene}>{sceneMeta.label}</span>
+              </div>
+              <p className={styles.speechQuestion}>{teacherLine}</p>
+              {!session.acceptance.independent && <div className={styles.grammarHintRow}>
+                <span className={styles.grammarPill}>Grammar: {session.grammarTarget}</span>
+                <span className={styles.grammarPill}>Sound: {session.pronunciationFocus}</span>
+              </div>}
+            </div>
+
+            {serviceNotice && (
+              <div className={styles.offlineNotice} role="status">
+                <Volume2 size={14} aria-hidden="true" />
+                <span>{serviceNotice}</span>
+              </div>
+            )}
+
+          </div>
           <aside className={styles.julieColumn}>
             <div className={styles.julieStage} data-mic-state={effectiveMicState}>
               {/* IMPORTANT: Do NOT pass fullBody=true — JulieGardenActor disables WebM video when fullBody is true! */}
               <JulieGardenActor
-                phase={mapMicToJulie(effectiveMicState)}
+                phase={playingTeacher ? 'speaking' : mapMicToJulie(effectiveMicState)}
                 pointing={session.julieCue === 'pointing'}
-                teachingGesture={session.julieCue}
+                teachingGesture={effectiveMicState === 'teaching' ? session.julieCue : undefined}
               />
             </div>
             <div className={styles.julieNameplate}>
-              <Sparkles size={14} style={{ display: 'inline', marginRight: 5 }} aria-hidden="true" />
               Miss Julie
             </div>
             {needsStartTap && (
@@ -812,44 +960,27 @@ export function DescribingPeopleClassroom({
           </aside>
 
           <section className={styles.lessonColumn}>
-            <div className={styles.speechBubble}>
-              <div className={styles.speechHeader}>
-                <span className={styles.speechSpeaker}>Miss Julie · {session.title}</span>
-                <span className={styles.speechScene}>{sceneMeta.label}</span>
-              </div>
-              <p className={styles.speechQuestion}>{teacherLine}</p>
-              <div className={styles.grammarHintRow}>
-                <span className={styles.grammarPill}>Grammar: {session.grammarTarget}</span>
-                <span className={styles.grammarPill}>Sound: {session.pronunciationFocus}</span>
-              </div>
-            </div>
-
-            {serviceNotice && (
-              <div className={styles.offlineNotice} role="status">
-                <Volume2 size={14} aria-hidden="true" />
-                <span>{serviceNotice}</span>
-              </div>
-            )}
-
             <SceneStageContent
+              key={session.id}
               session={session}
               locale={locale}
               lastEvaluation={lastEvaluation}
               highlightedCharacterId={highlightedCharacterId}
-              onSpeakWord={speakWordWithBrowser}
+              onSpeakWord={word => void speakWord(word)}
             />
           </section>
         </div>
       )}
 
-      <SmartMicDock
+      {!completedAll && <SmartMicDock
+        key={session.id}
         micState={effectiveMicState}
         locale={locale}
         amplitude={amplitude}
         sentenceMode={session.sentenceMode as SentenceMode}
         sentenceTemplate={session.sentenceTemplate}
         demoSentence={session.demoSentence}
-        coreWords={session.coreWords}
+        independent={session.acceptance.independent}
         hintLevel={hintLevel}
         hints={session.hints}
         partialTranscript={partialTranscript}
@@ -858,38 +989,41 @@ export function DescribingPeopleClassroom({
         muted={muted}
         canManualFinish={canManualFinish}
         onMicClick={() => {
-          setPreviewOverride(null)
           if (canManualFinish) {
             resources.current.manualStopFn?.()
-          } else if (effectiveMicState === 'teaching' && resources.current.ticket && !muted) {
-            // Natural barge-in: ending playback lets startSessionTurn open the single mic cleanly.
-            if (resources.current.audio && resources.current.audio.onended) {
-              resources.current.audio.pause()
-              resources.current.audio.onended(new Event('ended'))
-            } else {
-              void beginListening(resources.current.generation)
-            }
-          } else {
+          } else if (pendingAckRef.current && !busyRef.current) {
+            resources.current.abort = new AbortController()
+            busyRef.current = true
+            void handleTurnResult(pendingAckRef.current, resources.current.generation)
+          } else if (effectiveMicState === 'teaching' && playingTeacher && resources.current.ticket && !muted) {
+            // Only interrupt the current prompt; never open two captures.
+            const audio = resources.current.audio
+            if (audio?.onended) { audio.pause(); audio.onended(new Event('ended')) }
+          } else if (!busyRef.current && !pendingAckRef.current) {
             void startSessionTurn()
           }
         }}
         onManualFinish={() => resources.current.manualStopFn?.()}
         onToggleMute={() => {
-          setMuted(prev => {
-            const nextMuted = !prev
-            if (nextMuted && canManualFinish) {
-              resources.current.manualStopFn?.()
-              setMicState('paused')
-            } else if (!nextMuted && resources.current.ticket && effectiveMicState === 'paused') {
-              void beginListening(resources.current.generation)
-            }
-            return nextMuted
-          })
+          if (!muted) {
+            cleanup()
+            setMuted(true)
+            setRunning(false)
+            setMicState('paused')
+          } else {
+            setMuted(false)
+            setMicState('paused')
+          }
+        }}
+        canType={!pendingAckRef.current && !!resources.current.ticket && (canManualFinish || !busyRef.current)}
+        onOpenTyping={() => {
+          cleanup()
+          resources.current.abort = new AbortController()
+          setRunning(false)
+          setMicState('paused')
         }}
         onAccessibleSubmit={text => void handleAccessibleSubmit(text)}
-        onPreviewState={s => setPreviewOverride(s)}
-        showStatePreview={audience === 'staff'}
-      />
+      />}
     </main>
   )
 }
