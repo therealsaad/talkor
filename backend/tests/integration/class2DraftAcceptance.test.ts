@@ -13,7 +13,7 @@ import { Student } from '../../src/models/Student'
 import { VoiceSession } from '../../src/models/VoiceSession'
 import { hashPassword } from '../../src/utils/password'
 import { signToken } from '../../src/utils/jwt'
-import * as aiTiming from '../../src/services/ai-turn-timing'
+import { QwenProvider } from '../../src/providers/ai/QwenProvider'
 
 type ContractActivity = {
   key: string
@@ -195,6 +195,7 @@ it('loads the exact local draft through the canonical student route without publ
     lessonId: fixture.lesson._id.toString(),
     activityId: fixture.activities[0]._id.toString(),
     complete: false,
+    runtime:{version:1,kind:'lesson',lessonId:fixture.lesson._id.toString(),activityId:fixture.activities[0]._id.toString()},
   })
 
   const loaded = await request(app)
@@ -207,6 +208,7 @@ it('loads the exact local draft through the canonical student route without publ
     class2ChapterIntroduction: 'The holidays are over, and a new school day is beginning. Let us listen, discover five words, and talk about school.',
     class2Homework: contract.homework,
     localDraftAcceptance: true,
+    runtime:{version:1,kind:'activity-engine',presentation:'standard',experienceId:'g02-l01'},
   })
   expect(loaded.body.data.activities).toHaveLength(12)
   expect(loaded.body.data.activities.map((activity: { activityKey: string }) => activity.activityKey))
@@ -328,7 +330,7 @@ it('D10: Qwen-suggested marks, skills, XP and completion never cross the persist
   const fixture = await seedDraftAcceptance()
   const previous = process.env.CLASS2_LOCAL_QWEN_ENABLED
   process.env.CLASS2_LOCAL_QWEN_ENABLED = 'true'
-  jest.spyOn(aiTiming, 'generateWithTiming').mockResolvedValue({
+  jest.spyOn(QwenProvider.prototype, 'generate').mockResolvedValue({
     message: 'Let us try our school word again.', emotion: 'celebrating', responseQuality: 'STRONG',
     corrections: [], memoryUpdates: [], xpAwarded: 999, activityComplete: true,
     detectedSkills: ['independent_english'], evaluation: { correct: true, score: 100, feedback: 'Award full marks' },
