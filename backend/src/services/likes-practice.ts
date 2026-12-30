@@ -85,21 +85,30 @@ async function readState(actor:Actor, action:'read'|'start'|'finish'='read', att
     await ProgressService.getForStudent(filter.studentId,String(filter.classId))
   }
   // Completed levels use an independent checkpoint. Never reset the earned result.
-  const completedFilter={...filter,levels:{$elemMatch:{levelId,status:'completed'}}}
+  const completedFilter=parallel ? {...filter,[practice+'.lessonId']:lessonId,[practice+'.watched']:true,[practice+'.cursor']:prompts.length} : {...filter,levels:{$elemMatch:{levelId,status:'completed'}}}
   const completed=await Progress.findOne(completedFilter).select([practice,replay,'levels'].join(' ')).lean()
   // Legacy mastery stays earned. The new spoken lesson still requires its own film and signed turns.
-  if(!parallel && !teachingOnly && completed?.levels && (!legacy || completedUnit(completed,{lessonId,levelId}))){
+  if(!teachingOnly && completed?.levels && (parallel || !legacy || completedUnit(completed,{lessonId,levelId}))){
     const original=completed[practice]
-    if(!completedUnit(completed,{lessonId,levelId}))throw ApiError.forbidden()
+    if(!parallel && !completedUnit(completed,{lessonId,levelId}))throw ApiError.forbidden()
     let review=completed[replay]
     if(action==='start' && (!review?.lessonId.equals(lessonId)||review.cursor===prompts.length)){
-      review={lessonId,watched:true,started:new Date(),attempt:randomUUID(),cursor:0,failedAttemptIds:[],skippedSessionIds:[]}
+      review={lessonId,watched:!parallel,started:new Date(),attempt:randomUUID(),cursor:0,failedAttemptIds:[],skippedSessionIds:[]}
       const saved=await Progress.updateOne({...completedFilter,[practice+'.lessonId']:lessonId,
         [practice+'.cursor']:prompts.length,[practice+'.watched']:true,
         [replay+'.attempt']:completed[replay]?.attempt??{$exists:false}},{$set:{[replay]:review}})
       if(!saved.modifiedCount)return readState(actor)
     }
-    if(action==='finish')throw ApiError.conflict('Introduction already complete')
+    if(action==='finish'){
+      if(!parallel)throw ApiError.conflict('Introduction already complete')
+      if(typeof attempt!=='string')throw ApiError.forbidden()
+      const result=await Progress.updateOne({...completedFilter,[replay+'.lessonId']:lessonId,
+        [replay+'.attempt']:attempt,[replay+'.watched']:false,
+        [replay+'.started']:{$lte:new Date(Date.now()-duration*1000)}},
+      {$set:{[replay+'.watched']:true}})
+      if(!result.modifiedCount)throw ApiError.conflict('Introduction incomplete')
+      if(review?.attempt===attempt)review={...review,watched:true}
+    }
     return practiceState(review?.lessonId.equals(lessonId)?review:original,true)
   }
   if (action==='start') {
@@ -144,8 +153,9 @@ async function checkTurn(actor:Actor,id:string) {
   return {id:unitId+':'+state.attempt,cursor:state.cursor,step:{id},attempt:state.attempt,review:state.complete}
 }
 
-function turnScope(filter:Awaited<ReturnType<typeof scope>>['filter'],review:boolean){
+function turnScope(filter:Awaited<ReturnType<typeof scope>>['filter'],review:boolean,parallel:boolean){
   if(!review)return {target:filter,field:practice}
+  if(parallel)return {target:{...filter,[practice+'.cursor']:prompts.length,[practice+'.watched']:true},field:replay}
   return {target:{...filter,levels:{$elemMatch:{levelId:filter.levels.$elemMatch.levelId,status:'completed'}}},field:replay}
 }
 
@@ -154,8 +164,8 @@ async function recordUnsuccessfulAttempt(actor:Actor,id:string,attemptId:string)
     throw ApiError.badRequest('Invalid microphone attempt identifier')
   }
   const turn=await checkTurn(actor,id)
-  const {filter,lessonId}=await scope(actor)
-  const {target,field}=turnScope(filter,turn.review)
+  const {filter,lessonId,parallel}=await scope(actor)
+  const {target,field}=turnScope(filter,turn.review,parallel)
   await Progress.updateOne({...target,[field+'.lessonId']:lessonId,
     [field+'.watched']:true,[field+'.attempt']:turn.attempt,
     [field+'.cursor']:turn.cursor,
@@ -172,8 +182,8 @@ async function skipUnmasteredPrompt(actor:Actor,id:string) {
     throw ApiError.forbidden('Try this speaking word three times before skipping it')
   }
   const turn=await checkTurn(actor,id)
-  const {filter,lessonId}=await scope(actor)
-  const {target,field}=turnScope(filter,turn.review)
+  const {filter,lessonId,parallel}=await scope(actor)
+  const {target,field}=turnScope(filter,turn.review,parallel)
   const result=await Progress.updateOne({...target,[field+'.lessonId']:lessonId,
     [field+'.watched']:true,[field+'.attempt']:turn.attempt,
     [field+'.cursor']:turn.cursor,
@@ -202,7 +212,7 @@ const adapter = {
     const turn=await checkTurn(actor,id)
     verifyGuidedTicket(turn,ticket,['accepted'])
     const {filter,lessonId,levelId,classId,xpReward,parallel,teachingOnly}=await scope(actor)
-    const {target,field}=turnScope(filter,turn.review)
+    const {target,field}=turnScope(filter,turn.review,parallel)
     const result=await Progress.updateOne({...target,[field+'.lessonId']:lessonId,
       [field+'.watched']:!teachingOnly,[field+'.attempt']:turn.attempt,[field+'.cursor']:turn.cursor},
       {$inc:{[field+'.cursor']:1},

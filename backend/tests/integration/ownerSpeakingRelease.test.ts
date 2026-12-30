@@ -63,6 +63,7 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
   expect((await next()).studentRoute).toBe(grade===4?'/student/likes-and-dislikes':'/student/story-retelling')
   const initial=await Progress.findOne({studentId:student.id}).lean()
   const start=async(path:string)=>(await request(app).post('/api/spoken-v2-student/'+path+'/start').set('Authorization',token).expect(200)).body.data
+  const garden=async(path:string)=>(await request(app).get('/api/spoken-v2-student/'+path).set('Authorization',token).expect(200)).body.data
   const practice=grade===4?likesPractice:retellingPractice
   await expect(practice.readState({...actor,schoolId:student.id},'start')).rejects.toThrow()
   async function verifyVoice(sessionId:string,transcript:string){
@@ -100,6 +101,8 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
   }
   if(grade===4){
     await expect(marketPractice.readState(actor,'start')).rejects.toThrow()
+    expect(await garden('likes')).toMatchObject({eligible:true,complete:false})
+    expect(await garden('market')).toMatchObject({eligible:false})
     for(const [name,p] of [['likes',likesPractice],['market',marketPractice]] as const){
       const state=await start(name)
       await expect(p.readState(actor,'finish',state.attempt)).rejects.toThrow()
@@ -107,9 +110,30 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
       await p.readState(actor,'finish',state.attempt)
       if(name==='market')await verifyVoice(state.sessionId,'The customer buys tomatoes.')
       expect((await finishTurns(p)).complete).toBe(true)
-      if(name==='likes')expect((await next()).studentRoute).toBe('/student/market-and-money')
+      if(name==='likes'){
+        expect((await next()).studentRoute).toBe('/student/market-and-money')
+        expect(await garden('likes')).toMatchObject({eligible:true,complete:true})
+        expect(await garden('market')).toMatchObject({eligible:true,complete:false})
+      }
     }
     expect((await marketPractice.readState(actor)).cursor).toBe(21)
+    const earned=await Progress.findOne({studentId:student.id}).lean()
+    for(const [name,p] of [['likes',likesPractice],['market',marketPractice]] as const){
+      const replay=await start(name)
+      expect(replay).toMatchObject({complete:true,cursor:0,watched:false})
+      await expect(p.readState(actor,'finish',replay.attempt)).rejects.toThrow('Introduction incomplete')
+      await Progress.updateOne({studentId:student.id},{$set:{[name+'Review.started']:new Date(Date.now()-120_000)}})
+      const afterFilm=await p.readState(actor,'finish',replay.attempt)
+      expect(afterFilm).toMatchObject({complete:true,cursor:0,watched:true})
+      const id=afterFilm.sessionId
+      if(!id)throw new Error('Replay did not resume its first speaking checkpoint')
+      await p.acknowledge(actor,token,id,await p.receipt(actor,id))
+      expect(await start(name)).toMatchObject({complete:true,cursor:1,watched:true})
+    }
+    const reviewed=await Progress.findOne({studentId:student.id}).lean()
+    expect(reviewed?.likesPractice).toEqual(earned?.likesPractice)
+    expect(reviewed?.marketPractice).toEqual(earned?.marketPractice)
+    expect(await garden('market')).toMatchObject({eligible:true,complete:true})
   }else{
     const state=await start('retelling')
     expect(state).toMatchObject({watched:false,teachingOnly:true,cursor:0})

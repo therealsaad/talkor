@@ -16,3 +16,6 @@ Keep staffOnlyPreview enabled and studentPlayable disabled until curriculum, syl
 Student access requires an active school, student and Grade 4 curriculum, a published Level 1 and a unique active, approved
 spoken-v2-g04-l01-r1 lesson with matching experience and explicit student playback authorization.
 Verify the shared voice providers, signed turn receipts, assessment and resume before release.
+
+The Garden reflects the existing Class 4 speaking checkpoints; it does not publish or authorize a lesson. Completed-level
+replay starts again with the introduction video and leaves earned progress and rewards intact.

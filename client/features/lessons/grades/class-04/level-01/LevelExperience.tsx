@@ -2,9 +2,9 @@
 
 import { ReviewVoiceControls } from '../../../ReviewVoiceControls'
 
-import Link from 'next/link'
+import {Class4Garden,GardenButton} from '../Class4Garden'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Mic, RotateCcw, SkipForward, Volume2 } from 'lucide-react'
+import { Check, Mic, RotateCcw, SkipForward, Volume2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import { StaffCurriculumPreviewGuard } from '../../../StaffCurriculumPreviewGuard'
@@ -40,28 +40,34 @@ export default function LevelExperience({division}: LevelExperienceProps & {divi
   const {role,session} = useAuth()
   const previewKey=JSON.stringify([role,session?.school?.id,session?.user?.id,division])
   const [watched,setWatched]=useState<string>()
+  const [garden,setGarden]=useState(false)
   return <StaffCurriculumPreviewGuard key={previewKey} grade={4} division={division}>
-    {!intro.accepted || !intro.durationSeconds ? <p>Introduction pending.</p>
-      : watched===previewKey ? <OpinionLesson/>
-      : <StudentFilm source={intro.source} duration={intro.durationSeconds}
-          finish={async()=>setWatched(previewKey)}/>}
+    {garden ? <Class4Garden student={false} division={division} onReturn={()=>setGarden(false)}/> :
+    !intro.accepted || !intro.durationSeconds ? <p>Introduction pending.</p>
+      : watched===previewKey ? <OpinionLesson division={division}/>
+      : <><StudentFilm source={intro.source} duration={intro.durationSeconds}
+          finish={async()=>setWatched(previewKey)}/>
+        <GardenButton floating open={()=>setGarden(true)}/></>}
   </StaffCurriculumPreviewGuard>
 }
 
 type SkipResult={cursor:number;failedAttempts:number}
 
-export function OpinionLesson({student=false,cursor=0,failedAttempts=0,onSkip}:{
+export function OpinionLesson({division,student=false,cursor=0,failedAttempts=0,onSkip,onOpenGarden}:{
+  division?:string
   student?:boolean
   cursor?:number
   failedAttempts?:number
   onSkip?:(sessionId:string)=>Promise<SkipResult>
+  onOpenGarden?:()=>void
 }) {
   const {locale}=useLanguage()
   const t=labels[locale]
   const [index,setIndex]=useState(cursor)
   const card=cards[index]
   const id='spoken-v2-g04-l01-s'+String(index+1).padStart(2,'0')
-  const voice=useStoryVoice(id,locale,student?'student':'staff',undefined,true,false,false,undefined,undefined,failedAttempts)
+  const [garden,setGarden]=useState(false)
+  const voice=useStoryVoice(id,locale,student?'student':'staff',undefined,!garden,false,false,undefined,undefined,failedAttempts)
   const {phase,problem,available,availabilityFailed}=voice
   const [skipPending,setSkipPending]=useState(false)
   const [skipError,setSkipError]=useState('')
@@ -128,9 +134,10 @@ export function OpinionLesson({student=false,cursor=0,failedAttempts=0,onSkip}:{
   const status=availabilityFailed||problem==='service'?t[4]:problem==='permission'?
     needsGesture?t[1]:device==='denied'?t[2]:device==='missing'?hints[1]:hints[2]:problem==='silence'?t[3]:
     phase==='listening'?t[7]+' · '+t[0]:phase==='thinking'?'…':voice.messageKind==='feedback'?voice.message:t[1]
+  if(garden)return <Class4Garden student={student} division={division} onReturn={()=>setGarden(false)}/>
   return <main className={styles.room} data-phase={phase}>
     <header>
-      <Link href={student?'/student/levels':'/school/curriculum-map?curriculum=spoken-v2'} aria-label="Back"><ArrowLeft/></Link>
+      <GardenButton open={()=>{voice.stop();onOpenGarden?onOpenGarden():setGarden(true)}}/>
       <strong>Class 4 · Level 1</strong>
       {!student && <><span>Staff preview</span>
         <select aria-label="Preview prompt" value={index} onChange={e=>{
