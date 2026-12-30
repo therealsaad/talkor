@@ -20,6 +20,7 @@
     "migrate:curriculum-v1": "tsx src/scripts/migrate-curriculum-v1.ts",
     "migrate:school-class-divisions": "tsx src/scripts/migrate-school-class-divisions.ts",
     "db:ensure-indexes": "tsx src/scripts/ensure-indexes.ts",
+    "db:ensure-learning-time-index": "tsx src/scripts/ensure-learning-time-index.ts",
     "reports:export": "tsx src/scripts/export-school-reports.ts",
     "reports:reconcile-completions": "tsx src/scripts/reconcile-level-completions.ts",
     "audit:curriculum": "tsx src/scripts/audit-curriculum-atlas.ts",

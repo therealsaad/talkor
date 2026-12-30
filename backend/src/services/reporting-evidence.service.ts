@@ -13,8 +13,7 @@ import { kgVerifiedCompletions } from './learning-progress.service'
 import { teacherStudentFilter } from './teacher-student-access.service'
 import { measuredTimeByStudent, sumMeasuredTime } from './learning-time.service'
 import { ApiError } from '../utils/ApiError'
-import { askEducatorGemini } from '../providers/ai/EducatorGeminiProvider'
-import { env } from '../config/env'
+import { reportPracticePlans } from './report-practice-plans'
 import { reportingTimeline } from './reporting-timeline.service'
 import { guidedCohortInsights, guidedStudentInsights } from './guided-learning-insights'
 
@@ -149,16 +148,8 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
   const recommendations = needsPractice.length
     ? needsPractice.slice(0, 3).map(row => `Revisit “${row.title}” with a short model answer, then ask for an independent spoken response.`)
     : ['Review a familiar English activity together; ask for a short independent spoken answer and give encouraging feedback.']
-  // AI may suggest a GENERIC exercise, never assess this learner. No report
-  // data, identifiers, topic titles, counts or school details cross this boundary.
-  // The default report always works with the existing approved evidence rules.
-  let aiAdvice: string[] = []
-  if (process.env.TALKORA_REPORT_AI_ADVICE_ENABLED === 'true' && env.geminiApiKey && env.geminiModel) {
-    try {
-      const result = await askEducatorGemini('Suggest up to three short, age-neutral home English speaking exercises. Only general teaching actions; do not assess any student or cite scores.', { scope: 'generic English practice' })
-      aiAdvice = result.actions.slice(0, 3).map(action => action.label.slice(0, 180)).filter(Boolean)
-    } catch { /* A provider outage cannot block the factual report. */ }
-  }
+  // Select model-generated generic exercises locally from this report's saved evidence.
+  const aiAdvice = reportPracticePlans(needsPractice, strengths, whatPractised)
   // Guided cursors are cumulative, not dated attempts. Reuse the existing
   // consent/release gate and never infer a score from a cursor.
   let guidedCoverage: null | { truncated: boolean; units: Array<{ title: string; acknowledged: number; planned: number; skills: Array<{ label: string; acknowledged: number; planned: number }> }> } = null
@@ -186,7 +177,7 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
     metrics: { enrolled: roster.length, activeLearners: activeStudents.size, activeDays: activeDays.size, attempts: attemptCount, scoredAttempts: scored, correctAttempts: correct, correctRate: percent(correct, scored), completedLevels: completed.length + extraKG, learningTime: learnerTime },
     trend: timeline.trend, cohorts: timeline.cohorts.map(row => ({ ...row, lessonTime: cohortTime.get(row.grade + ':' + (row.division || '')) || { seconds: null, tracked: 0 } })), cumulative: timeline.cumulative,
     guidedCoverage, whatPractised, strengths, needsPractice, completedLevels: [...completionCounts].map(([title, count]) => ({ title, count })).slice(0, 8),
-    recommendations, aiAdvice, insightSource: aiAdvice.length ? 'recorded evidence + optional generic AI suggestions' : 'recorded evidence',
+    recommendations, aiAdvice, insightSource: aiAdvice.length ? 'recorded evidence + locally matched AI practice plans' : 'recorded evidence',
     notes: 'Correct-answer rate uses saved scored attempts, not an acoustic pronunciation or mastery score. Topic evidence is limited to recorded curriculum activities. Lesson time is a foreground estimate from signed 30-second heartbeats. Recorded voice-session time is separate and may overlap lesson time; neither is historical total study time. Activity events are not scored answers. Earlier, offline and KG lesson time cannot be reconstructed.',
   }
 }
