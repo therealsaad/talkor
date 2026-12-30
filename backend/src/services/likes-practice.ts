@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { Types } from 'mongoose'
 import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
-import intro from '../curriculum/spoken-v2/likes-intro.json'
+import {retellingId,retellingPrompts} from '../curriculum/spoken-v2/retelling'
+import storyFilm from '../curriculum/spoken-v2/retelling-intro.json'
+import likesFilm from '../curriculum/spoken-v2/likes-intro.json'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Lesson } from '../models/Lesson'
 import { Level } from '../models/Level'
@@ -14,23 +16,29 @@ import { guidedTicket, verifyGuidedTicket } from './guided-classroom-access'
 
 type Actor = { id:string; schoolId?:string; role:string } | undefined
 
+// Spoken releases need their own registered player.
+export function approvedClassFourActivity(settings:Record<string,unknown>|undefined){
+  return settings?.studentPlayable===true && settings.reviewStatus==='approved' && !settings.spokenV2Release
+}
+
+function speakingRelease(gradeNumber:4|6, title:string, unitId:string, prompts:typeof likesPrompts, intro:typeof likesFilm, practice:'likesPractice'|'retellingPractice', replay:'likesReview'|'retellingReview') {
 async function scope(actor:Actor) {
   const duration = Number(intro.durationSeconds)
   if (!intro.accepted || !Number.isFinite(duration) || duration <= 0 ||
       actor?.role !== 'STUDENT' || !actor.schoolId ||
       !Types.ObjectId.isValid(actor.id) || !Types.ObjectId.isValid(actor.schoolId)) throw ApiError.forbidden()
   const [student,school,grade] = await Promise.all([
-    Student.exists({_id:actor.id, schoolId:actor.schoolId, grade:4, status:'active'}),
+    Student.exists({_id:actor.id, schoolId:actor.schoolId, grade:gradeNumber, status:'active'}),
     School.exists({_id:actor.schoolId,status:'active'}),
-    CurriculumClass.findOne({grade:4,status:'active'}).select('_id').lean(),
+    CurriculumClass.findOne({grade:gradeNumber,status:'active'}).select('_id').lean(),
   ])
   if (!student || !school || !grade) throw ApiError.forbidden()
   const level = await Level.findOne({classId:grade._id,number:1,status:'active',availability:'PUBLISHED',
-    title:'Likes and Dislikes',requiredLevelId:null}).select('_id').lean()
+    title,requiredLevelId:null}).select('_id').lean()
   if (!level) throw ApiError.forbidden()
   const releases = await Lesson.find({levelId:level._id,status:'active','settings.studentPlayable':true,
     'settings.reviewStatus':'approved',
-    'settings.experienceId':likesId,'settings.spokenV2Release':likesId+'-r1'}).select('_id xpReward').limit(2).lean()
+    'settings.experienceId':unitId,'settings.spokenV2Release':unitId+'-r1'}).select('_id xpReward').limit(2).lean()
   if (releases.length !== 1) throw ApiError.forbidden()
   const filter = {studentId:actor.id,classId:grade._id,
     levels:{$elemMatch:{levelId:level._id,status:{$in:['unlocked','in-progress']}}}}
@@ -40,18 +48,13 @@ async function scope(actor:Actor) {
   }
 }
 
-export function hasCompletedLikes(progress:Pick<IProgress,'levels'|'likesPractice'>,release:{lessonId:Types.ObjectId;levelId:Types.ObjectId}){
-  const saved=progress.likesPractice
-  return !!saved?.lessonId.equals(release.lessonId) && saved.watched && saved.cursor===likesPrompts.length &&
+function completedUnit(progress:Pick<IProgress,'levels'|'likesPractice'|'retellingPractice'>,release:{lessonId:Types.ObjectId;levelId:Types.ObjectId}){
+  const saved=progress[practice]
+  return !!saved?.lessonId.equals(release.lessonId) && saved.watched && saved.cursor===prompts.length &&
     progress.levels.some(item=>item.levelId.equals(release.levelId)&&item.status==='completed')
 }
 
-// Spoken releases need their own registered player.
-export function approvedClassFourActivity(settings:Record<string,unknown>|undefined){
-  return settings?.studentPlayable===true && settings.reviewStatus==='approved' && !settings.spokenV2Release
-}
-
-export async function publishedLikesForStudent(studentId:string, schoolId:string) {
+async function published(studentId:string, schoolId:string) {
   try {
     return await scope({id:studentId,schoolId,role:'STUDENT'})
   } catch(error) {
@@ -67,37 +70,37 @@ async function readState(actor:Actor, action:'read'|'start'|'finish'='read', att
   }
   // Completed levels use an independent checkpoint. Never reset the earned result.
   const completedFilter={...filter,levels:{$elemMatch:{levelId,status:'completed'}}}
-  const completed=await Progress.findOne(completedFilter).select('likesPractice likesReview levels').lean()
+  const completed=await Progress.findOne(completedFilter).select([practice,replay,'levels'].join(' ')).lean()
   if(completed?.levels){
-    const original=completed.likesPractice
-    if(!hasCompletedLikes(completed,{lessonId,levelId}))throw ApiError.forbidden()
-    let review=completed.likesReview
-    if(action==='start' && (!review?.lessonId.equals(lessonId)||review.cursor===likesPrompts.length)){
+    const original=completed[practice]
+    if(!completedUnit(completed,{lessonId,levelId}))throw ApiError.forbidden()
+    let review=completed[replay]
+    if(action==='start' && (!review?.lessonId.equals(lessonId)||review.cursor===prompts.length)){
       review={lessonId,watched:true,started:new Date(),attempt:randomUUID(),cursor:0,failedAttemptIds:[],skippedSessionIds:[]}
-      const saved=await Progress.updateOne({...completedFilter,'likesPractice.lessonId':lessonId,
-        'likesPractice.cursor':likesPrompts.length,'likesPractice.watched':true,
-        'likesReview.attempt':completed.likesReview?.attempt??{$exists:false}},{$set:{likesReview:review}})
+      const saved=await Progress.updateOne({...completedFilter,[practice+'.lessonId']:lessonId,
+        [practice+'.cursor']:prompts.length,[practice+'.watched']:true,
+        [replay+'.attempt']:completed[replay]?.attempt??{$exists:false}},{$set:{[replay]:review}})
       if(!saved.modifiedCount)return readState(actor)
     }
     if(action==='finish')throw ApiError.conflict('Introduction already complete')
     return practiceState(review?.lessonId.equals(lessonId)?review:original,true)
   }
   if (action==='start') {
-    await Progress.updateOne({...filter,$or:[{'likesPractice.lessonId':{$ne:lessonId}},
-      {'likesPractice.watched':false}]},{$set:{likesPractice:{lessonId,started:new Date(),
+    await Progress.updateOne({...filter,$or:[{[practice+'.lessonId']:{$ne:lessonId}},
+      {[practice+'.watched']:false}]},{$set:{[practice]:{lessonId,started:new Date(),
       watched:false,cursor:0,attempt:randomUUID(),failedAttemptIds:[],skippedSessionIds:[]}}})
   }
   if (action==='finish') {
     if (typeof attempt!=='string') throw ApiError.forbidden()
-    const result=await Progress.updateOne({...filter,'likesPractice.lessonId':lessonId,
-      'likesPractice.attempt':attempt,'likesPractice.watched':false,
-      'likesPractice.started':{$lte:new Date(Date.now()-duration*1000)}},
-      {$set:{'likesPractice.watched':true}})
+    const result=await Progress.updateOne({...filter,[practice+'.lessonId']:lessonId,
+      [practice+'.attempt']:attempt,[practice+'.watched']:false,
+      [practice+'.started']:{$lte:new Date(Date.now()-duration*1000)}},
+      {$set:{[practice+'.watched']:true}})
     if (!result.modifiedCount) throw ApiError.conflict('Introduction incomplete')
   }
-  const row=await Progress.findOne(filter).select('likesPractice').lean()
+  const row=await Progress.findOne(filter).select(practice).lean()
   if (!row) throw ApiError.forbidden()
-  const state=row.likesPractice?.lessonId.equals(lessonId)?row.likesPractice:undefined
+  const state=row[practice]?.lessonId.equals(lessonId)?row[practice]:undefined
   return practiceState(state,false)
 }
 
@@ -109,9 +112,9 @@ function practiceState(state:IProgress['likesPractice'],complete:boolean){
     cursor,complete,
     watched:!!state?.watched,
     attempt:state?.attempt,
-    sessionId:likesPrompts[cursor]?.id??null,
+    sessionId:prompts[cursor]?.id??null,
     failedAttempts,
-    skipAvailable:failedAttempts>=3&&!likesPrompts[cursor]?.independent,
+    skipAvailable:failedAttempts>=3&&!prompts[cursor]?.independent,
     skippedSessionIds,
   }
 }
@@ -119,12 +122,12 @@ function practiceState(state:IProgress['likesPractice'],complete:boolean){
 async function checkTurn(actor:Actor,id:string) {
   const state=await readState(actor)
   if (!state.watched || !state.attempt || !id || state.sessionId!==id) throw ApiError.forbidden()
-  return {id:likesId+':'+state.attempt,cursor:state.cursor,step:{id},attempt:state.attempt,review:state.complete}
+  return {id:unitId+':'+state.attempt,cursor:state.cursor,step:{id},attempt:state.attempt,review:state.complete}
 }
 
 function turnScope(filter:Awaited<ReturnType<typeof scope>>['filter'],review:boolean){
-  if(!review)return {target:filter,field:'likesPractice'}
-  return {target:{...filter,levels:{$elemMatch:{levelId:filter.levels.$elemMatch.levelId,status:'completed'}}},field:'likesReview'}
+  if(!review)return {target:filter,field:practice}
+  return {target:{...filter,levels:{$elemMatch:{levelId:filter.levels.$elemMatch.levelId,status:'completed'}}},field:replay}
 }
 
 async function recordUnsuccessfulAttempt(actor:Actor,id:string,attemptId:string) {
@@ -169,7 +172,7 @@ async function skipUnmasteredPrompt(actor:Actor,id:string) {
 }
 
 // Save accepted speaking evidence only. Activity mastery, rewards and unlocks stay canonical.
-export const likesPractice = {
+const adapter = {
   readState, checkTurn, recordUnsuccessfulAttempt, skipUnmasteredPrompt,
   async receipt(actor:Actor,id:string) {
     return guidedTicket(await checkTurn(actor,id),'accepted')
@@ -187,9 +190,16 @@ export const likesPractice = {
         $set:{[field+'.failedAttemptIds']:[]}})
     if (!result.modifiedCount) throw ApiError.conflict('Reload practice')
     const updated=await readState(actor)
-    if(!turn.review && updated.cursor===likesPrompts.length) {
+    if(!turn.review && updated.cursor===prompts.length) {
       await ProgressService.completeSpeakingLevel(actorId,classId,levelId.toString(),xpReward)
     }
     return updated
   },
 }
+return {adapter,published,completedUnit}
+}
+
+export const {adapter: likesPractice, published: publishedLikesForStudent, completedUnit: hasCompletedLikes} =
+  speakingRelease(4,'Likes and Dislikes',likesId,likesPrompts,likesFilm,'likesPractice','likesReview')
+export const {adapter: retellingPractice, published: publishedRetellingForStudent, completedUnit: hasCompletedRetelling} =
+  speakingRelease(6,'Story Retelling',retellingId,retellingPrompts,storyFilm,'retellingPractice','retellingReview')

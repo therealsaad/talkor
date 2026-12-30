@@ -61,6 +61,8 @@ export interface IProgress extends Document {
   homeReplay?: IProgress['homePractice']
   toysReplay?: IProgress['homePractice']
   greetingsReplay?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number; attempt: string }
+  retellingPractice?: IProgress['likesPractice']
+  retellingReview?: IProgress['likesPractice']
   likesReview?: IProgress['likesPractice']
   likesPractice?: {
     lessonId: Types.ObjectId
@@ -215,6 +217,8 @@ const progressSchema = new Schema<IProgress>(
     curriculumVersion: { type: String, required: true, default: 'legacy' },
     levels: [levelProgressSchema],
     class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
+    retellingPractice: { type: likesCheckpoint, default: undefined },
+    retellingReview: { type: likesCheckpoint, default: undefined },
     likesPractice: { type: likesCheckpoint, default: undefined },
     likesReview: { type: likesCheckpoint, default: undefined },
     describingPeoplePractice: { type: describingPeopleCheckpoint, default: undefined },

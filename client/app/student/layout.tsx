@@ -48,6 +48,7 @@ export default function StudentLayout({
 
   if (
     pathname === '/student/describing-people' ||
+    pathname === '/student/story-retelling' ||
     pathname === '/student/likes-and-dislikes' ||
     pathname === '/student/greetings' ||
     pathname === '/student/my-home' ||
