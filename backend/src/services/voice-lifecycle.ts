@@ -5,7 +5,7 @@ import { logger } from '../utils/logger'
 import { capacityInt } from '../providers/voice/azure-capacity'
 import { CANONICAL_QWEN_MODEL } from '../config/qwen-runtime'
 import { productionClassroomSemanticConfiguration } from '../config/semantic-runtime'
-import { REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,verifySemanticCapabilities } from './semantic-capabilities'
+import { REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,expectedCloudProviderChain,verifySemanticCapabilities } from './semantic-capabilities'
 
 export const productionVoiceGuard = () => process.env.TALKORA_PRODUCTION_VOICE_GUARD === 'true'
 
@@ -105,7 +105,7 @@ export async function probeLocalBrain(fetcher: typeof fetch = fetch, config:Node
       headers:{'X-Talkora-Service-Key':key},redirect:'error',signal:AbortSignal.timeout(3000),
     })
     if(!capabilities.ok){await capabilities.body?.cancel().catch(()=>undefined);return false}
-    return verifySemanticCapabilities(await capabilities.json(),CANONICAL_QWEN_MODEL,REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags(config)).passed
+    return verifySemanticCapabilities(await capabilities.json(),CANONICAL_QWEN_MODEL,REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags(config),expectedCloudProviderChain(config)).passed
   }catch{return false}
 }
 

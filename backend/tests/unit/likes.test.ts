@@ -2,7 +2,7 @@ import { likesId, likesPrompts, acceptsOpinion, likesFeedback, LIKES_SEMANTIC_RE
 import { likesPractice } from '../../src/services/likes-practice'
 import { spokenTeachingRegistry } from '../../src/curriculum/spoken-v2/teaching-registry'
 import { resolveTeachingAccess } from '../../src/services/spoken-v2-teaching-access'
-import { registeredValidationRubric, evaluateUniversalAnswer } from '../../src/services/universal-semantic-answer'
+import { registeredValidationRubric, evaluateUniversalAnswer, boundedRubricCandidate } from '../../src/services/universal-semantic-answer'
 import { qwenFirstApplies, resolveQwenFirstDecision } from '../../src/services/qwen-first-validation'
 
 test('syllabus order, multilingual guidance and independent recall',()=>{
@@ -89,3 +89,90 @@ test('guided speech accepts Sarvam spelling variants but respects negative verdi
     expect(likesFeedback(likesPrompts[10], 'My favorite color is blue because it is calm.', locale).advance).toBe(false)
   }
 })
+
+
+test('novel Qwen paraphrases require the reviewed Grade 4 scope and intelligence gate',async()=>{
+ const keys=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED',
+  'TALKORA_QWEN_FIRST_VALIDATION_ENABLED','TALKORA_GRADE4_SEMANTIC_ENABLED',
+  'TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED','TALKORA_SEMANTIC_MULTILINGUAL_ENABLED',
+  'TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY'] as const
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]))
+ try{
+  Object.assign(process.env,{
+   TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',
+   TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',TALKORA_GRADE4_SEMANTIC_ENABLED:'true',
+   TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED:'true',TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',
+   TALKORA_SEMANTIC_EVALUATION_MODE:'approve',TALKORA_SERVICE_KEY:'synthetic-semantic-bridge-key-000000',
+  })
+  const prompt=likesPrompts[0]
+  const step={id:prompt.id,text:prompt.question,targets:prompt.words,listenAfter:true,independent:false}
+  const rubric=registeredValidationRubric(likesId,LIKES_SEMANTIC_REVISION,step)!
+  expect(boundedRubricCandidate(rubric,'I enjoy blue the most',true)).toEqual({
+   phrase:'i enjoy blue the most',local:'uncertain'
+  })
+  expect(boundedRubricCandidate(rubric,'my name is alice',true)).toBeNull()
+  expect(boundedRubricCandidate(rubric,'my favourite colour is alex',true)).toBeNull()
+  expect(boundedRubricCandidate(rubric,'i like my friend alex',true)).toBeNull()
+  expect(boundedRubricCandidate({...rubric,stepId:'spoken-v2-g04-l01-s13'},'i enjoy blue the most',true)).toBeNull()
+
+  const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
+   const {phrase,...scope}=JSON.parse(String(options?.body))
+   expect(phrase).toBe('i enjoy blue the most')
+   return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+  })
+  const semantic=await evaluateUniversalAnswer(likesId,LIKES_SEMANTIC_REVISION,step,
+   'I enjoy blue the most',new AbortController().signal)
+  expect(semantic).toEqual({verdict:'match',source:'QWEN_SEMANTIC'})
+  expect(resolveQwenFirstDecision(false,semantic,'approve',true).accepted).toBe(true)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+
+  fetcher.mockRejectedValueOnce(Error('offline'))
+  const unavailable=await evaluateUniversalAnswer(likesId,LIKES_SEMANTIC_REVISION,step,
+   'I enjoy blue the most',new AbortController().signal)
+  expect(unavailable).toEqual({verdict:'uncertain',source:'RULE'})
+  expect(resolveQwenFirstDecision(false,unavailable,'approve',true).accepted).toBe(false)
+  expect(fetcher).toHaveBeenCalledTimes(2)
+ }finally{
+  jest.restoreAllMocks()
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key]}
+ }
+})
+
+test('Hinglish spoken-English variants are bounded transliterations, not native-language translations',async()=>{
+ const keys=['TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED',
+  'TALKORA_SEMANTIC_MULTILINGUAL_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED',
+  'TALKORA_GUIDED_QWEN_ENABLED','TALKORA_SEMANTIC_EVALUATION_MODE','TALKORA_SERVICE_KEY'] as const
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]))
+ try{
+  Object.assign(process.env,{
+   TALKORA_GRADE4_SEMANTIC_ENABLED:'true',TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED:'true',
+   TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',
+   TALKORA_GUIDED_QWEN_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'approve',
+   TALKORA_SERVICE_KEY:'synthetic-semantic-bridge-key-000000',
+  })
+  const prompt=likesPrompts[0]
+  const step={id:prompt.id,text:prompt.question,targets:prompt.words,listenAfter:true,independent:false}
+  const rubric=registeredValidationRubric(likesId,LIKES_SEMANTIC_REVISION,step)
+  expect(rubric).toBeDefined()
+  const candidate=boundedRubricCandidate(rubric!,'आय एन्जॉय ब्लू द मोस्ट',true)
+  expect(candidate).toEqual({phrase:'i enjoy blue the most',local:'uncertain'})
+  expect(boundedRubricCandidate(rubric!,'मुझे नीला रंग पसंद है',true)).toBeNull()
+
+  const fetcher=jest.spyOn(global,'fetch').mockImplementation(async(_url,options)=>{
+   const {phrase,...scope}=JSON.parse(String(options?.body))
+   expect(phrase).toBe('i enjoy blue the most')
+   return new Response(JSON.stringify({...scope,verdict:'match'}),{status:200})
+  })
+  const result=await evaluateUniversalAnswer(likesId,LIKES_SEMANTIC_REVISION,step,
+   'आय एन्जॉय ब्लू द मोस्ट',new AbortController().signal)
+  expect(result).toEqual({verdict:'match',source:'QWEN_SEMANTIC'})
+  const native=await evaluateUniversalAnswer(likesId,LIKES_SEMANTIC_REVISION,step,
+   'मुझे नीला रंग पसंद है',new AbortController().signal)
+  expect(native).toEqual({verdict:'retry',source:'RULE'})
+  expect(fetcher).toHaveBeenCalledTimes(1)
+ }finally{
+  jest.restoreAllMocks()
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key]}
+ }
+})
+
