@@ -1,3 +1,4 @@
+import { recordSpokenReportEvent } from '../services/spoken-report-event'
 import { likesPractice, retellingPractice, marketPractice } from '../services/likes-practice'
 import {homePractice, toysPractice, homeReplayPractice, toysReplayPractice} from '../services/my-home-practice'
 import {reviewState,acknowledgeReview,retryGreeting} from '../services/greetings-review'
@@ -30,13 +31,17 @@ for (const [name, practice] of Object.entries({market:marketPractice,retelling:r
   router.post('/'+name+'/start',catchAsync(async(req,res)=>{ok(res,await practice.readState(req.auth,'start'))}))
   router.post('/'+name+'/finish',catchAsync(async(req,res)=>{ok(res,await practice.readState(req.auth,'finish',req.body?.attempt))}))
   router.post('/'+name+'/ack',catchAsync(async(req,res)=>{
-    ok(res,await practice.acknowledge(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket))
+    const state=await practice.acknowledge(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket)
+    await recordSpokenReportEvent(req.auth,req.body?.sessionId,req.body?.ticket)
+    ok(res,state)
   }))
 }
 router.post('/greetings/start',catchAsync(async(req,res)=>{ok(res,await reviewState(req.auth,'start'))}))
 router.post('/greetings/finish',catchAsync(async(req,res)=>{ok(res,await reviewState(req.auth,'finish'))}))
 router.post('/greetings/ack',catchAsync(async(req,res)=>{
-  ok(res,await acknowledgeReview(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket))
+  const state=await acknowledgeReview(req.auth,req.headers.authorization||'',req.body?.sessionId,req.body?.ticket)
+  await recordSpokenReportEvent(req.auth,req.body?.sessionId,req.body?.ticket)
+  ok(res,state)
 }))
 for(const [name,skip] of Object.entries({home:homePractice.retryPractice,toys:toysPractice.retryPractice,greetings:retryGreeting})){
  router.post('/'+name+'/skip',catchAsync(async(req,res)=>{

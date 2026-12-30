@@ -190,7 +190,7 @@ export default function TeacherDashboardPage() {
         <section className={styles.metrics}>
           <Metric icon={<Users />} label="My students" value={loading ? '…' : String(total)} />
           <Metric icon={<BookOpen />} label="My classes" value={isKGTeacher ? (loading ? '…' : String(classes.length)) : teachingSummaryLoading ? '…' : String(teachingCalendar?.classrooms.length || 0)} />
-          <Metric icon={<Bell />} label={isKGTeacher ? "Unread notifications" : "Measured learning time"} value={isKGTeacher ? String(notifications.filter((item) => !item.readAt).length) : formatLearningDuration(analytics?.measuredLearningTime?.seconds)} />
+          <Metric icon={<Bell />} label={isKGTeacher ? "Unread notifications" : "Active lesson time"} value={isKGTeacher ? String(notifications.filter((item) => !item.readAt).length) : formatLearningDuration(analytics?.measuredLearningTime?.seconds)} />
           <Metric icon={<Activity />} label="New this week" value={newlyAdded === null ? '—' : String(newlyAdded)} />
         </section>
 
@@ -244,7 +244,7 @@ export default function TeacherDashboardPage() {
               {classes.map((group) => <div key={`${group.grade}-${group.className}`} style={classCardStyle}>
                 <strong>{group.grade === 0 ? 'Kindergarten' : `Grade ${group.grade}`} · {group.className}</strong>
                 <div>{group.students} assigned students</div>
-                {!isKGTeacher && <small>{formatLearningDuration(group.measured)} measured</small>}
+                {!isKGTeacher && <small>{formatLearningDuration(group.measured)} tracked</small>}
                 <div><Link href={'/school/report-studio?grade=' + group.grade + (group.division ? '&division=' + group.division : '')}>A4 class report</Link></div>
                 <Link
                   href={group.grade === 0 ? '/school/kg-preview' : `/school/classes/grade/${group.grade}`}

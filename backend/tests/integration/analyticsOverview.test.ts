@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals'
 import mongoose from 'mongoose'
+import { LearningEvent } from '../../src/models/LearningEvent'
+import { VoiceSession } from '../../src/models/VoiceSession'
+import { recordSpokenReportEvent } from '../../src/services/spoken-report-event'
 import { ActivityAttempt } from '../../src/models/ActivityAttempt'
 import { Student } from '../../src/models/Student'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
@@ -160,7 +163,22 @@ describe('Educator grade reports', () => {
     const all = await AnalyticsService.analyticsOverview(sid)
     expect(all.measuredLearningTime.seconds).toBe(90)
     expect(all.classBreakdown.map(row => [row.division, row.measuredLearningTime.seconds])).toEqual([['A',60],['B',30]])
+    await LearningEvent.create({ studentId: first._id, type: 'voice_session_started' })
+    await LearningEvent.create({ studentId: external._id, type: 'voice_session_started' })
+    await LearningEvent.create({ studentId: first._id, type: 'login' })
+    await VoiceSession.create({ studentId: first._id, status: 'completed', provider: 'test', startedAt: new Date(start), endedAt: new Date(start+5000), duration: 5000 })
+    await VoiceSession.create({ studentId: external._id, status: 'completed', provider: 'test', startedAt: new Date(start), endedAt: new Date(start+10000), duration: 10000 })
+    const actor = { id: a, role: 'STUDENT' }
+    await recordSpokenReportEvent(actor, 'spoken-v2-g04-l01-s01', 'test-receipt')
+    await recordSpokenReportEvent(actor, 'spoken-v2-g04-l01-s01', 'test-receipt')
+    expect(await LearningEvent.countDocuments({ studentId: first._id, type: 'spoken_step_acknowledged' })).toBe(1)
     const report = await evidenceReport(sid, teacherId.toString(), 'TEACHER', { period: 'weekly', studentId: a })
+    expect(report.trend.reduce((n,row) => n+row.lessonSeconds,0)).toBe(60)
+    expect(report.trend.reduce((n,row) => n+row.voiceSessions,0)).toBe(1)
+    expect(report.trend.reduce((n,row) => n+row.voiceSeconds,0)).toBe(5)
+    expect(report.trend.reduce((n,row) => n+row.classroomEvents,0)).toBe(2)
+    expect(report.trend.reduce((n,row) => n+row.speakingSteps,0)).toBe(1)
+    expect(report.cohorts).toEqual([expect.objectContaining({ grade: 4, division: 'A', enrolled: 1, active: 1, lessonTime: { seconds: 60, tracked: 1 } })])
     expect(report.metrics.learningTime.seconds).toBe(60)
     expect(report.metrics.correctRate).toBeNull()
     expect(report.metrics.enrolled).toBe(1)

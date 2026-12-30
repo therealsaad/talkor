@@ -334,9 +334,9 @@ export default function StudentDetailPage() {
           accent="sky"
         />
         <MetricCard
-          label="Measured learning time"
+          label="Active lesson time"
           value={formatLearningDuration(student?.progress?.measuredLearningTime?.seconds)}
-          subtext="Interactive speaking"
+          subtext="Recorded foreground lesson time"
           icon={Clock3}
           accent="purple"
         />
