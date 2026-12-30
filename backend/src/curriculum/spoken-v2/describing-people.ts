@@ -36,16 +36,16 @@ export function getListeningBudget(profile: DescribingPeopleTurnProfile) {
     case 'conversational':
       return { silenceAfterSpeechMs: 2400, noSpeechTimeoutMs: 10000, maxDurationMs: 12000 }
     case 'multi-sentence':
-      return { silenceAfterSpeechMs: 3200, noSpeechTimeoutMs: 11000, maxDurationMs: 12000 }
+      return { silenceAfterSpeechMs: 3200, noSpeechTimeoutMs: 11000, maxDurationMs: 24000 }
     case 'assessment':
-      return { silenceAfterSpeechMs: 3600, noSpeechTimeoutMs: 12000, maxDurationMs: 12000 }
+      return { silenceAfterSpeechMs: 3600, noSpeechTimeoutMs: 12000, maxDurationMs: 28000 }
   }
 }
 
 export type MultiSentenceRubricResult = {
   verdict: 'correct' | 'partial' | 'grammar_improvable' | 'retry' | 'unclear'
   accepted: boolean
-  decisionSource: 'DETERMINISTIC_FALLBACK' | 'QWEN_SEMANTIC'
+  decisionSource: 'DETERMINISTIC_FALLBACK' | 'QWEN_SEMANTIC' | 'AI_SEMANTIC'
   wordCount: number
   sentenceCount: number
   coreWordsUsed: string[]
@@ -77,11 +77,14 @@ function normalize(text: string): string {
 }
 
 function countSentences(raw: string): number {
-  const parts = raw
-    .split(/[.!?]+|\b(?:and also|also|then)\b/gi)
-    .map(p => p.trim())
-    .filter(p => p.split(/\s+/).length >= 3)
-  return Math.max(parts.length, raw.trim().split(/\s+/).length >= 5 ? 1 : 0)
+  const parts = normalize(raw).split(/[.!?]+/).map(p => p.trim()).filter(Boolean)
+  const subject = '(?:aarav|riya|meera|kabir|anaya|aditya|he|she|they|both|my friend|i)'
+  const verb = '(?:is|are|am|has|have|likes?|loves?|enjoys?|helps?|wears?|carries|returns|plays?|thinks?|reads?|makes?|shares?)'
+  const clause = new RegExp('\\b' + subject + '\\s+' + verb + '\\b', 'gi')
+  return parts.reduce((total, part) => {
+    const count = (part.match(clause) || []).length
+    return total + (part.split(/\s+/).length >= 3 ? Math.max(1, count) : 0)
+  }, 0)
 }
 
 /**
@@ -93,7 +96,7 @@ export function evaluateDescribingPeopleDeterministic(
   session: DescribingPeopleSession,
   rawTranscript: string,
   locale: DescribingPeopleLocale = 'en',
-  timingEvidence?: { durationMs?: number; pauseCount?: number },
+  _timingEvidence?: { durationMs?: number; pauseCount?: number },
 ): MultiSentenceRubricResult {
   const cleaned = normalize(rawTranscript)
   const tokens = cleaned.replace(/[.,!?]/g, ' ').split(/\s+/).filter(Boolean)
@@ -138,10 +141,8 @@ export function evaluateDescribingPeopleDeterministic(
       ? (hasComparative && hasThan && hasIsOrAre && hasConnector ? 4 : hasComparative && hasIsOrAre ? 3 : hasIsOrAre || hasHasOrHave ? 2 : 1)
       : (grammarHits >= 2 ? 4 : grammarHits >= 1 ? 3 : wordCount >= 3 ? 2 : 1)
 
-  const hasFluencyTiming = typeof timingEvidence?.durationMs === 'number' && timingEvidence.durationMs > 0
-  const fluencyScore = hasFluencyTiming
-    ? (wordCount >= 18 && sentenceCount >= 4 ? 4 : wordCount >= 8 && sentenceCount >= 2 ? 3 : wordCount >= 3 ? 2 : 1)
-    : null
+  // Clip duration includes silence and cannot establish oral fluency.
+  const fluencyScore = null
 
   const strengths: string[] = []
   if (coreWordsUsed.length) strengths.push(`Used core words: ${coreWordsUsed.join(', ')}`)
@@ -169,7 +170,7 @@ export function evaluateDescribingPeopleDeterministic(
         : "I didn't catch that clearly. Take a breath and try speaking again."
   } else if (curlyHairWithIs) {
     verdict = 'grammar_improvable'
-    accepted = wordCount >= session.acceptance.minWords && totalUsefulVocab >= 1
+    accepted = false
     focusSkill = 'Use "has" with hair: "She has curly hair."'
     feedbackMessage = locale === 'mr'
       ? 'छान प्रयत्न! केसांसाठी "has" वापर: "Riya has curly hair."'
@@ -185,27 +186,40 @@ export function evaluateDescribingPeopleDeterministic(
       : locale === 'hi'
         ? 'तुलना करते समय "than" लगाओ, जैसे: "Aarav is taller than Meera."'
         : 'Great comparative! Remember to add "than" when comparing two people: "Aarav is taller than Meera."'
-  } else if (session.mode === 'assessment') {
-    if (charactersMentioned.length >= 2 && sentenceCount >= 4 && coreWordsUsed.length >= 4 && hasComparative) {
+  } else if (session.order >= 14) {
+    const requiredCore = session.order === 16 ? 5 : 3
+    const minimumSentences = session.order === 14 ? 4 : 5
+    if (wordCount >= session.acceptance.minWords && charactersMentioned.length >= 2 && sentenceCount >= minimumSentences && coreWordsUsed.length >= requiredCore && hasComparative && hasThan && hasConnector && hasIsOrAre) {
       verdict = 'correct'
       accepted = true
       focusSkill = 'Keep practising word stress and TH sounds in everyday stories!'
-      feedbackMessage = 'Wonderful independent speaking! You described both characters, used strong describing words, and compared them clearly.'
+      feedbackMessage = 'Well done! You described both characters, used describing words, and compared them in connected sentences.'
     } else if (wordCount >= 10 && coreWordsUsed.length >= 2) {
       verdict = 'partial'
       accepted = false
       focusSkill = charactersMentioned.length < 2
-        ? 'Describe both Aarav and Riya.'
+        ? 'Describe both characters in the scene.'
         : !hasComparative
           ? 'Add a comparative sentence using "-er than" or "more ... than".'
-          : 'Add one or two more sentences to reach around six sentences.'
+          : 'Add a few more describing words and connected sentences.'
       feedbackMessage = `Good start! ${focusSkill}`
     } else {
       verdict = 'retry'
-      focusSkill = 'Try describing both characters using at least five core words and a comparison.'
-      feedbackMessage = 'Let us try again. Tell me about both Aarav and Riya, and compare them in about six sentences.'
+      focusSkill = 'Describe both characters, use describing words, and include a comparison.'
+      feedbackMessage = 'Let us try again. Tell me about both characters and compare them in connected sentences.'
     }
-  } else if (wordCount >= session.acceptance.minWords && (hasTargetVocab || coreWordsUsed.length >= 1)) {
+  } else if (
+    wordCount >= session.acceptance.minWords &&
+    hasTargetVocab &&
+    (session.order === 9 || hasIsOrAre || hasHasOrHave || (session.order === 11 && hasBecause)) &&
+    (![7, 8].includes(session.order) || (hasComparative && hasThan)) &&
+    (![11, 13].includes(session.order) || hasBecause) &&
+    (session.order !== 11 || charactersMentioned.includes('riya')) &&
+    (session.order !== 5 || (hasConnector && totalUsefulVocab >= 2)) &&
+    (session.order !== 6 || sentenceCount >= 2) &&
+    (session.order !== 12 || (sentenceCount >= 3 && totalUsefulVocab >= 2)) &&
+    (session.order !== 9 || ['think', 'thank', 'three', 'thin'].some(w => tokenSet.has(w)) && ['this', 'that', 'these', 'those', 'they', 'than'].some(w => tokenSet.has(w)))
+  ) {
     verdict = 'correct'
     accepted = true
     focusSkill = 'Keep building richer sentences with "and", "but", or "because".'
@@ -220,15 +234,20 @@ export function evaluateDescribingPeopleDeterministic(
     verdict = 'partial'
     accepted = false
     focusSkill = `Build a complete sentence with ${session.acceptance.minWords}+ words.`
-    feedbackMessage = session.sentenceMode === 'independent' || session.sentenceMode === 'assessment'
+    feedbackMessage = session.acceptance.independent || session.sentenceMode === 'independent' || session.sentenceMode === 'assessment'
       ? 'Good effort! Add a little more detail in a full sentence.'
       : `Almost there! Try using the sentence frame: ${session.sentenceTemplate || 'My friend is ___.'}`
   } else {
     verdict = 'retry'
     focusSkill = `Try a word from this activity: ${session.coreWords.slice(0, 3).join(', ')}.`
-    feedbackMessage = `Nice try! ${session.hints[1] || session.hints[0] || focusSkill}`
+    feedbackMessage = session.acceptance.independent ? 'Take your time. Try again using your own complete English sentences.' : `Nice try! ${session.hints[1] || session.hints[0] || focusSkill}`
   }
 
+  if (!accepted && session.acceptance.independent && locale !== 'en') {
+    feedbackMessage = locale === 'hi'
+      ? 'अच्छा प्रयास! दोनों पात्रों को देखकर अपने शब्दों में पूरे अंग्रेज़ी वाक्य बोलो।'
+      : 'छान प्रयत्न! दोन्ही पात्रांकडे पाहून स्वतःच्या शब्दांत पूर्ण इंग्रजी वाक्ये बोल.'
+  }
   return {
     verdict,
     accepted,
@@ -242,7 +261,7 @@ export function evaluateDescribingPeopleDeterministic(
     rubric: {
       vocabulary: { score: vocabularyScore, status: 'scored' },
       grammar: { score: grammarScore, status: 'scored' },
-      fluency: { score: fluencyScore, status: hasFluencyTiming ? 'scored' : 'unverified' },
+      fluency: { score: fluencyScore, status: 'unverified' },
       pronunciation: {
         score: null,
         status: 'unverified',
@@ -252,6 +271,6 @@ export function evaluateDescribingPeopleDeterministic(
     strengths,
     focusSkill,
     feedbackMessage,
-    suggestedExample: session.sentenceMode === 'assessment' ? null : session.demoSentence,
+    suggestedExample: session.acceptance.independent || session.sentenceMode === 'assessment' ? null : session.demoSentence,
   }
 }

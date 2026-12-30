@@ -32,9 +32,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const toys=sessionId.startsWith('spoken-v2-g02-l03-')
  const replay=audience==='student'&&typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('mode')==='replay'
  const likes=sessionId.startsWith('spoken-v2-g04-l01-')
- const story=audience==='staff'&&sessionId.startsWith('spoken-v2-g06-l01-')
+ const story=sessionId.startsWith('spoken-v2-g06-l01-')
  const retell=story&&sessionId.endsWith('-s12')
- const market=audience==='staff'&&sessionId.startsWith('spoken-v2-g04-l02-')
+ const market=sessionId.startsWith('spoken-v2-g04-l02-')
+ const staffPractice=(story||market||likes)&&audience==='staff'
  const classTwo=story||market||likes||greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
@@ -109,7 +110,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setProviderMissing(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  const query=story?'?lesson=retelling':likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':replayMode?'?mode=replay':''
+  const query=story?'?lesson=retelling':market?'?lesson=market':likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':replayMode?'?mode=replay':''
   setStaffVoiceDisabled(false)
   if(story && storyReadiness.current){
    const state=storyReadiness.current
@@ -287,17 +288,16 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }
    if(classTwo){
     if(audience==='student'&&reply.advance&&reply.heard&&!reply.retry){
-     await apiClient(endpoint+(likes?'/likes/ack':home?'/home/ack':toys?'/toys/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
+     await apiClient(endpoint+(market?'/market/ack':story?'/retelling/ack':likes?'/likes/ack':home?'/home/ack':toys?'/toys/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
      if(!current())return
      if(likes)setFailedAttempts(0)
     }
     if(audience==='student'&&reply.failedAttempts!==undefined)setFailedAttempts(reply.failedAttempts)
-    if(story && reply.retry && !reply.heard && silentTurns===1){await listen();return}
-    if(story && reply.retry && reply.heard){
+    if(staffPractice && reply.retry && !reply.heard && silentTurns===1){await listen();return}
+    if(staffPractice && reply.retry && reply.heard){
      setFailedAttempts(++spokenFailures)
      if(spokenFailures<3){await listen();return}
     }
-    if(market && reply.retry && attempts<3){await listen();return}
     if(reviewCanListen(reply)){await listen();return}
     if(likes&&audience==='student'&&!reviewStudent){
      if(reply.heard&&reply.retry){
@@ -314,7 +314,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    setPhase(reply.retry?'retry':'feedback')
   }
   const silenceRetry=()=>{
-   if(story && ++silentTurns===1){void listen().catch(fail);return}
+   if(staffPractice && ++silentTurns===1){void listen().catch(fail);return}
    if(classTwo)setProblem('silence')
    if(!guided){setPhase('retry');return}
    setPhase('thinking')

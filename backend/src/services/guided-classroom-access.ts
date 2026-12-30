@@ -1,3 +1,4 @@
+import {loadApprovedMedia,saveApprovedMedia} from './runtime/approved-media-cache'
 import {GuidedSchoolRelease,GuidedStudentConsent} from '../models/GuidedSchoolRelease'
 import {School} from '../models/School'
 import {sharedRateLimitsEnabled} from '../middleware/mongo-rate-limit-store'
@@ -41,8 +42,9 @@ async function approvedDigests(){
  if(reviewed?.hash===hash&&reviewed.expires>Date.now())return reviewed.digests
  if(checking)return checking
  checking=(async()=>{
-  const rows:{key:string;sha256:string;textHash:string;tempo:number}[]=[]
-  for(let i=0;i<guidedSteps.length;i+=8){
+  const shared=await loadApprovedMedia(hash,guidedSteps.length)
+  const rows:{key:string;sha256:string;textHash:string;tempo:number}[]=shared??[]
+  if(!shared)for(let i=0;i<guidedSteps.length;i+=8){
    const batch=await Promise.all(guidedSteps.slice(i,i+8).map(async({line})=>{
     const h=await S3Service.headAudio(line.s3Key)
     if(!h?.sha256||!h.contentLength||h.contentLength<256||h.contentLength>2*1024*1024||h.contentType!=='audio/wav'||h.serverSideEncryption!=='AES256')throw ApiError.serviceUnavailable('Guided media is incomplete')
@@ -51,6 +53,7 @@ async function approvedDigests(){
    rows.push(...batch)
   }
   if(digest(JSON.stringify(rows))!==hash)throw ApiError.serviceUnavailable('Guided media review hash does not match')
+  if(!shared)await saveApprovedMedia(hash,rows)
   const digests=new Map(rows.map(row=>[row.key,row.sha256]))
   reviewed={hash,expires:Date.now()+300000,digests}
   return digests

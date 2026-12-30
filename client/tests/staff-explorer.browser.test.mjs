@@ -103,6 +103,38 @@ async function fixture() {
           mappedCount: 10, publishedCount: 0, levels: levels(grade), note: 'Synthetic records',
         })
       }
+      if (path === '/api/analytics/evidence-report') {
+        if (!['TEACHER', 'SCHOOL_ADMIN'].includes(role)) return await json('Educator access required', 403)
+        const selectedStudent = url.searchParams.get('studentId')
+        if (selectedStudent && selectedStudent !== student.id) return await json('Not authorized', 404)
+        const period = url.searchParams.get('period') || 'monthly'
+        const count = period === 'quarterly' ? 90 : period === 'weekly' ? 7 : period === 'daily' ? 1 : 30
+        const trend = Array.from({ length: count }, (_, i) => ({
+          date: new Date(Date.UTC(2026, 11, 30 - count + i + 1)).toISOString().slice(0,10),
+          attempts: 3, scored: 3, correct: 2, classroomEvents: 4, speakingSteps: 2,
+          voiceSessions: 1, voiceSeconds: 55, lessonSeconds: 60, activeLearners: 1,
+        }))
+        const topic = (title, correct) => ({ title, attempts: 8, scored: 8, correct, learners: 1 })
+        const whatPractised = Array.from({length:8}, (_,i) => topic('Fixture curriculum activity ' + (i+1), 6))
+        const cohorts = Array.from({length:40}, (_,i) => ({
+          grade: Math.floor(i/4)+1, division: 'ABCD'[i%4], enrolled: 4, active: 2, completed: 3, inProgress: 2,
+          lessonTime: {seconds: 60, tracked: 1},
+        }))
+        return await json({
+          title: selectedStudent ? student.fullName : 'Authorized school', schoolName: school.name, period,
+          generatedAt: '2026-12-30T12:00:00Z', window: {from: '2026-10-02T00:00:00Z', to: '2026-12-30T12:00:00Z', timeZone: 'Asia/Kolkata'},
+          student: selectedStudent ? {...student, className: '1A', rollNumber: 'QA1'} : null,
+          metrics: {enrolled: selectedStudent ? 1 : 160, activeLearners: 1, activeDays: count, attempts: count*3,
+            scoredAttempts: count*3, correctAttempts: count*2, correctRate: 67, completedLevels: 2,
+            learningTime: {seconds: count*60, trackedStudents: 1, firstMeasuredAt: null, lastMeasuredAt: null}},
+          trend, cohorts: selectedStudent ? [] : cohorts, cumulative: {completed: 3, inProgress: 2, lastActivity: null},
+          guidedCoverage: {truncated: false, units: Array.from({length:8}, (_,i) => ({title: 'Fixture spoken unit '+(i+1), acknowledged: 5, planned: 10, skills: [{label: 'Speaking', acknowledged: 5, planned: 10}]}))},
+          whatPractised, strengths: [topic('Greetings',8)], needsPractice: [topic('Colours',2)],
+          completedLevels: [{title: 'Greeting practice', count: 2}],
+          recommendations: ['Review Colours using spoken examples.'], aiAdvice: ['Revisit Colours: model one example and invite a gentle spoken retry.'],
+          insightSource: 'recorded evidence + locally matched AI practice plans', notes: 'Synthetic data only; not a mastery score.',
+        })
+      }
       // Unrelated dashboard/home reads are empty fixtures, never real HTTP.
       // Match StudentController.list: a paginated roster, not a bare array.
       if (path === '/api/students') return await json({ students: [], total: 0, page: Number(url.searchParams.get('page') || 1), limit: Number(url.searchParams.get('limit') || 25) })
@@ -350,3 +382,45 @@ test('Class 6 staff storybook fits phones and desktops without publishing or rec
   assert.equal(writes.some(path=>path.includes('/spoken-v2-staff-voice/')),false)
   assert.deepEqual(errors,[])
 }))
+
+for (const kind of ['school', 'teacher']) {
+  test(kind + ' reports are responsive, interactive and produce actual multipage A4 PDFs', { timeout: 90000 }, () => using(async f => {
+    await f.login(kind)
+    for (const [route, title] of [['/school/report-studio', 'Learning performance'], ['/school/students/'+student.id+'/report', 'Student learning portfolio']]) {
+      await f.page.goto(base+route, {waitUntil:'networkidle0'})
+      await waitText(f.page, title)
+      await waitText(f.page, 'AI practice plan')
+      await f.page.select('#a4-period', 'quarterly')
+      await waitText(f.page, '1h 30m')
+      await clickText(f.page, 'Lesson time')
+      assert.equal(await f.page.$eval('[aria-label="Chart metric"] button[aria-pressed="true"]', e=>e.textContent), 'Lesson time')
+      for (const [width,height] of [[1440,900],[768,1024],[375,812]]) {
+        await f.page.setViewport({width,height})
+        await f.page.evaluate(async () => { await document.fonts.ready; for (const anim of document.querySelectorAll('.a4-report')[0].getAnimations()) await anim.finished.catch(()=>{}) })
+        const fit = await f.page.evaluate(() => ({
+          viewport: innerWidth, root: document.documentElement.scrollWidth,
+          report: document.querySelector('.a4-report').getBoundingClientRect().right,
+        }))
+        assert.ok(fit.root <= width+1 && fit.report <= width+1, JSON.stringify(fit))
+        assert.ok(await f.page.$eval('.a4-controls .a4-primary', e=>e.getBoundingClientRect().width > 0))
+      }
+      await f.page.setViewport({width:1440,height:900})
+      await f.page.emulateMediaType('print')
+      assert.equal(await f.page.$eval('.educator-sidebar', e=>getComputedStyle(e).display), 'none')
+      assert.equal(await f.page.$eval('.a4-controls', e=>getComputedStyle(e).display), 'none')
+      const pdf = Buffer.from(await f.page.pdf({format:'A4', preferCSSPageSize:true, printBackground:true}))
+      assert.ok(pdf.subarray(0,4).equals(Buffer.from('%PDF')))
+      const raw = pdf.toString('latin1')
+      const pages = raw.match(/\/Type\s*\/Page\b/g) || []
+      assert.ok(pages.length >= 2, 'Expected multiple print pages, got '+pages.length)
+      const boxes = [...raw.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)]
+      assert.ok(boxes.length >= pages.length, 'PDF page dimensions missing')
+      for (const box of boxes) {
+        assert.ok(Math.abs(Number(box[1])-595.28)<3 && Math.abs(Number(box[2])-841.89)<3, 'Wrong page dimensions '+box[0])
+      }
+      console.info('Verified actual A4 PDF: '+kind+' '+title+' ('+pages.length+' pages)')
+      await f.page.emulateMediaType('screen')
+      await f.check()
+    }
+  }))
+}

@@ -1,3 +1,4 @@
+import {distributedHandoffsEnabled,issueHandoff,takeHandoff} from './runtime/ephemeral-handoffs'
 import {createHash,randomBytes} from 'node:crypto'
 import {env} from '../config/env'
 import {AzureVoiceProvider} from '../providers/voice/AzureVoiceProvider'
@@ -34,12 +35,24 @@ export function createProgressiveReplyStore(clock=Date.now){
   clear(){for(const key of entries.keys())drop(key)}
  }
 }
-export const guidedProgressiveReplies=createProgressiveReplyStore()
+const localReplies=createProgressiveReplyStore()
+export const guidedProgressiveReplies={
+ async issue(scope:RecognitionScope,reply:Reply){
+  if(!distributedHandoffsEnabled())return localReplies.issue(scope,reply)
+  if(!scope.authorization||!scope.promptTicket||!reply.text.trim()||reply.text.length>1000||!['en-IN','hi-IN','mr-IN'].includes(reply.language)||(reply.englishReturn?.length||0)>500)return null
+  return issueHandoff('progressive-reply',scopeKey(scope),reply,15000,8)
+ },
+ async take(scope:RecognitionScope,key:unknown){
+  if(!distributedHandoffsEnabled())return localReplies.take(scope,key)
+  return takeHandoff<Reply>('progressive-reply',key,scopeKey(scope))
+ },
+ clear(){localReplies.clear()}
+}
 let active=0
 export async function withGuidedProgressiveReply(scope:RecognitionScope,key:unknown,signal:AbortSignal,consume:(body:ReadableStream<Uint8Array>)=>Promise<void>,mode:'guided'|'review'='guided'){
  if(!(mode==='review'?reviewProgressiveEnabled():guidedProgressiveEnabled())||signal.aborted)throw ApiError.serviceUnavailable('Progressive teacher speech unavailable')
  if(active>=8)throw ApiError.rateLimited()
- const reply=guidedProgressiveReplies.take(scope,key)
+ const reply=await guidedProgressiveReplies.take(scope,key)
  if(!reply)throw ApiError.conflict('Teacher reply expired; resume the lesson')
  active++
  try{

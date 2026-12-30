@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 
+import { LearningTimePulse } from '@/components/student/learning-time-pulse'
 import { StudentPortalShell } from '@/components/student/shell/student-portal-shell'
 import { TalkoraLoader } from '@/components/student/talkora-loader'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -43,6 +44,8 @@ export default function StudentLayout({
 
   if (status !== 'authenticated' || role !== 'STUDENT' || !student) return null
 
+  const learningTime = <LearningTimePulse path={pathname || ''} enabled={student.grade > 0} />
+
   if (
     pathname === '/student/describing-people' ||
     pathname === '/student/health-and-doctor' ||
@@ -51,10 +54,11 @@ export default function StudentLayout({
     pathname === '/student/my-home' ||
     pathname === '/student/toys-and-play' ||
     (pathname === '/student/levels' && student.grade === 5)
-  ) return <>{children}</>
+  ) return <>{learningTime}{children}</>
 
   return (
     <StudentPortalShell>
+      {learningTime}
       {children}
     </StudentPortalShell>
   )

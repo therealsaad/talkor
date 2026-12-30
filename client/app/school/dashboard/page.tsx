@@ -21,6 +21,7 @@ import {
 import { SchoolShell } from '@/components/school/school-shell'
 import { schoolService, type SchoolOverview, type StudentListItem, type AnalyticsOverview } from '@/services/school-service'
 import { useAuth } from '@/components/auth/auth-provider'
+import { formatLearningDuration } from '@/lib/learning-duration'
 import { gradeLabel } from '@/lib/grade-label'
 import { MetricCard } from '@/components/portal/metric-card'
 import { StatusBadge } from '@/components/portal/status-badge'
@@ -38,6 +39,8 @@ export default function SchoolDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  useEffect(() => { const timer = window.setInterval(() => { if (!document.hidden) setReload(value => value + 1) }, 60_000); return () => window.clearInterval(timer) }, [])
 
   useEffect(() => {
     let active = true
@@ -56,6 +59,7 @@ export default function SchoolDashboardPage() {
         if (stList.status === 'fulfilled') setStudents(Array.isArray(stList.value.students) ? stList.value.students : [])
         if (an.status === 'fulfilled') setAnalytics(an.value)
 
+        if ([ov, stList, an].every(result => result.status === 'fulfilled')) setLastUpdated(new Date())
         if ([ov, stList, an].some((result) => result.status === 'rejected')) {
           setError('Some dashboard records could not be retrieved from the server. Refresh to try again.')
         }
@@ -77,7 +81,7 @@ export default function SchoolDashboardPage() {
   const totalStudents = overview?.studentCount !== undefined ? overview.studentCount : '—'
   const activeStudents = overview?.activeStudentCount !== undefined ? overview.activeStudentCount : '—'
   const avgAccuracy = analytics?.avgAccuracy !== undefined && analytics.totalAttempts > 0 ? `${analytics.avgAccuracy}%` : '—'
-  const totalMinutes = overview?.totalLearningMinutes !== undefined ? `${overview.totalLearningMinutes} mins` : '—'
+  const totalMinutes = formatLearningDuration(overview?.measuredLearningTime?.seconds)
 
   return (
     <SchoolShell
@@ -85,10 +89,11 @@ export default function SchoolDashboardPage() {
       subtitle={
         isTeacher
           ? `Classroom overview and student speaking growth for ${userName}.`
-          : `Live overview of enrollment, accuracy, learning minutes, and curriculum progress for ${schoolName}.`
+          : `Live overview of enrollment, accuracy, recorded lesson time, and curriculum progress for ${schoolName}.`
       }
     >
       <div className="school-dashboard">
+      <div className="educator-live-row"><span role="status">{error ? 'Some data may be stale' : lastUpdated ? 'Database refreshed ' + lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Loading database…'}</span><button type="button" onClick={() => setReload(value => value + 1)}>Refresh</button><Link href="/school/report-studio">A4 reports</Link></div>
       {error ? (
         <div
           className="dashboard-error"
@@ -310,34 +315,34 @@ export default function SchoolDashboardPage() {
           icon={Users}
           accent="indigo"
           href="/school/students"
-          loading={loading}
+          loading={loading && !overview}
         />
         <MetricCard
           label="Active This Week"
           value={activeStudents}
-          subtext="Engaged in voice learning"
+          subtext="Recent recorded learning activity"
           icon={Activity}
           accent="sky"
           href="/school/students"
-          loading={loading}
+          loading={loading && !overview}
         />
         <MetricCard
-          label="Average Accuracy"
+          label="Average recorded score"
           value={avgAccuracy}
-          subtext="Across recorded speaking turns"
+          subtext="Saved standard activity scores"
           icon={Award}
           accent="emerald"
           href="/school/reports"
-          loading={loading}
+          loading={loading && !overview}
         />
         <MetricCard
-          label="Learning Time"
+          label="Active lesson time"
           value={totalMinutes}
-          subtext="Interactive classroom session time"
+          subtext={`${overview?.measuredLearningTime?.trackedStudents ?? 0} learners with recorded lesson time`}
           icon={Clock3}
           accent="purple"
           href="/school/reports"
-          loading={loading}
+          loading={loading && !overview}
         />
       </div>
 
@@ -378,7 +383,7 @@ export default function SchoolDashboardPage() {
                 {isTeacher ? 'My Assigned Students' : 'Classroom Students'}
               </h3>
               <small className="dashboard-panel-caption" style={{ color: '#64748b', fontSize: 12 }}>
-                Recent learners and verified speaking accuracy
+                Recent learners and recorded activity scores
               </small>
             </div>
             <Link
@@ -503,7 +508,7 @@ export default function SchoolDashboardPage() {
                         {acc === undefined ? '—' : `${acc}%`}
                       </strong>
                       <span style={{ fontSize: 11, color: '#64748b' }}>
-                        {acc === undefined ? 'Awaiting turns' : 'Accuracy'}
+                        {acc === undefined ? 'Awaiting turns' : 'Recorded score'}
                       </span>
                     </div>
                   </Link>
@@ -543,7 +548,7 @@ export default function SchoolDashboardPage() {
                 Recorded student performance across Kindergarten and Classes 1–10
               </small>
             </div>
-            <StatusBadge status="Verified" variant="published" />
+            <Link href="/school/report-studio" className="dashboard-text-link">Class reports</Link>
           </div>
 
           <div className="dashboard-grade-list" style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
@@ -558,12 +563,13 @@ export default function SchoolDashboardPage() {
                     marginBottom: 6,
                   }}
                 >
-                  <span style={{ color: '#0f172a' }}>{gradeLabel(item.grade)}</span>
+                  <Link style={{ color: '#0f172a' }} href={'/school/report-studio?grade=' + item.grade}>{gradeLabel(item.grade)}</Link>
                   <span style={{ color: '#64748b', fontSize: 12 }}>
                     {item.attemptedStudentCount ? `${Math.round(item.avgAccuracy)}% avg score` : 'No attempts yet'} ·{' '}
                     {item.studentCount} {item.studentCount === 1 ? 'student' : 'students'}
                   </span>
                 </div>
+                <small className="educator-measured-meta">{formatLearningDuration(item.measuredLearningTime?.seconds)} · {item.measuredLearningTime?.trackedStudents ?? 0} tracked</small>
                 <div className="dashboard-grade-track" style={{ height: 8, background: '#f1f5f9', borderRadius: 999, overflow: 'hidden' }}>
                   <div
                     className="dashboard-grade-fill"
@@ -625,7 +631,7 @@ export default function SchoolDashboardPage() {
               </h3>
             </div>
             <small className="dashboard-panel-caption" style={{ color: '#64748b', fontSize: 12, marginTop: 4, display: 'block' }}>
-              Identified from at least 2 recorded activity attempts with average accuracy below 70%.
+              Identified from at least 2 recorded activity attempts with average recorded score below 70%.
             </small>
           </div>
           <Link
@@ -690,7 +696,7 @@ export default function SchoolDashboardPage() {
                     marginTop: 4,
                   }}
                 >
-                  <span style={{ color: '#c2410c' }}>{item.accuracy}% accuracy</span>
+                  <span style={{ color: '#c2410c' }}>{item.accuracy}% recorded score</span>
                   <span style={{ color: '#475569' }}>{item.attempts} attempts</span>
                   <span style={{ color: '#6b21a8' }}>{item.xp} XP</span>
                 </div>
@@ -699,7 +705,7 @@ export default function SchoolDashboardPage() {
           </div>
         ) : (
           <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>
-            {loading ? 'Checking recorded student attempts…' : 'Great news! No students currently meet the support-alert criteria.'}
+            {loading ? 'Checking recorded student attempts…' : 'No learners meet the recorded-attempt alert criteria. This does not establish mastery.'}
           </p>
         )}
       </section>

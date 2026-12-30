@@ -1,3 +1,6 @@
+import { releaseUri } from '../../src/scripts/inspect-class2-release'
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -22,4 +25,22 @@ it.each([1, 2, 3])('binds the disabled Class 2 review dossier to level %i', leve
   const cards: {turns?: unknown[]}[] = JSON.parse(read(draft.source).toString())
   expect(cards).toHaveLength(draft.sessions)
   expect(cards.reduce((sum, card) => sum + (card.turns?.length ?? 1), 0)).toBe(draft.turns)
+})
+
+it('reads only the local URI for dry runs and requires an injected URI for publication',()=>{
+  const dir=mkdtempSync(resolve(tmpdir(),'release-env-'))
+  const file=resolve(dir,'.env')
+  const env={...process.env}
+  delete env.MONGODB_URI
+  delete env.TALKORA_CLASS2_MEDIA_APPROVED
+  const saved=jest.replaceProperty(process,'env',env)
+  writeFileSync(file,'MONGODB_URI=mongodb://localhost/fixture\nTALKORA_CLASS2_MEDIA_APPROVED=fixture')
+  try {
+    expect(releaseUri(true,file)).toBe('mongodb://localhost/fixture')
+    expect(process.env.TALKORA_CLASS2_MEDIA_APPROVED).toBeUndefined()
+    expect(releaseUri(false,file)).toBeUndefined()
+    process.env.MONGODB_URI='mongodb://localhost/injected'
+    expect(releaseUri(true,file)).toBe(process.env.MONGODB_URI)
+    expect(releaseUri(false,file)).toBe(process.env.MONGODB_URI)
+  } finally { saved.restore(); unlinkSync(file); rmdirSync(dir) }
 })

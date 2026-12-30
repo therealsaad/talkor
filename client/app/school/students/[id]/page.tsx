@@ -1,4 +1,5 @@
 'use client'
+import { formatLearningDuration } from '@/lib/learning-duration'
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
@@ -333,9 +334,9 @@ export default function StudentDetailPage() {
           accent="sky"
         />
         <MetricCard
-          label="Learning Time"
-          value={`${progress.learningTimeMinutes} min`}
-          subtext="Interactive speaking"
+          label="Active lesson time"
+          value={formatLearningDuration(student?.progress?.measuredLearningTime?.seconds)}
+          subtext="Recorded foreground lesson time"
           icon={Clock3}
           accent="purple"
         />
