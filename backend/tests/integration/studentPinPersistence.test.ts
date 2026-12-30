@@ -12,6 +12,7 @@ import { assertDemoSeedTarget } from '../../src/utils/demo-seed-guard'
 import { clearTestDatabase, connectTestDatabase, disconnectTestDatabase } from './dbTestUtils'
 
 const originalJWT = env.jwtSecret
+const originalJWTVariable = process.env.JWT_SECRET
 const originalPrimary = process.env.PIN_LOOKUP_SECRET
 const originalLegacy = process.env.PIN_LOOKUP_LEGACY_SECRET
 const legacyJWT = 'synthetic-legacy-jwt-key-for-disposable-tests'
@@ -39,12 +40,14 @@ beforeAll(async () => { await connectTestDatabase(); await Student.init() })
 afterAll(() => disconnectTestDatabase())
 beforeEach(() => {
   rotateJWT(legacyJWT)
+  setKey('JWT_SECRET', legacyJWT)
   setKey('PIN_LOOKUP_SECRET')
   setKey('PIN_LOOKUP_LEGACY_SECRET')
   jest.spyOn(VoiceWarmupService, 'schedule').mockImplementation(() => undefined)
 })
 afterEach(async () => {
   rotateJWT(originalJWT)
+  setKey('JWT_SECRET', originalJWTVariable)
   setKey('PIN_LOOKUP_SECRET', originalPrimary)
   setKey('PIN_LOOKUP_LEGACY_SECRET', originalLegacy)
   jest.restoreAllMocks()
@@ -73,12 +76,12 @@ it('keeps a leading-zero legacy PIN valid, reindexes only after proof, and works
   expect((await credentials(student._id))?.passwordHash).toBe(before?.passwordHash)
 })
 
-it('verifies still-unmigrated PINs using the separately retained legacy key even after JWT rotation', async () => {
+it('verifies unmigrated PINs through the frozen legacy JWT_SECRET even after session signing rotation', async () => {
   const pin = '00128'
   const { student } = await fixture(pin)
   const before = await credentials(student._id)
   setKey('PIN_LOOKUP_SECRET', primaryKey)
-  setKey('PIN_LOOKUP_LEGACY_SECRET', legacyJWT)
+  // JWT_SECRET remains frozen as legacy lookup material, not the active session signer.
   rotateJWT('synthetic-rotated-jwt-key-for-disposable-tests')
   await login(createApp(), pin).expect(200)
   const after = await credentials(student._id)

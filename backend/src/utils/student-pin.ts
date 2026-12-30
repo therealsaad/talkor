@@ -7,11 +7,12 @@ import { Student } from '../models/Student'
 const digest = (pin: string, key: string) =>
   createHmac('sha256', key).update(`talkora-student-pin:v1:${pin}`).digest('hex')
 
-export const pinLookup = (pin: string) => digest(pin, process.env.PIN_LOOKUP_SECRET || env.jwtSecret)
+const legacyLookupKey = () => process.env.PIN_LOOKUP_LEGACY_SECRET || process.env.JWT_SECRET || env.jwtSecret
+export const pinLookup = (pin: string) => digest(pin, process.env.PIN_LOOKUP_SECRET || legacyLookupKey())
 export const pinLookupKeyVersion = () => process.env.PIN_LOOKUP_SECRET ? 'primary' : 'legacy'
 export const pinLookupCandidates = (pin: string) => [...new Set([
   pinLookup(pin),
-  digest(pin, process.env.PIN_LOOKUP_LEGACY_SECRET || env.jwtSecret),
+  digest(pin, legacyLookupKey()),
 ])]
 
 export async function newUniquePin(): Promise<{ pin: string; digest: string }> {
