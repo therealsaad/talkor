@@ -1,3 +1,5 @@
+import { publishedRetellingForStudent } from './likes-practice'
+import { retellingId } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import { Types } from 'mongoose'
 import { Activity } from '../models/Activity'
@@ -85,16 +87,17 @@ export const StudentLessonFastService = {
       if(journey.colours&&!journey.colours.complete)return {grade:1,lessonId:journey.colours.lessonId,unitTitle:'Colours',activityId:null,complete:false}
       return {grade:1,lessonId:null,unitTitle:null,activityId:null,complete:false,blocked:true,blockedMessage:'Your completed practice is saved. Miss Julie is preparing your next approved lesson.'}
     }
-    // An unpublished Class 2 is a blocked journey, never a completed course.
-    // Keep missing students, other grades and lesson access errors unchanged.
+    // Only a missing curriculum for a supported grade is a blocked journey.
     const access = await CurriculumAccessService.context(studentId).catch((error: unknown) => {
-      if (error instanceof ApiError && error.code === 'NOT_FOUND' &&
-          error.message === CurriculumAccessService.unpublishedCurriculumMessage(2)) return null
+      if (error instanceof ApiError && error.code === 'NOT_FOUND') {
+        const grade = [2,4,6].find(g=>error.message===CurriculumAccessService.unpublishedCurriculumMessage(g))
+        if (grade) return {missingGrade:grade}
+      }
       throw error
     })
-    if (!access) return {
-      grade: 2, lessonId: null, activityId: null, unitTitle: null, complete: false,
-      blocked: true, blockedMessage: CurriculumAccessService.unpublishedCurriculumMessage(2),
+    if ('missingGrade' in access) return {
+      grade: access.missingGrade, lessonId: null, activityId: null, unitTitle: null, complete: false,
+      blocked: true, blockedMessage: CurriculumAccessService.unpublishedCurriculumMessage(access.missingGrade),
     }
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     if (access.isClass2DraftAcceptance && access.class2DraftContract) {
@@ -149,6 +152,13 @@ export const StudentLessonFastService = {
 
     const spokenClassFour=student.grade===4 && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
     const likes=spokenClassFour ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const story = student.grade===6 && units.some(u=>u.number===1 && u.title==='Story Retelling')
+    const firstRelease = story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
+    if (firstRelease && progress.levels.some(p=>p.levelId.equals(firstRelease.levelId) && ['unlocked','in-progress'].includes(p.status))) {
+      return {grade:student.grade,lessonId:String(firstRelease.lessonId),activityId:null,complete:false,
+        unitTitle:story?'Story Retelling':'Likes and Dislikes',
+        studentRoute:story?'/student/story-retelling':'/student/likes-and-dislikes'}
+    }
     if (student.grade === 5 && student.schoolId) {
       const describing = await publishedDescribingPeopleForStudent(studentId, String(student.schoolId))
       if (describing) {
@@ -170,6 +180,7 @@ export const StudentLessonFastService = {
     for (const unit of units) {
       const unitProgress = progress.levels.find(item => item.levelId.toString() === unit._id.toString())
       const unitIsAccessible = Boolean(unitProgress && ['unlocked', 'in-progress'].includes(unitProgress.status))
+      if(story)break
       if(spokenClassFour){
         if(!likes || unit.number!==expected++ || !unitProgress || unitProgress.status==='locked')break
         if(unit.number===1 && (!likes.levelId.equals(unit._id) || !hasCompletedLikes(progress,likes)))break
@@ -277,8 +288,10 @@ export const StudentLessonFastService = {
         }
       }
     }
-    if (student.grade === 4 && level.number === 1) {
-      const release = await publishedLikesForStudent(studentId, student.schoolId.toString())
+    const story = student.grade===6 && level.number===1 && level.title==='Story Retelling'
+    if (story || (student.grade === 4 && level.number === 1)) {
+      const release = story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : await publishedLikesForStudent(studentId, student.schoolId.toString())
+      if(story && !release?.lessonId.equals(requested.lesson._id)) throw ApiError.activityUnavailable('Story Retelling is unavailable')
       if (!release) {
         throw ApiError.activityUnavailable(
           'Class 4 Level 1 is unavailable until its approved Likes and Dislikes lesson is published for your account.',
@@ -286,8 +299,8 @@ export const StudentLessonFastService = {
       }
       return {
         grade: student.grade,
-        experienceId: likesId,
-        studentRoute: '/student/likes-and-dislikes',
+        experienceId: story?retellingId:likesId,
+        studentRoute: story?'/student/story-retelling':'/student/likes-and-dislikes',
         curriculumClass: {
           id: curriculumClass._id.toString(),
           grade: student.grade,

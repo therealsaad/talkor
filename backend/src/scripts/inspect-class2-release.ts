@@ -79,14 +79,25 @@ async function inspect(session: ClientSession | null) {
 
 const gates = ['CURRICULUM', 'ASSESSMENT', 'MEDIA', 'DEVICE', 'PUBLICATION'] as const
 
-export async function class2Release(apply: boolean, approvals: NodeJS.ProcessEnv = process.env) {
+export async function guardedRelease<U extends {report:{snapshot:string; blockers:string[]}}>(
+  grade:2|4|6, apply:boolean, approvals:NodeJS.ProcessEnv, inspect:(session:ClientSession|null)=>Promise<U>,
+  write:(live:U,session:ClientSession)=>Promise<void>,
+):Promise<U['report'] & {pending:string[]}> {
+
   const { report } = await inspect(null)
-  const pending = gates.filter(g => approvals['TALKORA_CLASS2_' + g + '_APPROVED'] !== report.snapshot)
+  const pending = gates.filter(g => approvals['TALKORA_CLASS'+grade+'_' + g + '_APPROVED'] !== report.snapshot)
   if (!apply) return { ...report, pending }
   if (pending.length || report.blockers.length) throw Error('Publication blocked by approvals or conflicting records')
   await mongoose.connection.transaction(async session => {
     const live = await inspect(session)
     if (live.report.blockers.length || live.report.snapshot !== report.snapshot) throw Error('Release snapshot changed')
+    await write(live,session)
+  })
+  return { ...(await inspect(null)).report, pending: [] }
+}
+
+export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=process.env) {
+  return guardedRelease(2,apply,approvals,inspect,async (live,session)=>{
     const grade = live.grade ?? await new CurriculumClass({ grade: 2, name: 'Class 2', order: 2 }).save({ session })
     if (live.grade && live.grade.status !== 'active') {
       await CurriculumClass.updateOne({ _id: grade._id, grade: 2 }, { $set: { status: 'active' } }, { session })
@@ -109,7 +120,6 @@ export async function class2Release(apply: boolean, approvals: NodeJS.ProcessEnv
       }
     }
   })
-  return { ...(await inspect(null)).report, pending: [] }
 }
 
 async function main() {

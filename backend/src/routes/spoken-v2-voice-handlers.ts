@@ -3,7 +3,7 @@ import { marketId, marketFeedback, marketNarration } from '../curriculum/spoken-
 import marketCards from '../curriculum/spoken-v2/market.json'
 import {authorizeReviewVoice,reviewVoiceRuntimeEnabled,reviewRealtimeEnabled,reviewProgressiveEnabled} from '../services/review-voice-transport'
 import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
-import { likesPractice } from '../services/likes-practice'
+import { likesPractice, retellingPractice } from '../services/likes-practice'
 import { likesId, likesFeedback, LIKES_SEMANTIC_REVISION } from '../curriculum/spoken-v2/likes'
 import { toysId, toyFeedback } from '../curriculum/spoken-v2/toys-and-play'
 import {homePractice,toysPractice,homeReplayPractice,toysReplayPractice} from '../services/my-home-practice'
@@ -115,8 +115,10 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
- const review=likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
- if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
+ const storyStudent=session.unit.levelId===retellingId && req.auth?.role==='STUDENT'
+ const review=storyStudent || likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
+ if(storyStudent)await retellingPractice.checkTurn(req.auth,sessionId)
+ else if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
  else if(!replay){
   if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
  }else if(review){
@@ -202,12 +204,14 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
- const review=likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
+ const storyStudent=session.unit.levelId===retellingId && req.auth?.role==='STUDENT'
+ const review=storyStudent || likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
  const turnAttemptId=typeof fields.turnAttemptId==='string'?fields.turnAttemptId:''
  if(likesStudent&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(turnAttemptId)) {
   throw ApiError.badRequest('A microphone attempt identifier is required')
  }
- if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
+ if(storyStudent)await retellingPractice.checkTurn(req.auth,sessionId)
+ else if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
  else if(!replay){
   if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
  }else if(review){
@@ -230,7 +234,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
  const published=access?.audience==='published'
- const reviewScope=review&&(reviewRealtimeEnabled()||reviewProgressiveEnabled())?await authorizeReviewVoice(req.auth,sessionId,req.headers.authorization||'',locale,fields.ticket):null
+ const reviewScope=review&&!storyStudent&&(reviewRealtimeEnabled()||reviewProgressiveEnabled())?await authorizeReviewVoice(req.auth,sessionId,req.headers.authorization||'',locale,fields.ticket):null
  const realtime=reviewScope&&reviewRealtimeEnabled()?await guidedRecognitionReceipts.consume(reviewScope,fields.recognitionReceipt):null
  const result=realtime?{...realtime,available:true}:await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published||review?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
@@ -246,12 +250,13 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  }
  if(market || session.unit.levelId===retellingId){
   const feedback=market ? marketFeedback(market,result.transcript??'',locale) : retellingFeedback(session.prompt,result.transcript??'',locale)
+  const receipt=storyStudent && feedback.advance && feedback.heard && !feedback.retry ? await retellingPractice.receipt(req.auth,sessionId) : undefined
   const language=spokenLanguage(feedback.advance?'en':locale)
   const line=locale==='en'?feedback.message+' '+feedback.englishReturn:feedback.message
   const audio=await azure(line,language,abort.signal,locale==='en'?undefined:feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
-   ok(res,{...feedback,language,...audio})
+   ok(res,{...feedback,language,...audio,ticket:receipt})
   }
   return
  }

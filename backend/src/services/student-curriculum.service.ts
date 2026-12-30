@@ -1,3 +1,5 @@
+import { publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
+import { retellingId, retellingPrompts } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import {
   ProgressService,
@@ -153,6 +155,7 @@ export const StudentCurriculumService = {
             })
             .lean()
         : []
+    const story = student.grade===6 ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : null
     const likes = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
     const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
@@ -161,6 +164,7 @@ export const StudentCurriculumService = {
     const colours=journey?.colours
     const lessons = isClass1Demo
       ? preferClass1FirstDayLesson(lessonCandidates)
+      : story ? lessonCandidates.filter(l=>story.lessonId.equals(l._id))
       : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id) || (!likes.levelId.equals(lesson.levelId) && approvedClassFourActivity(lesson.settings)))
       : lessonCandidates.filter(lesson=>lesson.settings?.experienceId===COLOURS_LEVEL?String(lesson._id)===colours?.lessonId:!lesson.settings?.spokenV2Release || (hello&&String(lesson._id)===String(hello.lessonId)))
 
@@ -404,12 +408,14 @@ export const StudentCurriculumService = {
               : unit.number === 3
                 ? Math.round((progress.toysPractice?.cursor ?? 0) * 100 / toyPrompts.length)
                 : null
+          const storyUnit = story?.levelId.equals(unit._id)
+          const storyCursor = story && progress.retellingPractice?.lessonId.equals(story.lessonId) ? progress.retellingPractice.cursor : 0
           const likesUnit = !!likes && unit.number===1
           const likesCursor = likes && progress.likesPractice?.lessonId.equals(likes.lessonId) ? progress.likesPractice.cursor : 0
           const describingPeopleUnit = !!describingPeople && unit.number===1
           const describingPeopleCursor = describingPeople && progress.describingPeoplePractice?.lessonId?.equals(describingPeople.lessonId) ? progress.describingPeoplePractice.cursor : 0
           const describingPeopleComplete = describingPeople ? hasCompletedDescribingPeople(progress, describingPeople) : false
-          const completionPercent = describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+          const completionPercent = storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
             student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
@@ -436,7 +442,9 @@ export const StudentCurriculumService = {
            * Anything other than explicitly PUBLISHED
            * must not become playable.
            */
-          if (describingPeopleUnit) {
+          if (story) {
+            status = !storyUnit || !['unlocked','in-progress','completed'].includes(progressByUnit.get(String(unit._id))?.status??'') ? 'LOCKED' : hasCompletedRetelling(progress,story) ? 'COMPLETED' : 'CURRENT'
+          } else if (describingPeopleUnit) {
             status = describingPeopleComplete ? 'COMPLETED' : 'CURRENT'
           } else if (describingPeople && !describingPeopleUnit) {
             status = unit.availability === 'PUBLISHED' && describingPeopleComplete ? 'LOCKED' : 'UPCOMING'
@@ -520,7 +528,7 @@ export const StudentCurriculumService = {
                     lesson.xpReward,
 
                   completed:
-                    likesUnit?status==='COMPLETED':helloUnit?!!journey?.helloComplete:coloursUnit?!!colours?.complete:Boolean(
+                    storyUnit||likesUnit?status==='COMPLETED':helloUnit?!!journey?.helloComplete:coloursUnit?!!colours?.complete:Boolean(
                       lessonProgress
                         ?.completed,
                     ),
@@ -555,7 +563,7 @@ export const StudentCurriculumService = {
               unit.unitType,
 
             curriculumVersion:
-              describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
+              storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
 
             availability:
               hello&&!helloUnit&&!coloursUnit?'UPCOMING' as const:unit.availability,
@@ -718,7 +726,7 @@ export const StudentCurriculumService = {
       }
     }
 
-    if(currentUnit.curriculumVersion===likesId||currentUnit.curriculumVersion===COLOURS_LEVEL||currentUnit.curriculumVersion===HELLO_EXPERIENCE)return {...curriculum,currentUnit,currentLesson:currentUnit.lessons[0]??null,currentStage:null,currentActivity:null}
+    if(currentUnit.curriculumVersion===retellingId||currentUnit.curriculumVersion===likesId||currentUnit.curriculumVersion===COLOURS_LEVEL||currentUnit.curriculumVersion===HELLO_EXPERIENCE)return {...curriculum,currentUnit,currentLesson:currentUnit.lessons[0]??null,currentStage:null,currentActivity:null}
 
     /* =====================================================
        ACCESS CHECK

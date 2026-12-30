@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { GardenMap } from './Class6Garden'
 import { useEffect, useRef, useState } from 'react'
 import { Sprout, BookOpen, Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
@@ -29,16 +30,16 @@ export default function LevelExperience({division}: LevelExperienceProps & {divi
   </StaffCurriculumPreviewGuard>
 }
 
-function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
+export function Storybook({division,intro,studentCursor}:{studentCursor?:number;division?:Division;intro:Intro|null}) {
   const [garden,setGarden]=useState(false)
   const [skipped,setSkipped]=useState(false)
   const [watched,setWatched]=useState(false)
-  const [index,setIndex]=useState(0)
+  const [index,setIndex]=useState(studentCursor??0)
   const {locale}=useLanguage()
   const t=copy[locale]
   const card=cards[index]
   const playing=!!intro?.accepted && !watched
-  const voice=useStoryVoice(card.id,locale,'staff',undefined,!playing&&!garden)
+  const voice=useStoryVoice(card.id,locale,studentCursor===undefined?'staff':'student',undefined,!playing&&!garden)
   const {phase,available,availabilityFailed,problem}=voice
   const auto=useRef(true)
   const last=index===cards.length-1
@@ -78,7 +79,8 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
     finish={async()=>setWatched(true)}/>
   return <main className={garden?s.outdoors:s.retelling} data-phase={phase}>
     <header className={s.toolbar}>
-      <button onClick={()=>setGarden(!garden)} aria-expanded={garden}><Sprout/>My Garden</button>
+      {studentCursor!==undefined ? <Link href="/student/levels"><Sprout/>My Garden</Link> :
+        <button onClick={()=>setGarden(!garden)} aria-expanded={garden}><Sprout/>My Garden</button>}
       <div><b>Class 6 · Level 1</b><span>Staff preview{!intro?.accepted?' · Intro pending':''}</span></div>
       <fieldset disabled={phase==='feedback'&&!done}><LanguageSelector/></fieldset>
     </header>
@@ -100,7 +102,7 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
           <div role="status">{done&&skipped?'Rehearsal finished · Some practice skipped':status}
             {listening && <div className={s.wave} aria-hidden="true">{voice.levels.map((v,i)=><i key={i} style={{height:4+v*15}}/>)}</div>}
           </div>
-          {phase==='retry' && !!card.model && !last && voice.failedAttempts>=3 && <button onClick={()=>{setSkipped(true);setIndex(i=>i+1)}}>{locale==='mr'?'वगळा':locale==='hi'?'छोड़ें':'Skip'}</button>}
+          {studentCursor===undefined && phase==='retry' && !!card.model && !last && voice.failedAttempts>=3 && <button onClick={()=>{setSkipped(true);setIndex(i=>i+1)}}>{locale==='mr'?'वगळा':locale==='hi'?'छोड़ें':'Skip'}</button>}
           {retry && !voice.staffVoiceDisabled && <button type="button" onClick={()=>{
             if(availabilityFailed){auto.current=true;voice.recheck()}
             else void voice.start('practice',false)

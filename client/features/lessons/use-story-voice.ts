@@ -35,7 +35,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const story=audience==='staff'&&sessionId.startsWith('spoken-v2-g06-l01-')
  const retell=story&&sessionId.endsWith('-s12')
  const market=audience==='staff'&&sessionId.startsWith('spoken-v2-g04-l02-')
- const staffPractice=story||market||(likes&&audience==='staff')
+ const staffPractice=(story||market||likes)&&audience==='staff'
  const classTwo=story||market||likes||greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
@@ -288,7 +288,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }
    if(classTwo){
     if(audience==='student'&&reply.advance&&reply.heard&&!reply.retry){
-     await apiClient(endpoint+(likes?'/likes/ack':home?'/home/ack':toys?'/toys/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
+     await apiClient(endpoint+(story?'/retelling/ack':likes?'/likes/ack':home?'/home/ack':toys?'/toys/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
      if(!current())return
      if(likes)setFailedAttempts(0)
     }
