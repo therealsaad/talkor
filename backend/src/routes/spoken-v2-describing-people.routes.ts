@@ -1,3 +1,4 @@
+import { recordSpokenReportEvent } from '../services/spoken-report-event'
 import { Router } from 'express'
 import { z } from 'zod'
 import {
@@ -337,6 +338,7 @@ export function createDescribingPeopleRouter(audience: 'staff' | 'student' = 'st
         parsed.data.ticket,
         parsed.data.mode ?? 'learning',
       )
+      if (parsed.data.mode !== 'replay') await recordSpokenReportEvent(req.auth, parsed.data.sessionId, parsed.data.ticket)
       ok(res, state)
     }))
   }
@@ -670,3 +672,4 @@ export function createDescribingPeopleRouter(audience: 'staff' | 'student' = 'st
 }
 
 export default createDescribingPeopleRouter('staff')
+

@@ -27,6 +27,11 @@ const TOKEN_KEY = 'talkora_token'
 const USER_KEY = 'talkora_user'
 export const AUTH_INVALIDATED_EVENT = 'talkora:auth-invalidated'
 export const LEARNING_ACTIVITY_EVENT = 'talkora:learning-activity'
+let lastLearningActivity: { path: string; token: string; at: number } | null = null
+export function hasRecentLearningActivity(path: string): boolean {
+  return !!lastLearningActivity && lastLearningActivity.path === path && lastLearningActivity.token === getStoredToken() &&
+    Date.now() - lastLearningActivity.at < 15_000
+}
 
 // Students on shared lab computers use tab-scoped credentials. Staff sessions remain persistent.
 export function getStoredToken(): string | null {
@@ -49,6 +54,7 @@ export function setStoredToken(token: string, labSession = false): void {
   storage.setItem(TOKEN_KEY, token)
 }
 export function clearStoredToken(): void {
+  lastLearningActivity = null
   if (typeof window === 'undefined') return
   for (const storage of [window.localStorage, window.sessionStorage]) {
     storage.removeItem(TOKEN_KEY)
@@ -134,8 +140,9 @@ export async function apiClient<T = any>(
 
   // Only successful, authorized lesson traffic can start or sustain a learning
   // timer. Never emit a response body, transcript, token or learner identifier.
-  const availability = typeof data.data === 'object' && data.data !== null && 'available' in data.data && data.data.available === false
+  const availability = typeof data.data === 'object' && data.data !== null && (('available' in data.data && data.data.available === false) || ('eligible' in data.data && data.data.eligible === false))
   if (lessonRoute && requestPage && !availability && token && typeof window !== 'undefined' && requestPage === window.location?.pathname && token === getStoredToken()) {
+    lastLearningActivity = { path: requestPage, token, at: Date.now() }
     window.dispatchEvent(new CustomEvent(LEARNING_ACTIVITY_EVENT, { detail: { path: requestPage } }))
   }
   return data.data as T
