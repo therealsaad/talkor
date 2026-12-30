@@ -1,3 +1,4 @@
+import { LearningEvent } from '../models/LearningEvent'
 import { measuredTimeByStudent, noMeasuredTime, sumMeasuredTime } from './learning-time.service'
 import { Student } from '../models/Student'
 import { Teacher } from '../models/Teacher'
@@ -21,7 +22,7 @@ async function dataFor(schoolId: string, teacherId?: string, grade?: number, div
     .select('_id fullName grade className division').lean()
   const ids = students.map((student) => student._id)
   const today = new Date(); today.setHours(0, 0, 0, 0)
-  const [progress, scores, time] = ids.length ? await Promise.all([
+  const [progress, scores, time, recentEvents] = ids.length ? await Promise.all([
     Progress.aggregate([
       { $match: { studentId: { $in: ids } } },
       { $project: { studentId: 1, xp: 1, lastActivityAt: 1,
@@ -34,9 +35,14 @@ async function dataFor(schoolId: string, teacherId?: string, grade?: number, div
         totalTimeMs: { $sum: '$timeTakenMs' }, lastAttemptAt: { $max: '$createdAt' }, todayAttempts: { $sum: { $cond: [{ $gte: ['$createdAt', today] }, 1, 0] } } } },
     ]).allowDiskUse(true),
     measuredTimeByStudent(schoolId, ids),
-  ]) : [[], [], new Map<string, typeof noMeasuredTime>()] as const
+    LearningEvent.aggregate([
+      { $match: { studentId: { $in: ids }, createdAt: { $gte: new Date(Date.now() - 7 * 86400000) }, type: { $in: ['lesson_started', 'activity_started', 'activity_completed', 'answer_submitted', 'lesson_completed', 'level_completed', 'voice_session_started', 'voice_session_completed', 'speaking_attempt', 'pronunciation_attempt', 'spoken_step_acknowledged'] } } },
+      { $group: { _id: '$studentId', lastEventAt: { $max: '$createdAt' } } },
+    ]).allowDiskUse(true),
+  ]) : [[], [], new Map<string, typeof noMeasuredTime>(), []] as const
   const progressMap = new Map(progress.map((row) => [String(row._id), row]))
   const scoreMap = new Map(scores.map((row) => [String(row._id), row]))
+  const eventMap = new Map(recentEvents.map(row => [String(row._id), row.lastEventAt]))
   const rows = students.map((student) => {
     const progressRow = progressMap.get(student._id.toString())
     const scoreRow = scoreMap.get(student._id.toString())
@@ -50,7 +56,7 @@ async function dataFor(schoolId: string, teacherId?: string, grade?: number, div
       learningTimeMinutes: Math.round(Number(scoreRow?.totalTimeMs || 0) / 60000),
       totalTimeMs: Number(scoreRow?.totalTimeMs || 0),
       measuredLearningTime: time.get(String(student._id)) || noMeasuredTime,
-      lastActivityAt: [progressRow?.lastActivityAt, scoreRow?.lastAttemptAt, time.get(String(student._id))?.lastMeasuredAt]
+      lastActivityAt: [progressRow?.lastActivityAt, scoreRow?.lastAttemptAt, eventMap.get(String(student._id)), time.get(String(student._id))?.lastMeasuredAt]
         .filter(Boolean).map(value => new Date(value)).sort((a,b) => +b - +a)[0],
     }
   })

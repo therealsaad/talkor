@@ -89,7 +89,7 @@ export default function SchoolDashboardPage() {
       subtitle={
         isTeacher
           ? `Classroom overview and student speaking growth for ${userName}.`
-          : `Live overview of enrollment, accuracy, learning minutes, and curriculum progress for ${schoolName}.`
+          : `Live overview of enrollment, accuracy, recorded lesson time, and curriculum progress for ${schoolName}.`
       }
     >
       <div className="school-dashboard">
@@ -336,9 +336,9 @@ export default function SchoolDashboardPage() {
           loading={loading && !overview}
         />
         <MetricCard
-          label="Learning Time"
+          label="Active lesson time"
           value={totalMinutes}
-          subtext={`${overview?.measuredLearningTime?.trackedStudents ?? 0} learners measured · foreground lesson estimate`}
+          subtext={`${overview?.measuredLearningTime?.trackedStudents ?? 0} learners with recorded lesson time`}
           icon={Clock3}
           accent="purple"
           href="/school/reports"
@@ -569,7 +569,7 @@ export default function SchoolDashboardPage() {
                     {item.studentCount} {item.studentCount === 1 ? 'student' : 'students'}
                   </span>
                 </div>
-                <small className="educator-measured-meta">{formatLearningDuration(item.measuredLearningTime?.seconds)} · {item.measuredLearningTime?.trackedStudents ?? 0} measured</small>
+                <small className="educator-measured-meta">{formatLearningDuration(item.measuredLearningTime?.seconds)} · {item.measuredLearningTime?.trackedStudents ?? 0} tracked</small>
                 <div className="dashboard-grade-track" style={{ height: 8, background: '#f1f5f9', borderRadius: 999, overflow: 'hidden' }}>
                   <div
                     className="dashboard-grade-fill"

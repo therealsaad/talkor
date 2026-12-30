@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { apiClient, LEARNING_ACTIVITY_EVENT } from '@/lib/api-client'
+import { apiClient, LEARNING_ACTIVITY_EVENT, hasRecentLearningActivity } from '@/lib/api-client'
 
 /** Only actual learning surfaces, never login, maps, reports, dashboards or KG. */
 export function isMeasuredLessonPath(path: string) {
@@ -20,8 +20,8 @@ export function LearningTimePulse({ path, enabled }: { path: string; enabled: bo
     let receipt: string | null = null
     let timer: number | undefined
     let pending = false
-    let authorized = false
-    let lastActivity = 0
+    let authorized = hasRecentLearningActivity(path)
+    let lastActivity = authorized ? Date.now() : 0
     const active = () => authorized && document.visibilityState === 'visible' && document.hasFocus() && (
       Date.now() - lastActivity <= 180_000 ||
       [...document.querySelectorAll<HTMLMediaElement>('audio,video')].some(media => !media.paused && !media.ended)
@@ -52,7 +52,7 @@ export function LearningTimePulse({ path, enabled }: { path: string; enabled: bo
       generation++
       receipt = null
       window.clearTimeout(timer)
-      if (running && active()) { lastActivity = Date.now(); if (!pending && !pageHidden) void pulse() }
+      if (running && active()) { if (!pending && !pageHidden) void pulse() }
       else if (authorized) schedule(5000)
     }
     function stopOnPageHide() { pageHidden = true; generation++; receipt = null; window.clearTimeout(timer) }
@@ -77,6 +77,7 @@ export function LearningTimePulse({ path, enabled }: { path: string; enabled: bo
     window.addEventListener('pagehide', stopOnPageHide)
     window.addEventListener('pageshow', resumeOnPageShow)
     for (const event of ['pointerdown', 'keydown', 'touchstart', 'play']) document.addEventListener(event, markActivity, true)
+    if (authorized) reset()
     return () => {
       running = false; generation++; receipt = null; window.clearTimeout(timer)
       window.removeEventListener(LEARNING_ACTIVITY_EVENT, markAuthorized)

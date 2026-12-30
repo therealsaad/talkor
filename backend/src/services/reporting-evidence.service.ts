@@ -15,15 +15,16 @@ import { measuredTimeByStudent, sumMeasuredTime } from './learning-time.service'
 import { ApiError } from '../utils/ApiError'
 import { askEducatorGemini } from '../providers/ai/EducatorGeminiProvider'
 import { env } from '../config/env'
+import { reportingTimeline } from './reporting-timeline.service'
 import { guidedCohortInsights, guidedStudentInsights } from './guided-learning-insights'
 
-export type EvidencePeriod = 'daily' | 'weekly' | 'monthly'
+export type EvidencePeriod = 'daily' | 'weekly' | 'monthly' | 'quarterly'
 export type EvidenceFilters = { period: EvidencePeriod; grade?: number; division?: 'A' | 'B' | 'C' | 'D'; studentId?: string }
 type Insight = { title: string; attempts: number; correct: number; scored: number; learners: number }
 const IST = 330 * 60_000
 export function evidenceWindow(period: EvidencePeriod, now = new Date()) {
   const local = new Date(now.getTime() + IST)
-  const days = period === 'daily' ? 1 : period === 'weekly' ? 7 : 30
+  const days = period === 'daily' ? 1 : period === 'weekly' ? 7 : period === 'monthly' ? 30 : 90
   const from = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - days + 1) - IST)
   return { from, to: now }
 }
@@ -34,7 +35,7 @@ function oid(id: string) {
 }
 export function parseEvidenceFilters(query: Record<string, unknown>): EvidenceFilters {
   const period = query.period === undefined ? 'weekly' : query.period
-  if (period !== 'daily' && period !== 'weekly' && period !== 'monthly') throw ApiError.badRequest('Invalid report period')
+  if (period !== 'daily' && period !== 'weekly' && period !== 'monthly' && period !== 'quarterly') throw ApiError.badRequest('Invalid report period')
   if (query.grade !== undefined && (typeof query.grade !== 'string' || !/^\d{1,2}$/.test(query.grade))) throw ApiError.badRequest('Invalid grade')
   const grade = query.grade === undefined ? undefined : Number(query.grade)
   if (grade !== undefined && (!Number.isInteger(grade) || grade < 0 || grade > 10)) throw ApiError.badRequest('Grade must be 0–10')
@@ -68,7 +69,7 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
   const standardIds = roster.filter(s => s.grade !== 0).map(s => s._id)
   const standardMatch = { studentId: { $in: standardIds }, createdAt: dates }
   const kgMatch = { schoolId: schoolObjectId, studentId: { $in: kgIds }, createdAt: dates }
-  const [school, attempts, topics, activities, completed, kg1, kg2, kgLater, kgCompletions, time] = await Promise.all([
+  const [school, attempts, topics, activities, completed, kg1, kg2, kgLater, kgCompletions, time, timeline] = await Promise.all([
     School.findById(schoolObjectId).select('name').lean(),
     ActivityAttempt.aggregate<Totals>([
       { $match: standardMatch },
@@ -100,6 +101,7 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
     KGContinuationAttempt.aggregate<KGTopic>(kgPipeline(kgMatch)),
     kgVerifiedCompletions(schoolId, kgIds, from, to),
     measuredTimeByStudent(schoolId, ids, from, to),
+    reportingTimeline(schoolObjectId, roster, from, to),
   ])
   const base = attempts[0] || emptyTotals
   const kgTopics = [...kg1, ...kg2, ...kgLater]
@@ -111,7 +113,19 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
     row.students.forEach(id => activeStudents.add(String(id))); row.days.forEach(day => activeDays.add(day))
   }
   for (const id of time.keys()) activeStudents.add(id)
+  for (const id of timeline.activeIds) activeStudents.add(id)
+  for (const row of timeline.trend) if (row.activeLearners) activeDays.add(row.date)
   const learnerTime = sumMeasuredTime(time.values())
+  const cohortTime = new Map<string, { seconds: number | null; tracked: number }>()
+  for (const student of roster) {
+    const seconds = time.get(String(student._id))?.seconds
+    if (seconds == null) continue
+    const key = student.grade + ':' + (student.division || '')
+    const current = cohortTime.get(key) || { seconds: null, tracked: 0 }
+    current.seconds = (current.seconds ?? 0) + seconds
+    current.tracked++
+    cohortTime.set(key, current)
+  }
   const facets = activities[0] || { strengths: [], practice: [] }
   const [lessonNames, activityNames, completedNames] = await Promise.all([
     Lesson.find({ _id: { $in: topics.map(row => row._id) } }).select('title').lean(),
@@ -170,9 +184,10 @@ export async function evidenceReport(schoolId: string, requesterId: string, role
     generatedAt: new Date().toISOString(), student: filters.studentId ? { fullName: roster[0].fullName, grade: roster[0].grade, className: roster[0].className || null, rollNumber: roster[0].rollNumber } : null,
     scope: { grade: filters.grade ?? null, division: filters.division ?? null },
     metrics: { enrolled: roster.length, activeLearners: activeStudents.size, activeDays: activeDays.size, attempts: attemptCount, scoredAttempts: scored, correctAttempts: correct, correctRate: percent(correct, scored), completedLevels: completed.length + extraKG, learningTime: learnerTime },
+    trend: timeline.trend, cohorts: timeline.cohorts.map(row => ({ ...row, lessonTime: cohortTime.get(row.grade + ':' + (row.division || '')) || { seconds: null, tracked: 0 } })), cumulative: timeline.cumulative,
     guidedCoverage, whatPractised, strengths, needsPractice, completedLevels: [...completionCounts].map(([title, count]) => ({ title, count })).slice(0, 8),
     recommendations, aiAdvice, insightSource: aiAdvice.length ? 'recorded evidence + optional generic AI suggestions' : 'recorded evidence',
-    notes: 'Correct-answer rate uses saved scored attempts, not an acoustic pronunciation or mastery score. Topic evidence is limited to recorded curriculum activities. Foreground learning time is a 30-second estimate for measured Class 1–10 lesson pages; earlier, offline and KG time is not backfilled. An unmeasured learner is not a learner who spent zero time.',
+    notes: 'Correct-answer rate uses saved scored attempts, not an acoustic pronunciation or mastery score. Topic evidence is limited to recorded curriculum activities. Lesson time is a foreground estimate from signed 30-second heartbeats. Recorded voice-session time is separate and may overlap lesson time; neither is historical total study time. Activity events are not scored answers. Earlier, offline and KG lesson time cannot be reconstructed.',
   }
 }
 

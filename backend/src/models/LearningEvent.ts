@@ -11,6 +11,7 @@ export const LEARNING_EVENT_TYPES = [
   'voice_session_started',
   'voice_session_completed',
   'speaking_attempt',
+  'spoken_step_acknowledged',
   'pronunciation_attempt',
   'login',
   'logout',
