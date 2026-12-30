@@ -1,21 +1,14 @@
-# Class 5 / Level 02 — Descriptive Vocabulary
+# Class 5 · Level 2 — Health and the Doctor (`spoken-v2-g05-l02`)
 
-**Code:** `g05-l02` · **Design:** Treasure Cove · **Status:** draft
+Production-ready CEFR A2 spoken English classroom for Class 5 students (Maharashtra English Speaking Syllabus, 16 sessions, 4 weeks, 10–12 min/session).
 
-- `LevelExperience.tsx` — staff-only visual design prototype. Never directly route students here.
-- `config.ts` — grade-specific objectives, theme, animation mood, audio policy, and resume behavior.
-- `activities.ts` — real approved activities (empty until authored); ideas do not count as activities.
-- `interactions.ts` — available voice/touch/corrective-feedback modes.
-- `assets.json` — references to approved media; never add dead placeholder URLs.
-- `index.ts` — exports used by the lazy-loaded 110-level registry.
+## Architecture
+- **Curriculum JSON & Evaluator:** `backend/src/curriculum/spoken-v2/health-and-doctor.json` & `health-and-doctor.ts`
+- **Progress & Backend-Enforced Level 1 → 2 → 3 Unlocking:** `backend/src/services/health-doctor-practice.ts` + `backend/src/models/Progress.ts` (`healthDoctorPractice`, `healthDoctorReview`)
+- **Voice & AI Routes:** `backend/src/routes/spoken-v2-health-doctor.routes.ts` mounted at `/spoken-v2-staff-voice/health-and-doctor` and `/spoken-v2-student/health-and-doctor`
+- **Classroom UI (teacher/student parity):** `HealthDoctorClassroom.tsx`, `HealthSceneStage.tsx`, `health-doctor.module.css` (reuses `JulieGardenActor` without `fullBody=true` so real transparent WebM animations play, and reuses `SmartMicDock` for 8-state hands-free auto-mic + live sentence blanks)
+- **Student Route:** `/student/health-and-doctor` (locked until Level 1 — Describing People — is completed in MongoDB `test`)
+- **Publisher Script:** `backend/src/scripts/publish-health-doctor.ts` (dry-run default, `--publish`, `--rollback`)
 
-## Authoring workflow
-
-1. Verify the official syllabus and update `config.syllabus` with school-approved outcomes; set `syllabusVerified` only after review.
-2. Build real prompts, answer rubrics, and follow-up hints in `activities.ts` using the shared activity engine. Keep activities empty until end-to-end tests exist.
-3. Store optimized per-level art/media in `client/public/lessons/class-05/level-02/`; register real paths in `assets.json`.
-4. Use the existing Azure/Groq/STT backend providers; static clips may use S3, while spontaneous corrections are uncached.
-5. Preview via `/school/curriculum-studio/5/2`; test microphone, playback, reduced motion, student resume, and permission boundaries.
-6. Publish only using authorized existing DB publication workflow after approval. Do not set `studentPlayable: true` merely to make the preview look complete.
-
-This is an intentionally blank level workspace. The student route must not expose it until approved.
+## Safety
+All clinic scenarios are strictly fictional and educational. The deterministic evaluator and Qwen system prompt forbid real diagnoses, medication names, or dosages. Transcript-only evaluation marks pronunciation as `unverified`.

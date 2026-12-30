@@ -21,8 +21,9 @@ export async function fetchPriya(endpoint:'/health'|'/v1/tts',options:RequestIni
  const origin=priyaOrigin(config)
  try{return await request(origin+endpoint,{...options,redirect:'error'})}
  catch(error){
+  const name=(error as {name?:unknown})?.name
   const cause=(error as {cause?:{code?:unknown}})?.cause?.code
-  const code=typeof cause==='string'&&/^[A-Z0-9_]+$/.test(cause)?' ('+cause+')':''
-  throw Error('Priya '+endpoint+' unreachable'+code+'. Check the configured TTS service, health endpoint and network; generation is not a Git operation.')
+  const reason=name==='TimeoutError'||name==='AbortError'?' (TIMEOUT)':typeof cause==='string'&&/^[A-Z0-9_]+$/.test(cause)?' ('+cause+')':''
+  throw Error('Priya '+endpoint+' '+ (reason===' (TIMEOUT)'?'timed out':'unreachable') +reason+'. Check the configured TTS service, health endpoint and network; generation is not a Git operation.')
  }
 }

@@ -2,6 +2,7 @@ import StoryPreview from '@/features/lessons/grades/class-06/level-01/LevelExper
 import MarketPreview from '@/features/lessons/grades/class-04/level-02/LevelExperience'
 import LikesPreview from '@/features/lessons/grades/class-04/level-01/LevelExperience'
 import DescribingPeoplePreview from '@/features/lessons/grades/class-05/level-01/LevelExperience'
+import HealthDoctorPreview from '@/features/lessons/grades/class-05/level-02/LevelExperience'
 import { ToysPreview } from '@/features/lessons/grades/class-02/level-03/ToysPreview'
 import { HomePreview } from '@/features/lessons/grades/class-02/level-02/HomePreview'
 import { GreetingsPreview } from '@/features/lessons/grades/class-02/level-01/GreetingsPreview'
@@ -35,8 +36,12 @@ export default async function SpokenStoryPage({ params, searchParams }: RoutePro
 
   if (id === 'spoken-v2-g06-l01') return <StoryPreview division={division} />
   if (id === 'spoken-v2-g04-l02') return <MarketPreview division={division} />
-  const lesson = id === 'spoken-v2-g04-l01'
-    ? <LikesPreview division={division} />
+  const lesson = id === 'spoken-v2-g05-l02'
+    ? <HealthDoctorPreview division={division} />
+    : id === 'spoken-v2-g05-l01'
+      ? <DescribingPeoplePreview division={division} />
+      : id === 'spoken-v2-g04-l01'
+        ? <LikesPreview division={division} />
     : id === 'spoken-v2-g02-l03'
       ? <ToysPreview />
       : id === 'spoken-v2-g02-l02'

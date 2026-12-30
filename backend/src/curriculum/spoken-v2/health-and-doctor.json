@@ -1,0 +1,914 @@
+{
+  "levelId": "spoken-v2-g05-l02",
+  "address": "g05-l02",
+  "revision": "c5-l02-v1",
+  "grade": 5,
+  "level": 2,
+  "term": 1,
+  "cefr": "A2",
+  "marathiSupport": "low",
+  "recommendedMinutes": "10-12",
+  "sessionsPerWeek": 4,
+  "unitWeeks": 4,
+  "totalSessions": 16,
+  "safetyNote": "All medical scenarios are strictly fictional and educational. Never provide real diagnoses, medication doses, or personalized treatment advice.",
+  "theme": {
+    "name": "Wellness Clinic Adventure",
+    "world": "Wellness Clinic",
+    "palette": {
+      "turquoise": "#14B8A6",
+      "sky": "#0EA5E9",
+      "sunshine": "#FACC15",
+      "coral": "#F97316",
+      "emerald": "#10B981",
+      "purple": "#8B5CF6",
+      "ink": "#0F172A"
+    }
+  },
+  "coreVocabulary": [
+    {
+      "word": "headache",
+      "syllables": ["HEAD", "ache"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "An ache or pain inside your head.",
+      "meaningMr": "डोकेदुखी.",
+      "meaningHi": "सिरदर्द.",
+      "example": "I have a headache today, so I told my parent and teacher.",
+      "misunderstandingHint": "Use 'have a headache' (not 'I am headache').",
+      "objectId": "thermometer"
+    },
+    {
+      "word": "cough",
+      "syllables": ["cough"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "Pushing air out of your throat suddenly with a sound.",
+      "meaningMr": "खोकला.",
+      "meaningHi": "खाँसी.",
+      "example": "Kabir has a cough, so he covers his mouth politely.",
+      "misunderstandingHint": "Remember 'gh' sounds like /f/: say 'koff'.",
+      "objectId": "first-aid-kit"
+    },
+    {
+      "word": "fever",
+      "syllables": ["FE", "ver"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "When your body feels unusually warm or hot because you are unwell.",
+      "meaningMr": "ताप.",
+      "meaningHi": "बुख़ार.",
+      "example": "Nurse Kavya checks the thermometer to see if the character has a fever.",
+      "misunderstandingHint": "Say 'I have a fever' — pair it with 'have a'.",
+      "objectId": "thermometer"
+    },
+    {
+      "word": "pain",
+      "syllables": ["pain"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "An uncomfortable hurting feeling in a part of the body.",
+      "meaningMr": "वेदना / दुखणे.",
+      "meaningHi": "दर्द.",
+      "example": "Aditya has a little pain in his ankle after running.",
+      "misunderstandingHint": "Clear 'P' sound at the start of 'pain'!",
+      "objectId": "first-aid-kit"
+    },
+    {
+      "word": "medicine",
+      "syllables": ["MED", "i", "cine"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "Something a doctor or parent gives to help someone feel better.",
+      "meaningMr": "औषध.",
+      "meaningHi": "दवा.",
+      "example": "Only take medicine when a doctor and trusted adult approve it.",
+      "misunderstandingHint": "Always remind learners: never choose or take medicine alone.",
+      "objectId": "medicine-kit"
+    },
+    {
+      "word": "prescription",
+      "syllables": ["pre", "SCRIP", "tion"],
+      "stressIndex": 1,
+      "partOfSpeech": "noun",
+      "meaningEn": "A written note from a doctor listing approved care or medicine.",
+      "meaningMr": "डॉक्टरांनी लिहून दिलेली चिठ्ठी (प्रिस्क्रिप्शन).",
+      "meaningHi": "डॉक्टर की पर्ची (प्रिस्क्रिप्शन).",
+      "example": "Dr. Arjun writes a prescription for the fictional patient's parent.",
+      "misunderstandingHint": "Stress the middle beat: pre-SCRIP-tion.",
+      "objectId": "prescription-sheet"
+    },
+    {
+      "word": "patient",
+      "syllables": ["PA", "tient"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "A person visiting a doctor or nurse for care.",
+      "meaningMr": "रुग्ण (डॉक्टरांकडे तपासणीसाठी आलेली व्यक्ती).",
+      "meaningHi": "मरीज़ / रोगी.",
+      "example": "The patient listens carefully and answers the doctor's questions.",
+      "misunderstandingHint": "Pronounce 'PA-shent' — 'ti' sounds like /sh/.",
+      "objectId": "stethoscope"
+    },
+    {
+      "word": "rest",
+      "syllables": ["rest"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "Quiet relaxing time or sleep so the body recovers.",
+      "meaningMr": "विश्रांती.",
+      "meaningHi": "आराम.",
+      "example": "You should take rest and drink clean water when tired.",
+      "misunderstandingHint": "Use 'take rest' or 'get some rest'.",
+      "objectId": "water-bottle"
+    },
+    {
+      "word": "injection",
+      "syllables": ["in", "JEC", "tion"],
+      "stressIndex": 1,
+      "partOfSpeech": "noun",
+      "meaningEn": "A quick care step given by a trained doctor or nurse with a tiny needle.",
+      "meaningMr": "इंजेक्शन (लस किंवा औषध देण्याची पद्धत).",
+      "meaningHi": "इंजेक्शन / टीका.",
+      "example": "A trained nurse gives a quick, gentle injection when the doctor recommends it.",
+      "misunderstandingHint": "Keep the tone calm, reassuring, and respectful.",
+      "objectId": "first-aid-kit"
+    },
+    {
+      "word": "hospital",
+      "syllables": ["HOS", "pi", "tal"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "A large place where doctors and nurses care for people.",
+      "meaningMr": "रुग्णालय / दवाखाना.",
+      "meaningHi": "अस्पताल.",
+      "example": "A friendly hospital has clean rooms, helpful nurses, and caring doctors.",
+      "misunderstandingHint": "Stress the first syllable: HOS-pi-tal.",
+      "objectId": "stethoscope"
+    }
+  ],
+  "extendedVocabulary": [
+    { "word": "thermometer", "syllables": ["ther", "MOM", "e", "ter"], "stressIndex": 1, "meaningEn": "A tool that measures body temperature.", "meaningMr": "तापमापक.", "meaningHi": "थर्मामीटर." },
+    { "word": "stethoscope", "syllables": ["STETH", "o", "scope"], "stressIndex": 0, "meaningEn": "A tool doctors use to listen to heartbeat and breathing.", "meaningMr": "स्टेथॉस्कोप.", "meaningHi": "स्टेथोस्कोप." },
+    { "word": "clinic", "syllables": ["CLIN", "ic"], "stressIndex": 0, "meaningEn": "A smaller friendly place to see a doctor.", "meaningMr": "दवाखाना / क्लिनिक.", "meaningHi": "क्लिनिक." },
+    { "word": "symptom", "syllables": ["SYMP", "tom"], "stressIndex": 0, "meaningEn": "A sign showing how you feel, like a cough or fever.", "meaningMr": "लक्षण.", "meaningHi": "लक्षण." },
+    { "word": "advice", "syllables": ["ad", "VICE"], "stressIndex": 1, "meaningEn": "A helpful suggestion about what to do.", "meaningMr": "सल्ला.", "meaningHi": "सलाह." },
+    { "word": "water", "syllables": ["WA", "ter"], "stressIndex": 0, "meaningEn": "Clean drinking water that keeps you healthy.", "meaningMr": "पाणी.", "meaningHi": "पानी." },
+    { "word": "healthy", "syllables": ["HEALTH", "y"], "stressIndex": 0, "meaningEn": "Feeling strong, well, and full of energy.", "meaningMr": "निरोगी.", "meaningHi": "स्वस्थ." },
+    { "word": "appointment", "syllables": ["ap", "POINT", "ment"], "stressIndex": 1, "meaningEn": "A planned time to meet the doctor.", "meaningMr": "भेटीची वेळ.", "meaningHi": "मिलने का समय." }
+  ],
+  "characters": [
+    {
+      "id": "dr-arjun",
+      "name": "Dr. Arjun",
+      "role": "doctor",
+      "image": "/lessons/class-05/level-02/char-dr-arjun.webp",
+      "accentColor": "#0EA5E9",
+      "bio": "Dr. Arjun is a calm, friendly doctor who listens patiently and explains care clearly."
+    },
+    {
+      "id": "nurse-kavya",
+      "name": "Nurse Kavya",
+      "role": "nurse",
+      "image": "/lessons/class-05/level-02/char-nurse-kavya.webp",
+      "accentColor": "#14B8A6",
+      "bio": "Nurse Kavya welcomes every student warmly and carries the bright first-aid kit."
+    },
+    {
+      "id": "riya",
+      "name": "Riya",
+      "role": "student",
+      "image": "/lessons/class-05/level-01/char-riya.webp",
+      "accentColor": "#F97316",
+      "bio": "Riya is practising polite doctor–patient conversations."
+    },
+    {
+      "id": "kabir",
+      "name": "Kabir",
+      "role": "student",
+      "image": "/lessons/class-05/level-01/char-kabir.webp",
+      "accentColor": "#EAB308",
+      "bio": "Kabir remembers to wash his hands and cover his mouth when coughing."
+    },
+    {
+      "id": "aditya",
+      "name": "Aditya",
+      "role": "student",
+      "image": "/lessons/class-05/level-01/char-aditya.webp",
+      "accentColor": "#10B981",
+      "bio": "Aditya drinks plenty of water and takes rest when feeling tired."
+    },
+    {
+      "id": "aarav",
+      "name": "Aarav",
+      "role": "student",
+      "image": "/lessons/class-05/level-02/char-aarav.webp",
+      "accentColor": "#3B82F6",
+      "bio": "Aarav asks clear questions to understand healthy habits."
+    },
+    {
+      "id": "meera",
+      "name": "Meera",
+      "role": "student",
+      "image": "/lessons/class-05/level-02/char-meera.webp",
+      "accentColor": "#EC4899",
+      "bio": "Meera likes sharing helpful wellness reminders with her friends."
+    },
+    {
+      "id": "anaya",
+      "name": "Anaya",
+      "role": "student",
+      "image": "/lessons/class-05/level-02/char-anaya.webp",
+      "accentColor": "#8B5CF6",
+      "bio": "Anaya speaks clearly and politely during clinic role-play."
+    }
+  ],
+  "objects": [
+    { "id": "stethoscope", "label": "Stethoscope", "image": "/lessons/class-05/level-02/obj-stethoscope.webp" },
+    { "id": "thermometer", "label": "Thermometer", "image": "/lessons/class-05/level-02/obj-thermometer.webp" },
+    { "id": "prescription-sheet", "label": "Prescription", "image": "/lessons/class-05/level-02/obj-prescription.webp" },
+    { "id": "first-aid-kit", "label": "First-Aid Kit", "image": "/lessons/class-05/level-02/obj-first-aid-kit.webp" }
+  ],
+  "scenes": {
+    "health-entrance": {
+      "label": "School Health Centre",
+      "landscape": "/lessons/class-05/level-02/bg-health-entrance-landscape.webp",
+      "portrait": "/lessons/class-05/level-02/bg-health-entrance-portrait.webp"
+    },
+    "reception-area": {
+      "label": "Reception & Waiting Area",
+      "landscape": "/lessons/class-05/level-02/bg-reception-landscape.webp",
+      "portrait": "/lessons/class-05/level-02/bg-reception-portrait.webp"
+    },
+    "consultation-room": {
+      "label": "Doctor's Consultation Room",
+      "landscape": "/lessons/class-05/level-02/bg-consultation-landscape.webp",
+      "portrait": "/lessons/class-05/level-02/bg-consultation-portrait.webp"
+    },
+    "health-classroom": {
+      "label": "Health Education Room",
+      "landscape": "/lessons/class-05/level-02/bg-health-classroom-landscape.webp",
+      "portrait": "/lessons/class-05/level-02/bg-health-classroom-portrait.webp"
+    },
+    "pronunciation-studio": {
+      "label": "Pronunciation Practice Studio",
+      "landscape": "/lessons/class-05/level-02/bg-pronunciation-studio-landscape.webp",
+      "portrait": "/lessons/class-05/level-02/bg-pronunciation-studio-portrait.webp"
+    },
+    "celebration-stage": {
+      "label": "Assessment & Celebration Stage",
+      "landscape": "/lessons/class-05/level-02/bg-celebration-landscape.webp",
+      "portrait": "/lessons/class-05/level-02/bg-celebration-portrait.webp"
+    }
+  },
+  "pronunciationLab": {
+    "pSounds": {
+      "symbol": "/p/",
+      "label": "Crisp P Sound (gentle puff of air)",
+      "tipEn": "Press both lips together lightly and release a crisp puff of air: patient, pain, prescription.",
+      "tipHi": "दोनों होंठ हल्के से जोड़कर हवा की हल्की फुहार के साथ बोलो: patient, pain, prescription।",
+      "tipMr": "दोन्ही ओठ हलकेच जोडून हवेच्या झटक्याने स्पष्ट म्हणा: patient, pain, prescription.",
+      "words": ["patient", "pain", "prescription", "pill", "please"]
+    },
+    "tkSounds": {
+      "symbol": "/t/ & /k/",
+      "label": "Clear T and K Sounds",
+      "tipEn": "Tap your tongue behind your upper teeth for /t/ and lift the back of your tongue for /k/.",
+      "tipHi": "/t/ के लिए जीभ की नोक दाँतों के पीछे और /k/ के लिए जीभ के पिछले हिस्से से साफ़ आवाज़ निकालो।",
+      "tipMr": "/t/ साठी जीभ वरच्या दातांच्या मागे आणि /k/ साठी स्पष्ट क आवाज काढा.",
+      "words": ["take", "rest", "cough", "clinic", "hospital", "doctor"]
+    }
+  },
+  "assessmentRubric": {
+    "scale": "1-4",
+    "passThreshold": { "pronunciation": 3, "vocabulary": 3 },
+    "pronunciationEvidencePolicy": "unverified-without-acoustic-scorer",
+    "dimensions": [
+      { "id": "pronunciation", "label": "Pronunciation Clarity", "criteria": "Clear /p/, /t/, /k/ sounds and natural sentence rhythm. Regional accents respected.", "requiresAudioScorer": true },
+      { "id": "fluency", "label": "Fluency", "criteria": "Smooth doctor–patient conversation without excessive restarts.", "requiresAudioScorer": false },
+      { "id": "vocabulary", "label": "Vocabulary Usage", "criteria": "Accurate use of core words (headache, cough, fever, pain, medicine, prescription, patient, rest, injection, hospital).", "requiresAudioScorer": false },
+      { "id": "grammar", "label": "Grammar Accuracy", "criteria": "Accurate use of 'I have…', 'You should…', and polite clinic questions.", "requiresAudioScorer": false }
+    ]
+  },
+  "sessions": [
+    {
+      "id": "spoken-v2-g05-l02-s01",
+      "order": 1,
+      "week": 1,
+      "phase": "learn",
+      "title": "Welcome to the Health Centre",
+      "scene": "health-entrance",
+      "mode": "conversation",
+      "turnProfile": "short-sentence",
+      "characters": ["dr-arjun", "nurse-kavya"],
+      "objects": ["first-aid-kit", "stethoscope"],
+      "coreWords": ["hospital", "patient", "medicine"],
+      "extendedWords": ["clinic"],
+      "grammarTarget": "Introducing a place & people (This is…, They help…)",
+      "pronunciationFocus": "Clear H in HOS-pi-tal and P in PA-tient",
+      "objective": "Meet Dr. Arjun and Nurse Kavya at the school health centre and explain who helps patients.",
+      "teacherPrompt": {
+        "en": "Hello dear student, and welcome warmly to our cheerful School Health Centre! I am so glad you are here with me today. Please meet Dr. Arjun and Nurse Kavya, who always take gentle care of everyone. Whenever you feel ready, could you kindly tell me in one polite sentence who helps a patient at a hospital?",
+        "hi": "हमारे स्कूल हेल्थ सेंटर में स्वागत है! डॉ. अर्जुन और नर्स काव्या से मिलो। एक वाक्य में बताओ, अस्पताल में मरीज़ की मदद कौन करता है?",
+        "mr": "आपल्या शाळेच्या आरोग्य केंद्रात स्वागत! डॉ. अर्जुन आणि नर्स काव्या यांना भेट. एका वाक्यात सांग, रुग्णालयात रुग्णाची मदत कोण करते?"
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "A ___ helps the ___ at the hospital.",
+      "demoSentence": "A doctor helps the patient at the hospital.",
+      "hints": [
+        "Look at Dr. Arjun and Nurse Kavya in the health centre.",
+        "Start with: A doctor helps the ___.",
+        "Try using: doctor, nurse, patient, hospital.",
+        "Listen: A doctor helps the patient at the hospital."
+      ],
+      "acceptance": {
+        "minWords": 4,
+        "requiredAnyVocab": ["doctor", "nurse", "patient", "hospital", "help", "helps", "clinic"],
+        "preferredGrammar": ["helps"],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "greeting"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s02",
+      "order": 2,
+      "week": 1,
+      "phase": "learn",
+      "title": "Common symptoms and vocabulary",
+      "scene": "reception-area",
+      "mode": "visual_vocabulary",
+      "turnProfile": "short-sentence",
+      "characters": ["nurse-kavya", "riya", "kabir"],
+      "objects": ["thermometer", "first-aid-kit"],
+      "coreWords": ["headache", "cough", "fever", "pain"],
+      "extendedWords": ["symptom", "thermometer"],
+      "grammarTarget": "Naming symptoms clearly",
+      "pronunciationFocus": "Clear /f/ in cough & stress in HEAD-ache, FE-ver",
+      "objective": "Identify and say common fictional symptoms: headache, cough, fever, and pain.",
+      "teacherPrompt": {
+        "en": "Thank you for coming along to our sunny Reception Area! Here, we are gently learning helpful words for common symptoms: headache, cough, fever, and pain. Please take your time and listen carefully to how each word sounds. When you are ready, would you kindly use any two of those symptom words in a clear English sentence?",
+        "hi": "रिसेप्शन में हम लक्षणों के शब्द सीख रहे हैं: headache, cough, fever और pain। एक वाक्य में कोई दो शब्द बोलो।",
+        "mr": "स्वागत कक्षात आपण लक्षणांचे शब्द शिकत आहोत: headache, cough, fever आणि pain. कोणत्याही दोन शब्दांचे वाक्य सांग."
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "The character has a ___ and a ___.",
+      "demoSentence": "The character has a headache and a cough.",
+      "hints": [
+        "Pick any two words: headache, cough, fever, pain.",
+        "Try: The character has a ___ and a ___.",
+        "Say 'koff' for cough and 'FE-ver' for fever.",
+        "Listen: Riya has a headache and a cough."
+      ],
+      "acceptance": {
+        "minWords": 4,
+        "requiredAnyVocab": ["headache", "cough", "fever", "pain", "symptom"],
+        "preferredGrammar": ["has"],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "pointing"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s03",
+      "order": 3,
+      "week": 1,
+      "phase": "learn",
+      "title": "Explaining how you feel",
+      "scene": "reception-area",
+      "mode": "conversation",
+      "turnProfile": "short-sentence",
+      "characters": ["kabir", "nurse-kavya"],
+      "objects": ["thermometer", "stethoscope"],
+      "coreWords": ["fever", "headache", "rest", "patient"],
+      "extendedWords": ["symptom"],
+      "grammarTarget": "I feel… / He feels…",
+      "pronunciationFocus": "Gentle phrasing and clear vowels",
+      "objective": "Use 'feel' politely to describe how a fictional patient feels before seeing the doctor.",
+      "teacherPrompt": {
+        "en": "You are doing wonderfully! Now let us gently pretend that you are Kabir, politely checking in with Nurse Kavya at the desk. Kabir feels tired and a little warm today. Take a soft breath, and please show me how you would kindly and politely explain how he feels in English.",
+        "hi": "मान लो तुम कबीर हो और नर्स काव्या को बता रहे हो कि वह थका हुआ महसूस कर रहा है। विनम्रता से कैसे बताओगे?",
+        "mr": "समज तू कबीर आहेस आणि नर्स काव्या यांना सांगत आहेस की त्याला थकल्यासारखे वाटत आहे. नम्रपणे कसे सांगशील?"
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "I feel ___ because I have a ___.",
+      "demoSentence": "I feel tired because I have a fever.",
+      "hints": [
+        "Use 'I feel…' to describe the fictional scene.",
+        "Try: I feel tired because I have a ___.",
+        "You can mention fever, headache, or needing rest.",
+        "Listen: I feel unwell because I have a headache."
+      ],
+      "acceptance": {
+        "minWords": 4,
+        "requiredAnyVocab": ["feel", "tired", "unwell", "sick", "warm", "fever", "headache", "cough", "pain", "rest"],
+        "preferredGrammar": ["feel"],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "speaking"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s04",
+      "order": 4,
+      "week": 1,
+      "phase": "learn",
+      "title": "Building sentences with “I have…”",
+      "scene": "consultation-room",
+      "mode": "sentence",
+      "turnProfile": "conversational",
+      "characters": ["dr-arjun", "riya"],
+      "objects": ["thermometer", "prescription-sheet"],
+      "coreWords": ["headache", "cough", "fever", "pain"],
+      "extendedWords": ["symptom"],
+      "grammarTarget": "I have a + symptom (headache/cough/fever/pain)",
+      "pronunciationFocus": "Link 'I have a…' smoothly",
+      "objective": "Form complete 'I have a…' sentences accurately for fictional symptoms.",
+      "teacherPrompt": {
+        "en": "Welcome inside Dr. Arjun's calm consultation room! Today we are practising a very useful and polite sentence pattern: I have a… Remember, we say I have a headache, not I am headache. Please imagine a friendly story character visiting our clinic, and kindly tell me what symptom they have using I have.",
+        "hi": "डॉ. अर्जुन के कमरे में 'I have…' का अभ्यास करें। एक काल्पनिक पात्र के लक्षण 'I have' से बताओ।",
+        "mr": "डॉ. अर्जुन यांच्या खोलीत 'I have…' चा सराव करूया. एका काल्पनिक पात्राचे लक्षण 'I have' वापरून सांग."
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "Excuse me doctor, I have a ___.",
+      "demoSentence": "Excuse me doctor, I have a headache and a cough.",
+      "hints": [
+        "Always start with 'I have…'.",
+        "Try: Excuse me doctor, I have a ___.",
+        "Add a symptom word: headache, cough, fever, or pain.",
+        "Listen: I have a fever and a little pain in my arm."
+      ],
+      "acceptance": {
+        "minWords": 4,
+        "requiredAnyVocab": ["headache", "cough", "fever", "pain"],
+        "preferredGrammar": ["have"],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "modeling"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s05",
+      "order": 5,
+      "week": 2,
+      "phase": "use",
+      "title": "Asking questions about symptoms",
+      "scene": "consultation-room",
+      "mode": "conversation",
+      "turnProfile": "conversational",
+      "characters": ["dr-arjun", "aditya"],
+      "objects": ["stethoscope", "thermometer"],
+      "coreWords": ["fever", "cough", "headache", "pain"],
+      "extendedWords": ["symptom"],
+      "grammarTarget": "Polite questions (Do you have…? / Where is the pain?)",
+      "pronunciationFocus": "Rising tone on yes/no questions",
+      "objective": "Ask one or two polite questions a doctor or nurse might ask a fictional patient.",
+      "teacherPrompt": {
+        "en": "Thank you so much for speaking with such kindness! Now let us switch roles for a moment, and you can pretend to be a caring clinic helper. Imagine a fictional classmate has just sat down politely. What gentle, polite question would you kindly ask them about their symptoms?",
+        "hi": "अब भूमिका बदलो! मरीज़ से उसके लक्षण पूछने के लिए कौन-सा विनम्र प्रश्न पूछोगे?",
+        "mr": "आता भूमिका बदला! रुग्णाच्या लक्षणांबद्दल तू कोणता नम्र प्रश्न विचारशील?"
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "Do you have a ___ or any ___?",
+      "demoSentence": "Do you have a fever or a headache today?",
+      "hints": [
+        "Start a polite question with 'Do you have…?' or 'Where does it…?'",
+        "Try: Do you have a ___?",
+        "Mention fever, cough, headache, or pain.",
+        "Listen: Do you have a cough? When did it start?"
+      ],
+      "acceptance": {
+        "minWords": 4,
+        "requiredAnyVocab": ["fever", "cough", "headache", "pain", "feel", "how", "where", "when"],
+        "preferredGrammar": ["do you", "have"],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "teaching"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s06",
+      "order": 6,
+      "week": 2,
+      "phase": "use",
+      "title": "Understanding a doctor's questions",
+      "scene": "consultation-room",
+      "mode": "conversation",
+      "turnProfile": "conversational",
+      "characters": ["dr-arjun", "riya"],
+      "objects": ["prescription-sheet", "stethoscope"],
+      "coreWords": ["patient", "fever", "medicine", "prescription"],
+      "extendedWords": ["appointment"],
+      "grammarTarget": "Answering duration & detail questions clearly",
+      "pronunciationFocus": "Stress in pre-SCRIP-tion",
+      "objective": "Understand Dr. Arjun's question and reply with clear fictional symptom details.",
+      "teacherPrompt": {
+        "en": "Dr. Arjun always listens so patiently, and now he asks our fictional patient a very kind question: How long has the cough lasted, and do you have a fever? Take all the time you need, and please give a clear, polite answer just like a thoughtful Class 5 learner.",
+        "hi": "डॉ. अर्जुन पूछते हैं: 'खाँसी कब से है और क्या बुख़ार है?' काल्पनिक मरीज़ बनकर साफ़ जवाब दो!",
+        "mr": "डॉ. अर्जुन विचारतात: 'खोकला केव्हापासून आहे आणि ताप आहे का?' काल्पनिक रुग्ण बनून स्पष्ट उत्तर दे!"
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "I have had it since ___, and I ___ a fever.",
+      "demoSentence": "I have had a cough since yesterday, and I do not have a fever.",
+      "hints": [
+        "Answer both parts: when it started, and whether there is a fever.",
+        "Try: I have had it since yesterday.",
+        "Add: I have a fever / I do not have a fever.",
+        "Listen: It started this morning, and I have a mild headache."
+      ],
+      "acceptance": {
+        "minWords": 5,
+        "requiredAnyVocab": ["yesterday", "morning", "today", "cough", "fever", "headache", "days", "since"],
+        "preferredGrammar": ["have"],
+        "independent": false,
+        "maxSentencesHint": 3
+      },
+      "julieCue": "listening"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s07",
+      "order": 7,
+      "week": 2,
+      "phase": "use",
+      "title": "Giving simple advice using “You should…”",
+      "scene": "health-classroom",
+      "mode": "sentence",
+      "turnProfile": "conversational",
+      "characters": ["dr-arjun", "nurse-kavya", "aditya"],
+      "objects": ["prescription-sheet", "first-aid-kit"],
+      "coreWords": ["rest", "medicine", "prescription", "injection"],
+      "extendedWords": ["advice", "water"],
+      "grammarTarget": "You should + base verb (general safe advice only)",
+      "pronunciationFocus": "Silent 'l' in should",
+      "objective": "Give safe, general educational advice using 'You should…' without naming medication doses.",
+      "teacherPrompt": {
+        "en": "That was lovely listening! Now let us learn a very helpful and respectful pattern: You should… Remember, in our English classroom we only share safe, general habits, never real medicine doses. Kindly tell me what safe and caring advice Dr. Arjun would give a tired fictional student using You should.",
+        "hi": "'You should…' का अभ्यास करें। थके हुए काल्पनिक छात्र को डॉ. अर्जुन कौन-सी सामान्य सुरक्षित सलाह देंगे?",
+        "mr": "'You should…' शिकूया. थकलेल्या काल्पनिक विद्यार्थ्याला डॉ. अर्जुन कोणता सुरक्षित सल्ला देतील?"
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "You should ___ and ___.",
+      "demoSentence": "You should take rest and drink plenty of water.",
+      "hints": [
+        "Use safe general ideas like rest, water, or talking to a parent.",
+        "Start with: You should ___.",
+        "Try: take rest, drink clean water, see a doctor.",
+        "Remember: never suggest specific medicine amounts!"
+      ],
+      "acceptance": {
+        "minWords": 4,
+        "requiredAnyVocab": ["rest", "water", "sleep", "doctor", "adult", "parent", "should", "care"],
+        "preferredGrammar": ["should"],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "encouraging"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s08",
+      "order": 8,
+      "week": 2,
+      "phase": "use",
+      "title": "Healthy everyday habits",
+      "scene": "health-classroom",
+      "mode": "conversation",
+      "turnProfile": "multi-sentence",
+      "characters": ["kabir", "meera", "aditya"],
+      "objects": ["first-aid-kit"],
+      "coreWords": ["rest", "hospital", "cough"],
+      "extendedWords": ["healthy", "water"],
+      "grammarTarget": "Connected advice & habits with and / because",
+      "pronunciationFocus": "Stress in HEALTH-y and WA-ter",
+      "objective": "Share two or three healthy everyday habits using 'should' and 'because'.",
+      "teacherPrompt": {
+        "en": "Welcome to our bright Health Education Room! You are learning so gracefully today. Could you kindly share two healthy everyday habits that students can follow to stay well, and gently explain why they help using the word because?",
+        "hi": "हेल्थ एजुकेशन रूम में बताओ कि रोज़ कौन-सी दो अच्छी आदतें अपनानी चाहिए और क्यों!",
+        "mr": "आरोग्य शिक्षण खोलीत रोजच्या दोन चांगल्या सवयी आणि त्या का उपयुक्त आहेत ते सांग!"
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "We should ___ because ___.",
+      "demoSentence": "We should wash our hands and take good rest because it keeps us healthy.",
+      "hints": [
+        "Think about sleep, washing hands, drinking water, and healthy food.",
+        "Start with: We should ___ because ___.",
+        "Connect two habits using 'and'.",
+        "Listen: We should drink clean water and cover our cough because it helps everyone stay healthy."
+      ],
+      "acceptance": {
+        "minWords": 6,
+        "requiredAnyVocab": ["healthy", "water", "wash", "hands", "rest", "sleep", "fruit", "exercise", "cover", "because"],
+        "preferredGrammar": ["should", "because"],
+        "independent": false,
+        "maxSentencesHint": 3
+      },
+      "julieCue": "speaking"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s09",
+      "order": 9,
+      "week": 3,
+      "phase": "perform",
+      "title": "Pronunciation — P sounds",
+      "scene": "pronunciation-studio",
+      "mode": "listen_repeat",
+      "turnProfile": "short-sentence",
+      "characters": ["dr-arjun", "anaya"],
+      "objects": ["prescription-sheet", "stethoscope"],
+      "coreWords": ["patient", "pain", "prescription"],
+      "extendedWords": ["appointment"],
+      "grammarTarget": "Crisp aspirated /p/ sound in clinic vocabulary",
+      "pronunciationFocus": "Clear P: patient, pain, prescription, please",
+      "objective": "Practise clear /p/ pronunciation in words and a short polite sentence.",
+      "teacherPrompt": {
+        "en": "Welcome to our cheerful Sound Studio! I am proud of how patiently you practise. Today we are enjoying the crisp P sound with a gentle puff of air: patient, pain, and prescription. Take your time, and when you feel ready, please repeat after me politely: Please help the patient read the prescription.",
+        "hi": "साउंड स्टूडियो में स्वागत है! P की साफ़ आवाज़ का अभ्यास करें: patient, pain, prescription। बोलो: Please help the patient read the prescription!",
+        "mr": "साउंड स्टुडिओमध्ये स्वागत! P च्या स्पष्ट आवाजाचा सराव करूया: patient, pain, prescription. बोल: Please help the patient read the prescription!"
+      },
+      "sentenceMode": "demo",
+      "sentenceTemplate": "Please help the patient read the prescription.",
+      "demoSentence": "Please help the patient read the prescription.",
+      "hints": [
+        "Press your lips softly and release a light puff of air for P.",
+        "Practise slowly: pa-tient, pain, pre-scrip-tion.",
+        "Now say the whole sentence smoothly.",
+        "Understandable speech is the goal — keep your natural accent!"
+      ],
+      "acceptance": {
+        "minWords": 3,
+        "requiredAnyVocab": ["patient", "pain", "prescription", "please", "pill"],
+        "preferredGrammar": [],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "modeling"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s10",
+      "order": 10,
+      "week": 3,
+      "phase": "perform",
+      "title": "Pronunciation — T and K sounds",
+      "scene": "pronunciation-studio",
+      "mode": "listen_repeat",
+      "turnProfile": "short-sentence",
+      "characters": ["nurse-kavya", "kabir"],
+      "objects": ["thermometer", "first-aid-kit"],
+      "coreWords": ["cough", "rest", "hospital"],
+      "extendedWords": ["clinic", "thermometer"],
+      "grammarTarget": "Clear /t/ and /k/ sounds in health words",
+      "pronunciationFocus": "Clear T & K: take, rest, cough, clinic, hospital, doctor",
+      "objective": "Practise crisp /t/ and /k/ sounds in everyday health expressions.",
+      "teacherPrompt": {
+        "en": "Well done with your lovely P sounds! Now let us gently practise clear T and K sounds together: take, rest, cough, clinic, and doctor. Listen comfortably and keep your own wonderful natural accent. Please try saying this polite sentence clearly: Take rest after visiting the doctor at the clinic.",
+        "hi": "बहुत अच्छा! अब साफ़ T और K की आवाज़ का अभ्यास करें: take, rest, cough, clinic, doctor। बोलो: Take rest after visiting the doctor at the clinic!",
+        "mr": "छान! आता स्पष्ट T आणि K आवाज सराव करूया: take, rest, cough, clinic, doctor. बोल: Take rest after visiting the doctor at the clinic!"
+      },
+      "sentenceMode": "demo",
+      "sentenceTemplate": "Take rest after visiting the doctor at the clinic.",
+      "demoSentence": "Take rest after visiting the doctor at the clinic.",
+      "hints": [
+        "Listen for the crisp T in take/rest/doctor and K in clinic/cough.",
+        "Say each key word slowly first.",
+        "Now join them into one smooth sentence.",
+        "Take your time and speak clearly!"
+      ],
+      "acceptance": {
+        "minWords": 3,
+        "requiredAnyVocab": ["take", "rest", "cough", "clinic", "hospital", "doctor"],
+        "preferredGrammar": [],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "teaching"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s11",
+      "order": 11,
+      "week": 3,
+      "phase": "perform",
+      "title": "Sentence rhythm and natural speaking",
+      "scene": "pronunciation-studio",
+      "mode": "listen_repeat",
+      "turnProfile": "conversational",
+      "characters": ["riya", "aditya"],
+      "objects": ["stethoscope", "prescription-sheet"],
+      "coreWords": ["headache", "fever", "medicine", "rest"],
+      "extendedWords": ["advice"],
+      "grammarTarget": "Natural stress & pauses in longer sentences",
+      "pronunciationFocus": "Sentence rhythm: I HAVE a HEAD-ache, so I SHOULD take REST.",
+      "objective": "Speak a two-clause health sentence with clear stress and a natural pause.",
+      "teacherPrompt": {
+        "en": "Every English sentence has a gentle, pleasant rhythm. Let us stress the important words softly and pause politely at the comma: I have a HEAD-ache, so I should take REST. Please take a calm breath and say that sentence smoothly in your own friendly voice.",
+        "hi": "वाक्यों की एक सहज लय होती है! ज़रूरी शब्दों पर ज़ोर दो: 'I have a HEAD-ache, so I should take REST.' अब इसे बोलो!",
+        "mr": "वाक्यांना एक नैसर्गिक ताल असतो! मुख्य शब्दांवर भर दे: 'I have a HEAD-ache, so I should take REST.' आता बोल!"
+      },
+      "sentenceMode": "demo",
+      "sentenceTemplate": "I have a HEAD-ache, so I should take REST.",
+      "demoSentence": "I have a headache, so I should take rest.",
+      "hints": [
+        "Pause very briefly after the comma.",
+        "Stress the action words: headache and rest.",
+        "Say it comfortably in your natural voice.",
+        "Remember: clarity matters more than speed!"
+      ],
+      "acceptance": {
+        "minWords": 5,
+        "requiredAnyVocab": ["headache", "fever", "cough", "rest", "should", "medicine"],
+        "preferredGrammar": ["have", "should"],
+        "independent": false,
+        "maxSentencesHint": 2
+      },
+      "julieCue": "modeling"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s12",
+      "order": 12,
+      "week": 3,
+      "phase": "perform",
+      "title": "Guided doctor–patient role-play",
+      "scene": "consultation-room",
+      "mode": "roleplay",
+      "turnProfile": "multi-sentence",
+      "characters": ["dr-arjun", "aarav"],
+      "objects": ["stethoscope", "thermometer", "prescription-sheet"],
+      "coreWords": ["headache", "fever", "medicine", "prescription", "patient", "rest"],
+      "extendedWords": ["advice"],
+      "grammarTarget": "Doctor–patient dialogue (I have… / You should…)",
+      "pronunciationFocus": "Polite tone and crisp /p/, /t/, /k/",
+      "objective": "Role-play both greeting the doctor and explaining a fictional problem with polite advice.",
+      "teacherPrompt": {
+        "en": "Now comes a really fun part — a polite doctor and patient role-play! I will warmly play Dr. Arjun: Good morning! Thank you for coming in today. How may I kindly help you? Whenever you are ready, please describe a fictional symptom and politely ask what safe step you should take.",
+        "hi": "चलो रोल-प्ले करते हैं! मैं डॉ. अर्जुन हूँ: 'Good morning! How can I help you today?' एक काल्पनिक लक्षण बताओ और पूछो कि क्या करना चाहिए।",
+        "mr": "चला रोल-प्ले करूया! मी डॉ. अर्जुन आहे: 'Good morning! How can I help you today?' एक काल्पनिक लक्षण सांग आणि विनम्रपणे सल्ला विचार."
+      },
+      "sentenceMode": "independent",
+      "sentenceTemplate": "Good morning doctor, I have a ___. What should I do?",
+      "demoSentence": "Good morning doctor, I have a headache and a cough. What should I do?",
+      "hints": [
+        "Start politely: Good morning doctor!",
+        "Tell your fictional symptom using 'I have…'.",
+        "Ask: What should I do?",
+        "Listen: Good morning doctor, I have a cough. Should I take rest?"
+      ],
+      "acceptance": {
+        "minWords": 6,
+        "requiredAnyVocab": ["doctor", "headache", "cough", "fever", "pain", "should", "rest", "medicine", "help"],
+        "preferredGrammar": ["have"],
+        "independent": false,
+        "maxSentencesHint": 4
+      },
+      "julieCue": "listening"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s13",
+      "order": 13,
+      "week": 4,
+      "phase": "review",
+      "title": "Describing symptoms in connected sentences",
+      "scene": "consultation-room",
+      "mode": "sentence",
+      "turnProfile": "multi-sentence",
+      "characters": ["nurse-kavya", "meera"],
+      "objects": ["thermometer", "first-aid-kit"],
+      "coreWords": ["headache", "cough", "fever", "pain", "rest"],
+      "extendedWords": ["symptom", "water"],
+      "grammarTarget": "Connecting 3–4 sentences using and, because, so",
+      "pronunciationFocus": "Clear pauses between sentences",
+      "objective": "Describe a fictional patient's symptoms and general safe steps in 3–4 connected sentences.",
+      "teacherPrompt": {
+        "en": "You are becoming such a confident and polite speaker! Now let us connect our ideas smoothly like a story. Kindly look at Meera in our clinic and describe her fictional symptoms along with the safe step she took, using and, so, or because.",
+        "hi": "विचारों को जोड़कर बोलो! मीरा के काल्पनिक लक्षण और सुरक्षित कदम 'and', 'so' या 'because' के साथ बताओ।",
+        "mr": "वाक्ये जोडून बोल! मीराची काल्पनिक लक्षणे आणि तिने घेतलेले सुरक्षित पाऊल 'and', 'so' किंवा 'because' वापरून सांग."
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "Meera has a ___ and a ___, so she told ___ and took ___.",
+      "demoSentence": "Meera has a headache and a cough, so she told her teacher and took rest with clean water.",
+      "hints": [
+        "Mention two symptoms together using 'and'.",
+        "Add what happened next using 'so' or 'because'.",
+        "Keep advice safe: rest, water, tell a trusted adult or doctor.",
+        "Speak freely — brief pauses are totally okay!"
+      ],
+      "acceptance": {
+        "minWords": 8,
+        "requiredAnyVocab": ["headache", "cough", "fever", "pain", "rest", "water", "teacher", "doctor", "nurse", "so", "because"],
+        "preferredGrammar": ["and"],
+        "independent": false,
+        "maxSentencesHint": 4
+      },
+      "julieCue": "pointing"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s14",
+      "order": 14,
+      "week": 4,
+      "phase": "review",
+      "title": "Complete clinic conversation",
+      "scene": "consultation-room",
+      "mode": "roleplay",
+      "turnProfile": "multi-sentence",
+      "characters": ["dr-arjun", "nurse-kavya", "riya"],
+      "objects": ["stethoscope", "thermometer", "prescription-sheet", "first-aid-kit"],
+      "coreWords": ["patient", "fever", "cough", "medicine", "prescription", "rest", "injection", "hospital"],
+      "extendedWords": ["advice", "clinic"],
+      "grammarTarget": "Full clinic turn combining questions, symptoms & safe advice",
+      "pronunciationFocus": "Clear /p/, /t/, /k/ across 4–6 sentences",
+      "objective": "Act out a complete fictional clinic exchange covering greeting, symptom, advice, and thank you.",
+      "teacherPrompt": {
+        "en": "Thank you for trying so sincerely! Let us enjoy a complete, polite clinic conversation together. Please act out our scene with Dr. Arjun and Riya: warmly describe Riya's fictional symptoms, mention the prescription or gentle rest advice, and remember to close politely by saying thank you, doctor.",
+        "hi": "पूरा क्लिनिक संवाद करो! डॉ. अर्जुन और रिया के दृश्य में लक्षण, प्रिस्क्रिप्शन या आराम की सलाह और धन्यवाद बोलो।",
+        "mr": "पूर्ण क्लिनिक संवाद कर! डॉ. अर्जुन आणि रियाच्या दृश्यात लक्षणे, प्रिस्क्रिप्शन किंवा विश्रांतीचा सल्ला आणि धन्यवाद बोल."
+      },
+      "sentenceMode": "guided",
+      "sentenceTemplate": "Riya is a ___ at the ___. She has a ___. Dr. Arjun says you should ___.",
+      "demoSentence": "Riya is a patient at the hospital. She has a cough and a mild fever. Dr. Arjun gives a prescription and says she should take rest and drink water. Thank you doctor!",
+      "hints": [
+        "Include: who the patient is, what symptom they have, and the safe advice.",
+        "Try using words like patient, hospital, prescription, rest, medicine.",
+        "Finish politely with 'Thank you, doctor!'",
+        "You can speak several connected sentences in one turn."
+      ],
+      "acceptance": {
+        "minWords": 12,
+        "requiredAnyVocab": ["patient", "hospital", "clinic", "fever", "cough", "headache", "pain", "prescription", "medicine", "rest", "injection", "should"],
+        "preferredGrammar": ["should", "have"],
+        "independent": false,
+        "maxSentencesHint": 6
+      },
+      "julieCue": "encouraging"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s15",
+      "order": 15,
+      "week": 4,
+      "phase": "review",
+      "title": "Independent speaking challenge",
+      "scene": "celebration-stage",
+      "mode": "conversation",
+      "turnProfile": "assessment",
+      "characters": ["dr-arjun", "kabir"],
+      "objects": ["stethoscope", "prescription-sheet", "first-aid-kit"],
+      "coreWords": ["headache", "cough", "fever", "pain", "medicine", "prescription", "patient", "rest", "injection", "hospital"],
+      "extendedWords": ["healthy", "advice", "water"],
+      "grammarTarget": "Independent 4–6 sentence doctor–patient scenario",
+      "pronunciationFocus": "Clear P, T, K sounds and smooth pacing",
+      "objective": "Independently act out or narrate a fictional doctor–patient visit using minimal hints.",
+      "teacherPrompt": {
+        "en": "Wonderful work reaching your independent speaking challenge! Please take your time with zero rush. Look kindly at Dr. Arjun and Kabir, and in your own words tell me about Kabir's fictional visit to the health centre, including both I have and You should in polite connected sentences.",
+        "hi": "यह तुम्हारी स्वतंत्र चुनौती है! डॉ. अर्जुन और कबीर के दृश्य में लक्षण और 'I have…', 'You should…' के साथ सुरक्षित सलाह बताओ।",
+        "mr": "हे तुझे स्वतंत्र आव्हान आहे! डॉ. अर्जुन आणि कबीरच्या दृश्यात लक्षणे आणि 'I have…', 'You should…' वापरून सुरक्षित सल्ला सांग."
+      },
+      "sentenceMode": "independent",
+      "sentenceTemplate": "",
+      "demoSentence": null,
+      "hints": [
+        "Try narrating the clinic visit in your own words.",
+        "Include a symptom with 'have' and safe advice with 'should'.",
+        "Aim for four to six connected sentences.",
+        "Remember: keep all advice general and educational!"
+      ],
+      "acceptance": {
+        "minWords": 14,
+        "requiredAnyVocab": ["headache", "cough", "fever", "pain", "medicine", "prescription", "patient", "rest", "injection", "hospital", "should"],
+        "preferredGrammar": ["have", "should"],
+        "independent": true,
+        "maxSentencesHint": 6
+      },
+      "julieCue": "listening"
+    },
+    {
+      "id": "spoken-v2-g05-l02-s16",
+      "order": 16,
+      "week": 4,
+      "phase": "review",
+      "title": "Final assessment and celebration",
+      "scene": "celebration-stage",
+      "mode": "assessment",
+      "turnProfile": "assessment",
+      "characters": ["dr-arjun", "nurse-kavya", "riya", "kabir"],
+      "objects": ["stethoscope", "thermometer", "prescription-sheet", "first-aid-kit"],
+      "coreWords": ["headache", "cough", "fever", "pain", "medicine", "prescription", "patient", "rest", "injection", "hospital"],
+      "extendedWords": ["healthy", "advice", "water", "clinic"],
+      "grammarTarget": "Full A2 clinic role-play rubric (5+ core words, 'I have…', 'You should…')",
+      "pronunciationFocus": "Clear P, T, K sounds and sentence rhythm (audio scorer required for verified score)",
+      "objective": "Complete the final doctor–patient speaking check using at least five core words and safe general advice.",
+      "teacherPrompt": {
+        "en": "Heartiest congratulations on reaching our Final Assessment and Celebration Stage! I am truly proud of your kindness, patience, and lovely speaking throughout all sixteen sessions. Whenever you feel ready, please perform a polite doctor and patient role-play using at least five health words you learned, along with I have and You should.",
+        "hi": "अंतिम चरण की बधाई! कम से कम पाँच सीखे हुए स्वास्थ्य शब्द, 'I have…' और 'You should…' के साथ अपना डॉक्टर-मरीज़ संवाद बोलो।",
+        "mr": "अंतिम टप्प्याबद्दल अभिनंदन! किमान पाच शिकलेले आरोग्य शब्द, 'I have…' आणि 'You should…' वापरून डॉक्टर-रुग्ण संवाद बोल."
+      },
+      "sentenceMode": "assessment",
+      "sentenceTemplate": "",
+      "demoSentence": null,
+      "hints": [],
+      "acceptance": {
+        "minWords": 18,
+        "requiredAnyVocab": ["headache", "cough", "fever", "pain", "medicine", "prescription", "patient", "rest", "injection", "hospital"],
+        "preferredGrammar": ["have", "should"],
+        "independent": true,
+        "maxSentencesHint": 6
+      },
+      "julieCue": "celebrating"
+    }
+  ]
+}

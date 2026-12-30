@@ -49,7 +49,7 @@ const glossary:Readonly<Record<string,Record<HelpLocale,string>>>={
  friendly:{en:'Friendly means warm, welcoming, and easy to talk to.',hi:'Friendly यानी दोस्ताना और सबसे प्यार से मिलने वाला।',mr:'Friendly म्हणजे मैत्रीपूर्ण आणि मिळूनमिसळून वागणारा.'},
  helpful:{en:'Helpful means ready to give support to others.',hi:'Helpful यानी दूसरों की मदद करने वाला।',mr:'Helpful म्हणजे इतरांना मदत करणारा.'},
  cheerful:{en:'Cheerful means bright, happy, and positive.',hi:'Cheerful यानी खुशमिज़ाज और प्रसन्न।',mr:'Cheerful म्हणजे आनंदी आणि उत्साही.'},
- patient:{en:'Patient means staying calm while waiting or learning.',hi:'Patient यानी धैर्य रखने वाला।',mr:'Patient म्हणजे संयमी आणि शांतपणे वाट पाहणारा.'},
+ patient:{en:'Patient means staying calm while waiting, or a person visiting a doctor or nurse for care.',hi:'Patient का मतलब धैर्य रखने वाला, या डॉक्टर के पास आया मरीज़ होता है।',mr:'Patient म्हणजे संयमी व्यक्ती, किंवा डॉक्टरांकडे तपासणीसाठी आलेला रुग्ण.'},
  polite:{en:'Polite means using kind words like please and thank you.',hi:'Polite यानी विनम्र और अच्छे शब्द बोलने वाला।',mr:'Polite म्हणजे नम्र.'},
  brave:{en:'Brave means trying something new even when you feel nervous.',hi:'Brave यानी बहादुर और हिम्मतवाला।',mr:'Brave म्हणजे धाडसी.'},
  creative:{en:'Creative means having fresh ideas in art, stories, or games.',hi:'Creative यानी नए विचार लाने वाला और रचनात्मक।',mr:'Creative म्हणजे कल्पक किंवा सर्जनशील.'},
@@ -61,6 +61,17 @@ const glossary:Readonly<Record<string,Record<HelpLocale,string>>>={
  hardworking:{en:'Hardworking means putting steady effort into learning.',hi:'Hardworking यानी मेहनती।',mr:'Hardworking म्हणजे कष्टाळू.'},
  respectful:{en:'Respectful means listening kindly and valuing everyone.',hi:'Respectful यानी सबका सम्मान करने वाला।',mr:'Respectful म्हणजे सर्वांचा आदर करणारा.'},
  than:{en:'Than is used when we compare two people or things, like taller than.',hi:'Than का इस्तेमाल तुलना करने के लिए करते हैं, जैसे taller than।',mr:'Than हा शब्द तुलना करताना वापरतात, जसे taller than.'},
+ headache:{en:'A headache is an uncomfortable pain inside your head.',hi:'Headache का मतलब सिरदर्द होता है।',mr:'Headache म्हणजे डोकेदुखी.'},
+ cough:{en:'A cough is when air pushes out of your throat suddenly with a sound.',hi:'Cough का मतलब खाँसी होता है।',mr:'Cough म्हणजे खोकला.'},
+ fever:{en:'A fever is when your body feels unusually warm because you are unwell.',hi:'Fever का मतलब बुख़ार होता है।',mr:'Fever म्हणजे ताप.'},
+ pain:{en:'Pain is an uncomfortable hurting feeling in part of the body.',hi:'Pain का मतलब दर्द होता है।',mr:'Pain म्हणजे वेदना किंवा दुखणे.'},
+ medicine:{en:'Medicine is something a doctor or parent gives to help someone feel better.',hi:'Medicine का मतलब दवा होता है। इसे हमेशा डॉक्टर या माता-पिता की सलाह से ही लें।',mr:'Medicine म्हणजे औषध. ते नेहमी डॉक्टर किंवा पालकांच्या सल्ल्यानेच घ्यावे.'},
+ prescription:{en:'A prescription is a written note from a doctor listing approved care.',hi:'Prescription यानी डॉक्टर की लिखी पर्ची।',mr:'Prescription म्हणजे डॉक्टरांनी लिहून दिलेली चिठ्ठी.'},
+ rest:{en:'Rest means quiet relaxing time or sleep so the body recovers.',hi:'Rest का मतलब आराम होता है।',mr:'Rest म्हणजे विश्रांती.'},
+ injection:{en:'An injection is a quick care step given by a trained doctor or nurse.',hi:'Injection यानी प्रशिक्षित डॉक्टर या नर्स द्वारा लगाया जाने वाला टीका या इंजेक्शन।',mr:'Injection म्हणजे डॉक्टर किंवा नर्सने दिलेले इंजेक्शन किंवा लस.'},
+ hospital:{en:'A hospital is a place where doctors and nurses care for people.',hi:'Hospital का मतलब अस्पताल होता है।',mr:'Hospital म्हणजे रुग्णालय.'},
+ thermometer:{en:'A thermometer is a tool that measures body temperature.',hi:'Thermometer तापमान नापने का उपकरण है।',mr:'Thermometer म्हणजे ताप मोजण्याचे साधन.'},
+ stethoscope:{en:'A stethoscope is a tool doctors use to listen to heartbeat and breathing.',hi:'Stethoscope से डॉक्टर दिल की धड़कन और साँस सुनते हैं।',mr:'Stethoscope वापरून डॉक्टर हृदयाचे ठोके ऐकतात.'},
 }
 /** Bounded factual questions are handled locally with the current reviewed
  * curriculum. Unknown terms never receive invented definitions, or get sent

@@ -169,7 +169,7 @@ async function main() {
           ...(process.env.AI_SERVICE_API_KEY ? { 'X-Service-API-Key': process.env.AI_SERVICE_API_KEY } : {}),
         },
         body: JSON.stringify({ text: line.text, voice: SPOKEN_PRIYA_VOICE, language: 'en-IN' }),
-        signal: AbortSignal.timeout(180000),
+        signal: AbortSignal.timeout(900000),
       })
       if (!response.ok) throw Error(`Priya generation failed for ${line.id}: HTTP ${response.status}`)
       const bytes = Buffer.from(await response.arrayBuffer())

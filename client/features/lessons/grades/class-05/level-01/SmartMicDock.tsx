@@ -104,9 +104,13 @@ const KNOWN_ADJECTIVES = new Set([
   'brave', 'creative', 'quiet', 'quieter', 'talkative', 'caring',
   'generous', 'responsible', 'hardworking', 'respectful', 'nice', 'good',
   'happy', 'smart', 'sweet', 'warm', 'calm', 'gentle',
+  'headache', 'cough', 'fever', 'pain', 'medicine', 'prescription',
+  'patient', 'rest', 'injection', 'hospital', 'doctor', 'nurse',
+  'clinic', 'symptom', 'advice', 'water', 'healthy', 'sleep',
+  'thermometer', 'stethoscope', 'appointment',
 ])
 
-const KNOWN_NAMES = new Set(['aarav', 'riya', 'meera', 'kabir', 'anaya', 'aditya'])
+const KNOWN_NAMES = new Set(['aarav', 'riya', 'meera', 'kabir', 'anaya', 'aditya', 'arjun', 'kavya'])
 
 /** Extracts matching descriptive words from a finalized transcript to animate into sentence blanks. */
 function extractBlankFills(transcript: string, coreWords: readonly string[], slotCount: number): string[] {
