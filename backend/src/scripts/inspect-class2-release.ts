@@ -1,6 +1,7 @@
 /** Class 2 spoken routing uses published levels with no active Lesson candidates. */
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { parse } from 'dotenv'
 import { resolve } from 'node:path'
 import mongoose, { type ClientSession } from 'mongoose'
 import { CurriculumClass } from '../models/CurriculumClass'
@@ -122,9 +123,14 @@ export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=p
   })
 }
 
+// Inspection can read the local URI, never approval values. Writes require explicit injection.
+export function releaseUri(inspectOnly:boolean, file=resolve(__dirname,'../../.env')) {
+  return process.env.MONGODB_URI ?? (inspectOnly && existsSync(file) ? parse(readFileSync(file)).MONGODB_URI : undefined)
+}
+
 async function main() {
   const args = process.argv.slice(2)
-  const uri = process.env.MONGODB_URI
+  const uri = releaseUri(args.length===0)
   if (!uri || args.length > 1 || (args.length && args[0] !== '--apply')) throw Error('Invalid configuration')
   await mongoose.connect(uri, { autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 })
   try {
