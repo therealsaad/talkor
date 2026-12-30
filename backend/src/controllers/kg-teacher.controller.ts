@@ -35,6 +35,7 @@ export const KGTeacherController = {
   }),
 
   resetStudentPin: catchAsync(async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store')
     const { schoolId, teacherId } = teacherIdentity(req)
     const result = await StudentService.resetCode(schoolId, req.params.studentId, teacherId)
     ok(res, { studentId: result.student._id.toString(), studentCode: result.studentCode })

@@ -21,7 +21,9 @@ export const env = {
 
   mongodbUri: required('MONGODB_URI', process.env.NODE_ENV === 'test' ? 'mongodb://localhost:27017/talkora-test' : undefined),
 
-  jwtSecret: required('JWT_SECRET', process.env.NODE_ENV === 'test' ? 'test-secret-do-not-use-in-prod' : undefined),
+  // JWT_SECRET is retained as the immutable legacy PIN lookup key on existing deployments.
+  // Rotate SESSION_SIGNING_SECRET instead; absent on old/local environments for compatibility.
+  jwtSecret: process.env.SESSION_SIGNING_SECRET || required('JWT_SECRET', process.env.NODE_ENV === 'test' ? 'test-secret-do-not-use-in-prod' : undefined),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
 
   // Explicit Student ObjectIds only. Empty by default; never accept this list from a request.

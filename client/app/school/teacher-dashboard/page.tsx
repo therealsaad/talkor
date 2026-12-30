@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Activity, Bell, BookOpen, CheckCircle2, Clock3, KeyRound, Users } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
@@ -40,6 +40,8 @@ export default function TeacherDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [assignmentPending, setAssignmentPending] = useState(false)
+  const resetInFlight = useRef(false)
+  const [resetting, setResetting] = useState(false)
   const [newCode, setNewCode] = useState<{ studentName: string; code: string } | null>(null)
   const [teachingCalendar, setTeachingCalendar] = useState<TeacherCalendar | null>(null)
   const [activeTeachingSession, setActiveTeachingSession] = useState<TeacherTeachingSession | null>(null)
@@ -144,6 +146,10 @@ export default function TeacherDashboardPage() {
     teachingCalendar?.classrooms.some((classroom) => classroom.grade === 2) === true
 
   async function resetPin(student: TeacherStudent) {
+    if (resetInFlight.current || !window.confirm(`Replace ${student.fullName}'s PIN? Their current PIN and active sessions will stop working. Only do this if the existing PIN cannot be recovered.`)) return
+    resetInFlight.current = true
+    setResetting(true)
+    setNewCode(null)
     setError('')
     try {
       const result = isKGTeacher
@@ -152,6 +158,9 @@ export default function TeacherDashboardPage() {
       setNewCode({ studentName: student.fullName, code: result.studentCode })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The student PIN could not be reset.')
+    } finally {
+      resetInFlight.current = false
+      setResetting(false)
     }
   }
 
@@ -174,8 +183,8 @@ export default function TeacherDashboardPage() {
           Your KG-A class assignment is pending school-admin confirmation. No student records are available until an active primary teacher assignment is confirmed.
         </div>}
         {newCode && <div role="status" style={{ background: '#eff6ff', color: '#1e3a8a', padding: 16, borderRadius: 12 }}>
-          Temporary PIN for {newCode.studentName}: <strong>{newCode.code}</strong>. Share it securely with the student and do not leave it visible.
-          <button type="button" onClick={() => setNewCode(null)} aria-label="Hide temporary PIN" style={{ marginLeft: 12 }}>Hide</button>
+          New PIN for {newCode.studentName}: <strong>{newCode.code}</strong>. Share it securely with the student and do not leave it visible.
+          <button type="button" onClick={() => setNewCode(null)} aria-label="Hide new PIN" style={{ marginLeft: 12 }}>Hide</button>
         </div>}
 
         <section className={styles.dashboardHero}>
@@ -299,7 +308,7 @@ export default function TeacherDashboardPage() {
                     {student.progress.completedLevels} completed levels · {student.progress.attemptCount || 0} activity attempts · {student.progress.accuracy}% accuracy
                   </div>}
                 </div>
-                <button type="button" onClick={() => void resetPin(student)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38 }}>
+                <button type="button" disabled={resetting} onClick={() => void resetPin(student)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38 }}>
                   <KeyRound size={15} /> Reset student PIN
                 </button>
               </div>

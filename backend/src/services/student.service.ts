@@ -1,8 +1,9 @@
 import { FilterQuery, Types, type ClientSession } from 'mongoose'
 import { Student, IStudent } from '../models/Student'
-import { hashPassword } from '../utils/password'
-import { newUniquePin } from '../utils/student-pin'
+import { hashPassword, comparePassword } from '../utils/password'
+import { newUniquePin, pinLookup as lookupPin, pinLookupCandidates, pinLookupKeyVersion } from '../utils/student-pin'
 import { ApiError } from '../utils/ApiError'
+import { logger } from '../utils/logger'
 import { Progress } from '../models/Progress'
 import { ActivityAttempt } from '../models/ActivityAttempt'
 import { Teacher } from '../models/Teacher'
@@ -133,6 +134,7 @@ async function createStudentRecord(
         avatarType: input.avatarType,
         passwordHash,
         pinLookup,
+        pinLookupKeyVersion: pinLookupKeyVersion(),
         kgAAddedNotification: input.kgAAddedNotification,
         kgAssignmentHistory: input.kgAssignmentHistory,
       })
@@ -295,6 +297,7 @@ export const StudentService = {
               avatarType: input.avatarType,
               passwordHash,
               pinLookup,
+              pinLookupKeyVersion: pinLookupKeyVersion(),
               kgAAddedNotification: { teacherId: primaryTeacher!._id, createdAt: assignedAt },
               kgAssignmentHistory: [{
                 eventKey,
@@ -448,20 +451,69 @@ export const StudentService = {
   },
 
   async resetCode(schoolId: string, id: string, teacherId?: string) {
-    const { pin: studentCode, digest: pinLookup } = await newUniquePin(id)
-    const passwordHash = await hashPassword(studentCode)
-    const resetStudentCode = async (scope: StudentTeacherScope | { schoolId: string }) => {
-      const student = await Student.findOneAndUpdate(
-        { $and: [{ _id: id, schoolId }, scope] },
-        { $set: { passwordHash, pinLookup }, $inc: { authVersion: 1 } },
-        { new: true },
-      )
-      if (!student) throw ApiError.notFound('Student not found')
-      return student
+    const resetStudentCode = async (scope: StudentTeacherScope | { schoolId: string }, session?: ClientSession) => {
+      const filter = { $and: [{ _id: id, schoolId }, scope] }
+      const before = await Student.findOne(filter).select('+passwordHash').session(session ?? null)
+      if (!before) throw ApiError.notFound('Student not found')
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { pin: studentCode, digest: pinLookup } = await newUniquePin()
+        if (await comparePassword(studentCode, before.passwordHash)) continue
+        const passwordHash = await hashPassword(studentCode)
+        try {
+          const student = await Student.findOneAndUpdate(
+            { $and: [filter, { passwordHash: before.passwordHash }] },
+            { $set: { passwordHash, pinLookup, pinLookupKeyVersion: pinLookupKeyVersion() },
+              $unset: { studentCode: '' }, $inc: { authVersion: 1 },
+              $push: { pinCredentialAudit: { action: 'reset', actorId: teacherId || schoolId,
+                actorRole: teacherId ? 'TEACHER' : 'SCHOOL_ADMIN', at: new Date() } } },
+            { new: true, session },
+          )
+          if (!student) throw ApiError.conflict('PIN changed during this request. Review the student before trying again.')
+          return { student, studentCode }
+        } catch (error) {
+          // A uniqueness conflict aborts a Mongo transaction: do not retry it inside that transaction.
+          if (!session && isPinLookupConflict(error)) continue
+          throw error
+        }
+      }
+      throw ApiError.serviceUnavailable('Unable to allocate a new PIN. No PIN was changed.')
     }
-    const student = teacherId
+    const result = teacherId
       ? await withTeacherStudentScope(schoolId, teacherId, resetStudentCode)
       : await resetStudentCode({ schoolId })
-    return { student, studentCode }
+    logger.info('Student PIN reset', { schoolId, studentId: id, actorId: teacherId || schoolId, actorRole: teacherId ? 'TEACHER' : 'SCHOOL_ADMIN' })
+    return result
+  },
+
+  /** School-admin only: a known PIN can regain its lookup without a reset. */
+  async repairPin(schoolId: string, id: string, pin: string) {
+    if (!/^\d{5}$/.test(pin)) throw ApiError.badRequest('Enter the existing five-digit PIN')
+    const student = await Student.findOne({ _id: id, schoolId, status: 'active' })
+      .select('+passwordHash +pinLookup +pinLookupKeyVersion')
+    if (!student) throw ApiError.notFound('Student not found')
+    if (!(await comparePassword(pin, student.passwordHash))) {
+      throw ApiError.badRequest('The existing PIN could not be verified. No credential was changed.')
+    }
+    if (await Student.exists({ _id: { $ne: student._id }, pinLookup: { $in: pinLookupCandidates(pin) } })) {
+      throw ApiError.conflict('PIN conflicts with another account. No credential was changed.')
+    }
+    const digest = lookupPin(pin)
+    const version = pinLookupKeyVersion()
+    if (student.pinLookup === digest && student.pinLookupKeyVersion === version) return { repaired: false }
+    try {
+      const result = await Student.updateOne({
+        _id: student._id, schoolId, status: 'active', passwordHash: student.passwordHash,
+        pinLookup: student.pinLookup ?? null,
+      }, {
+        $set: { pinLookup: digest, pinLookupKeyVersion: version },
+        $push: { pinCredentialAudit: { action: 'repair', actorId: schoolId, actorRole: 'SCHOOL_ADMIN', at: new Date() } },
+      })
+      if (!result.modifiedCount) throw ApiError.conflict('Student credential changed concurrently. No repair was performed.')
+    } catch (error) {
+      if (isPinLookupConflict(error)) throw ApiError.conflict('PIN conflicts with another account. No credential was changed.')
+      throw error
+    }
+    logger.info('Student PIN lookup repaired', { schoolId, studentId: id, actorId: schoolId, actorRole: 'SCHOOL_ADMIN' })
+    return { repaired: true }
   },
 }
