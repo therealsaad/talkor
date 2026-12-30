@@ -444,6 +444,8 @@ export const StudentCurriculumService = {
            */
           if (story) {
             status = !storyUnit || !['unlocked','in-progress','completed'].includes(progressByUnit.get(String(unit._id))?.status??'') ? 'LOCKED' : hasCompletedRetelling(progress,story) ? 'COMPLETED' : 'CURRENT'
+          } else if (likes?.legacy && likesUnit && unitProgress?.status==='completed' && !hasCompletedLikes(progress,likes)) {
+            status='CURRENT'
           } else if (describingPeopleUnit) {
             status = describingPeopleComplete ? 'COMPLETED' : 'CURRENT'
           } else if (describingPeople && !describingPeopleUnit) {
