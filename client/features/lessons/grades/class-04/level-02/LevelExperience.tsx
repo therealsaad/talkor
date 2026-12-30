@@ -29,18 +29,18 @@ export default function LevelExperience({division}: LevelExperienceProps & {divi
   </StaffCurriculumPreviewGuard>
 }
 
-function Market({division,intro}:{division?:Division;intro:Intro|null}) {
+export function Market({division,intro,studentCursor}:{studentCursor?:number;division?:Division;intro:Intro|null}) {
   const [watched,setWatched]=useState(false)
-  const [index,setIndex]=useState(0)
+  const [index,setIndex]=useState(studentCursor??0)
   const {locale}=useLanguage()
   const t=copy[locale]
   const card=cards[index]
   const playing=!!intro?.accepted && !watched
-  const voice=useStoryVoice(card.id,locale,'staff',undefined,!playing)
+  const voice=useStoryVoice(card.id,locale,studentCursor===undefined?'staff':'student',undefined,!playing)
   const {phase,available,availabilityFailed,problem}=voice
   const auto=useRef(true)
   const last=index===cards.length-1
-  const canSkip=phase==='retry' && !!card.model && !last && voice.failedAttempts>=3
+  const canSkip=studentCursor===undefined && phase==='retry' && !!card.model && !last && voice.failedAttempts>=3
   const done=last && phase==='feedback'
   const retry=phase==='retry'||phase==='error'||availabilityFailed
   const gesture=problem==='permission' && !voice.message
@@ -72,10 +72,10 @@ function Market({division,intro}:{division?:Division;intro:Intro|null}) {
     finish={async()=>setWatched(true)}/>
   return <main className={s.market} data-phase={phase}>
     <header className={s.toolbar}>
-      <Link href={'/school/spoken-v2/story/spoken-v2-g04-l01'+(division?'?division='+division:'')}>
+      {studentCursor!==undefined ? <Link href="/student/levels"><ArrowLeft size={18}/>My Garden</Link> : <Link href={'/school/spoken-v2/story/spoken-v2-g04-l01'+(division?'?division='+division:'')}>
         <ArrowLeft size={18}/>Previous Level
-      </Link>
-      <div><b>Class 4 · Level 2</b><span>Staff preview{!intro?.accepted?' · Intro pending':''}</span></div>
+      </Link>}
+      <div><b>Class 4 · Level 2</b>{studentCursor===undefined && <span>Staff preview{!intro?.accepted?' · Intro pending':''}</span>}</div>
       <fieldset disabled={phase==='feedback'&&!done}><LanguageSelector/></fieldset>
     </header>
     <div className={s.stage}>

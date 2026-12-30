@@ -559,6 +559,7 @@ export const ProgressService = {
       levelId: { $in: levels.map((level) => level._id) },
       ...(isClass1Demo ? CLASS1_DEMO_LESSON_FILTER : { status: levelStatus }),
       ...(curriculumClass.grade===1?{'settings.spokenV2Release':{$exists:false}}:{}),
+      ...(curriculumClass.grade===4?{'settings.delivery':{$ne:'parallel-r1'}}:{}),
     })
       .select('_id levelId settings')
       .lean()

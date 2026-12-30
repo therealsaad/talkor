@@ -1,3 +1,6 @@
+import marketCards from '../curriculum/spoken-v2/market.json'
+import marketFilm from '../curriculum/spoken-v2/market-intro.json'
+import {marketId} from '../curriculum/spoken-v2/market'
 import { randomUUID } from 'node:crypto'
 import { Types } from 'mongoose'
 import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
@@ -21,11 +24,10 @@ export function approvedClassFourActivity(settings:Record<string,unknown>|undefi
   return settings?.studentPlayable===true && settings.reviewStatus==='approved' && !settings.spokenV2Release
 }
 
-function speakingRelease(gradeNumber:4|6, title:string, unitId:string, prompts:typeof likesPrompts, intro:typeof likesFilm, practice:'likesPractice'|'retellingPractice', replay:'likesReview'|'retellingReview') {
+function speakingRelease(gradeNumber:4|6, title:string, unitId:string, prompts:ReadonlyArray<{id:string;independent?:boolean}>, intro:typeof likesFilm, practice:'marketPractice'|'likesPractice'|'retellingPractice', replay:'marketReview'|'likesReview'|'retellingReview') {
 async function scope(actor:Actor) {
   const duration = Number(intro.durationSeconds)
-  if (!intro.accepted || !Number.isFinite(duration) || duration <= 0 ||
-      actor?.role !== 'STUDENT' || !actor.schoolId ||
+  if (actor?.role !== 'STUDENT' || !actor.schoolId ||
       !Types.ObjectId.isValid(actor.id) || !Types.ObjectId.isValid(actor.schoolId)) throw ApiError.forbidden()
   const [student,school,grade] = await Promise.all([
     Student.exists({_id:actor.id, schoolId:actor.schoolId, grade:gradeNumber, status:'active'}),
@@ -33,23 +35,36 @@ async function scope(actor:Actor) {
     CurriculumClass.findOne({grade:gradeNumber,status:'active'}).select('_id').lean(),
   ])
   if (!student || !school || !grade) throw ApiError.forbidden()
-  const level = await Level.findOne({classId:grade._id,number:1,status:'active',availability:'PUBLISHED',
-    title,requiredLevelId:null}).select('_id').lean()
+  const market = unitId===marketId
+  const level = await Level.findOne({classId:grade._id,number:market?2:1,status:'active',availability:'PUBLISHED',
+    requiredLevelId:null}).select('_id title curriculumVersion').lean()
   if (!level) throw ApiError.forbidden()
   const releases = await Lesson.find({levelId:level._id,status:'active','settings.studentPlayable':true,
     'settings.reviewStatus':'approved',
     'settings.experienceId':unitId,'settings.spokenV2Release':unitId+'-r1'}).select('_id xpReward settings').limit(2).lean()
   if (releases.length !== 1) throw ApiError.forbidden()
+  const delivery = releases[0].settings?.delivery
+  const teachingOnly = gradeNumber===6 && delivery==='teaching-only-r1'
+  const parallel = gradeNumber===4 && delivery==='parallel-r1' && level.curriculumVersion==='class4-term1-v1'
+  if ((!parallel && level.title!==title) || (market && !parallel) ||
+      (!teachingOnly && (!intro.accepted || !Number.isFinite(duration) || duration<=0))) throw ApiError.forbidden()
+  let accessLevel=level._id
+  if(market){
+    const prior:{parallel:boolean;filter:object;lessonId:Types.ObjectId;levelId:Types.ObjectId}|null=await publishedLikesForStudent(actor.id,actor.schoolId)
+    if(!prior?.parallel || !await Progress.exists({...prior.filter,'likesPractice.lessonId':prior.lessonId,
+      'likesPractice.watched':true,'likesPractice.cursor':likesPrompts.length}))throw ApiError.forbidden()
+    accessLevel=prior.levelId
+  }
   const legacy = releases[0].settings?.legacyCurriculum===(gradeNumber===4?'class4-term1-v1':'class6-unpublished')
   const filter = {studentId:actor.id,classId:grade._id,
-    levels:{$elemMatch:{levelId:level._id,status:{$in:legacy?['unlocked','in-progress','completed']:['unlocked','in-progress']}}}}
+    levels:{$elemMatch:{levelId:accessLevel,status:{$in:legacy||parallel?['unlocked','in-progress','completed']:['unlocked','in-progress']}}}}
   return {
-    legacy,filter,lessonId:releases[0]._id,duration,levelId:level._id,
+    teachingOnly,parallel,legacy,filter,lessonId:releases[0]._id,duration,levelId:level._id,
     classId:grade._id.toString(),xpReward:releases[0].xpReward,
   }
 }
 
-function completedUnit(progress:Pick<IProgress,'levels'|'likesPractice'|'retellingPractice'>,release:{lessonId:Types.ObjectId;levelId:Types.ObjectId}){
+function completedUnit(progress:Pick<IProgress,'levels'|'marketPractice'|'likesPractice'|'retellingPractice'>,release:{lessonId:Types.ObjectId;levelId:Types.ObjectId}){
   const saved=progress[practice]
   return !!saved?.lessonId.equals(release.lessonId) && saved.watched && saved.cursor===prompts.length &&
     progress.levels.some(item=>item.levelId.equals(release.levelId)&&item.status==='completed')
@@ -65,7 +80,7 @@ async function published(studentId:string, schoolId:string) {
 }
 
 async function readState(actor:Actor, action:'read'|'start'|'finish'='read', attempt?:unknown) {
-  const {filter,lessonId,levelId,duration,legacy} = await scope(actor)
+  const {filter,lessonId,levelId,duration,legacy,parallel,teachingOnly} = await scope(actor)
   if (action==='start' || action==='read' && !await Progress.exists({studentId:filter.studentId,classId:filter.classId})) {
     await ProgressService.getForStudent(filter.studentId,String(filter.classId))
   }
@@ -73,7 +88,7 @@ async function readState(actor:Actor, action:'read'|'start'|'finish'='read', att
   const completedFilter={...filter,levels:{$elemMatch:{levelId,status:'completed'}}}
   const completed=await Progress.findOne(completedFilter).select([practice,replay,'levels'].join(' ')).lean()
   // Legacy mastery stays earned. The new spoken lesson still requires its own film and signed turns.
-  if(completed?.levels && (!legacy || completedUnit(completed,{lessonId,levelId}))){
+  if(!parallel && !teachingOnly && completed?.levels && (!legacy || completedUnit(completed,{lessonId,levelId}))){
     const original=completed[practice]
     if(!completedUnit(completed,{lessonId,levelId}))throw ApiError.forbidden()
     let review=completed[replay]
@@ -89,11 +104,11 @@ async function readState(actor:Actor, action:'read'|'start'|'finish'='read', att
   }
   if (action==='start') {
     await Progress.updateOne({...filter,$or:[{[practice+'.lessonId']:{$ne:lessonId}},
-      {[practice+'.watched']:false}]},{$set:{[practice]:{lessonId,started:new Date(),
+      ...(teachingOnly?[]:[{[practice+'.watched']:false}])]},{$set:{[practice]:{lessonId,started:new Date(),
       watched:false,cursor:0,attempt:randomUUID(),failedAttemptIds:[],skippedSessionIds:[]}}})
   }
   if (action==='finish') {
-    if (typeof attempt!=='string') throw ApiError.forbidden()
+    if (teachingOnly || typeof attempt!=='string') throw ApiError.forbidden()
     const result=await Progress.updateOne({...filter,[practice+'.lessonId']:lessonId,
       [practice+'.attempt']:attempt,[practice+'.watched']:false,
       [practice+'.started']:{$lte:new Date(Date.now()-duration*1000)}},
@@ -103,7 +118,9 @@ async function readState(actor:Actor, action:'read'|'start'|'finish'='read', att
   const row=await Progress.findOne(filter).select(practice).lean()
   if (!row) throw ApiError.forbidden()
   const state=row[practice]?.lessonId.equals(lessonId)?row[practice]:undefined
-  return practiceState(state,false)
+  const result=practiceState(state,parallel && state?.cursor===prompts.length)
+  const end=teachingOnly && !!prompts[result.cursor]?.independent
+  return {...result,teachingOnly,sessionId:end?null:result.sessionId}
 }
 
 function practiceState(state:IProgress['likesPractice'],complete:boolean){
@@ -111,7 +128,7 @@ function practiceState(state:IProgress['likesPractice'],complete:boolean){
   const failedAttempts=state?.failedAttemptIds?.length??0
   const skippedSessionIds=state?.skippedSessionIds??[]
   return {
-    cursor,complete,
+    cursor,complete,teachingOnly:false,
     watched:!!state?.watched,
     attempt:state?.attempt,
     sessionId:prompts[cursor]?.id??null,
@@ -123,7 +140,7 @@ function practiceState(state:IProgress['likesPractice'],complete:boolean){
 
 async function checkTurn(actor:Actor,id:string) {
   const state=await readState(actor)
-  if (!state.watched || !state.attempt || !id || state.sessionId!==id) throw ApiError.forbidden()
+  if ((!state.watched && !state.teachingOnly) || !state.attempt || !id || state.sessionId!==id) throw ApiError.forbidden()
   return {id:unitId+':'+state.attempt,cursor:state.cursor,step:{id},attempt:state.attempt,review:state.complete}
 }
 
@@ -184,15 +201,15 @@ const adapter = {
     const actorId=actor.id
     const turn=await checkTurn(actor,id)
     verifyGuidedTicket(turn,ticket,['accepted'])
-    const {filter,lessonId,levelId,classId,xpReward}=await scope(actor)
+    const {filter,lessonId,levelId,classId,xpReward,parallel,teachingOnly}=await scope(actor)
     const {target,field}=turnScope(filter,turn.review)
     const result=await Progress.updateOne({...target,[field+'.lessonId']:lessonId,
-      [field+'.watched']:true,[field+'.attempt']:turn.attempt,[field+'.cursor']:turn.cursor},
+      [field+'.watched']:!teachingOnly,[field+'.attempt']:turn.attempt,[field+'.cursor']:turn.cursor},
       {$inc:{[field+'.cursor']:1},
         $set:{[field+'.failedAttemptIds']:[]}})
     if (!result.modifiedCount) throw ApiError.conflict('Reload practice')
     const updated=await readState(actor)
-    if(!turn.review && updated.cursor===prompts.length) {
+    if(!parallel && !teachingOnly && !turn.review && updated.cursor===prompts.length) {
       await ProgressService.completeSpeakingLevel(actorId,classId,levelId.toString(),xpReward)
     }
     return updated
@@ -205,3 +222,6 @@ export const {adapter: likesPractice, published: publishedLikesForStudent, compl
   speakingRelease(4,'Likes and Dislikes',likesId,likesPrompts,likesFilm,'likesPractice','likesReview')
 export const {adapter: retellingPractice, published: publishedRetellingForStudent, completedUnit: hasCompletedRetelling} =
   speakingRelease(6,'Story Retelling',retellingId,retellingPrompts,storyFilm,'retellingPractice','retellingReview')
+
+export const {adapter:marketPractice,published:publishedMarketForStudent}=speakingRelease(4,'Market and Money',marketId,
+  marketCards.map(c=>({id:c.id,independent:!c.model})),marketFilm,'marketPractice','marketReview')

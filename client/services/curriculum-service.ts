@@ -643,7 +643,7 @@ function hasDemoData(): boolean {
 export interface FastLessonPackage {
   previousLessonId?: string
   spokenV2Practice?: {lessonId:string;experienceId:string;practisedSessionIds:string[];nextSessionId:string|null}
-  studentRoute?: '/student/story-retelling' | '/student/likes-and-dislikes' | '/student/describing-people'
+  studentRoute?: '/student/market-and-money' | '/student/story-retelling' | '/student/likes-and-dislikes' | '/student/describing-people'
   grade: number
   experienceId?: string
   class2ChapterIntroduction?: string
@@ -664,7 +664,7 @@ export interface NextLessonLocation {
   activityId: string | null
   unitTitle: string | null
   complete: boolean
-  studentRoute?: '/student/story-retelling' | '/student/likes-and-dislikes' | '/student/describing-people' | '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
+  studentRoute?: '/student/market-and-money' | '/student/story-retelling' | '/student/likes-and-dislikes' | '/student/describing-people' | '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
 }
 
 export const curriculumService = {

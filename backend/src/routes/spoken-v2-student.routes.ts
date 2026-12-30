@@ -1,5 +1,5 @@
 import { recordSpokenReportEvent } from '../services/spoken-report-event'
-import { likesPractice, retellingPractice } from '../services/likes-practice'
+import { likesPractice, retellingPractice, marketPractice } from '../services/likes-practice'
 import {homePractice, toysPractice, homeReplayPractice, toysReplayPractice} from '../services/my-home-practice'
 import {reviewState,acknowledgeReview,retryGreeting} from '../services/greetings-review'
 import {ok} from '../utils/ApiResponse'
@@ -17,7 +17,7 @@ const router=Router()
 router.use(authenticate,requireRole('STUDENT'))
 router.use(voiceLimiter)
 router.use('/describing-people',createDescribingPeopleRouter('student'))
-for (const [name, practice] of Object.entries({retelling:retellingPractice, likes:likesPractice, home:homePractice, toys:toysPractice})) {
+for (const [name, practice] of Object.entries({market:marketPractice,retelling:retellingPractice, likes:likesPractice, home:homePractice, toys:toysPractice})) {
   router.get('/'+name,catchAsync(async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
     try {
@@ -88,8 +88,9 @@ replayRouter.post('/greetings/skip',catchAsync(async(req,res)=>{
 }))
 // Availability is an existing no-session capability check. Prompt/turn authorize the actual session.
 router.get('/availability',catchAsync(async(req,_res,next)=>{
- if(req.query.lesson==='retelling'){
-   if(!(await retellingPractice.readState(req.auth)).watched)throw ApiError.forbidden()
+ if(req.query.lesson==='retelling'||req.query.lesson==='market'){
+   const state=await (req.query.lesson==='market'?marketPractice:retellingPractice).readState(req.auth)
+   if(!state.watched && !state.teachingOnly)throw ApiError.forbidden()
    return next()
  }
  if(req.query.lesson==='likes'){
@@ -111,4 +112,3 @@ router.use(handlers)
 router.use('/replay',replayRouter)
 router.use('/replay',handlers)
 export default router
-
