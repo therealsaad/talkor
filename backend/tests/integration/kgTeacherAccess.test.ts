@@ -91,7 +91,7 @@ describe('KG teacher access and account setup', () => {
     await request(app).get(`/api/kg-teacher/students/${studentAssignedToAnotherTeacher._id}`).set('Authorization', `Bearer ${token}`).expect(404)
     await request(app).get(`/api/kg-teacher/students/${otherClassStudent._id}`).set('Authorization', `Bearer ${token}`).expect(404)
     await request(app).get(`/api/kg-teacher/students/${crossSchoolStudent._id}`).set('Authorization', `Bearer ${token}`).expect(404)
-    await request(app).post(`/api/kg-teacher/students/${otherClassStudent._id}/reset-pin`).set('Authorization', `Bearer ${token}`).expect(404)
+    await request(app).post(`/api/kg-teacher/students/${otherClassStudent._id}/reset-pin`).send({ confirmed: true }).set('Authorization', `Bearer ${token}`).expect(404)
 
     const ordinaryTeacher = await createTeacher({
       schoolId: school._id, name: 'Ordinary teacher', email: 'ordinary@school.test', status: 'active',

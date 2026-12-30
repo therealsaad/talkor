@@ -5,7 +5,8 @@ import {
 import { env } from '../config/env'
 import { logger } from '../utils/logger'
 import { hashPassword } from '../utils/password'
-import { generateCode } from '../utils/idGenerator'
+import { newUniquePin, pinLookupKeyVersion } from '../utils/student-pin'
+import { assertDemoSeedTarget } from '../utils/demo-seed-guard'
 
 import { School } from '../models/School'
 import { Teacher } from '../models/Teacher'
@@ -468,6 +469,7 @@ const ACHIEVEMENTS = [
    ========================================================= */
 
 async function seed() {
+  assertDemoSeedTarget(env.mongodbUri, env.nodeEnv)
   await connectDatabase()
 
   logger.info(
@@ -491,7 +493,7 @@ async function seed() {
             env.seed.schoolCode,
         },
 
-        {
+        { $setOnInsert: {
           name:
             'Sunrise Public School',
 
@@ -506,7 +508,7 @@ async function seed() {
 
           status:
             'active',
-        },
+        } },
 
         {
           upsert: true,
@@ -533,7 +535,7 @@ async function seed() {
             env.seed.teacherEmail,
         },
 
-        {
+        { $setOnInsert: {
           schoolId:
             school._id,
 
@@ -551,7 +553,7 @@ async function seed() {
 
           status:
             'active',
-        },
+        } },
 
         {
           upsert: true,
@@ -1506,43 +1508,16 @@ async function seed() {
       const studentInput
       of demoStudents
     ) {
-      const studentCode =
-        generateCode(4)
-
-      const passwordHash =
-        await hashPassword(
-          studentCode,
-        )
-
-      await Student.findOneAndUpdate(
-        {
-          schoolId:
-            school._id,
-
-          rollNumber:
-            studentInput.rollNumber,
-        },
-
-        {
-          schoolId:
-            school._id,
-
-          teacherId:
-            teacher._id,
-
-          ...studentInput,
-
-          passwordHash,
-
-          status:
-            'active',
-        },
-
-        {
-          upsert: true,
-          new: true,
-        },
-      )
+      const selector = { schoolId: school._id, grade: studentInput.grade,
+        className: studentInput.className, rollNumber: studentInput.rollNumber }
+      if (await Student.exists(selector)) continue
+      const { pin: studentCode, digest: pinLookup } = await newUniquePin()
+      const result = await Student.updateOne(selector, { $setOnInsert: {
+        schoolId: school._id, teacherId: teacher._id, ...studentInput,
+        passwordHash: await hashPassword(studentCode), pinLookup,
+        pinLookupKeyVersion: pinLookupKeyVersion(), status: 'active',
+      } }, { upsert: true, runValidators: true })
+      if (!result.upsertedCount) continue
 
       createdStudents.push({
         fullName:
@@ -1565,8 +1540,8 @@ async function seed() {
         teacherEmail:
           teacher.email,
 
-        students:
-          createdStudents,
+        newStudentCount:
+          createdStudents.length,
       },
     )
 
@@ -1579,7 +1554,7 @@ async function seed() {
     )
 
     console.log(
-      `School password:  ${env.seed.schoolPassword}`,
+      "Existing school password unchanged; new demo uses configured seed password.",
     )
 
     console.log(
@@ -1587,11 +1562,11 @@ async function seed() {
     )
 
     console.log(
-      `Teacher password: ${env.seed.teacherPassword}`,
+      "Existing teacher password unchanged; new demo uses configured seed password.",
     )
 
     console.log(
-      'Student codes (dev only — regenerated on every reseed):',
+      'New student PINs (local demo only; existing PINs were not changed):',
     )
 
     for (

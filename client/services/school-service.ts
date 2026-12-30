@@ -434,7 +434,7 @@ export const schoolService = {
     return apiClient(`/kg-teacher/notifications/${encodeURIComponent(studentId)}/read`, { method: 'PATCH' })
   },
   async resetKGStudentPin(studentId: string): Promise<{ studentId: string; studentCode: string }> {
-    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}/reset-pin`, { method: 'POST' })
+    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}/reset-pin`, { method: 'POST', body: JSON.stringify({ confirmed: true }) })
   },
   async activateKGTeacher(token: string, password: string): Promise<{ activated: boolean }> {
     return apiClient('/auth/teacher/activate', { method: 'POST', body: JSON.stringify({ token, password }) })
@@ -612,6 +612,13 @@ export const schoolService = {
   ): Promise<{ studentCode: string }> {
     return apiClient(`/students/${id}/reset-code`, {
       method: 'POST',
+      body: JSON.stringify({ confirmed: true }),
+    })
+  },
+
+  async repairPin(id: string, pin: string): Promise<{ repaired: boolean }> {
+    return apiClient(`/students/${encodeURIComponent(id)}/repair-pin`, {
+      method: 'POST', body: JSON.stringify({ pin }),
     })
   },
 

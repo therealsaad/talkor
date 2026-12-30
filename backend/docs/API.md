@@ -84,7 +84,8 @@ Role: `SCHOOL_ADMIN`.
 - `PATCH /:id` — partial update.
 - `DELETE /:id` — hard delete.
 - `POST /:id/deactivate` — soft delete (`status: inactive`).
-- `POST /:id/reset-code` — issues a new student code, returned once in plaintext.
+- `POST /:id/reset-code` — requires `{"confirmed":true}`. Explicitly replaces the PIN, revokes existing student sessions, records the actor and time atomically, and returns the new PIN once. The KG teacher reset route requires the same confirmation.
+- `POST /:id/repair-pin` — school admin only; body `{"pin":"<existing five digits>"}`. Verifies the student's existing bcrypt hash, then repairs the lookup without changing the PIN, password hash, session version or progress. Rate-limited; never returns the PIN.
 
 ---
 

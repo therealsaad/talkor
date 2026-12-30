@@ -61,6 +61,8 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const [submitting, setSubmitting] = useState(false)
   const [addError, setAddError] = useState('')
   const [assignmentWarning, setAssignmentWarning] = useState('')
+  const resetInFlight = useRef(false)
+  const [resetting, setResetting] = useState(false)
   const [createdCredential, setCreatedCredential] = useState<{ name: string; code: string } | null>(null)
   const [kgCurriculumCheck, setKgCurriculumCheck] = useState<KgCurriculumCheck>({ state: 'idle' })
 
@@ -329,13 +331,19 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   }
 
   async function handleResetCode(id: string, name: string) {
-    if (!confirm(`Issue a new 5-digit PIN for ${name}?`)) return
+    if (resetInFlight.current || !confirm(`Replace ${name}'s PIN? The old PIN and active sessions will stop working. Try repairing a known PIN in the student profile first.`)) return
+    resetInFlight.current = true
+    setResetting(true)
+    setCreatedCredential(null)
     try {
       const res = await schoolService.resetCode(id)
       setCreatedCredential({ name, code: res.studentCode })
       fetchStudents()
     } catch (err: any) {
       alert(err.message || 'Failed to reset code.')
+    } finally {
+      resetInFlight.current = false
+      setResetting(false)
     }
   }
 
@@ -659,6 +667,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
                           <button
                             type="button"
+                            disabled={resetting}
                             onClick={() => handleResetCode(student.id, student.fullName)}
                             title="Issue a new 5-digit student PIN"
                             className="school-student-action school-student-action--pin"

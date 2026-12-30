@@ -52,3 +52,6 @@ export const listStudentsQuerySchema = z.object({
     sort: z.string().optional(),
   }),
 })
+
+export const confirmPinResetSchema = z.object({ body: z.object({ confirmed: z.literal(true) }) })
+export const repairPinSchema = z.object({ body: z.object({ pin: z.string().regex(/^\d{5}$/, 'Enter the existing five-digit PIN') }), params: z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i) }) })

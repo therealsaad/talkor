@@ -7,7 +7,7 @@ import { hashPassword, comparePassword } from '../utils/password'
 import { signToken } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
 import { generateCode } from '../utils/idGenerator'
-import { pinLookup } from '../utils/student-pin'
+import { pinLookup, pinLookupCandidates, pinLookupKeyVersion } from '../utils/student-pin'
 
 export function greetingsReviewFlag(studentId: string, schoolId: string, grade: number) {
   return isGreetingsFixture(studentId, schoolId, grade) ? { greetingsReview: true } : {}
@@ -110,21 +110,28 @@ export const AuthService = {
 
   /** PIN-only sign-in. Old accounts need their PIN reset by school staff first. */
   async loginStudentByPin(pin: string) {
-    let student = await Student.findOne({ pinLookup: pinLookup(pin), status: 'active' }).select('+passwordHash')
-    if (!student || !(await comparePassword(pin, student.passwordHash))) throw ApiError.unauthorized('Invalid PIN')
-    const school = await School.findOne({ _id: student.schoolId, status: 'active' }).select('name code')
-    if (!school) throw ApiError.unauthorized('Invalid PIN')
-    if (student.grade === 1) {
-      // A successful new PIN visit invalidates prior Class 1 intro eligibility
-      // and old JWTs atomically, even for two logins in the same second.
-      const renewed = await Student.findOneAndUpdate({ _id: student._id, schoolId: student.schoolId, status: 'active' },
-        { $inc: { authVersion: 1 }, $set: { lastLoginAt: new Date() } }, { new: true })
-      if (!renewed) throw ApiError.unauthorized('Invalid PIN')
-      student = renewed
-    } else {
-      student.lastLoginAt = new Date()
-      await student.save()
+    const candidates = pinLookupCandidates(pin)
+    // Never choose arbitrarily if legacy and primary indexes disagree.
+    const matches = await Student.find({ pinLookup: { $in: candidates } }).select('+passwordHash +pinLookup').limit(2)
+    const verified = matches.length === 1 ? matches[0] : undefined
+    if (!verified || verified.status !== 'active' || !(await comparePassword(pin, verified.passwordHash))) {
+      throw ApiError.unauthorized('Invalid PIN')
     }
+    const school = await School.findOne({ _id: verified.schoolId, status: 'active' }).select('name code')
+    if (!school) throw ApiError.unauthorized('Invalid PIN')
+    // Compare-and-set: a concurrent explicit reset must never be undone by login.
+    // A legacy lookup is promoted only after bcrypt proves the existing PIN.
+    const student = await Student.findOneAndUpdate({
+      _id: verified._id, schoolId: verified.schoolId, status: 'active',
+      passwordHash: verified.passwordHash, pinLookup: { $in: candidates },
+    }, {
+      $set: { lastLoginAt: new Date(), pinLookup: pinLookup(pin), pinLookupKeyVersion: pinLookupKeyVersion() },
+      ...(verified.grade === 1 ? { $inc: { authVersion: 1 } } : {}),
+    }, { new: true }).catch((error: unknown) => {
+      if ((error as { code?: number })?.code === 11000) throw ApiError.unauthorized('Invalid PIN')
+      throw error
+    })
+    if (!student) throw ApiError.unauthorized('Invalid PIN')
     return {
       token: signToken({ sub: student._id.toString(), role: 'STUDENT', schoolId: student.schoolId.toString(), sv: student.authVersion || 0 }),
       student: {

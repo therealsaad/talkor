@@ -292,6 +292,9 @@ jobs:
       - name: Verify shared-school-IP student PIN success and layered brute-force throttles
         run: pnpm exec jest --runInBand tests/integration/studentPinLabThrottle.test.ts
         working-directory: backend
+      - name: Verify student PIN persistence, explicit resets and credential repair
+        run: pnpm exec jest --runInBand tests/integration/studentPinPersistence.test.ts
+        working-directory: backend
       - name: Verify MongoDB-backed cross-replica atomic limits and signed student budgets
         run: pnpm exec jest --runInBand tests/integration/mongoRateLimits.test.ts
         working-directory: backend

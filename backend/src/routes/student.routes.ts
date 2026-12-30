@@ -3,7 +3,9 @@ import { learningTimeController } from '../controllers/learning-time.controller'
 import { StudentController } from '../controllers/student.controller'
 import { authenticate, requireRole } from '../middleware/auth'
 import { validate } from '../middleware/validate'
-import { createStudentSchema, updateStudentSchema, listStudentsQuerySchema, updateStudentAvatarSchema } from '../schemas/student.schema'
+import { createStudentSchema, updateStudentSchema, listStudentsQuerySchema, updateStudentAvatarSchema, confirmPinResetSchema, repairPinSchema } from '../schemas/student.schema'
+
+import { pinRepairSchoolLimiter, pinRepairStudentLimiter } from '../middleware/rateLimit'
 
 const router = Router()
 
@@ -26,7 +28,8 @@ router.get('/:id', StudentController.get)
 router.patch('/:id', validate(updateStudentSchema), StudentController.update)
 router.delete('/:id', StudentController.remove)
 router.post('/:id/deactivate', StudentController.deactivate)
-router.post('/:id/reset-code', StudentController.resetCode)
+router.post('/:id/reset-code', validate(confirmPinResetSchema), StudentController.resetCode)
+router.post('/:id/repair-pin', requireRole('SCHOOL_ADMIN'), pinRepairSchoolLimiter, pinRepairStudentLimiter, validate(repairPinSchema), StudentController.repairPin)
 router.patch('/:id/kg-alphabet-pilot', requireRole('SCHOOL_ADMIN'), StudentController.setKGAlphabetPilot)
 router.patch('/:id/kg-level6-release', requireRole('SCHOOL_ADMIN'), StudentController.setKGLevel6Release)
 
