@@ -1,8 +1,8 @@
 'use client'
 
-import Link from 'next/link'
+import {Class4Garden,GardenButton} from '../Class4Garden'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
+import { Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import type { LevelExperienceProps } from '../../../registry'
 import { StaffCurriculumPreviewGuard } from '../../../StaffCurriculumPreviewGuard'
@@ -36,7 +36,8 @@ export function Market({division,intro,studentCursor}:{studentCursor?:number;div
   const t=copy[locale]
   const card=cards[index]
   const playing=!!intro?.accepted && !watched
-  const voice=useStoryVoice(card.id,locale,studentCursor===undefined?'staff':'student',undefined,!playing)
+  const [garden,setGarden]=useState(false)
+  const voice=useStoryVoice(card.id,locale,studentCursor===undefined?'staff':'student',undefined,!playing&&!garden)
   const {phase,available,availabilityFailed,problem}=voice
   const auto=useRef(true)
   const last=index===cards.length-1
@@ -68,13 +69,15 @@ export function Market({division,intro,studentCursor}:{studentCursor?:number;div
     return ()=>window.clearTimeout(timer)
   },[phase,index,last])
 
-  if(playing && intro)return <StudentFilm source={intro.source} duration={intro.durationSeconds}
-    finish={async()=>setWatched(true)}/>
+  if(garden)return <Class4Garden student={studentCursor!==undefined} division={division} onReturn={()=>setGarden(false)}/>
+  if(playing && intro)return <>
+    <StudentFilm source={intro.source} duration={intro.durationSeconds}
+      finish={async()=>setWatched(true)}/>
+    <GardenButton floating open={()=>setGarden(true)}/>
+  </>
   return <main className={s.market} data-phase={phase}>
     <header className={s.toolbar}>
-      {studentCursor!==undefined ? <Link href="/student/levels"><ArrowLeft size={18}/>My Garden</Link> : <Link href={'/school/spoken-v2/story/spoken-v2-g04-l01'+(division?'?division='+division:'')}>
-        <ArrowLeft size={18}/>Previous Level
-      </Link>}
+      <GardenButton open={()=>{voice.stop();setGarden(true)}}/>
       <div><b>Class 4 · Level 2</b>{studentCursor===undefined && <span>Staff preview{!intro?.accepted?' · Intro pending':''}</span>}</div>
       <fieldset disabled={phase==='feedback'&&!done}><LanguageSelector/></fieldset>
     </header>
