@@ -9,7 +9,7 @@ import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registr
 import likes from '../curriculum/spoken-v2/likes-intro.json'
 import story from '../curriculum/spoken-v2/retelling-intro.json'
 import designs from '../curriculum/level-design-manifest.json'
-import { guardedRelease } from './inspect-class2-release'
+import { guardedRelease, releaseUri } from './inspect-class2-release'
 
 const digest = (data:string|Buffer) => createHash('sha256').update(data).digest('hex')
 
@@ -86,7 +86,7 @@ export async function publishSpeakingLevel(grade:4|6, apply:boolean, approvals:N
 
 async function main() {
   const args=process.argv.slice(2)
-  const uri=process.env.MONGODB_URI
+  const uri=releaseUri(args.length===1)
   if (!uri || !['4','6'].includes(args[0]) || args.length>2 || (args.length===2 && args[1]!=='--apply'))
     throw Error('Invalid configuration')
   await mongoose.connect(uri,{autoCreate:false,autoIndex:false,serverSelectionTimeoutMS:5000})
