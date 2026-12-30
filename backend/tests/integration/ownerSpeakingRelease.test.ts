@@ -1,0 +1,125 @@
+import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
+import * as speech from '../../src/providers/speech'
+import { env } from '../../src/config/env'
+﻿import request from 'supertest'
+import { createApp } from '../../src/app'
+import { CurriculumClass } from '../../src/models/CurriculumClass'
+import { Lesson } from '../../src/models/Lesson'
+import { Level } from '../../src/models/Level'
+import { Progress } from '../../src/models/Progress'
+import { School } from '../../src/models/School'
+import { Student } from '../../src/models/Student'
+import { ownerRelease } from '../../src/scripts/owner-speaking-release'
+import { class2Release } from '../../src/scripts/inspect-class2-release'
+import { likesPractice, marketPractice, retellingPractice } from '../../src/services/likes-practice'
+import { VoiceWarmupService } from '../../src/services/voice-warmup.service'
+import { pinLookup } from '../../src/utils/student-pin'
+import { hashPassword } from '../../src/utils/password'
+import { connectReplicaSetTestDatabase, clearTestDatabase, disconnectTestDatabase } from './dbTestUtils'
+
+beforeAll(connectReplicaSetTestDatabase,90000)
+afterEach(async()=>{jest.restoreAllMocks();await clearTestDatabase()})
+afterAll(disconnectTestDatabase,60000)
+
+it('keeps the owner scope separate from the five-gate publisher and rejects stale approvals',async()=>{
+  const report=await ownerRelease(2,false,{})
+  const approvals={TALKORA_CLASS2_OWNER_APPROVAL:'class2-sequence-r1:'+report.snapshot}
+  await expect(class2Release(true,approvals)).rejects.toThrow('blocked')
+  await expect(ownerRelease(2,true,{TALKORA_CLASS2_OWNER_APPROVAL:report.snapshot})).rejects.toThrow('blocked')
+  await ownerRelease(2,true,approvals)
+  await expect(ownerRelease(2,true,approvals)).rejects.toThrow('blocked')
+  expect(await Level.countDocuments()).toBe(3)
+})
+
+it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped PIN practice',async grade=>{
+  jest.spyOn(VoiceWarmupService,'schedule').mockImplementation(()=>undefined)
+  const app=createApp()
+  const school=await School.create({name:'Test school',code:'OWNER'+grade,passwordHash:'fixture'})
+  const pin='71982'
+  const student=await Student.create({schoolId:school.id,fullName:'Test student',rollNumber:'1',grade,
+    passwordHash:await hashPassword(pin),pinLookup:pinLookup(pin)})
+  const actor={role:'STUDENT',id:student.id,schoolId:school.id}
+  const status=grade===4?'active':'draft'
+  const parent=await CurriculumClass.create({name:'Class '+grade,grade,order:grade,status})
+  const titles=['My Favourite Things','All About My Partner',"Let's Order",'On My Calendar']
+  for(const [index,title] of titles.entries()){
+    const number=index+1
+    const l=await Level.create({classId:parent.id,title,place:title,order:number,number,unitNumber:number,status,
+      availability:grade===4?'PUBLISHED':'UPCOMING',curriculumVersion:grade===4?'class4-term1-v1':'class6-unpublished'})
+    await Lesson.create({levelId:l.id,title,status:'active',order:1})
+  }
+  const before=await Level.find().sort('number').lean()
+  const legacy=await Lesson.find().sort('_id').lean()
+  const dry=await ownerRelease(grade,false,{})
+  expect(dry.blockers).toEqual([])
+  expect(dry.pending).toEqual(['OWNER'])
+  const scope=grade===4?'class4-parallel-r1':'class6-teaching-only-r1'
+  await expect(ownerRelease(grade,true,{})).rejects.toThrow('blocked')
+  await ownerRelease(grade,true,{['TALKORA_CLASS'+grade+'_OWNER_APPROVAL']:scope+':'+dry.snapshot})
+  expect(await Lesson.find({order:1}).sort('_id').lean()).toEqual(legacy)
+  if(grade===4)expect(await Level.find().sort('number').lean()).toEqual(before)
+  const token='Bearer '+(await request(app).post('/api/auth/student/pin-login').send({pin}).expect(200)).body.data.token
+  const next=async()=>(await request(app).get('/api/students/me/next-lesson').set('Authorization',token).expect(200)).body.data
+  expect((await next()).studentRoute).toBe(grade===4?'/student/likes-and-dislikes':'/student/story-retelling')
+  const initial=await Progress.findOne({studentId:student.id}).lean()
+  const start=async(path:string)=>(await request(app).post('/api/spoken-v2-student/'+path+'/start').set('Authorization',token).expect(200)).body.data
+  const practice=grade===4?likesPractice:retellingPractice
+  await expect(practice.readState({...actor,schoolId:student.id},'start')).rejects.toThrow()
+  async function verifyVoice(sessionId:string,transcript:string){
+    jest.replaceProperty(process,'env',{...process.env,AZURE_SPEECH_KEY:'synthetic-fixture'})
+    jest.replaceProperty(env,'speechProvider','sarvam')
+    jest.replaceProperty(env,'sarvamSttModel','saaras:v4')
+    jest.replaceProperty(env,'sarvamApiKey','synthetic-fixture')
+    const audio=Buffer.alloc(16044)
+    audio.write('RIFF'); audio.writeUInt32LE(audio.length-8,4); audio.write('WAVEfmt ',8)
+    audio.writeUInt32LE(16,16); audio.writeUInt16LE(1,20); audio.writeUInt16LE(1,22)
+    audio.writeUInt32LE(16000,24); audio.writeUInt32LE(32000,28); audio.writeUInt16LE(2,32)
+    audio.writeUInt16LE(16,34); audio.write('data',36); audio.writeUInt32LE(audio.length-44,40)
+    const azure=jest.spyOn(AzureVoiceProvider.prototype,'synthesizeStream').mockImplementation(async()=>({
+      provider:'azure',contentType:'audio/wav',
+      body:new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array(audio));c.close()}})
+    }))
+    jest.spyOn(speech,'getSpeechProvider').mockReturnValue({name:'sarvam',transcribe:async()=>({available:true,transcript,languageCode:'en-IN'})})
+    const url='/api/spoken-v2-student/'
+    const prompt=await request(app).post(url+'prompt').set('Authorization',token).send({sessionId,locale:'en'}).expect(200)
+    expect(azure).toHaveBeenCalled()
+    const response=await request(app).post(url+'turn').set('Authorization',token)
+      .field('sessionId',sessionId).field('locale','en').field('ticket',prompt.body.data.ticket)
+      .field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'}).expect(200)
+    expect(response.body.data).toMatchObject({advance:true,heard:true,ticket:expect.any(String)})
+    await request(app).post(url+(grade===4?'market':'retelling')+'/ack').set('Authorization',token)
+      .send({sessionId,ticket:response.body.data.ticket}).expect(200)
+  }
+  async function finishTurns(p:typeof practice){
+    let state=await p.readState(actor)
+    while(state.sessionId && state.cursor<30){
+      const id=state.sessionId
+      state=await p.acknowledge(actor,token,id,await p.receipt(actor,id))
+    }
+    return state
+  }
+  if(grade===4){
+    await expect(marketPractice.readState(actor,'start')).rejects.toThrow()
+    for(const [name,p] of [['likes',likesPractice],['market',marketPractice]] as const){
+      const state=await start(name)
+      await expect(p.readState(actor,'finish',state.attempt)).rejects.toThrow()
+      await Progress.updateOne({studentId:student.id},{$set:{[name+'Practice.started']:new Date(Date.now()-101000)}})
+      await p.readState(actor,'finish',state.attempt)
+      if(name==='market')await verifyVoice(state.sessionId,'The customer buys tomatoes.')
+      expect((await finishTurns(p)).complete).toBe(true)
+      if(name==='likes')expect((await next()).studentRoute).toBe('/student/market-and-money')
+    }
+    expect((await marketPractice.readState(actor)).cursor).toBe(21)
+  }else{
+    const state=await start('retelling')
+    expect(state).toMatchObject({watched:false,teachingOnly:true,cursor:0})
+    await expect(retellingPractice.readState(actor,'finish',state.attempt)).rejects.toThrow()
+    await verifyVoice(state.sessionId,'First, a boy went to the river.')
+    expect(await finishTurns(retellingPractice)).toMatchObject({cursor:11,sessionId:null,complete:false,watched:false})
+    await expect(retellingPractice.checkTurn(actor,'spoken-v2-g06-l01-s12')).rejects.toThrow()
+    expect((await next()).blocked).toBe(true)
+  }
+  const saved=await Progress.findOne({studentId:student.id}).lean()
+  expect(saved?.xp).toBe(initial?.xp)
+  expect(saved?.levels).toEqual(initial?.levels)
+},90000)

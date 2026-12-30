@@ -83,10 +83,14 @@ const gates = ['CURRICULUM', 'ASSESSMENT', 'MEDIA', 'DEVICE', 'PUBLICATION'] as 
 export async function guardedRelease<U extends {report:{snapshot:string; blockers:string[]}}>(
   grade:2|4|6, apply:boolean, approvals:NodeJS.ProcessEnv, inspect:(session:ClientSession|null)=>Promise<U>,
   write:(live:U,session:ClientSession)=>Promise<void>,
+  ownerScope?:string,
 ):Promise<U['report'] & {pending:string[]}> {
 
   const { report } = await inspect(null)
-  const pending = gates.filter(g => approvals['TALKORA_CLASS'+grade+'_' + g + '_APPROVED'] !== report.snapshot)
+  const ownerKey = 'TALKORA_CLASS'+grade+'_OWNER_APPROVAL'
+  const pending = ownerScope
+    ? (approvals[ownerKey]===ownerScope+':'+report.snapshot ? [] : ['OWNER'])
+    : gates.filter(g => approvals['TALKORA_CLASS'+grade+'_' + g + '_APPROVED'] !== report.snapshot)
   if (!apply) return { ...report, pending }
   if (pending.length || report.blockers.length) throw Error('Publication blocked by approvals or conflicting records')
   await mongoose.connection.transaction(async session => {
@@ -97,7 +101,7 @@ export async function guardedRelease<U extends {report:{snapshot:string; blocker
   return { ...(await inspect(null)).report, pending: [] }
 }
 
-export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=process.env) {
+export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=process.env, owner=false) {
   return guardedRelease(2,apply,approvals,inspect,async (live,session)=>{
     const grade = live.grade ?? await new CurriculumClass({ grade: 2, name: 'Class 2', order: 2 }).save({ session })
     if (live.grade && live.grade.status !== 'active') {
@@ -120,7 +124,7 @@ export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=p
         requiredLevelId = existing._id
       }
     }
-  })
+  },owner ? 'class2-sequence-r1' : undefined)
 }
 
 // Inspection can read the local URI, never approval values. Writes require explicit injection.

@@ -1,5 +1,6 @@
-import { publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
-import { retellingId } from '../curriculum/spoken-v2/retelling'
+import { publishedMarketForStudent, marketPractice, likesPractice, publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
+import { marketId } from '../curriculum/spoken-v2/market'
+import { retellingId, retellingPrompts } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import { Types } from 'mongoose'
 import { Activity } from '../models/Activity'
@@ -150,13 +151,27 @@ export const StudentLessonFastService = {
         .select('_id number order title requiredLevelId').sort('order').lean(),
     ])
 
-    const spokenClassFour=student.grade===4 && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
-    const likes=spokenClassFour ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const gradeFour = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    if(gradeFour?.parallel){
+      const first=await likesPractice.readState({role:'STUDENT',id:studentId,schoolId:String(student.schoolId)})
+      const next=first.complete ? marketPractice : likesPractice
+      const release=first.complete ? await publishedMarketForStudent(studentId,String(student.schoolId)) : gradeFour
+      if(release && !(await next.readState({role:'STUDENT',id:studentId,schoolId:String(student.schoolId)})).complete){
+        return {grade:4,lessonId:String(release.lessonId),activityId:null,complete:false,
+          unitTitle:first.complete?'Market and Money':'Likes and Dislikes',
+          studentRoute:first.complete?'/student/market-and-money':'/student/likes-and-dislikes'}
+      }
+    }
+    const spokenClassFour=student.grade===4 && !gradeFour?.parallel && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
+    const likes=spokenClassFour ? gradeFour : null
     const story = student.grade===6 && units.some(u=>u.number===1 && u.title==='Story Retelling')
     const firstRelease = story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
     const firstStatus = firstRelease && progress.levels.find(p=>p.levelId.equals(firstRelease.levelId))?.status
     const pendingLegacy = firstRelease?.legacy && firstStatus==='completed' &&
       !(story ? hasCompletedRetelling(progress,firstRelease) : hasCompletedLikes(progress,firstRelease))
+    if (firstRelease?.teachingOnly && progress.retellingPractice?.lessonId.equals(firstRelease.lessonId) && progress.retellingPractice.cursor>=retellingPrompts.findIndex(p=>p.independent)) {
+      return {grade:6,lessonId:null,activityId:null,unitTitle:null,complete:false,blocked:true,blockedMessage:'Your teaching practice is saved. The assessment is not available yet.'}
+    }
     if (firstRelease && (firstStatus==='unlocked' || firstStatus==='in-progress' || pendingLegacy)) {
       return {grade:student.grade,lessonId:String(firstRelease.lessonId),activityId:null,complete:false,
         unitTitle:story?'Story Retelling':'Likes and Dislikes',
@@ -292,9 +307,12 @@ export const StudentLessonFastService = {
       }
     }
     const story = student.grade===6 && level.number===1 && level.title==='Story Retelling'
-    if (story || (student.grade === 4 && level.number === 1)) {
-      const release = story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : await publishedLikesForStudent(studentId, student.schoolId.toString())
-      if(story && !release?.lessonId.equals(requested.lesson._id)) throw ApiError.activityUnavailable('Story Retelling is unavailable')
+    const parallelGrade=student.grade===4 && (await publishedLikesForStudent(studentId,String(student.schoolId)))?.parallel
+    const parallelLesson=student.grade===4 && requested.lesson.settings?.delivery==='parallel-r1'
+    const market=parallelLesson && level.number===2
+    if (story || market || (student.grade === 4 && level.number === 1 && (!parallelGrade || parallelLesson))) {
+      const release = market ? await publishedMarketForStudent(studentId,String(student.schoolId)) : story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : await publishedLikesForStudent(studentId, student.schoolId.toString())
+      if((story||parallelLesson) && !release?.lessonId.equals(requested.lesson._id)) throw ApiError.activityUnavailable('Story Retelling is unavailable')
       if (!release) {
         throw ApiError.activityUnavailable(
           'Class 4 Level 1 is unavailable until its approved Likes and Dislikes lesson is published for your account.',
@@ -302,8 +320,8 @@ export const StudentLessonFastService = {
       }
       return {
         grade: student.grade,
-        experienceId: story?retellingId:likesId,
-        studentRoute: story?'/student/story-retelling':'/student/likes-and-dislikes',
+        experienceId: market?marketId:story?retellingId:likesId,
+        studentRoute: market?'/student/market-and-money':story?'/student/story-retelling':'/student/likes-and-dislikes',
         curriculumClass: {
           id: curriculumClass._id.toString(),
           grade: student.grade,
@@ -397,7 +415,7 @@ export const StudentLessonFastService = {
       throw ApiError.activityUnavailable('Finish your previous level before opening this lesson')
     }
     let previousLessonId:string|undefined
-    if(student.grade===4 && level.number>1 && (progress.likesPractice ||
+    if(student.grade===4 && level.number>1 && (progress.likesPractice && !parallelGrade ||
       await Level.exists({classId:curriculumClass._id,number:1,title:'Likes and Dislikes'}))){
       const likes=await publishedLikesForStudent(studentId,String(student.schoolId))
       const previous=await Level.findOne({classId:curriculumClass._id,number:level.number-1,status:'active',availability:'PUBLISHED'}).select('_id').lean()

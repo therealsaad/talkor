@@ -30,7 +30,7 @@ export default function LevelExperience({division}: LevelExperienceProps & {divi
   </StaffCurriculumPreviewGuard>
 }
 
-export function Storybook({division,intro,studentCursor}:{studentCursor?:number;division?:Division;intro:Intro|null}) {
+export function Storybook({division,intro,studentCursor,teachingOnly=false}:{teachingOnly?:boolean;studentCursor?:number;division?:Division;intro:Intro|null}) {
   const [garden,setGarden]=useState(false)
   const [skipped,setSkipped]=useState(false)
   const [watched,setWatched]=useState(false)
@@ -42,7 +42,7 @@ export function Storybook({division,intro,studentCursor}:{studentCursor?:number;
   const voice=useStoryVoice(card.id,locale,studentCursor===undefined?'staff':'student',undefined,!playing&&!garden)
   const {phase,available,availabilityFailed,problem}=voice
   const auto=useRef(true)
-  const last=index===cards.length-1
+  const last=index===(teachingOnly?cards.findIndex(c=>!c.model):cards.length)-1
   const done=last && phase==='feedback'
   const retry=phase==='retry'||phase==='error'||availabilityFailed
   const gesture=problem==='permission' && !voice.message
@@ -53,7 +53,7 @@ export function Storybook({division,intro,studentCursor}:{studentCursor?:number;
     hi:'स्टाफ़ वॉइस बंद है। व्यवस्थापक से इसे चालू करने को कहें।',
     mr:'स्टाफ व्हॉइस बंद आहे. प्रशासकांना ती सुरू करण्यास सांगा.',
   }
-  const status=voice.staffVoiceDisabled?disabledMessage[locale]:done?t[6]:availabilityFailed||problem==='service'?t[5]:problem==='permission'?
+  const status=voice.staffVoiceDisabled?disabledMessage[locale]:done?(teachingOnly?'Teaching practice saved':t[6]):availabilityFailed||problem==='service'?t[5]:problem==='permission'?
     gesture?t[0]:t[8]:listening?t[1]:phase==='thinking'?t[2]:feedback?voice.message:retry?t[3]:t[0]
 
   useEffect(()=>{auto.current=true},[locale,index,playing,garden])

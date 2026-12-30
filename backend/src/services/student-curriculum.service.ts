@@ -156,7 +156,8 @@ export const StudentCurriculumService = {
             .lean()
         : []
     const story = student.grade===6 ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : null
-    const likes = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const likesRelease = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const likes = likesRelease?.parallel ? null : likesRelease
     const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
     const helloPractice = hello?await helloPracticeState(studentId,hello):null
