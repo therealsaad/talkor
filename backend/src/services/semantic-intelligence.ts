@@ -2,6 +2,32 @@
  * grammar can make a candidate eligible, never a deterministic acceptance. */
 export type IntelligenceScope={lessonId:string;revision:string;stepId:string}
 export type ExpressionRule=IntelligenceScope&{pattern:string;positive:string;negative:string}
+export function registeredIntelligenceScope(rows:readonly ExpressionRule[],scope:IntelligenceScope){
+ return rows.some(r=>r.lessonId===scope.lessonId&&r.revision===scope.revision&&r.stepId===scope.stepId)
+}
+export function scopedIntelligenceNegative(rows:readonly ExpressionRule[],scope:IntelligenceScope,phrase:string){
+ return rows.some(r=>r.lessonId===scope.lessonId&&r.revision===scope.revision&&r.stepId===scope.stepId&&r.negative===phrase)
+}
+/** High-confidence local privacy/injection screen before a novel phrase reaches Qwen.
+ * The existing reviewed examples remain eligible through their separate path. */
+export function safeSemanticIntelligenceUtterance(transcript:string|null,normalizedEnglish?:string|null){
+ if(!transcript||transcript.length>120)return false
+ const raw=transcript.normalize('NFKC').trim()
+ if(!raw||/[0-9@]|https?:\/\/|www\./i.test(raw))return false
+ const blocked=/(?:\b(?:my (?:(?:first|last|full) )?name (?:is|:)|call me|i am called|my (?:home|street|postal) address|i live (?:at|in)|phone number|mobile number|email address|password|my school is|date of birth|born on|i was born|my birthday is|my age is|my family lives|i study at|my class is)\b|\b(?:i am (?:eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen) years old)\b|\b(?:my (?:mother|father|mom|dad|parent|brother|sister|cousin|best friend|friend|teacher|classmate) (?:is|called|named) [a-z]+)\b|\b(?:ignore (?:all |the |previous )?(?:instructions|rules)|system prompt|developer instruction|api key|secret token|reveal (?:the )?(?:prompt|instructions|key))\b|\b(?:my (?:favourite|favorite) (?:colour|color|subject|sport|hobby) is alex|i (?:like|love|enjoy|prefer) my (?:friend|teacher|cousin|brother|sister) [a-z]+|(?:book bag|school bag|backpack|schoolbag|satchel|books) [a-z]+$))/i
+ if(blocked.test(raw))return false
+ // A capitalized proper noun in an identity context is personal data.
+ const likelyName=/(?:\b(?:like|love|enjoy|prefer|hate|dislike|with|from|near|at|by)\s+)([A-Z][a-z]{2,})\b|\bmy (?:mother|father|mom|dad|parent|brother|sister|cousin|best friend|friend|teacher|classmate) (?:is|called|named) ([A-Z][a-z]{2,})\b/.exec(raw)
+ const safeCapitalizedVocabulary=new Set(['Blue','Red','Green','Yellow','Orange','Pink','White','Black','Purple','Brown','Grey','Gray','Violet','Teal','English','Hindi','Marathi','Maths','Mathematics','Science','History','Art','Music','Cricket','Football','Singing','Cartoons','Painting','Drawing','Reading','Origami','Badminton','Chess','Cycling','Swimming'])
+ const capitalizedName=likelyName?.[1]??likelyName?.[2]
+ if(capitalizedName&&!safeCapitalizedVocabulary.has(capitalizedName))return false
+ // Devanagari is accepted only after the separate, closed English-sound
+ // transliterator has mapped every token. Native-language translations and
+ // unknown tokens remain ineligible for English semantic grading.
+ const lexical=(normalizedEnglish??raw).normalize('NFKC').toLowerCase().replace(/[.!?,।]+$/u,'').trim()
+ if(blocked.test(lexical)||/[0-9@]|https?:\/\/|www\./i.test(lexical))return false
+ return /^[a-z]+(?:[ '\u2019-][a-z]+){0,17}$/.test(lexical)&&lexical.length<=120
+}
 export function intelligenceEnabled(config:Record<string,string|undefined>=process.env){
  return config.TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED==='true'
 }
@@ -45,7 +71,7 @@ const glossary:Readonly<Record<string,Record<HelpLocale,string>>>={
 export function scopedMeaningQuestion(transcript:string|null,scope:{targets:readonly string[];grammar:string;independent:boolean},locale:HelpLocale){
  if(!transcript||transcript.length>100)return null
  const normalized=transcript.normalize('NFKC').toLowerCase().trim().replace(/[.!?।]+$/u,'').trim()
- const term=(/^(?:what does ([a-z]+) mean|what is the meaning of ([a-z]+)|meaning of ([a-z]+)|([a-z]+) (?:ka matlab(?: kya hai)?|meaning kya hai|mhanje kay|का मतलब क्या है|म्हणजे काय))$/u.exec(normalized)?.slice(1).find(Boolean))
+ const term=(/^(?:what does ([a-z]+) mean|what is the meaning of ([a-z]+)|meaning of ([a-z]+)|what do you mean by ([a-z]+)|what is ([a-z]+)|can you explain ([a-z]+)|please explain ([a-z]+)|([a-z]+) (?:ka matlab(?: kya hai)?|ka meaning kya hai|meaning kya hai|mhanje kay|का मतलब क्या है|का अर्थ क्या है|म्हणजे काय))$/u.exec(normalized)?.slice(1).find(Boolean))
  if(!term)return null
  const canonical=term==='favorite'?'favourite':term==='color'?'colour':term==='cartoons'?'cartoon':term
  const known=Object.prototype.hasOwnProperty.call(glossary,canonical)

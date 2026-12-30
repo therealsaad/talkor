@@ -45,8 +45,12 @@ export function semanticQuestionRepeat(locale:Locale,englishQuestion:string,loca
 const explainRequests=new Set([
  'explain','explain please','please explain','explain the question','what do i have to do',
  'what should i say','i do not understand','i don\'t understand','help me please','please help me',
- 'samjhao','mujhe samajh nahi aaya','समझाओ','मुझे समझ नहीं आया','कृपया समझाओ',
- 'samjavun sanga','mala samajla nahi','समजावून सांगा','मला समजलं नाही','कृपया समजावून सांगा',
+ 'can you explain that','can you explain the question','how do i answer this','what is this asking',
+ 'what should i say here','what do you want me to say',
+ 'samjhao','mujhe samajh nahi aaya','मुझे क्या बोलना है','इसका क्या जवाब दूँ','ये सवाल क्या पूछ रहा है',
+ 'समझाओ','मुझे समझ नहीं आया','कृपया समझाओ',
+ 'samjavun sanga','mala samajla nahi','मला काय सांगायचं आहे','या प्रश्नाचे उत्तर काय द्यायचे',
+ 'समजावून सांगा','मला समजलं नाही','कृपया समजावून सांगा',
 ])
 export function semanticHelpIntent(transcript:string|null):'REPEAT_QUESTION'|'EXPLAIN_TASK'|null{
  if(explicitSemanticRepeat(transcript))return 'REPEAT_QUESTION'

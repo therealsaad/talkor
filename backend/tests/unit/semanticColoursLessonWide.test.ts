@@ -5,7 +5,7 @@ import {registeredRubric,registeredLessonWideRubric,registeredValidationRubric,b
 import {qwenFirstApplies,resolveQwenFirstDecision} from '../../src/services/qwen-first-validation'
 import {runColoursLessonWideAcceptance,runHelloLessonWideAcceptance,runComposedClassroomAcceptance} from '../../src/services/semantic-hello-acceptance'
 import {runExpandedSemanticAcceptance} from '../../src/services/semantic-expanded-acceptance'
-import {semanticRegistryFingerprints,verifySemanticCapabilities,checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY,requiredBrainSemanticFlags,localQwenFirstConfiguration} from '../../src/services/semantic-capabilities'
+import {semanticRegistryFingerprints,verifySemanticCapabilities,checkSemanticCapabilities,REQUIRED_SEMANTIC_EVALUATION_POLICY,REQUIRED_SEMANTIC_INPUT_POLICY,REQUIRED_SEMANTIC_INTELLIGENCE_POLICY,requiredBrainSemanticFlags,localQwenFirstConfiguration} from '../../src/services/semantic-capabilities'
 import {guidedSkillCoverage} from '../../src/services/guided-learning-insights'
 import {guidedPilotEligible} from '../../src/services/guided-classroom-access'
 const rows:LessonWideRubric[]=rawRows
@@ -184,4 +184,37 @@ it('detects disabled or missing remote scope switches even with matching registr
  expect(localQwenFirstConfiguration({})).toMatchObject({passed:false,mode:'off',authoritativeConfigured:false})
  expect(localQwenFirstConfiguration({...flags,TALKORA_GUIDED_CONVERSATION_ENABLED:'true'})).toMatchObject({passed:true,mode:'shadow',authoritativeConfigured:false})
  expect(localQwenFirstConfiguration({...flags,TALKORA_GUIDED_CONVERSATION_ENABLED:'true',TALKORA_SEMANTIC_EVALUATION_MODE:'approve'})).toMatchObject({passed:true,mode:'approve',authoritativeConfigured:true})
+})
+
+it('rejects cross-service semantic input and intelligence policy drift for enabled Grade 4 scopes',()=>{
+ const keys=['TALKORA_GRADE4_SEMANTIC_ENABLED','TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED'] as const
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]))
+ try{
+  process.env.TALKORA_GRADE4_SEMANTIC_ENABLED='true'
+  process.env.TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED='true'
+  const required=['TALKORA_GUIDED_QWEN_ENABLED','TALKORA_UNIVERSAL_SEMANTIC_ENABLED',
+   'TALKORA_SEMANTIC_EVALUATION_ENABLED','TALKORA_GRADE4_SEMANTIC_ENABLED',
+   'TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED']
+  const payload={
+   version:'semantic-answer-v2',model:'qwen3:4b-instruct',
+   evaluationPolicy:REQUIRED_SEMANTIC_EVALUATION_POLICY,
+   semanticInputPolicy:REQUIRED_SEMANTIC_INPUT_POLICY,
+   semanticIntelligencePolicy:REQUIRED_SEMANTIC_INTELLIGENCE_POLICY,
+   registries:semanticRegistryFingerprints(),
+   enabledFlags:Object.fromEntries(required.map(flag=>[flag,true])),
+   inferenceVerified:false,studentReleaseCertified:false,
+  }
+  expect(verifySemanticCapabilities(payload,payload.model,REQUIRED_SEMANTIC_EVALUATION_POLICY,required).passed).toBe(true)
+  expect(verifySemanticCapabilities({...payload,semanticInputPolicy:'stale'},payload.model,
+   REQUIRED_SEMANTIC_EVALUATION_POLICY,required)).toMatchObject({passed:false,reason:'semantic_input_policy_mismatch'})
+  expect(verifySemanticCapabilities({...payload,semanticIntelligencePolicy:'stale'},payload.model,
+   REQUIRED_SEMANTIC_EVALUATION_POLICY,required)).toMatchObject({passed:false,reason:'semantic_intelligence_policy_mismatch'})
+  const gradeOnly=required.filter(flag=>flag!=='TALKORA_SEMANTIC_INTELLIGENCE_V2_ENABLED')
+  expect(verifySemanticCapabilities({...payload,semanticIntelligencePolicy:'stale'},payload.model,
+   REQUIRED_SEMANTIC_EVALUATION_POLICY,gradeOnly).passed).toBe(true)
+  expect(verifySemanticCapabilities({...payload,semanticInputPolicy:undefined},payload.model,
+   REQUIRED_SEMANTIC_EVALUATION_POLICY,gradeOnly)).toMatchObject({passed:false,reason:'semantic_input_policy_mismatch'})
+ }finally{
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key]}
+ }
 })
