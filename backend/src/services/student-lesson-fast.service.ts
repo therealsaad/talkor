@@ -1,4 +1,4 @@
-import { publishedRetellingForStudent } from './likes-practice'
+import { publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
 import { retellingId } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import { Types } from 'mongoose'
@@ -154,7 +154,10 @@ export const StudentLessonFastService = {
     const likes=spokenClassFour ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
     const story = student.grade===6 && units.some(u=>u.number===1 && u.title==='Story Retelling')
     const firstRelease = story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
-    if (firstRelease && progress.levels.some(p=>p.levelId.equals(firstRelease.levelId) && ['unlocked','in-progress'].includes(p.status))) {
+    const firstStatus = firstRelease && progress.levels.find(p=>p.levelId.equals(firstRelease.levelId))?.status
+    const pendingLegacy = firstRelease?.legacy && firstStatus==='completed' &&
+      !(story ? hasCompletedRetelling(progress,firstRelease) : hasCompletedLikes(progress,firstRelease))
+    if (firstRelease && (firstStatus==='unlocked' || firstStatus==='in-progress' || pendingLegacy)) {
       return {grade:student.grade,lessonId:String(firstRelease.lessonId),activityId:null,complete:false,
         unitTitle:story?'Story Retelling':'Likes and Dislikes',
         studentRoute:story?'/student/story-retelling':'/student/likes-and-dislikes'}

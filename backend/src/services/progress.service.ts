@@ -614,6 +614,15 @@ export const ProgressService = {
       if (!levelProgress) continue
 
       const levelLessons = lessonsByLevel.get(level._id.toString()) || []
+      // A reviewed spoken release shares the historical level ID, not its activity checklist.
+      // Keep legacy lesson evidence and earned status intact, even on older rows without a timestamp.
+      const legacyVersion = curriculumClass.grade===4 ? 'class4-term1-v1' : curriculumClass.grade===6 ? 'class6-unpublished' : null
+      if (level.number===1 && legacyVersion && level.curriculumVersion===legacyVersion && levelLessons.some(({settings})=>
+        settings?.legacyCurriculum===legacyVersion && settings.reviewStatus==='approved' && settings.studentPlayable===true &&
+        settings.spokenV2Release==='spoken-v2-g0'+curriculumClass.grade+'-l01-r1')) {
+        previousLevelsComplete = previousLevelsComplete && levelProgress.status==='completed' && !!levelProgress.completedAt
+        continue
+      }
       let levelComplete = levelLessons.length > 0
 
       for (const lesson of levelLessons) {

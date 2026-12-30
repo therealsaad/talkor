@@ -38,12 +38,13 @@ async function scope(actor:Actor) {
   if (!level) throw ApiError.forbidden()
   const releases = await Lesson.find({levelId:level._id,status:'active','settings.studentPlayable':true,
     'settings.reviewStatus':'approved',
-    'settings.experienceId':unitId,'settings.spokenV2Release':unitId+'-r1'}).select('_id xpReward').limit(2).lean()
+    'settings.experienceId':unitId,'settings.spokenV2Release':unitId+'-r1'}).select('_id xpReward settings').limit(2).lean()
   if (releases.length !== 1) throw ApiError.forbidden()
+  const legacy = releases[0].settings?.legacyCurriculum===(gradeNumber===4?'class4-term1-v1':'class6-unpublished')
   const filter = {studentId:actor.id,classId:grade._id,
-    levels:{$elemMatch:{levelId:level._id,status:{$in:['unlocked','in-progress']}}}}
+    levels:{$elemMatch:{levelId:level._id,status:{$in:legacy?['unlocked','in-progress','completed']:['unlocked','in-progress']}}}}
   return {
-    filter,lessonId:releases[0]._id,duration,levelId:level._id,
+    legacy,filter,lessonId:releases[0]._id,duration,levelId:level._id,
     classId:grade._id.toString(),xpReward:releases[0].xpReward,
   }
 }
@@ -64,14 +65,15 @@ async function published(studentId:string, schoolId:string) {
 }
 
 async function readState(actor:Actor, action:'read'|'start'|'finish'='read', attempt?:unknown) {
-  const {filter,lessonId,levelId,duration} = await scope(actor)
+  const {filter,lessonId,levelId,duration,legacy} = await scope(actor)
   if (action==='start' || action==='read' && !await Progress.exists({studentId:filter.studentId,classId:filter.classId})) {
     await ProgressService.getForStudent(filter.studentId,String(filter.classId))
   }
   // Completed levels use an independent checkpoint. Never reset the earned result.
   const completedFilter={...filter,levels:{$elemMatch:{levelId,status:'completed'}}}
   const completed=await Progress.findOne(completedFilter).select([practice,replay,'levels'].join(' ')).lean()
-  if(completed?.levels){
+  // Legacy mastery stays earned. The new spoken lesson still requires its own film and signed turns.
+  if(completed?.levels && (!legacy || completedUnit(completed,{lessonId,levelId}))){
     const original=completed[practice]
     if(!completedUnit(completed,{lessonId,levelId}))throw ApiError.forbidden()
     let review=completed[replay]
