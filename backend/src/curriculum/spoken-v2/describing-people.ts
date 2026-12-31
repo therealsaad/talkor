@@ -212,7 +212,7 @@ export function evaluateDescribingPeopleDeterministic(
     wordCount >= session.acceptance.minWords &&
     hasTargetVocab &&
     (session.order === 9 || hasIsOrAre || hasHasOrHave || (session.order === 11 && hasBecause)) &&
-    (![7, 8].includes(session.order) || (hasComparative && hasThan)) &&
+    (![7, 8].includes(session.order) || (hasComparative && hasThan && charactersMentioned.length >= 2)) &&
     (![11, 13].includes(session.order) || hasBecause) &&
     (session.order !== 11 || charactersMentioned.includes('riya')) &&
     (session.order !== 5 || (hasConnector && totalUsefulVocab >= 2)) &&

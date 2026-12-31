@@ -70,6 +70,15 @@ describe('Class 5 Level 1 — Describing People curriculum & rubric', () => {
     expect(result.rubric.fluency.score).toBeNull()
   })
 
+  it('requires both named classmates in comparative answers', () => {
+    const s07 = getDescribingPeopleSession('spoken-v2-g05-l01-s07')!
+    expect(evaluateDescribingPeopleDeterministic(s07, 'A building is taller than a tree.').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(s07, 'Aarav is taller than Meera.').accepted).toBe(true)
+    const s08 = getDescribingPeopleSession('spoken-v2-g05-l01-s08')!
+    expect(evaluateDescribingPeopleDeterministic(s08, 'A person is more helpful than another.').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(s08, 'Riya is funnier than Meera.').accepted).toBe(true)
+  })
+
   it('catches "is curly hair" and missing "than" gently', () => {
     const s02 = getDescribingPeopleSession('spoken-v2-g05-l01-s02')!
     const curly = evaluateDescribingPeopleDeterministic(s02, 'Riya is curly hair', 'en')
