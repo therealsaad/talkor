@@ -109,7 +109,7 @@ function Turn({index,student,replay,failures,advance}:{index:number;student:bool
   },[voice,available,phase])
   useEffect(()=>{
     if(phase!=='feedback')return
-    const timer=setTimeout(advance,950)
+    const timer=setTimeout(advance,420)
     return ()=>clearTimeout(timer)
   },[advance,phase])
   const listening=phase==='listening'

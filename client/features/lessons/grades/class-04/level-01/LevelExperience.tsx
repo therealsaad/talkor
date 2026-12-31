@@ -119,7 +119,7 @@ export function OpinionLesson({division,student=false,cursor=0,failedAttempts=0,
     const timer=window.setTimeout(()=>{
       auto.current=true
       setIndex(index+1)
-    },850)
+    },420)
     return ()=>window.clearTimeout(timer)
   },[phase,index,last])
   useEffect(()=>{
