@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Read-only inspection or explicitly reviewed apply
+        description: Inventory, read-only inspection, or explicitly reviewed apply
         type: choice
         required: true
-        options: [inspect, apply]
+        options: [inventory, inspect, apply]
       scope:
         description: Registered, release-specific adapter
         type: choice
@@ -93,8 +93,13 @@ jobs:
           TALKORA_RELEASE_CLUSTER_HOST: ${{ vars.RELEASE_CLUSTER_HOST }}
           TALKORA_RELEASE_SERVICE_ID: ${{ vars.RELEASE_SERVICE_ID }}
           TALKORA_RELEASE_ENVIRONMENT_ID: ${{ vars.RELEASE_ENVIRONMENT_ID }}
+          TALKORA_RELEASE_MAINTAINERS: ${{ vars.RELEASE_MAINTAINERS }}
           TALKORA_REVIEWED_SNAPSHOT: ${{ inputs.reviewed_snapshot }}
           TALKORA_RELEASE_EVIDENCE: ${{ inputs.evidence }}
         run: |
           set -euo pipefail
-          node dist/scripts/delegated-speaking-release.js "$RELEASE_MODE" "$RELEASE_SCOPE"
+          if [ "$RELEASE_MODE" = inventory ]; then
+            node dist/scripts/delegated-speaking-release.js inventory
+          else
+            node dist/scripts/delegated-speaking-release.js "$RELEASE_MODE" "$RELEASE_SCOPE"
+          fi

@@ -24,7 +24,7 @@ async function verifyMaintainers() {
     })
     if (!response.ok) throw new ReleasePolicyError('Cannot verify maintainer permission')
     const body = await response.json() as { role_name?: string; permission?: string }
-    if (!isReleaseMaintainer(body.role_name ?? body.permission ?? '')) throw new ReleasePolicyError('Maintainer role required')
+    if (!isReleaseMaintainer(body.role_name ?? body.permission ?? '', actor, process.env.TALKORA_RELEASE_MAINTAINERS ?? '')) throw new ReleasePolicyError('Maintainer role required')
   }
 }
 function expectedTarget(): ReleaseTarget {
@@ -44,6 +44,19 @@ async function attest(expected: ReleaseTarget) {
   })
   if (!response.ok || !sameTarget(await response.json() as ReleaseTarget, expected))
     throw new ReleasePolicyError('Running backend does not attest the exact production database and reviewed commit')
+}
+// Public repository workflow logs must not expose internal MongoDB IDs or infrastructure metadata.
+type PublisherReport = Awaited<ReturnType<typeof ownerRelease>>
+function publicReport(report: PublisherReport) {
+  const base = {snapshot:report.snapshot,blockers:report.blockers,pending:report.pending}
+  if ('plan' in report) return {...base,plan:report.plan.map(row=>({
+    number:row.number,title:row.title,action:row.action,experienceId:row.settings.experienceId,
+    release:row.settings.spokenV2Release,delivery:row.settings.delivery,contentHash:row.contentHash,mediaHash:row.mediaHash,
+  }))}
+  return {...base,classStatus:report.classStatus,rows:report.rows.map(row=>({
+    number:row.number,release:row.release,action:row.action,status:row.status,availability:row.availability,
+    prerequisite:row.prerequisite,lessons:row.lessons,activities:row.activities,
+  }))}
 }
 async function main() {
   const [mode, scope, ...rest] = process.argv.slice(2)
@@ -70,7 +83,7 @@ async function main() {
     if (mongoose.connection.name !== target.database) throw new ReleasePolicyError('Effective database mismatch')
     const grade = DELEGATED_SCOPES[scope].grade
     const preview = await ownerRelease(grade,false,{})
-    console.log(JSON.stringify({mode:'inspect',target,scope,report:preview},null,2))
+    console.log(JSON.stringify({mode:'inspect',target:{database:target.database,commit:target.commit,verified:true},scope,report:publicReport(preview)},null,2))
     if (preview.blockers.length) throw new ReleasePolicyError('Publication has technical blockers')
     if (!apply) return
     if (preview.snapshot !== reviewedSnapshot) throw new ReleasePolicyError('Reviewed snapshot is stale; inspect and review again')
@@ -87,7 +100,7 @@ async function main() {
         await auditCollection.insertOne({_id:target.commit+':'+scope+':'+snapshot,scope,target,snapshot,
           actor:required('GITHUB_ACTOR'),runId:required('GITHUB_RUN_ID'),evidence,createdAt:new Date()},{session})
       })
-    console.log(JSON.stringify({mode:'applied',target,scope,report:result},null,2))
+    console.log(JSON.stringify({mode:'applied',target:{database:target.database,commit:target.commit,verified:true},scope,report:publicReport(result)},null,2))
     if (result.blockers.length || result.pending.length ||
         ('plan' in result && result.plan.some(row => row.action !== 'retain')) ||
         ('rows' in result && result.rows.some(row => row.action !== 'retain')))

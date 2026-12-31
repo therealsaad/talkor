@@ -25,7 +25,13 @@ export function sameTarget(actual: ReleaseTarget, expected: ReleaseTarget): bool
 }
 export function validCommit(value: string): boolean { return /^[a-f0-9]{40}$/.test(value) }
 export function validSnapshot(value: string): boolean { return /^[a-f0-9]{64}$/.test(value) }
-export function isReleaseMaintainer(role: string): boolean { return role === 'admin' || role === 'maintain' }
+export function isReleaseMaintainer(role: string, actor = '', trustedCollaborators = ''): boolean {
+  if (role === 'admin' || role === 'maintain') return true
+  // Personal repositories may expose only the Write role. Explicit one-time delegation
+  // from protected environment configuration is required; Write alone never authorizes publishing.
+  return role === 'write' && !!actor && trustedCollaborators.split(',')
+    .map(name => name.trim().toLowerCase()).includes(actor.toLowerCase())
+}
 export function validReleaseToken(expected: string, supplied: string): boolean {
   if (expected.length < 32 || !supplied || supplied.length > 1024) return false
   const digest = (value: string) => createHash('sha256').update(value).digest()
