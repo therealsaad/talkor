@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 360" role="img" aria-labelledby="title">
+<title id="title">Meera, a fictional student at Friendship Campus</title>
+<defs><linearGradient id="cardigan" x2="1" y2="1"><stop stop-color="#34c98a"/><stop offset="1" stop-color="#087f68"/></linearGradient><linearGradient id="skin" x2="0" y2="1"><stop stop-color="#dca27b"/><stop offset="1" stop-color="#b97858"/></linearGradient></defs>
+<ellipse cx="110" cy="346" rx="63" ry="10" fill="#10233c" opacity=".2"/>
+<path d="M84 243h25v80H84zM116 243h25v80h-25z" fill="#e6b94f"/><path d="M79 315q17-8 34 2l4 20H68q-2-13 11-22M115 317q17-10 35 0l4 20h-44z" fill="#25a8a1"/><path d="M71 333h42v7H68q-1-4 3-7M115 334h42q3 3 2 6h-44z" fill="#fff" opacity=".85"/>
+<path d="M64 143q46-22 92 0l12 110q-58 22-116 0z" fill="url(#cardigan)"/><path d="M95 142l15 22 15-22 10 105H85z" fill="#fff0ce"/><path d="M110 166v76" stroke="#facc15" stroke-width="3" stroke-dasharray="4 7"/>
+<path d="M66 153q-15 12-19 45l-4 33q4 11 15 7l19-51M154 153q15 12 19 45l4 33q-4 11-15 7l-19-51" fill="#dca27b"/><circle cx="47" cy="238" r="10" fill="#c78a65"/><circle cx="173" cy="238" r="10" fill="#c78a65"/>
+<path d="M95 118h30v34H95z" fill="#c78a65"/><ellipse cx="110" cy="83" rx="45" ry="54" fill="url(#skin)"/>
+<path d="M65 82q-5-54 45-56 49 1 47 57l-10-25q-16-22-37-17-24-5-37 21z" fill="#202a3a"/><path d="M69 82q-12 45 0 69M151 82q12 45 0 69" fill="none" stroke="#202a3a" stroke-width="12" stroke-linecap="round"/><path d="M61 145l-7 13M159 145l7 13" stroke="#f6c84b" stroke-width="7" stroke-linecap="round"/>
+<circle cx="94" cy="88" r="3" fill="#17263d"/><circle cx="126" cy="88" r="3" fill="#17263d"/><path d="M98 112q12 8 24 0" fill="none" stroke="#7b3e31" stroke-width="3.5" stroke-linecap="round"/><circle cx="81" cy="103" r="5" fill="#ef8790" opacity=".35"/><circle cx="139" cy="103" r="5" fill="#ef8790" opacity=".35"/>
+<path d="M88 34q22-17 44 0" fill="none" stroke="#273449" stroke-width="7" stroke-linecap="round"/><path d="M75 145l-8 18M145 145l8 18" stroke="#0b6f5c" stroke-width="4"/>
+</svg>
