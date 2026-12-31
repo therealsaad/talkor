@@ -31,7 +31,7 @@ async function snapshot(db: Db) {
       count++
     }
     const indexes = (await collection.listIndexes().toArray()).sort((a,b) => String(a.name).localeCompare(String(b.name)))
-      .map(index => { const {ns:_namespace, ...definition} = index; return definition })
+      .map(index => { const definition: Record<string,unknown> = {...index}; delete definition.ns; return definition })
     rows.push({name:item.name,type:item.type,metadata,count,documents:hash.digest('hex'),indexes:digest(indexes)})
   }
   return { rows, systemNamespaces:collections.filter(c=>c.name.startsWith('system.')).map(c=>c.name) }

@@ -1,5 +1,11 @@
 name: Delegated speaking release
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/src/**'
+      - 'backend/tests/**'
+      - '.github/workflows/delegated-speaking-release.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -23,16 +29,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: talkora-production-curriculum-release
+  group: ${{ github.event_name == 'workflow_dispatch' && 'talkora-production-curriculum-release' || github.run_id }}
   cancel-in-progress: false
 jobs:
-  release:
-    if: github.ref == 'refs/heads/main' && github.repository == 'therealsaad/talkor'
+  policy-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Configure both environments before enabling this workflow. Production requires
-    # independent maintainer review, main-only deployment, and a scoped write credential.
-    environment: ${{ inputs.mode == 'apply' && 'talkora-release-production' || 'talkora-release-inspect' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,6 +56,30 @@ jobs:
         working-directory: backend
         env:
           NODE_ENV: test
+  release:
+    needs: policy-checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'therealsaad/talkor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Configure both environments before enabling this workflow. Production requires
+    # independent maintainer review, main-only deployment, and a scoped write credential.
+    environment: ${{ inputs.mode == 'apply' && 'talkora-release-production' || 'talkora-release-inspect' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - run: pnpm build
+        working-directory: backend
       - name: Inspect or apply reviewed release
         working-directory: backend
         env:
