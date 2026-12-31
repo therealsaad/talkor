@@ -52,7 +52,7 @@ jobs:
       - run: pnpm build
         working-directory: backend
       - name: Validate policy and existing transactional publishers
-        run: pnpm exec jest --runInBand tests/unit/delegatedReleasePolicy.test.ts tests/integration/ownerSpeakingRelease.test.ts
+        run: pnpm exec jest --runInBand tests/unit/delegatedReleasePolicy.test.ts tests/integration/ownerSpeakingRelease.test.ts tests/integration/sequential110Levels.test.ts
         working-directory: backend
         env:
           NODE_ENV: test
