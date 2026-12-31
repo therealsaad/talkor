@@ -19,6 +19,7 @@
  */
 import 'dotenv/config'
 import mongoose from 'mongoose'
+import { assertStandalonePublicationAllowed } from '../config/standalone-publication'
 import { env } from '../config/env'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Level } from '../models/Level'
@@ -38,6 +39,7 @@ async function main() {
     throw Error('Use --verify-media for read-only checks, --apply for approved publication, or no arguments')
   const apply = args.includes('--apply')
   const verifyMedia = args.includes('--verify-media')
+  assertStandalonePublicationAllowed(apply)
   await mongoose.connect(env.mongodbUri, { autoIndex: false, serverSelectionTimeoutMS: 10000 })
   try {
     const classroom = await CurriculumClass.findOne({ grade: 1 }).lean()

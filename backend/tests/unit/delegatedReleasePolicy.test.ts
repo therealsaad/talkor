@@ -1,5 +1,6 @@
 import { mongoReleaseTarget, assertCanonicalDatabase, sameTarget, validSnapshot, validReleaseToken, isReleaseMaintainer } from '../../src/config/release-target'
 import { releaseInventory, isDelegatedScope } from '../../src/config/release-scopes'
+import { assertStandalonePublicationAllowed } from '../../src/config/standalone-publication'
 import { releaseAttestation } from '../../src/services/release-attestation'
 
 const uri = 'mongodb+srv://fixture:fixture@cluster0.example.mongodb.net/talkor?appName=fixture'
@@ -29,9 +30,10 @@ it('protects KG and refuses unsupported packages and non-maintainer approvals', 
   const rows = releaseInventory()
   expect(rows).toHaveLength(110)
   expect(rows.filter(row => row.status === 'KG_PROTECTED')).toHaveLength(10)
-  expect(rows.filter(row => row.status === 'ADAPTER_REGISTERED')).toHaveLength(7)
-  expect(rows.filter(row => row.status === 'ADAPTER_REQUIRED')).toHaveLength(93)
+  expect(rows.filter(row => row.status === 'ADAPTER_REGISTERED')).toHaveLength(8)
+  expect(rows.filter(row => row.status === 'ADAPTER_REQUIRED')).toHaveLength(92)
   expect(isDelegatedScope('class4-parallel-r1')).toBe(true)
+  expect(isDelegatedScope('class5-describing-people-r1')).toBe(true)
   for (const bad of ['__proto__', 'constructor', 'kg', 'all', 'g05-l01']) expect(isDelegatedScope(bad)).toBe(false)
   expect(isReleaseMaintainer('maintain')).toBe(true)
   expect(isReleaseMaintainer('admin')).toBe(true)
@@ -42,4 +44,11 @@ it('protects KG and refuses unsupported packages and non-maintainer approvals', 
   expect(validSnapshot('a'.repeat(64))).toBe(true)
   expect(validSnapshot('YES')).toBe(false)
   expect(validReleaseToken('short', 'short')).toBe(false)
+})
+
+it('blocks legacy standalone publication only when delegation is required',()=>{
+  const delegated={TALKORA_DELEGATED_RELEASE_REQUIRED:'true'}
+  expect(()=>assertStandalonePublicationAllowed(true,delegated)).toThrow('protected delegated')
+  expect(()=>assertStandalonePublicationAllowed(false,delegated)).not.toThrow()
+  expect(()=>assertStandalonePublicationAllowed(true,{})).not.toThrow()
 })

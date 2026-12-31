@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import mongoose, { type ClientSession } from 'mongoose'
+import { assertStandalonePublicationAllowed } from '../config/standalone-publication'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Level } from '../models/Level'
 import { Lesson } from '../models/Lesson'
@@ -86,6 +87,7 @@ export async function publishSpeakingLevel(grade:4|6, apply:boolean, approvals:N
 
 async function main() {
   const args=process.argv.slice(2)
+  assertStandalonePublicationAllowed(args.includes('--apply'))
   const uri=releaseUri(args.length===1)
   if (!uri || !['4','6'].includes(args[0]) || args.length>2 || (args.length===2 && args[1]!=='--apply'))
     throw Error('Invalid configuration')
