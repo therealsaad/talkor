@@ -559,26 +559,14 @@ export function DescribingPeopleClassroom({
     return () => window.clearTimeout(timer)
   }, [completedAll, locale, muted, session.id, startSessionTurn])
 
-  // Match the spoken display names, not internal ids ("Riya", not "riya").
-  // Prefer the first mentioned character in the teacher line so Julie's point has
-  // one unambiguous target; fall back to the session's first character for generic prompts.
+  // Match spoken display names ("Riya"), not internal ids ("riya").
+  // Use the first name mentioned so the spotlight has one clear target.
   const highlightedCharacterId = (() => {
-    const normalized = teacherLine.normalize('NFKC').toLocaleLowerCase()
+    const words = teacherLine.toLocaleLowerCase().match(/[a-z]+/g) ?? []
     const mentioned = session.characters
       .map(id => data.characters.find(character => character.id === id))
       .filter((character): character is (typeof data.characters)[number] => Boolean(character))
-      .map(character => ({
-        id: character.id,
-        name: character.name.toLocaleLowerCase(),
-        index: normalized.search(new RegExp(`(^|[^\\p{L}])${character.name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  // Detect which fictional character Miss Julie is currently talking about so they spotlight live!
-  const highlightedCharacterId = (() => {
-    const lower = teacherLine.toLowerCase()
-    for (const cid of session.characters) {
-      if (lower.includes(cid.toLowerCase())) return cid
-    }
-    return null
-  })()')}([^\\p{L}]|$)`, 'u')),
-      }))
+      .map(character => ({ id: character.id, index: words.indexOf(character.name.toLocaleLowerCase()) }))
       .filter(character => character.index >= 0)
       .sort((a, b) => a.index - b.index)
     return mentioned[0]?.id ?? null
