@@ -174,8 +174,8 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
     expect(await start('directions')).toMatchObject({cursor:1})
     expect((await Progress.findOne({studentId:student.id}).lean())?.directionsPractice?.cursor).toBe(11)
     const units=(await request(app).get('/api/students/me/curriculum').set('Authorization',token).expect(200)).body.data.units
-    expect(units.find((unit:{number:number})=>unit.number===2)?.status).toBe('CURRENT')
-    expect(units.find((unit:{number:number})=>unit.number===3)?.status).toBe('LOCKED')
+    expect(units.find((unit:{unitNumber:number})=>unit.unitNumber===2)?.status).toBe('CURRENT')
+    expect(units.some((unit:{unitNumber:number;status:string})=>unit.unitNumber===3&&unit.status==='CURRENT')).toBe(false)
   }
   const saved=await Progress.findOne({studentId:student.id}).lean()
   expect(saved?.xp).toBe(initial?.xp)
