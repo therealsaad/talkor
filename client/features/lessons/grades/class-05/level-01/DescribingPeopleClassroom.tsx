@@ -559,13 +559,29 @@ export function DescribingPeopleClassroom({
     return () => window.clearTimeout(timer)
   }, [completedAll, locale, muted, session.id, startSessionTurn])
 
-  // Detect which fictional character Miss Julie is currently talking about so they spotlight live!
+  // Match the spoken display names, not internal ids ("Riya", not "riya").
+  // Prefer the first mentioned character in the teacher line so Julie's point has
+  // one unambiguous target; fall back to the session's first character for generic prompts.
+  const highlightedCharacterId = (() => {
+    const normalized = teacherLine.normalize('NFKC').toLocaleLowerCase()
+    const mentioned = session.characters
+      .map(id => data.characters.find(character => character.id === id))
+      .filter((character): character is (typeof data.characters)[number] => Boolean(character))
+      .map(character => ({
+        id: character.id,
+        name: character.name.toLocaleLowerCase(),
+        index: normalized.search(new RegExp(`(^|[^\\p{L}])${character.name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  // Detect which fictional character Miss Julie is currently talking about so they spotlight live!
   const highlightedCharacterId = (() => {
     const lower = teacherLine.toLowerCase()
     for (const cid of session.characters) {
       if (lower.includes(cid.toLowerCase())) return cid
     }
     return null
+  })()')}([^\\p{L}]|$)`, 'u')),
+      }))
+      .filter(character => character.index >= 0)
+      .sort((a, b) => a.index - b.index)
+    return mentioned[0]?.id ?? null
   })()
 
   const handleAccessibleSubmit = useCallback(async (text: string) => {
@@ -781,7 +797,7 @@ export function DescribingPeopleClassroom({
           </div>
         </section>
       ) : (
-        <div className={styles.mainStage} data-scene-layout="campus">
+        <div key={session.scene} className={styles.mainStage} data-scene-layout="campus" data-scene={session.scene}>
           <aside className={styles.julieColumn} data-julie-cue={session.julieCue}>
             <div className={styles.julieStage} data-mic-state={effectiveMicState}>
               {/* IMPORTANT: Do NOT pass fullBody=true — JulieGardenActor disables WebM video when fullBody is true! */}
