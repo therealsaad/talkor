@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import { CANONICAL_RELEASE_DATABASE, mongoReleaseTarget, sameTarget, validCommit, validSnapshot, isReleaseMaintainer,
   type ReleaseTarget } from '../config/release-target'
 import { DELEGATED_SCOPES, isDelegatedScope, releaseInventory } from '../config/release-scopes'
-import { ownerRelease } from './owner-speaking-release'
+import { ownerRelease, directionsScope } from './owner-speaking-release'
 import { inspectionAddress, inspectReleaseAddresses } from '../services/universal-release-readiness'
 
 class ReleasePolicyError extends Error {}
@@ -98,7 +98,7 @@ async function main() {
     // Keep the apply path strictly narrowed to explicitly registered adapters.
     if (!scope || !isDelegatedScope(scope)) throw new ReleasePolicyError('Unregistered release scope')
     const grade = DELEGATED_SCOPES[scope].grade
-    const preview = await ownerRelease(grade,false,{})
+    const preview = await ownerRelease(grade,false,{},undefined,scope===directionsScope)
     console.log(JSON.stringify({mode:'inspect',target:{database:target.database,commit:target.commit,verified:true},scope,report:publicReport(preview)},null,2))
     if (preview.blockers.length) throw new ReleasePolicyError('Publication has technical blockers')
     if (!apply) return
@@ -115,7 +115,7 @@ async function main() {
         if (snapshot !== reviewedSnapshot) throw new ReleasePolicyError('Approval snapshot changed')
         await auditCollection.insertOne({_id:target.commit+':'+scope+':'+snapshot,scope,target,snapshot,
           actor:required('GITHUB_ACTOR'),runId:required('GITHUB_RUN_ID'),evidence,createdAt:new Date()},{session})
-      })
+      },scope===directionsScope)
     console.log(JSON.stringify({mode:'applied',target:{database:target.database,commit:target.commit,verified:true},scope,report:publicReport(result)},null,2))
     if (result.blockers.length || result.pending.length ||
         ('plan' in result && result.plan.some(row => row.action !== 'retain')) ||

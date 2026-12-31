@@ -10,9 +10,9 @@ import { Level } from '../../src/models/Level'
 import { Progress } from '../../src/models/Progress'
 import { School } from '../../src/models/School'
 import { Student } from '../../src/models/Student'
-import { ownerRelease } from '../../src/scripts/owner-speaking-release'
+import { directionsScope, ownerRelease } from '../../src/scripts/owner-speaking-release'
 import { class2Release } from '../../src/scripts/inspect-class2-release'
-import { likesPractice, marketPractice, retellingPractice } from '../../src/services/likes-practice'
+import { directionsPractice, likesPractice, marketPractice, retellingPractice } from '../../src/services/likes-practice'
 import { VoiceWarmupService } from '../../src/services/voice-warmup.service'
 import { pinLookup } from '../../src/utils/student-pin'
 import { hashPassword } from '../../src/utils/password'
@@ -59,8 +59,17 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
   await ownerRelease(grade,true,{['TALKORA_CLASS'+grade+'_OWNER_APPROVAL']:scope+':'+dry.snapshot})
   expect(await Lesson.find({order:1}).sort('_id').lean()).toEqual(legacy)
   if(grade===4)expect(await Level.find().sort('number').lean()).toEqual(before)
+  if(grade===6){
+    const preview=await ownerRelease(6,false,{},undefined,true)
+    expect(preview.blockers).toEqual([])
+    await expect(ownerRelease(6,true,{TALKORA_CLASS6_OWNER_APPROVAL:scope+':'+preview.snapshot},undefined,true)).rejects.toThrow('blocked')
+    await ownerRelease(6,true,{TALKORA_CLASS6_OWNER_APPROVAL:directionsScope+':'+preview.snapshot},undefined,true)
+    expect(await Lesson.find({order:1}).sort('_id').lean()).toEqual(legacy)
+    await expect(directionsPractice.readState(actor,'start')).rejects.toThrow()
+  }
   const token='Bearer '+(await request(app).post('/api/auth/student/pin-login').send({pin}).expect(200)).body.data.token
   const next=async()=>(await request(app).get('/api/students/me/next-lesson').set('Authorization',token).expect(200)).body.data
+  if(grade===6)await request(app).post('/api/spoken-v2-student/directions/start').expect(401)
   expect((await next()).studentRoute).toBe(grade===4?'/student/likes-and-dislikes':'/student/story-retelling')
   const initial=await Progress.findOne({studentId:student.id}).lean()
   const start=async(path:string)=>(await request(app).post('/api/spoken-v2-student/'+path+'/start').set('Authorization',token).expect(200)).body.data
@@ -87,9 +96,9 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
     expect(azure).toHaveBeenCalled()
     const response=await request(app).post(url+'turn').set('Authorization',token)
       .field('sessionId',sessionId).field('locale','en').field('ticket',prompt.body.data.ticket)
-      .field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'}).expect(200)
+      .field('turnAttemptId',crypto.randomUUID()).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'}).expect(200)
     expect(response.body.data).toMatchObject({advance:true,heard:true,ticket:expect.any(String)})
-    await request(app).post(url+(grade===4?'market':'retelling')+'/ack').set('Authorization',token)
+    await request(app).post(url+(grade===4?'market':sessionId.startsWith('spoken-v2-g06-l02-')?'directions':'retelling')+'/ack').set('Authorization',token)
       .send({sessionId,ticket:response.body.data.ticket}).expect(200)
   }
   async function finishTurns(p:typeof practice){
@@ -142,7 +151,31 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
     await verifyVoice(state.sessionId,'First, a boy went to the river.')
     expect(await finishTurns(retellingPractice)).toMatchObject({cursor:11,sessionId:null,complete:false,watched:false})
     await expect(retellingPractice.checkTurn(actor,'spoken-v2-g06-l01-s12')).rejects.toThrow()
+    const route=await next()
+    expect(route.studentRoute).toBe('/student/giving-directions')
+    await request(app).get('/api/students/me/lessons/'+route.lessonId).set('Authorization',token).expect(200)
+    await expect(directionsPractice.readState({...actor,schoolId:student.id},'start')).rejects.toThrow()
+    const first=await start('directions')
+    expect(first).toMatchObject({teachingOnly:true,watched:false,cursor:0})
+    await verifyVoice(first.sessionId,'Go straight from school.')
+    const second=await start('directions')
+    expect(second.cursor).toBe(1)
+    const miss=crypto.randomUUID()
+    for(const attempt of [miss,miss,crypto.randomUUID()])await directionsPractice.recordUnsuccessfulAttempt(actor,second.sessionId,attempt)
+    await expect(directionsPractice.skipUnmasteredPrompt(actor,second.sessionId)).rejects.toThrow()
+    await directionsPractice.recordUnsuccessfulAttempt(actor,second.sessionId,crypto.randomUUID())
+    await expect(directionsPractice.skipUnmasteredPrompt(actor,second.sessionId)).resolves.toMatchObject({cursor:2,failedAttempts:0})
+    await finishTurns(directionsPractice)
+    await expect(directionsPractice.checkTurn(actor,'spoken-v2-g06-l02-s12')).rejects.toThrow()
     expect((await next()).blocked).toBe(true)
+    const replay=await start('directions')
+    expect(replay).toMatchObject({complete:true,cursor:0,teachingOnly:true})
+    await directionsPractice.acknowledge(actor,token,replay.sessionId,await directionsPractice.receipt(actor,replay.sessionId))
+    expect(await start('directions')).toMatchObject({cursor:1})
+    expect((await Progress.findOne({studentId:student.id}).lean())?.directionsPractice?.cursor).toBe(11)
+    const units=(await request(app).get('/api/students/me/curriculum').set('Authorization',token).expect(200)).body.data.units
+    expect(units.find((unit:{unitNumber:number})=>unit.unitNumber===2)?.status).toBe('CURRENT')
+    expect(units.some((unit:{unitNumber:number;status:string})=>unit.unitNumber===3&&unit.status==='CURRENT')).toBe(false)
   }
   const saved=await Progress.findOne({studentId:student.id}).lean()
   expect(saved?.xp).toBe(initial?.xp)

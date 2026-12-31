@@ -6,13 +6,14 @@ export const config = {
   "grade": 6,
   "level": 2,
   "gradeLabel": "Class 6",
-  "title": "Explain a Process",
+  "title": "Giving Directions",
+  "roadmapTitle": "Explain a Process",
   "editorialStatus": "draft",
   "studentPlayable": false,
-  "description": "Explain a Process — a distinct treasure cove adventure for Class 6 learners.",
+  "description": "Giving Directions — school to the post office with Miss Julie.",
   "syllabus": {
     "objectives": [
-      "Understand, practise, and communicate confidently about explain a process."
+      "Use imperatives, rhythm and intonation to give directions from school to the post office."
     ],
     "skills": [
       "listening",
@@ -21,14 +22,14 @@ export const config = {
       "writing"
     ],
     "boardReviewRequired": true,
-    "sourceBook": null,
-    "sourcePages": [],
+    "sourceBook": "English Speaking Syllabus Grades 1 to 8 (Maharashtra)",
+    "sourcePages": [8],
     "syllabusVerified": false
   },
   "experience": {
     "themeId": "class-06-02-explain-a-process",
-    "world": "Treasure Cove",
-    "sceneDescription": "floating islands and treasure lanterns",
+    "world": "Clock Tower Town",
+    "sceneDescription": "School, bank, clock tower, bakery, crossing and post office",
     "layout": "card-carousel",
     "palette": {
       "background": "#c2e9fc",

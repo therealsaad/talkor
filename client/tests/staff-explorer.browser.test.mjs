@@ -92,6 +92,12 @@ async function fixture() {
       if (path.endsWith('/spoken-v2-staff-voice/availability') && url.searchParams.get('lesson') === 'retelling') {
         return await json({available:false,staffVoiceDisabled:true})
       }
+      if (path.endsWith('/spoken-v2-staff-voice/availability') && url.searchParams.get('lesson') === 'directions') {
+        return await json({available:false,staffVoiceDisabled:true})
+      }
+      if (path === '/api/teacher/classroom-studio/classrooms') {
+        return await json([{classId:'class-6',grade:6,className:'Class 6',sectionName:null,division:'A',sectionOptions:[]}])
+      }
       const match = /\/curriculum-map\/grades\/(\d+)(?:\/levels\/(\d+))?$/.exec(path)
       if (match) {
         if (!['TEACHER', 'SCHOOL_ADMIN'].includes(role)) return await json('Educator access required', 403)
@@ -382,6 +388,27 @@ test('Class 6 staff storybook fits phones and desktops without publishing or rec
   assert.equal(writes.some(path=>path.includes('/spoken-v2-staff-voice/')),false)
   assert.deepEqual(errors,[])
 }))
+
+for (const kind of ['school', 'teacher']) {
+  test(`${kind} can preview the responsive Class 6 directions town without recording when voice is unavailable`, {timeout:60000}, () => using(async ({page,login,errors,reads,writes}) => {
+    await login(kind)
+    await page.goto(base+'/school/spoken-v2/story/spoken-v2-g06-l02', {waitUntil:'networkidle0'})
+    await waitText(page,'Giving Directions')
+    await waitText(page,'Straight means')
+    await waitText(page,'Clock tower')
+    await waitText(page,'Bakery')
+    await waitText(page,'Staff voice is disabled')
+    for (const [width,height] of [[1440,900],[768,1024],[375,812]]) {
+      await page.setViewport({width,height})
+      const scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth)
+      assert.ok(scrollWidth<=width,JSON.stringify({width,scrollWidth}))
+    }
+    assert.equal(await page.evaluate(()=>window.__staffMicrophoneRequests),0)
+    assert.equal(reads.filter(path=>path.endsWith('/spoken-v2-staff-voice/availability')).length,1)
+    assert.deepEqual(writes.filter(path=>!path.includes('/auth/')),[])
+    assert.deepEqual(errors,[])
+  }))
+}
 
 for (const kind of ['school', 'teacher']) {
   test(kind + ' reports are responsive, interactive and produce actual multipage A4 PDFs', { timeout: 90000 }, () => using(async f => {

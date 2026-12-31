@@ -56,7 +56,7 @@ export default function StudentLessonPage() {
         router.replace(runMode==='replay'?`${data.studentRoute}?mode=replay`:data.studentRoute)
         return
       }
-      if((student.grade===6&&data.grade===6&&data.studentRoute==='/student/story-retelling') || (student.grade===4&&data.grade===4&&(data.studentRoute==='/student/likes-and-dislikes'||data.studentRoute==='/student/market-and-money'))){
+      if((student.grade===6&&data.grade===6&&(data.studentRoute==='/student/story-retelling'||data.studentRoute==='/student/giving-directions')) || (student.grade===4&&data.grade===4&&(data.studentRoute==='/student/likes-and-dislikes'||data.studentRoute==='/student/market-and-money'))){
         router.replace(data.studentRoute)
         return
       }

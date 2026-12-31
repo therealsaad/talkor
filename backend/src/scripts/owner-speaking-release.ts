@@ -15,12 +15,15 @@ import {class2Release, guardedRelease, releaseUri, type ReleaseAuditHook} from '
 const hash=(value:Buffer|string)=>createHash('sha256').update(value).digest('hex')
 const scopes={2:'class2-sequence-r1',4:'class4-parallel-r1',6:'class6-teaching-only-r1'} as const
 
-export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessEnv=process.env,audit?:ReleaseAuditHook){
+export const directionsScope='class6-directions-teaching-only-r1'
+export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessEnv=process.env,audit?:ReleaseAuditHook,directions=false){
+  if(directions && grade!==6)throw Error('Invalid directions grade')
   if(grade===2)return class2Release(apply,env,true,audit)
   const target = await speakingTarget(mongoose.connection)
+  const scope=directions?directionsScope:scopes[grade]
   const parallel=grade===4
   const delivery=parallel?'parallel-r1':'teaching-only-r1'
-  const titles=parallel?['Likes and Dislikes','Market and Money']:['Story Retelling']
+  const titles=parallel?['Likes and Dislikes','Market and Money']:directions?['Story Retelling','Giving Directions']:['Story Retelling']
   const version=parallel?'class4-term1-v1':'class6-unpublished'
   const original=['My Favourite Things','All About My Partner']
   async function inspect(session:ClientSession|null){
@@ -31,7 +34,7 @@ export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessE
     const lessons=await Lesson.find({levelId:{$in:levels.map(l=>l._id)}}).sort('_id').session(session).lean()
     if(parents.length!==1 || parallel && parent?.status!=='active' || new Set(levels.map(l=>l.number)).size!==levels.length)
       blockers.push('Unexpected class layout')
-    if(!parallel && levels.some(l=>l.number>1 && l.availability==='PUBLISHED' && l.status==='active'))
+    if(!parallel && levels.some(l=>l.number>titles.length && l.availability==='PUBLISHED' && l.status==='active'))
       blockers.push('Unexpected additional published levels')
     const plan=titles.map((title,i)=>{
       const number=i+1
@@ -47,12 +50,14 @@ export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessE
         Object.entries(settings).every(([key,value])=>existing[0].settings?.[key]===value)
       const legacy=rows.filter(l=>!l.settings?.experienceId && !l.settings?.spokenV2Release)
       if(!level || level.order!==number || level.unitNumber!==number || level.curriculumVersion!==version ||
-        level.requiredLevelId || level.availability==='ARCHIVED' || legacy.length!==1 ||
+        (directions && (parent?.status!=='active' || (number===1 && !retained) ||
+          (number===2 && (retained ? !levels.find(l=>l.number===1)?._id.equals(level.requiredLevelId) : !!level.requiredLevelId)))) ||
+        (!(directions && number===2) && level.requiredLevelId) || level.availability==='ARCHIVED' || legacy.length!==1 ||
         legacy[0].title!==original[i] || legacy[0].order!==1 || legacy[0].settings?.studentPlayable ||
         legacy[0].settings?.reviewStatus || (existing.length && !retained) ||
         (parallel && (level.status!=='active'||level.availability!=='PUBLISHED'||level.title!==original[i])) ||
         (!parallel && (retained ? level.title!==title || level.status!=='active' || level.availability!=='PUBLISHED' :
-          level.title!==original[i] || level.status!=='draft' || level.availability!=='UPCOMING' || parent?.status!=='draft')))
+          level.title!==original[i] || level.status!=='draft' || level.availability!=='UPCOMING' || (!directions && parent?.status!=='draft'))))
         blockers.push('Conflicting level or lesson '+number)
       const intro=parallel?(i===0?likes:market):null
       let mediaHash:string|null=null
@@ -65,27 +70,28 @@ export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessE
       return {title,number,levelId:level?._id,settings,intro,mediaHash,action:retained?'retain':'add',
         contentHash:hash(JSON.stringify([unit.prompts,unit.publishedNarration,parallel&&i===1?cards:null]))}
     })
-    const snapshot = speakingSnapshot(target, scopes[grade], parents, levels, lessons, plan)
-    return {parent,plan,report:{snapshot,blockers,plan,scope:scopes[grade]}}
+    const snapshot = speakingSnapshot(target, scope, parents, levels, lessons, plan)
+    return {parent,plan,report:{snapshot,blockers,plan,scope}}
   }
   return guardedRelease(grade,apply,env,inspect,async({parent,plan},session)=>{
     for(const row of plan){
       if(row.action==='retain')continue
       if(!parallel){
-        await CurriculumClass.updateOne({_id:parent._id,grade},{status:'active'},{session})
-        await Level.updateOne({_id:row.levelId,classId:parent._id},{status:'active',availability:'PUBLISHED',title:row.title,place:row.title},{session})
+        if(!directions)await CurriculumClass.updateOne({_id:parent._id,grade},{status:'active'},{session})
+        await Level.updateOne({_id:row.levelId,classId:parent._id},{status:'active',availability:'PUBLISHED',title:row.title,place:row.title,...(directions?{requiredLevelId:plan[0].levelId}:{})},{session})
       }
       await new Lesson({levelId:row.levelId,title:row.title,order:2,settings:row.settings,status:'active',xpReward:0}).save({session})
     }
-  },scopes[grade],audit)
+  },scope,audit)
 }
 
 async function main(){
   const args=process.argv.slice(2)
   const apply=args.length===2 && args[1]==='--apply'
-  if(!['2','4','6'].includes(args[0]) || (!apply && args.length!==1))throw Error('Invalid arguments')
+  if(!['2','4','6','6-directions'].includes(args[0]) || (!apply && args.length!==1))throw Error('Invalid arguments')
   if(apply && process.env.TALKORA_DELEGATED_RELEASE_REQUIRED==='true') throw Error('Use the delegated publishing workflow')
-  const grade=Number(args[0]) as 2|4|6
+  const directions=args[0]==='6-directions'
+  const grade=Number(directions?6:args[0]) as 2|4|6
   const uri=releaseUri(!apply)
   if(!uri)throw Error('Missing target')
   await mongoose.connect(uri,{autoCreate:false,autoIndex:false,serverSelectionTimeoutMS:10000})
@@ -93,8 +99,8 @@ async function main(){
     if(apply && (!process.env.RAILWAY_SERVICE_ID || process.env.RAILWAY_ENVIRONMENT_NAME!=='production' ||
       process.env.TALKORA_RELEASE_TARGET!==process.env.RAILWAY_SERVICE_ID+'/'+mongoose.connection.name))
       throw Error('Production target not confirmed')
-    const report=await ownerRelease(grade,apply)
-    console.log(JSON.stringify({database:mongoose.connection.name,ownerScope:scopes[grade],...report},null,2))
+    const report=await ownerRelease(grade,apply,process.env,undefined,directions)
+    console.log(JSON.stringify({database:mongoose.connection.name,ownerScope:directions?directionsScope:scopes[grade],...report},null,2))
     if(report.blockers.length || report.pending.length)process.exitCode=1
   }finally{await mongoose.disconnect()}
 }

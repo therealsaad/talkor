@@ -1,5 +1,7 @@
 import { publishedMarketForStudent, marketPractice, likesPractice, publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
 import { marketId } from '../curriculum/spoken-v2/market'
+import { directionsId, directionsEnd } from '../curriculum/spoken-v2/directions'
+import { publishedDirectionsForStudent } from './likes-practice'
 import { retellingId, retellingPrompts } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import { Types } from 'mongoose'
@@ -169,6 +171,12 @@ export const StudentLessonFastService = {
     const pendingLegacy = firstRelease?.legacy && firstStatus==='completed' &&
       !(story ? hasCompletedRetelling(progress,firstRelease) : hasCompletedLikes(progress,firstRelease))
     if (firstRelease?.teachingOnly && progress.retellingPractice?.lessonId.equals(firstRelease.lessonId) && progress.retellingPractice.cursor>=retellingPrompts.findIndex(p=>p.independent)) {
+      const directions = await publishedDirectionsForStudent(studentId,String(student.schoolId))
+      if(directions && !(progress.directionsPractice?.lessonId.equals(directions.lessonId) &&
+          progress.directionsPractice.cursor===directionsEnd)) {
+        return {grade:6,lessonId:String(directions.lessonId),activityId:null,unitTitle:'Giving Directions',
+          complete:false,studentRoute:'/student/giving-directions'}
+      }
       return {grade:6,lessonId:null,activityId:null,unitTitle:null,complete:false,blocked:true,blockedMessage:'Your teaching practice is saved. The assessment is not available yet.'}
     }
     if (firstRelease && (firstStatus==='unlocked' || firstStatus==='in-progress' || pendingLegacy)) {
@@ -309,13 +317,16 @@ export const StudentLessonFastService = {
         }
       }
     }
+    const directions = student.grade===6 && level.number===2 &&
+      (level.title==='Giving Directions' || requested.lesson.settings?.experienceId===directionsId)
     const story = student.grade===6 && level.number===1 && level.title==='Story Retelling'
     const likes = student.grade === 4 ? await publishedLikesForStudent(studentId, String(student.schoolId)) : null
     const parallelGrade = likes?.parallel
     const parallelLesson=student.grade===4 && requested.lesson.settings?.delivery==='parallel-r1'
     const market=parallelLesson && level.number===2
-    if (story || market || ((requiresClass4LikesRelease(student.grade,level) || parallelLesson && level.number===1) && (!parallelGrade || parallelLesson))) {
-      const release = market ? await publishedMarketForStudent(studentId,String(student.schoolId)) : story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
+    if (directions || story || market || ((requiresClass4LikesRelease(student.grade,level) || parallelLesson && level.number===1) && (!parallelGrade || parallelLesson))) {
+      const release = directions ? await publishedDirectionsForStudent(studentId,String(student.schoolId)) : market ? await publishedMarketForStudent(studentId,String(student.schoolId)) : story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
+      if(directions && !release?.lessonId.equals(requested.lesson._id))throw ApiError.activityUnavailable('Finish Story Retelling teaching first')
       if((story||parallelLesson) && !release?.lessonId.equals(requested.lesson._id)) throw ApiError.activityUnavailable('Story Retelling is unavailable')
       if (!release) {
         throw ApiError.activityUnavailable(
@@ -324,8 +335,8 @@ export const StudentLessonFastService = {
       }
       return {
         grade: student.grade,
-        experienceId: market?marketId:story?retellingId:likesId,
-        studentRoute: market?'/student/market-and-money':story?'/student/story-retelling':'/student/likes-and-dislikes',
+        experienceId: directions?directionsId:market?marketId:story?retellingId:likesId,
+        studentRoute: directions?'/student/giving-directions':market?'/student/market-and-money':story?'/student/story-retelling':'/student/likes-and-dislikes',
         curriculumClass: {
           id: curriculumClass._id.toString(),
           grade: student.grade,
