@@ -36,3 +36,9 @@ Atlas has no atomic database rename. Do not update the URI until the data is res
 - If cutover fails before accepting new writes, return to test with the old guard and URI. If talkor has received new writes, a rollback requires reconciliation of post-cutover writes; never blindly switch away and lose new progress.
 
 Migration tooling never creates, drops, or alters a database. Review and execute copy/cutover only in the approved controlled window.
+
+## Universal address readiness (no write fallback)
+
+Actions → Delegated speaking release supports **inspect-address** (enter a stable gXX-lYY address) and **inspect-all** (all 100 non-KG addresses). Both use the same maintainer verification and attested canonical target as existing inspect. The workflow returns only bounded curriculum metadata and counts; KG is rejected before connecting. It distinguishes registered release scopes, specialized classrooms, staff-only rehearsal and editorial plans. Missing class/level, duplicate records, placeholder content and conflicting lesson positions are visible. An active/PUBLISHED database flag is not certification. For a registered adapter, run its exact scope inspection and resolve its own blockers; all unregistered addresses intentionally remain unable to apply. No automatic generic write fallback is provided for unreleased curriculum. New release packages require review and a transactional adapter appropriate to the student runtime.
+
+The `inventory` mode of the migration verifier now reads only namespace options, index definitions and document counts. It can be used while the application runs, but is **not** a consistent recovery archive or cutover certificate. The comparison mode checks both source and destination twice for drift. It still requires a fresh recoverable encrypted archive, all writers stopped, and a separately approved cutover.

@@ -4,6 +4,7 @@ import { CANONICAL_RELEASE_DATABASE, mongoReleaseTarget, sameTarget, validCommit
   type ReleaseTarget } from '../config/release-target'
 import { DELEGATED_SCOPES, isDelegatedScope, releaseInventory } from '../config/release-scopes'
 import { ownerRelease, directionsScope } from './owner-speaking-release'
+import { inspectionAddress, inspectReleaseAddresses } from '../services/universal-release-readiness'
 
 class ReleasePolicyError extends Error {}
 const required = (key: string) => {
@@ -63,8 +64,14 @@ async function main() {
   if (mode === 'inventory' && !scope && !rest.length) {
     console.log(JSON.stringify(releaseInventory(), null, 2)); return
   }
-  if (!['inspect','apply'].includes(mode) || !scope || !isDelegatedScope(scope) || rest.length)
-    throw new ReleasePolicyError('Use inventory, inspect <registered scope>, or apply <registered scope>')
+  const addressInspection = mode === 'inspect-address' || mode === 'inspect-all'
+  if (mode === 'inspect-address') {
+    if (!scope || rest.length) throw new ReleasePolicyError('Provide exactly one non-KG curriculum address')
+    try { inspectionAddress(scope) } catch { throw new ReleasePolicyError('Invalid non-KG curriculum address') }
+  } else if (mode === 'inspect-all') {
+    if (scope || rest.length) throw new ReleasePolicyError('inspect-all takes no scope')
+  } else if (!['inspect','apply'].includes(mode) || !scope || !isDelegatedScope(scope) || rest.length)
+    throw new ReleasePolicyError('Use inventory, inspect-address <address>, inspect-all, inspect <registered scope>, or apply <registered scope>')
   await verifyMaintainers()
   const apply = mode === 'apply'
   const target = expectedTarget()
@@ -81,6 +88,15 @@ async function main() {
   await mongoose.connect(uri, {autoCreate:false,autoIndex:false,serverSelectionTimeoutMS:10000})
   try {
     if (mongoose.connection.name !== target.database) throw new ReleasePolicyError('Effective database mismatch')
+    if (addressInspection) {
+      const rows = await inspectReleaseAddresses(mode === 'inspect-address' ? scope : undefined)
+      console.log(JSON.stringify({mode, target:{database:target.database,commit:target.commit,verified:true},
+        total:rows.length,writeAdapterCount:rows.filter(row=>row.scope).length,
+        readOnly:true,studentReleaseCertified:false,rows},null,2))
+      return
+    }
+    // Keep the apply path strictly narrowed to explicitly registered adapters.
+    if (!scope || !isDelegatedScope(scope)) throw new ReleasePolicyError('Unregistered release scope')
     const grade = DELEGATED_SCOPES[scope].grade
     const preview = await ownerRelease(grade,false,{},undefined,scope===directionsScope)
     console.log(JSON.stringify({mode:'inspect',target:{database:target.database,commit:target.commit,verified:true},scope,report:publicReport(preview)},null,2))

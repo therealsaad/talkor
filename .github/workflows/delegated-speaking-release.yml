@@ -9,15 +9,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Inventory, read-only inspection, or explicitly reviewed apply
+        description: Inventory, read-only address/scope inspection, or explicitly reviewed apply
         type: choice
         required: true
-        options: [inventory, inspect, apply]
+        options: [inventory, inspect-address, inspect-all, inspect, apply]
       scope:
         description: Registered, release-specific adapter
         type: choice
         required: true
         options: [class2-sequence-r1, class4-parallel-r1, class6-teaching-only-r1, class6-directions-teaching-only-r1]
+      address:
+        description: Non-KG address for inspect-address (example g03-l01)
+        type: string
+        required: false
       reviewed_snapshot:
         description: Exact SHA-256 from a successful inspection (apply only)
         type: string
@@ -52,7 +56,7 @@ jobs:
       - run: pnpm build
         working-directory: backend
       - name: Validate policy and existing transactional publishers
-        run: pnpm exec jest --runInBand tests/unit/delegatedReleasePolicy.test.ts tests/integration/ownerSpeakingRelease.test.ts tests/integration/sequential110Levels.test.ts
+        run: pnpm exec jest --runInBand tests/unit/delegatedReleasePolicy.test.ts tests/unit/directions.test.ts tests/unit/universalReleaseReadiness.test.ts tests/integration/ownerSpeakingRelease.test.ts tests/integration/sequential110Levels.test.ts
         working-directory: backend
         env:
           NODE_ENV: test
@@ -86,6 +90,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RELEASE_MODE: ${{ inputs.mode }}
           RELEASE_SCOPE: ${{ inputs.scope }}
+          RELEASE_ADDRESS: ${{ inputs.address }}
           MONGODB_URI: ${{ secrets.RELEASE_MONGODB_URI }}
           TALKORA_RELEASE_ATTESTATION_KEY: ${{ secrets.RELEASE_ATTESTATION_KEY }}
           TALKORA_RELEASE_WRITE_ENABLED: ${{ secrets.RELEASE_WRITE_ENABLED }}
@@ -100,6 +105,10 @@ jobs:
           set -euo pipefail
           if [ "$RELEASE_MODE" = inventory ]; then
             node dist/scripts/delegated-speaking-release.js inventory
+          elif [ "$RELEASE_MODE" = inspect-address ]; then
+            node dist/scripts/delegated-speaking-release.js inspect-address "$RELEASE_ADDRESS"
+          elif [ "$RELEASE_MODE" = inspect-all ]; then
+            node dist/scripts/delegated-speaking-release.js inspect-all
           else
             node dist/scripts/delegated-speaking-release.js "$RELEASE_MODE" "$RELEASE_SCOPE"
           fi
