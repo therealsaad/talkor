@@ -1,3 +1,4 @@
+import { assertCanonicalDatabase } from './release-target'
 import { mongoPoolOptions } from './mongo-pool'
 import mongoose from 'mongoose'
 import { env } from './env'
@@ -17,11 +18,17 @@ export async function connectDatabase(options: { autoIndex?: boolean } = {}): Pr
 
   connecting=(async()=>{
   try {
+    const expected=process.env.TALKORA_CANONICAL_DB ?? ''
+    const host=process.env.TALKORA_CANONICAL_MONGO_HOST ?? ''
+    assertCanonicalDatabase(env.mongodbUri, expected, expected, host)
     await mongoose.connect(env.mongodbUri, {
       ...mongoPoolOptions(),
       autoIndex: options.autoIndex ?? !env.isProd,
       serverSelectionTimeoutMS: 10000,
     })
+    try { assertCanonicalDatabase(env.mongodbUri, mongoose.connection.name, expected, host) }
+    catch (error) { await mongoose.disconnect(); throw error }
+    logger.info('MongoDB target verified', { database: mongoose.connection.name, canonicalGuard: !!expected })
     return mongoose
   } catch (err) {
     logger.error('Failed to connect to MongoDB', { errorCategory: errorCategory(err) })

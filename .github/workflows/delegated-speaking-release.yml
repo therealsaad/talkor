@@ -1,0 +1,74 @@
+name: Delegated speaking release
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only inspection or explicitly reviewed apply
+        type: choice
+        required: true
+        options: [inspect, apply]
+      scope:
+        description: Registered, release-specific adapter
+        type: choice
+        required: true
+        options: [class2-sequence-r1, class4-parallel-r1, class6-teaching-only-r1]
+      reviewed_snapshot:
+        description: Exact SHA-256 from a successful inspection (apply only)
+        type: string
+        required: false
+      evidence:
+        description: Reviewed release evidence issue/PR URL (apply only)
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: talkora-production-curriculum-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'therealsaad/talkor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Configure both environments before enabling this workflow. Production requires
+    # independent maintainer review, main-only deployment, and a scoped write credential.
+    environment: ${{ inputs.mode == 'apply' && 'talkora-release-production' || 'talkora-release-inspect' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - run: pnpm build
+        working-directory: backend
+      - name: Validate policy and existing transactional publishers
+        run: pnpm exec jest --runInBand tests/unit/delegatedReleasePolicy.test.ts tests/integration/ownerSpeakingRelease.test.ts
+        working-directory: backend
+        env:
+          NODE_ENV: test
+      - name: Inspect or apply reviewed release
+        working-directory: backend
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.mode }}
+          RELEASE_SCOPE: ${{ inputs.scope }}
+          MONGODB_URI: ${{ secrets.RELEASE_MONGODB_URI }}
+          TALKORA_RELEASE_ATTESTATION_KEY: ${{ secrets.RELEASE_ATTESTATION_KEY }}
+          TALKORA_RELEASE_WRITE_ENABLED: ${{ secrets.RELEASE_WRITE_ENABLED }}
+          TALKORA_RELEASE_API_ORIGIN: ${{ vars.RELEASE_API_ORIGIN }}
+          TALKORA_RELEASE_CLUSTER_HOST: ${{ vars.RELEASE_CLUSTER_HOST }}
+          TALKORA_RELEASE_SERVICE_ID: ${{ vars.RELEASE_SERVICE_ID }}
+          TALKORA_RELEASE_ENVIRONMENT_ID: ${{ vars.RELEASE_ENVIRONMENT_ID }}
+          TALKORA_REVIEWED_SNAPSHOT: ${{ inputs.reviewed_snapshot }}
+          TALKORA_RELEASE_EVIDENCE: ${{ inputs.evidence }}
+        run: |
+          set -euo pipefail
+          node dist/scripts/delegated-speaking-release.js "$RELEASE_MODE" "$RELEASE_SCOPE"
