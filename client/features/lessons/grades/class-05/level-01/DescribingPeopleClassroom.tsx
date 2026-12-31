@@ -781,14 +781,15 @@ export function DescribingPeopleClassroom({
           </div>
         </section>
       ) : (
-        <div className={styles.mainStage}>
-          <aside className={styles.julieColumn}>
+        <div className={styles.mainStage} data-scene-layout="campus">
+          <aside className={styles.julieColumn} data-julie-cue={session.julieCue}>
             <div className={styles.julieStage} data-mic-state={effectiveMicState}>
               {/* IMPORTANT: Do NOT pass fullBody=true — JulieGardenActor disables WebM video when fullBody is true! */}
               <JulieGardenActor
                 phase={mapMicToJulie(effectiveMicState)}
                 pointing={session.julieCue === 'pointing'}
                 teachingGesture={session.julieCue}
+                campusChoreography
               />
             </div>
             <div className={styles.julieNameplate}>
