@@ -1,7 +1,9 @@
 import { Activity } from '../../src/models/Activity'
 import { likesPrompts } from '../../src/curriculum/spoken-v2/likes'
 import intro from '../../src/curriculum/spoken-v2/likes-intro.json'
-import { likesPractice } from '../../src/services/likes-practice'
+import { likesPractice, marketPractice } from '../../src/services/likes-practice'
+import { marketId } from '../../src/curriculum/spoken-v2/market'
+import { Progress } from '../../src/models/Progress'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Lesson } from '../../src/models/Lesson'
 import { Level } from '../../src/models/Level'
@@ -11,7 +13,145 @@ import { ProgressService } from '../../src/services/progress.service'
 import { StudentLessonFastService } from '../../src/services/student-lesson-fast.service'
 import { likesId } from '../../src/curriculum/spoken-v2/likes'
 import { connectTestDatabase, disconnectTestDatabase, clearTestDatabase } from './dbTestUtils'
+import { Types } from 'mongoose'
+import { CurriculumAccessService } from '../../src/services/curriculum-access.service'
+import { StudentCurriculumService } from '../../src/services/student-curriculum.service'
+import * as hello from '../../src/services/spoken-v2-release'
 
+describe('Class 4 original curriculum routing', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  function fixture(review: 'approved' | 'pending' | 'missing', parallel = true,
+    status: 'unlocked' | 'in-progress' | 'completed' = 'unlocked') {
+    const id = () => new Types.ObjectId()
+    const studentId = String(id())
+    const student = { grade: 4, schoolId: id() }
+    const curriculumClass = { _id: id(), grade: 4, name: 'Class 4', order: 4 }
+    const level = { _id: id(), classId: curriculumClass._id, number: 1, order: 1,
+      title: parallel ? 'My Favourite Things' : 'Likes and Dislikes', curriculumVersion: 'class4-term1-v1', status: 'active', availability: 'PUBLISHED' }
+    const legacy = { _id: id(), levelId: level._id, title: level.title, order: 1, status: 'active' }
+    const speaking = { ...legacy, _id: id(), title: 'Likes and Dislikes', order: 2,
+      settings: { delivery: parallel ? 'parallel-r1' : undefined, studentPlayable: true, reviewStatus: review,
+        experienceId: likesId, spokenV2Release: likesId + '-r1' } }
+    const activity = { _id: id(), lessonId: legacy._id, core: true, required: true, status: 'active' }
+    const marketLevel = { ...level, _id: id(), number: 2, order: 2, title: 'All About My Partner' }
+    const market = { ...speaking, _id: id(), levelId: marketLevel._id, title: 'Market and Money',
+      settings: { ...speaking.settings, experienceId: marketId, spokenV2Release: marketId + '-r1' } }
+    const lessons = status === 'unlocked' ? [] : [{
+      lessonId: legacy._id, completed: status === 'completed', completedActivityIds: [activity._id],
+    }]
+    const progress = { levels: [{ levelId: level._id, status, lessons }] }
+    function query(value: unknown) {
+      const chain = { select: () => chain, sort: () => chain, limit: () => chain, lean: async () => value }
+      return chain as never
+    }
+    jest.spyOn(hello, 'publishedHelloForStudent').mockResolvedValue(null)
+    jest.spyOn(hello, 'resolveHelloBookmark').mockResolvedValue(null)
+    jest.spyOn(CurriculumAccessService, 'context').mockResolvedValue({ student, curriculumClass } as never)
+    jest.spyOn(CurriculumAccessService, 'assertLesson').mockResolvedValue({ level, lesson: legacy } as never)
+    jest.spyOn(ProgressService, 'getForStudent').mockResolvedValue(progress as never)
+    jest.spyOn(ProgressService, 'ensureProgress').mockResolvedValue(progress as never)
+    jest.spyOn(Student, 'exists').mockResolvedValue({ _id: new Types.ObjectId(studentId) })
+    jest.spyOn(School, 'exists').mockResolvedValue({ _id: student.schoolId })
+    jest.spyOn(CurriculumClass, 'findOne').mockReturnValue(query(curriculumClass))
+    jest.spyOn(Level, 'findOne').mockImplementation(filter =>
+      query(filter && 'number' in filter && filter.number === 2 ? marketLevel : level))
+    jest.spyOn(Level, 'find').mockReturnValue(query([level]))
+    jest.spyOn(Activity, 'find').mockReturnValue(query(status === 'in-progress'
+      ? [activity, { ...activity, _id: id() }] : [activity]))
+    jest.spyOn(Lesson, 'find').mockImplementation((filter?: Record<string, unknown> & { levelId?: { $in?: unknown } }) => {
+      if (filter?.levelId?.$in) return query(review === 'missing' ? [legacy] : [legacy, speaking])
+      if (!filter?.['settings.experienceId']) return query([legacy])
+      const release = filter['settings.experienceId'] === marketId ? market : speaking
+      expect(filter).toMatchObject({ levelId: release.levelId, status: 'active', 'settings.studentPlayable': true,
+        'settings.reviewStatus': 'approved', 'settings.experienceId': release.settings.experienceId,
+        'settings.spokenV2Release': release.settings.spokenV2Release })
+      return query(review === filter['settings.reviewStatus'] ? [release] : [])
+    })
+    jest.spyOn(likesPractice, 'readState').mockResolvedValue({ complete: false } as never)
+    return { studentId, legacyId: String(legacy._id), speakingId: String(speaking._id), market, progress, activity }
+  }
+
+  it.each(['missing', 'pending'] as const)('keeps completed history when release is %s', async review => {
+    const { studentId, legacyId } = fixture(review, true, 'completed')
+    const map = await StudentCurriculumService.get(studentId)
+    expect(map.units[0]).toMatchObject({
+      status: 'COMPLETED', progress: 100, lessonCount: 1,
+      lessons: [{ id: legacyId, title: 'My Favourite Things', completed: true }],
+    })
+  })
+
+  it('rejects direct replay of a completed lesson without a release', async () => {
+    const { studentId, legacyId } = fixture('missing', true, 'completed')
+    await expect(StudentLessonFastService.lesson(studentId, legacyId)).rejects.toMatchObject({
+      code: 'ACTIVITY_NOT_AVAILABLE', message: expect.stringContaining('approved Likes and Dislikes lesson'),
+    })
+  })
+
+  it('hides unfinished work without clearing saved activity IDs when the release is missing', async () => {
+    const { studentId, progress, activity } = fixture('missing', true, 'in-progress')
+    const map = await StudentCurriculumService.get(studentId)
+    expect(map.units[0]).toMatchObject({ status: 'UPCOMING', lessons: [] })
+    await expect(StudentLessonFastService.next(studentId)).resolves.toMatchObject({ blocked: true, lessonId: null })
+    expect(progress.levels[0]).toMatchObject({
+      status: 'in-progress', lessons: [{ completed: false, completedActivityIds: [activity._id] }],
+    })
+  })
+
+  it('routes completed Likes to approved Market and Money', async () => {
+    const { studentId, speakingId, market } = fixture('approved', true, 'completed')
+    jest.mocked(likesPractice.readState).mockResolvedValue({ complete: true } as never)
+    jest.spyOn(marketPractice, 'readState').mockResolvedValue({ complete: false } as never)
+    const prior = jest.spyOn(Progress, 'exists').mockResolvedValue({ _id: new Types.ObjectId() })
+    await expect(StudentLessonFastService.next(studentId)).resolves.toMatchObject({
+      lessonId: String(market._id), studentRoute: '/student/market-and-money', unitTitle: 'Market and Money',
+    })
+    expect(prior).toHaveBeenCalledWith(expect.objectContaining({
+      studentId, 'likesPractice.lessonId': new Types.ObjectId(speakingId),
+      'likesPractice.watched': true, 'likesPractice.cursor': likesPrompts.length,
+    }))
+  })
+
+  it('keeps replacement releases on the speaking route for legacy links', async () => {
+    const { studentId, legacyId, speakingId } = fixture('approved', false)
+    const map = await StudentCurriculumService.get(studentId)
+    expect(map.units[0]).toMatchObject({ status: 'CURRENT', lessons: [{ id: speakingId }] })
+    await expect(StudentLessonFastService.lesson(studentId, legacyId)).resolves.toMatchObject({
+      studentRoute: '/student/likes-and-dislikes', activities: [],
+    })
+  })
+
+  it('keeps the legacy map and prioritizes the approved parallel lesson', async () => {
+    const { studentId, legacyId, speakingId } = fixture('approved')
+    const map = await StudentCurriculumService.get(studentId)
+    expect(map.units[0]).toMatchObject({ status: 'CURRENT', lessons: [{ id: legacyId }] })
+    await expect(StudentLessonFastService.next(studentId)).resolves.toMatchObject({
+      lessonId: speakingId, studentRoute: '/student/likes-and-dislikes',
+    })
+  })
+
+  it('serves a legacy URL as an activity with an approved parallel release', async () => {
+    const { studentId, legacyId } = fixture('approved')
+    await expect(StudentLessonFastService.lesson(studentId, legacyId)).resolves.toMatchObject({
+      lesson: { id: legacyId }, activities: [{ lessonId: legacyId }],
+    })
+  })
+
+  it.each(['missing', 'pending'] as const)('blocks map, next and legacy URL when release is %s', async review => {
+    const { studentId, legacyId } = fixture(review)
+    const map = await StudentCurriculumService.get(studentId)
+    expect(map.currentUnitId).toBeNull()
+    expect(map.units[0]).toMatchObject({ status: 'UPCOMING', lessons: [] })
+    await expect(StudentLessonFastService.next(studentId)).resolves.toMatchObject({
+      blocked: true, complete: false, lessonId: null, activityId: null,
+    })
+    await expect(StudentLessonFastService.lesson(studentId, legacyId)).rejects.toMatchObject({
+      code: 'ACTIVITY_NOT_AVAILABLE', message: expect.stringContaining('approved Likes and Dislikes lesson'),
+    })
+  })
+})
+
+describe('Class 4 database routing', () => {
 beforeAll(connectTestDatabase)
 afterAll(disconnectTestDatabase)
 afterEach(clearTestDatabase)
@@ -113,3 +253,4 @@ it('resolves the approved next activity only after completion and preserves rewa
   await expect(StudentLessonFastService.next(student.id)).resolves.toMatchObject({blocked:true})
   await expect(StudentLessonFastService.lesson(student.id,lesson.id)).rejects.toThrow()
 },60000)
+})
