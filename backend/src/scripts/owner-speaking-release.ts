@@ -10,12 +10,24 @@ import cards from '../curriculum/spoken-v2/market.json'
 import likes from '../curriculum/spoken-v2/likes-intro.json'
 import market from '../curriculum/spoken-v2/market-intro.json'
 import {class2Release, guardedRelease, releaseUri} from './inspect-class2-release'
+import { speakingSnapshot } from './speaking-snapshot'
 
 const hash=(value:Buffer|string)=>createHash('sha256').update(value).digest('hex')
 const scopes={2:'class2-sequence-r1',4:'class4-parallel-r1',6:'class6-teaching-only-r1'} as const
 
 export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessEnv=process.env){
   if(grade===2)return class2Release(apply,env,true)
+  const connection = mongoose.connection
+  if (!connection.db) throw Error('Missing release connection')
+  const hello = await connection.db.admin().command({ hello: 1 })
+  const target = {
+    database: connection.name,
+    srvHost: connection.getClient().options.srvHost,
+    replicaSet: hello.setName,
+    members: hello.hosts,
+    host: connection.host,
+    port: connection.port,
+  }
   const parallel=grade===4
   const delivery=parallel?'parallel-r1':'teaching-only-r1'
   const titles=parallel?['Likes and Dislikes','Market and Money']:['Story Retelling']
@@ -63,8 +75,7 @@ export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessE
       return {title,number,levelId:level?._id,settings,intro,mediaHash,action:retained?'retain':'add',
         contentHash:hash(JSON.stringify([unit.prompts,unit.publishedNarration,parallel&&i===1?cards:null]))}
     })
-    const snapshot=hash(JSON.stringify([mongoose.connection.host,mongoose.connection.port,mongoose.connection.name,
-      scopes[grade],parents,levels,lessons,plan]))
+    const snapshot = speakingSnapshot(target, scopes[grade], parents, levels, lessons, plan)
     return {parent,plan,report:{snapshot,blockers,plan,scope:scopes[grade]}}
   }
   return guardedRelease(grade,apply,env,inspect,async({parent,plan},session)=>{
