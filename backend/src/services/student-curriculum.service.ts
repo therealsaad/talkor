@@ -158,6 +158,8 @@ export const StudentCurriculumService = {
     const story = student.grade===6 ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : null
     const likesRelease = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
     const likes = likesRelease?.parallel ? null : likesRelease
+    // Parallel releases keep the legacy map. Without a release, Level 1 links fail access.
+    const likesUnavailable = student.grade === 4 && !likesRelease
     const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
     const helloPractice = hello?await helloPracticeState(studentId,hello):null
@@ -340,7 +342,9 @@ export const StudentCurriculumService = {
 
           const helloUnit = !!hello && unitId===String(hello.levelId)
           const coloursUnit=!!colours&&unitId===colours.levelId
-          const unitLessons = (lessonsByUnit.get(unitId) ?? []).filter(lesson=>helloUnit?String(lesson._id)===String(hello?.lessonId):coloursUnit?String(lesson._id)===colours?.lessonId:true)
+          const unitProgress = progressByUnit.get(unitId)
+          const hideLevelOne = likesUnavailable && unit.number === 1 && unitProgress?.status !== 'completed'
+          const unitLessons = hideLevelOne ? [] : (lessonsByUnit.get(unitId) ?? []).filter(lesson=>helloUnit?String(lesson._id)===String(hello?.lessonId):coloursUnit?String(lesson._id)===colours?.lessonId:true)
 
           const unitActivities =
             unitLessons.flatMap(
@@ -348,11 +352,6 @@ export const StudentCurriculumService = {
                 activitiesByLesson.get(
                   lesson._id.toString(),
                 ) ?? [],
-            )
-
-          const unitProgress =
-            progressByUnit.get(
-              unitId,
             )
 
           /* ===============================================
@@ -473,6 +472,8 @@ export const StudentCurriculumService = {
           ) {
             status =
               'COMPLETED'
+          } else if (hideLevelOne) {
+            status = 'UPCOMING'
           } else if (
             currentUnitId ===
             unitId
