@@ -1293,3 +1293,191 @@
     transition: none !important;
   }
 }
+
+
+/* ---------- CLASS 5 CINEMATIC STAGE REFINEMENT ---------- */
+/* Keep Miss Julie anchored as the scene host, not an oversized sidebar.
+   The lesson bubble and campus activity share one balanced cinematic stage. */
+.mainStage {
+  grid-template-columns: minmax(220px, clamp(240px, 25vw, 350px)) minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 28px);
+  padding: clamp(10px, 1.5vw, 20px) clamp(14px, 2vw, 28px) 0;
+  align-items: stretch;
+}
+
+.julieColumn {
+  justify-content: flex-end;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.julieStage {
+  width: clamp(220px, 24vw, 340px);
+  height: clamp(300px, 58dvh, 560px);
+  min-height: 260px;
+  max-height: calc(100dvh - 190px);
+  flex: 0 1 auto;
+}
+
+.julieNameplate {
+  margin-top: -10px;
+  padding: 6px 22px;
+  letter-spacing: 0.025em;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28), 0 0 18px rgba(236, 72, 153, 0.2);
+}
+
+.lessonColumn {
+  justify-content: flex-end;
+  gap: clamp(8px, 1.2vh, 14px);
+  padding: 8px 0 10px;
+}
+
+.speechBubble {
+  padding: clamp(12px, 1.3vw, 18px) clamp(14px, 1.8vw, 24px);
+  border-radius: 24px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.25), inset 0 2px 0 #fff;
+}
+
+.speechQuestion {
+  font-size: clamp(1.02rem, 1.45vw, 1.32rem);
+  line-height: 1.42;
+}
+
+.stageContent {
+  gap: clamp(8px, 1.1vh, 14px);
+}
+
+.campusStageRow {
+  gap: clamp(12px, 2.5vw, 42px);
+}
+
+.campusCharFigure {
+  height: clamp(150px, 27dvh, 250px);
+}
+
+.campusCharCompact .campusCharFigure {
+  height: clamp(112px, 19dvh, 170px);
+}
+
+.campusCharImg {
+  max-width: min(170px, 19vw);
+}
+
+.micDock {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.iconBtn:focus-visible,
+.localeToggle button:focus-visible,
+.campusChar:focus-visible,
+.sideControlBtn:focus-visible,
+.micButton:focus-visible,
+.sessionPicker:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 3px;
+}
+
+@media (min-width: 861px) and (max-width: 1120px) {
+  .mainStage {
+    grid-template-columns: minmax(210px, 27vw) minmax(0, 1fr);
+    gap: 12px;
+    padding-inline: 12px;
+  }
+
+  .julieStage {
+    width: clamp(205px, 26vw, 285px);
+    height: clamp(290px, 54dvh, 470px);
+  }
+
+  .hud {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+
+  .hudRight {
+    gap: 5px;
+  }
+
+  .sessionPicker {
+    max-width: 150px;
+  }
+}
+
+@media (orientation: portrait), (max-width: 860px) {
+  .mainStage {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    padding: 8px 12px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .julieColumn {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .julieStage {
+    width: clamp(104px, 25vw, 158px);
+    height: clamp(128px, 22dvh, 190px);
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+  }
+
+  .julieNameplate {
+    margin: 0 0 8px -8px;
+    padding: 5px 13px;
+    font-size: 0.78rem;
+  }
+
+  .lessonColumn {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    gap: 10px;
+    padding: 0 0 10px;
+  }
+
+  .speechBubble {
+    padding: 12px 14px;
+    border-radius: 20px;
+  }
+
+  .speechBubble::before {
+    display: none;
+  }
+
+  .campusStageRow {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+
+  .campusCharFigure {
+    height: clamp(118px, 18dvh, 165px);
+  }
+
+  .campusCharImg {
+    max-width: 120px;
+  }
+
+  .micDock {
+    padding: 2px 10px max(10px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .julieStage,
+  .julieNameplate,
+  .speechBubble,
+  .campusChar {
+    transition: none !important;
+    animation: none !important;
+  }
+}
