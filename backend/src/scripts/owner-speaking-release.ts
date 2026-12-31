@@ -9,14 +9,14 @@ import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registr
 import cards from '../curriculum/spoken-v2/market.json'
 import likes from '../curriculum/spoken-v2/likes-intro.json'
 import market from '../curriculum/spoken-v2/market-intro.json'
-import {class2Release, guardedRelease, releaseUri} from './inspect-class2-release'
 import { speakingSnapshot, speakingTarget } from './speaking-snapshot'
+import {class2Release, guardedRelease, releaseUri, type ReleaseAuditHook} from './inspect-class2-release'
 
 const hash=(value:Buffer|string)=>createHash('sha256').update(value).digest('hex')
 const scopes={2:'class2-sequence-r1',4:'class4-parallel-r1',6:'class6-teaching-only-r1'} as const
 
-export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessEnv=process.env){
-  if(grade===2)return class2Release(apply,env,true)
+export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessEnv=process.env,audit?:ReleaseAuditHook){
+  if(grade===2)return class2Release(apply,env,true,audit)
   const target = await speakingTarget(mongoose.connection)
   const parallel=grade===4
   const delivery=parallel?'parallel-r1':'teaching-only-r1'
@@ -77,13 +77,14 @@ export async function ownerRelease(grade:2|4|6,apply:boolean,env:NodeJS.ProcessE
       }
       await new Lesson({levelId:row.levelId,title:row.title,order:2,settings:row.settings,status:'active',xpReward:0}).save({session})
     }
-  },scopes[grade])
+  },scopes[grade],audit)
 }
 
 async function main(){
   const args=process.argv.slice(2)
   const apply=args.length===2 && args[1]==='--apply'
   if(!['2','4','6'].includes(args[0]) || (!apply && args.length!==1))throw Error('Invalid arguments')
+  if(apply && process.env.TALKORA_DELEGATED_RELEASE_REQUIRED==='true') throw Error('Use the delegated publishing workflow')
   const grade=Number(args[0]) as 2|4|6
   const uri=releaseUri(!apply)
   if(!uri)throw Error('Missing target')

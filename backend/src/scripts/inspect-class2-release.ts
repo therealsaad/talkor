@@ -78,12 +78,15 @@ async function inspect(session: ClientSession | null, target: Awaited<ReturnType
   return { grade, levels, manifest, report: { classStatus: grade?.status ?? 'missing', rows, blockers, snapshot } }
 }
 
+export type ReleaseAuditHook = (session: ClientSession, snapshot: string) => Promise<void>
+
 const gates = ['CURRICULUM', 'ASSESSMENT', 'MEDIA', 'DEVICE', 'PUBLICATION'] as const
 
 export async function guardedRelease<U extends {report:{snapshot:string; blockers:string[]}}>(
   grade:2|4|6, apply:boolean, approvals:NodeJS.ProcessEnv, inspect:(session:ClientSession|null)=>Promise<U>,
   write:(live:U,session:ClientSession)=>Promise<void>,
   ownerScope?:string,
+  audit?:ReleaseAuditHook,
 ):Promise<U['report'] & {pending:string[]}> {
 
   const { report } = await inspect(null)
@@ -96,12 +99,13 @@ export async function guardedRelease<U extends {report:{snapshot:string; blocker
   await mongoose.connection.transaction(async session => {
     const live = await inspect(session)
     if (live.report.blockers.length || live.report.snapshot !== report.snapshot) throw Error('Release snapshot changed')
+    if (audit) await audit(session, report.snapshot)
     await write(live,session)
   })
   return { ...(await inspect(null)).report, pending: [] }
 }
 
-export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=process.env, owner=false) {
+export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=process.env, owner=false, audit?:ReleaseAuditHook) {
   const target = await speakingTarget(mongoose.connection)
   return guardedRelease(2,apply,approvals,session => inspect(session, target),async (live,session)=>{
     const grade = live.grade ?? await new CurriculumClass({ grade: 2, name: 'Class 2', order: 2 }).save({ session })
@@ -125,7 +129,7 @@ export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=p
         requiredLevelId = existing._id
       }
     }
-  },owner ? 'class2-sequence-r1' : undefined)
+  },owner ? 'class2-sequence-r1' : undefined,audit)
 }
 
 // Inspection can read the local URI, never approval values. Writes require explicit injection.
