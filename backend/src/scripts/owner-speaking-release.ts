@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import mongoose, {type ClientSession} from 'mongoose'
+import { assertStandalonePublicationAllowed } from '../config/standalone-publication'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Level } from '../models/Level'
 import { Lesson } from '../models/Lesson'
@@ -89,7 +90,7 @@ async function main(){
   const args=process.argv.slice(2)
   const apply=args.length===2 && args[1]==='--apply'
   if(!['2','4','6','6-directions'].includes(args[0]) || (!apply && args.length!==1))throw Error('Invalid arguments')
-  if(apply && process.env.TALKORA_DELEGATED_RELEASE_REQUIRED==='true') throw Error('Use the delegated publishing workflow')
+  assertStandalonePublicationAllowed(apply)
   const directions=args[0]==='6-directions'
   const grade=Number(directions?6:args[0]) as 2|4|6
   const uri=releaseUri(!apply)

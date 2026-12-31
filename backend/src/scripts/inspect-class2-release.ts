@@ -11,6 +11,7 @@ import { Activity } from '../models/Activity'
 import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registry'
 import toysIntro from '../curriculum/spoken-v2/toys-intro.json'
 import { speakingSnapshot, speakingTarget } from './speaking-snapshot'
+import { assertStandalonePublicationAllowed } from '../config/standalone-publication'
 
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
 const read = (name: string) => readFileSync(resolve(__dirname, '../../..', name))
@@ -83,7 +84,7 @@ export type ReleaseAuditHook = (session: ClientSession, snapshot: string) => Pro
 const gates = ['CURRICULUM', 'ASSESSMENT', 'MEDIA', 'DEVICE', 'PUBLICATION'] as const
 
 export async function guardedRelease<U extends {report:{snapshot:string; blockers:string[]}}>(
-  grade:2|4|6, apply:boolean, approvals:NodeJS.ProcessEnv, inspect:(session:ClientSession|null)=>Promise<U>,
+  grade:2|4|5|6, apply:boolean, approvals:NodeJS.ProcessEnv, inspect:(session:ClientSession|null)=>Promise<U>,
   write:(live:U,session:ClientSession)=>Promise<void>,
   ownerScope?:string,
   audit?:ReleaseAuditHook,
@@ -139,6 +140,7 @@ export function releaseUri(inspectOnly:boolean, file=resolve(__dirname,'../../.e
 
 async function main() {
   const args = process.argv.slice(2)
+  assertStandalonePublicationAllowed(args.includes('--apply'))
   const uri = releaseUri(args.length===0)
   if (!uri || args.length > 1 || (args.length && args[0] !== '--apply')) throw Error('Invalid configuration')
   await mongoose.connect(uri, { autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 })

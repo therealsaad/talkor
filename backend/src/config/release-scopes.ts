@@ -2,6 +2,7 @@
 export const DELEGATED_SCOPES = {
   'class2-sequence-r1': { grade: 2, levels: [1, 2, 3], mode: 'sequence' },
   'class4-parallel-r1': { grade: 4, levels: [1, 2], mode: 'parallel-legacy-preserving' },
+  'class5-describing-people-r1': { grade: 5, levels: [1], mode: 'specialized-classroom' },
   'class6-directions-teaching-only-r1': { grade: 6, levels: [2], mode: 'teaching-only' },
   'class6-teaching-only-r1': { grade: 6, levels: [1], mode: 'teaching-only' },
 } as const

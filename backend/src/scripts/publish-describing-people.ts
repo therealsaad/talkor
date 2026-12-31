@@ -8,6 +8,7 @@
  */
 import 'dotenv/config'
 import mongoose, { Types } from 'mongoose'
+import { assertStandalonePublicationAllowed } from '../config/standalone-publication'
 import { env } from '../config/env'
 import { CurriculumClass } from '../models/CurriculumClass'
 import { Level } from '../models/Level'
@@ -34,6 +35,7 @@ async function main() {
   const apply = process.argv.includes('--publish')
   const rollback = process.argv.includes('--rollback')
   if (apply && rollback) throw Error('Choose either --publish or --rollback')
+  assertStandalonePublicationAllowed(apply||rollback)
 
   await mongoose.connect(env.mongodbUri)
   try {

@@ -4,6 +4,8 @@ import { CANONICAL_RELEASE_DATABASE, mongoReleaseTarget, sameTarget, validCommit
   type ReleaseTarget } from '../config/release-target'
 import { DELEGATED_SCOPES, isDelegatedScope, releaseInventory } from '../config/release-scopes'
 import { ownerRelease, directionsScope } from './owner-speaking-release'
+import { class5Release, class5Scope } from './class5-delegated-release'
+import type { ReleaseAuditHook } from './inspect-class2-release'
 import { inspectionAddress, inspectReleaseAddresses } from '../services/universal-release-readiness'
 
 class ReleasePolicyError extends Error {}
@@ -47,7 +49,11 @@ async function attest(expected: ReleaseTarget) {
     throw new ReleasePolicyError('Running backend does not attest the exact production database and reviewed commit')
 }
 // Public repository workflow logs must not expose internal MongoDB IDs or infrastructure metadata.
-type PublisherReport = Awaited<ReturnType<typeof ownerRelease>>
+type PublisherReport = Awaited<ReturnType<typeof ownerRelease>> | Awaited<ReturnType<typeof class5Release>>
+function runAdapter(scope: import('../config/release-scopes').DelegatedScope,apply:boolean,approvals:NodeJS.ProcessEnv,audit?:ReleaseAuditHook) {
+  if(scope===class5Scope) return class5Release(apply,approvals,audit)
+  return ownerRelease(DELEGATED_SCOPES[scope].grade,apply,approvals,audit,scope===directionsScope)
+}
 function publicReport(report: PublisherReport) {
   const base = {snapshot:report.snapshot,blockers:report.blockers,pending:report.pending}
   if ('plan' in report) return {...base,plan:report.plan.map(row=>({
@@ -98,7 +104,7 @@ async function main() {
     // Keep the apply path strictly narrowed to explicitly registered adapters.
     if (!scope || !isDelegatedScope(scope)) throw new ReleasePolicyError('Unregistered release scope')
     const grade = DELEGATED_SCOPES[scope].grade
-    const preview = await ownerRelease(grade,false,{},undefined,scope===directionsScope)
+    const preview = await runAdapter(scope,false,{})
     console.log(JSON.stringify({mode:'inspect',target:{database:target.database,commit:target.commit,verified:true},scope,report:publicReport(preview)},null,2))
     if (preview.blockers.length) throw new ReleasePolicyError('Publication has technical blockers')
     if (!apply) return
@@ -110,12 +116,12 @@ async function main() {
       throw new ReleasePolicyError('Release audit collection is not installed')
     await attest(target)
     // Existing transaction re-inspects the exact snapshot; the audit and curriculum writes commit together.
-    const result = await ownerRelease(grade,true,{['TALKORA_CLASS'+grade+'_OWNER_APPROVAL']:scope+':'+reviewedSnapshot},
+    const result = await runAdapter(scope,true,{['TALKORA_CLASS'+grade+'_OWNER_APPROVAL']:scope+':'+reviewedSnapshot},
       async (session, snapshot) => {
         if (snapshot !== reviewedSnapshot) throw new ReleasePolicyError('Approval snapshot changed')
         await auditCollection.insertOne({_id:target.commit+':'+scope+':'+snapshot,scope,target,snapshot,
           actor:required('GITHUB_ACTOR'),runId:required('GITHUB_RUN_ID'),evidence,createdAt:new Date()},{session})
-      },scope===directionsScope)
+      })
     console.log(JSON.stringify({mode:'applied',target:{database:target.database,commit:target.commit,verified:true},scope,report:publicReport(result)},null,2))
     if (result.blockers.length || result.pending.length ||
         ('plan' in result && result.plan.some(row => row.action !== 'retain')) ||
