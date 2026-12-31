@@ -17,7 +17,7 @@ on:
         description: Registered, release-specific adapter
         type: choice
         required: true
-        options: [class2-sequence-r1, class4-parallel-r1, class6-teaching-only-r1]
+        options: [class2-sequence-r1, class4-parallel-r1, class6-teaching-only-r1, class6-directions-teaching-only-r1]
       reviewed_snapshot:
         description: Exact SHA-256 from a successful inspection (apply only)
         type: string

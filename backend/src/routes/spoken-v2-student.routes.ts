@@ -1,5 +1,5 @@
 import { recordSpokenReportEvent } from '../services/spoken-report-event'
-import { likesPractice, retellingPractice, marketPractice } from '../services/likes-practice'
+import { directionsPractice, likesPractice, retellingPractice, marketPractice } from '../services/likes-practice'
 import {homePractice, toysPractice, homeReplayPractice, toysReplayPractice} from '../services/my-home-practice'
 import {reviewState,acknowledgeReview,retryGreeting} from '../services/greetings-review'
 import {ok} from '../utils/ApiResponse'
@@ -17,7 +17,7 @@ const router=Router()
 router.use(authenticate,requireRole('STUDENT'))
 router.use(voiceLimiter)
 router.use('/describing-people',createDescribingPeopleRouter('student'))
-for (const [name, practice] of Object.entries({market:marketPractice,retelling:retellingPractice, likes:likesPractice, home:homePractice, toys:toysPractice})) {
+for (const [name, practice] of Object.entries({directions:directionsPractice,market:marketPractice,retelling:retellingPractice, likes:likesPractice, home:homePractice, toys:toysPractice})) {
   router.get('/'+name,catchAsync(async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
     try {
@@ -49,6 +49,9 @@ for(const [name,skip] of Object.entries({home:homePractice.retryPractice,toys:to
    ok(res,{skipped:true})
  }))
 }
+router.post('/directions/skip',catchAsync(async(req,res)=>{
+ ok(res,await directionsPractice.skipUnmasteredPrompt(req.auth,req.body?.sessionId))
+}))
 router.post('/likes/skip',catchAsync(async(req,res)=>{
  ok(res,await likesPractice.skipUnmasteredPrompt(req.auth,req.body?.sessionId))
 }))
@@ -88,6 +91,10 @@ replayRouter.post('/greetings/skip',catchAsync(async(req,res)=>{
 }))
 // Availability is an existing no-session capability check. Prompt/turn authorize the actual session.
 router.get('/availability',catchAsync(async(req,_res,next)=>{
+ if(req.query.lesson==='directions'){
+   if(!(await directionsPractice.readState(req.auth)).sessionId)throw ApiError.forbidden()
+   return next()
+ }
  if(req.query.lesson==='retelling'||req.query.lesson==='market'){
    const state=await (req.query.lesson==='market'?marketPractice:retellingPractice).readState(req.auth)
    if(!state.watched && !state.teachingOnly)throw ApiError.forbidden()

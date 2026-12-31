@@ -24,21 +24,23 @@ export function GardenMap({units=[],onPreview}:{
     const first = unit?.lessons.find(lesson => lesson.order === 1) ?? unit?.lessons[0]
     const completed:boolean = previousComplete && !!first && unit?.status === 'COMPLETED'
     const current = previousComplete && !!first && unit?.status === 'CURRENT'
-    previousComplete = completed
+    const saved = previousComplete && !!first && !!unit?.teachingSaved
+    const replay = saved && index===1
+    previousComplete = completed || (saved && index===0)
     const preview = onPreview && index === 0
     const active = current || preview
     const content = <>
       <span className={s.coin}>{index+1}
-        <i>{completed ? <Check/> : active ? <Play/> : <Lock aria-label="Locked"/>}</i>
+        <i>{completed || saved ? <Check/> : active ? <Play/> : <Lock aria-label="Locked"/>}</i>
       </span>
       <span className={s.label}>{level.title.en}</span>
-      {(completed || active) && <span className={s.action}>
-        {completed ? <><RotateCcw/>Review</> : preview ? 'Preview' : 'Continue'}
+      {(saved || completed || active) && <span className={s.action}>
+        {saved ? replay ? 'Replay' : 'Practice saved' : completed ? <><RotateCcw/>Review</> : preview ? 'Preview' : 'Continue'}
       </span>}
     </>
-    const style = completed ? s.completed : active ? s.current : s.locked
+    const style = completed || saved ? s.completed : active ? s.current : s.locked
     return <li key={level.id} className={style}>
-      {completed && first ? <Link href={'/student/lesson/'+encodeURIComponent(first.id)}>{content}</Link>
+      {(completed || replay) && first ? <Link href={'/student/lesson/'+encodeURIComponent(first.id)}>{content}</Link>
         : current ? <Link href="/student/continue">{content}</Link>
         : <button disabled={!preview} onClick={preview ? onPreview : undefined}>{content}</button>}
     </li>

@@ -50,6 +50,15 @@ test('student route guard and canonical lesson registry remain in place', () => 
   assert.match(registry, /not available to students/)
 })
 
+test('giving-directions direct route is student-guarded and requests a server checkpoint', () => {
+  const layout = read('../app/student/layout.tsx')
+  const page = read('../app/student/giving-directions/page.tsx')
+  assert.match(layout, /pathname === '\/student\/giving-directions'/)
+  assert.match(layout, /status !== 'authenticated' \|\| role !== 'STUDENT' \|\| !student/)
+  assert.match(page, /\/spoken-v2-student\/directions\/start/)
+  assert.match(page, /AbortController/)
+})
+
 test('retired Class 1 volume links return to the canonical lesson flow', () => {
   const home = read('../app/student/home/page.tsx')
   const catalog = read('../app/student/class-1/page.tsx')

@@ -1,9 +1,10 @@
+import { directionsId, directionsFeedback } from '../curriculum/spoken-v2/directions'
 import { retellingId, retellingFeedback, retellingNarration } from '../curriculum/spoken-v2/retelling'
 import { marketId, marketFeedback, marketNarration } from '../curriculum/spoken-v2/market'
 import marketCards from '../curriculum/spoken-v2/market.json'
 import {authorizeReviewVoice,reviewVoiceRuntimeEnabled,reviewRealtimeEnabled,reviewProgressiveEnabled} from '../services/review-voice-transport'
 import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
-import { likesPractice, retellingPractice, marketPractice } from '../services/likes-practice'
+import { directionsPractice, likesPractice, retellingPractice, marketPractice } from '../services/likes-practice'
 import { likesId, likesFeedback, LIKES_SEMANTIC_REVISION } from '../curriculum/spoken-v2/likes'
 import { toysId, toyFeedback } from '../curriculum/spoken-v2/toys-and-play'
 import {homePractice,toysPractice,homeReplayPractice,toysReplayPractice} from '../services/my-home-practice'
@@ -61,13 +62,13 @@ import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken
 import { greetingsId, greetingTurn, greetingFeedback } from '../curriculum/spoken-v2/greetings'
 const router=Router()
 const isReplayRequest=(req: {baseUrl?:string})=>req.baseUrl?.endsWith('/replay')===true
-const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g06-l01-s\d{2}|g04-l01-s\d{2}|g04-l02-s\d{2}(?:-t[1-3])?|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
+const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g06-l0[12]-s\d{2}|g04-l01-s\d{2}|g04-l02-s\d{2}(?:-t[1-3])?|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
 function parse(body:unknown){
  const parsed=request.safeParse(body)
  if(!parsed.success)throw ApiError.badRequest('Invalid story preview request')
  const [id,part] = parsed.data.sessionId.split('-t')
  const session=part ? spokenTeachingRegistry.getSession(id) : spokenTeachingRegistry.getSession(parsed.data.sessionId)
- if(!session)throw ApiError.notFound()
+ if(!session || (session.unit.levelId===directionsId && session.prompt.independent))throw ApiError.notFound()
  const greeting = session.unit.levelId===greetingsId ? greetingTurn(id,Number(part??0)) : null
  if(session.unit.levelId===greetingsId && !greeting)throw ApiError.notFound()
  const market=session.unit.levelId===marketId ? marketCards.find(card=>card.id===parsed.data.sessionId) : undefined
@@ -95,7 +96,7 @@ export async function azure(text:string,language:string,signal:AbortSignal,engli
  return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
 router.get('/availability',catchAsync(async(req,res)=>{
- if((req.query.lesson==='retelling'||req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
+ if((req.query.lesson==='directions'||req.query.lesson==='retelling'||req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
   res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
  }
  checkProvider()
@@ -115,7 +116,7 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
- const storyStudent=req.auth?.role==='STUDENT' ? (market?marketPractice:session.unit.levelId===retellingId?retellingPractice:null) : null
+ const storyStudent=req.auth?.role==='STUDENT' ? (session.unit.levelId===directionsId?directionsPractice:market?marketPractice:session.unit.levelId===retellingId?retellingPractice:null) : null
  const review=storyStudent || likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
  if(storyStudent)await storyStudent.checkTurn(req.auth,sessionId)
  else if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
@@ -131,11 +132,11 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(session.unit.levelId===directionsId || session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
   if(!review&&access?.audience!=='staff')throw ApiError.forbidden()
   const {text,englishReturn}=greeting
    ? {text:locale==='en'?greeting.text:greeting[locale],englishReturn:locale==='en'?'':greeting.text}
-   : session.unit.levelId===retellingId ? retellingNarration(session.prompt,locale)
+   : session.unit.levelId===directionsId || session.unit.levelId===retellingId ? retellingNarration(session.prompt,locale)
    : market ? marketNarration(market,locale) : homeNarration(session.prompt,locale)
   const audio=await azure(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
@@ -204,10 +205,10 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
- const storyStudent=req.auth?.role==='STUDENT' ? (market?marketPractice:session.unit.levelId===retellingId?retellingPractice:null) : null
+ const storyStudent=req.auth?.role==='STUDENT' ? (session.unit.levelId===directionsId?directionsPractice:market?marketPractice:session.unit.levelId===retellingId?retellingPractice:null) : null
  const review=storyStudent || likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
  const turnAttemptId=typeof fields.turnAttemptId==='string'?fields.turnAttemptId:''
- if(likesStudent&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(turnAttemptId)) {
+ if((likesStudent||storyStudent===directionsPractice)&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(turnAttemptId)) {
   throw ApiError.badRequest('A microphone attempt identifier is required')
  }
  if(storyStudent)await storyStudent.checkTurn(req.auth,sessionId)
@@ -227,7 +228,7 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>(sessionId===retellingId+'-s12'?28000:12000))throw ApiError.badRequest('Invalid preview recording')
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(session.unit.levelId===directionsId || session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   if((!review&&access?.audience!=='staff')||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
  }
@@ -248,15 +249,17 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
   }
   return azure(text,language,abort.signal,englishReturn)
  }
- if(market || session.unit.levelId===retellingId){
-  const feedback=market ? marketFeedback(market,result.transcript??'',locale) : retellingFeedback(session.prompt,result.transcript??'',locale)
+ if(market || session.unit.levelId===retellingId || session.unit.levelId===directionsId){
+  const feedback=session.unit.levelId===directionsId ? directionsFeedback(session.prompt,result.transcript??'',locale) : market ? marketFeedback(market,result.transcript??'',locale) : retellingFeedback(session.prompt,result.transcript??'',locale)
+  const failedAttempts=storyStudent===directionsPractice && feedback.heard && feedback.retry
+    ? (await directionsPractice.recordUnsuccessfulAttempt(req.auth,sessionId,turnAttemptId)).failedAttempts : undefined
   const receipt=storyStudent && feedback.advance && feedback.heard && !feedback.retry ? await storyStudent.receipt(req.auth,sessionId) : undefined
   const language=spokenLanguage(feedback.advance?'en':locale)
   const line=locale==='en'?feedback.message+' '+feedback.englishReturn:feedback.message
   const audio=await azure(line,language,abort.signal,locale==='en'?undefined:feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
-   ok(res,{...feedback,language,...audio,ticket:receipt})
+   ok(res,{...feedback,language,...audio,ticket:receipt,failedAttempts})
   }
   return
  }

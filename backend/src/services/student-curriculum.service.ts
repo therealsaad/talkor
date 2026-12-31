@@ -1,4 +1,6 @@
 import { publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
+import { directionsId, directionsEnd } from '../curriculum/spoken-v2/directions'
+import { publishedDirectionsForStudent } from './likes-practice'
 import { retellingId, retellingPrompts } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import {
@@ -156,6 +158,8 @@ export const StudentCurriculumService = {
             .lean()
         : []
     const story = student.grade===6 ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : null
+    const directions = story?.teachingOnly && units.some(u=>u.number===2 && u.title==='Giving Directions')
+      ? await publishedDirectionsForStudent(studentId,String(student.schoolId)) : null
     const likesRelease = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
     const likes = likesRelease?.parallel ? null : likesRelease
     // Only the Class 4 spoken/legacy Level 1 is held until the approved Likes release exists.
@@ -167,7 +171,7 @@ export const StudentCurriculumService = {
     const colours=journey?.colours
     const lessons = isClass1Demo
       ? preferClass1FirstDayLesson(lessonCandidates)
-      : story ? lessonCandidates.filter(l=>story.lessonId.equals(l._id))
+      : story ? lessonCandidates.filter(l=>story.lessonId.equals(l._id) || directions?.lessonId.equals(l._id))
       : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id) || (!likes.levelId.equals(lesson.levelId) && approvedClassFourActivity(lesson.settings)))
       : lessonCandidates.filter(lesson=>lesson.settings?.experienceId===COLOURS_LEVEL?String(lesson._id)===colours?.lessonId:!lesson.settings?.spokenV2Release || (hello&&String(lesson._id)===String(hello.lessonId)))
 
@@ -408,6 +412,9 @@ export const StudentCurriculumService = {
               : unit.number === 3
                 ? Math.round((progress.toysPractice?.cursor ?? 0) * 100 / toyPrompts.length)
                 : null
+          const directionsUnit = directions?.levelId.equals(unit._id)
+          const directionsCursor = directions && progress.directionsPractice?.lessonId.equals(directions.lessonId)
+            ? progress.directionsPractice.cursor : 0
           const storyUnit = story?.levelId.equals(unit._id)
           const storyCursor = story && progress.retellingPractice?.lessonId.equals(story.lessonId) ? progress.retellingPractice.cursor : 0
           const likesUnit = !!likes && unit.number===1
@@ -415,7 +422,7 @@ export const StudentCurriculumService = {
           const describingPeopleUnit = !!describingPeople && unit.number===1
           const describingPeopleCursor = describingPeople && progress.describingPeoplePractice?.lessonId?.equals(describingPeople.lessonId) ? progress.describingPeoplePractice.cursor : 0
           const describingPeopleComplete = describingPeople ? hasCompletedDescribingPeople(progress, describingPeople) : false
-          const completionPercent = storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+          const completionPercent = directionsUnit ? Math.round(directionsCursor*100/directionsEnd) : storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
             student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
@@ -442,7 +449,12 @@ export const StudentCurriculumService = {
            * Anything other than explicitly PUBLISHED
            * must not become playable.
            */
-          if (story) {
+          if (directionsUnit) {
+            // Keep the teaching route launchable for replay; next-lesson still blocks assessment.
+            status = 'CURRENT'
+          } else if (directions && storyUnit) {
+            status = 'LOCKED'
+          } else if (story) {
             status = !storyUnit || !['unlocked','in-progress','completed'].includes(progressByUnit.get(String(unit._id))?.status??'') ? 'LOCKED' : hasCompletedRetelling(progress,story) ? 'COMPLETED' : 'CURRENT'
           } else if (likes?.legacy && likesUnit && unitProgress?.status==='completed' && !hasCompletedLikes(progress,likes)) {
             status='CURRENT'
@@ -566,8 +578,9 @@ export const StudentCurriculumService = {
             unitType:
               unit.unitType,
 
+            ...(directions && (storyUnit || directionsUnit) ? {teachingSaved:storyUnit || directionsCursor===directionsEnd} : {}),
             curriculumVersion:
-              storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
+              directionsUnit?directionsId:storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
 
             availability:
               hello&&!helloUnit&&!coloursUnit?'UPCOMING' as const:unit.availability,
@@ -730,7 +743,7 @@ export const StudentCurriculumService = {
       }
     }
 
-    if(currentUnit.curriculumVersion===retellingId||currentUnit.curriculumVersion===likesId||currentUnit.curriculumVersion===COLOURS_LEVEL||currentUnit.curriculumVersion===HELLO_EXPERIENCE)return {...curriculum,currentUnit,currentLesson:currentUnit.lessons[0]??null,currentStage:null,currentActivity:null}
+    if(currentUnit.curriculumVersion===directionsId||currentUnit.curriculumVersion===retellingId||currentUnit.curriculumVersion===likesId||currentUnit.curriculumVersion===COLOURS_LEVEL||currentUnit.curriculumVersion===HELLO_EXPERIENCE)return {...curriculum,currentUnit,currentLesson:currentUnit.lessons[0]??null,currentStage:null,currentActivity:null}
 
     /* =====================================================
        ACCESS CHECK
