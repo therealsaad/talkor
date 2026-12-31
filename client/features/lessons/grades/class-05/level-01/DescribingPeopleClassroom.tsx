@@ -676,11 +676,14 @@ export function DescribingPeopleClassroom({
   // Detect which fictional character Miss Julie is currently talking about so they spotlight live!
   const highlightedCharacterId = (() => {
     if (session.acceptance.independent || session.order === 11) return null
-    const lower = teacherLine.toLowerCase()
-    for (const cid of session.characters) {
-      if (lower.includes(cid.toLowerCase())) return cid
-    }
-    return null
+    const lower = teacherLine.normalize('NFKC').toLocaleLowerCase()
+    const mentioned = session.characters
+      .map(id => data.characters.find(character => character.id === id))
+      .filter((character): character is (typeof data.characters)[number] => Boolean(character))
+      .map(character => ({ id: character.id, index: lower.indexOf(character.name.toLocaleLowerCase()) }))
+      .filter(character => character.index >= 0)
+      .sort((a, b) => a.index - b.index)
+    return mentioned[0]?.id ?? null
   })()
 
   const handleAccessibleSubmit = useCallback(async (text: string) => {
@@ -909,7 +912,7 @@ export function DescribingPeopleClassroom({
           </div>
         </section>
       ) : (
-        <div className={styles.mainStage}>
+        <div key={session.scene} className={styles.mainStage} data-scene={session.scene} data-scene-layout="campus">
           <div className={styles.dialoguePanel}>
             <div className={styles.speechBubble} role="status" aria-live="polite">
               <div className={styles.speechHeader}>
@@ -931,13 +934,14 @@ export function DescribingPeopleClassroom({
             )}
 
           </div>
-          <aside className={styles.julieColumn}>
+          <aside className={styles.julieColumn} data-julie-cue={session.julieCue}>
             <div className={styles.julieStage} data-mic-state={effectiveMicState}>
               {/* IMPORTANT: Do NOT pass fullBody=true — JulieGardenActor disables WebM video when fullBody is true! */}
               <JulieGardenActor
                 phase={playingTeacher ? 'speaking' : mapMicToJulie(effectiveMicState)}
                 pointing={session.julieCue === 'pointing'}
                 teachingGesture={effectiveMicState === 'teaching' ? session.julieCue : undefined}
+                campusChoreography
               />
             </div>
             <div className={styles.julieNameplate}>

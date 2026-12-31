@@ -39,3 +39,13 @@
 .colourRibbon i:nth-child(1){--swatch:#ff5471;--x:-65px;--y:-48px}.colourRibbon i:nth-child(2){--swatch:#ffbb35;--x:-42px;--y:-72px;animation-delay:.04s}.colourRibbon i:nth-child(3){--swatch:#fff060;--x:0px;--y:-85px;animation-delay:.08s}.colourRibbon i:nth-child(4){--swatch:#48d98a;--x:42px;--y:-72px;animation-delay:.12s}.colourRibbon i:nth-child(5){--swatch:#58baff;--x:65px;--y:-48px;animation-delay:.16s}.colourRibbon i:nth-child(6){--swatch:#b67bff;--x:78px;--y:-18px;animation-delay:.2s}
 @keyframes colourBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}35%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(70deg) scale(.8)}}
 @media(prefers-reduced-motion:reduce){.actor[data-julie-theme=colours] .pose{animation:none!important}.colourRibbon,.activeColourHalo{display:none}}
+
+
+/* Friendship Campus choreography: a warm, scene-native teacher presence. */
+.actor[data-julie-theme=campus]::before { content:''; position:absolute; inset:9% 4% 5%; z-index:0; pointer-events:none; border-radius:48% 48% 38% 38%; background:radial-gradient(ellipse at 50% 58%,rgba(255,231,163,.34),rgba(125,211,252,.12) 48%,transparent 74%); filter:blur(13px); }
+.actor[data-julie-theme=campus]::after { content:''; position:absolute; z-index:0; left:17%; right:17%; bottom:1%; height:5%; border-radius:50%; background:radial-gradient(ellipse,rgba(15,23,42,.46),transparent 72%); filter:blur(4px); pointer-events:none; }
+.actor[data-julie-theme=campus][data-julie-phase=speaking] .pose[data-gesture=welcome] { animation:campusWelcome 3.2s ease-in-out infinite; }
+.actor[data-julie-theme=campus][data-julie-phase=feedback] .pose[data-motion=on] { animation:campusCelebrate .95s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes campusWelcome { 0%,100% { transform:translateY(0) rotate(-.35deg); } 50% { transform:translateY(-.8%) rotate(.45deg); } }
+@keyframes campusCelebrate { 0%,100% { transform:translateY(0) rotate(0) scale(1); } 38% { transform:translateY(-1.8%) rotate(-1.2deg) scale(1.02); } 70% { transform:translateY(-.5%) rotate(.8deg); } }
+@media(prefers-reduced-motion:reduce) { .actor[data-julie-theme=campus] .pose { animation:none!important; } .actor[data-julie-theme=campus]::before { filter:none; } }
