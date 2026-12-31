@@ -10,6 +10,7 @@ import { Lesson } from '../models/Lesson'
 import { Activity } from '../models/Activity'
 import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registry'
 import toysIntro from '../curriculum/spoken-v2/toys-intro.json'
+import { speakingSnapshot, speakingTarget } from './speaking-snapshot'
 
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
 const read = (name: string) => readFileSync(resolve(__dirname, '../../..', name))
@@ -38,7 +39,7 @@ function packages() {
   })
 }
 
-async function inspect(session: ClientSession | null) {
+async function inspect(session: ClientSession | null, target: Awaited<ReturnType<typeof speakingTarget>>) {
   const manifest = packages()
   const grades = await CurriculumClass.find({ grade: 2 }).sort('_id').session(session).lean()
   const grade = grades[0]
@@ -73,8 +74,7 @@ async function inspect(session: ClientSession | null) {
       lessonRecords: candidates.map(l => ({ id: l._id, status: l.status })),
       activityRecords: linked.map(a => ({ id: a._id, lessonId: a.lessonId, status: a.status, stage: a.stage })) }
   })
-  const snapshot = hash(JSON.stringify([mongoose.connection.host, mongoose.connection.port, mongoose.connection.name,
-    manifest, grades, levels, lessons, activities]))
+  const snapshot = speakingSnapshot(target, 'class2-sequence-r1', manifest, grades, levels, lessons, activities)
   return { grade, levels, manifest, report: { classStatus: grade?.status ?? 'missing', rows, blockers, snapshot } }
 }
 
@@ -102,7 +102,8 @@ export async function guardedRelease<U extends {report:{snapshot:string; blocker
 }
 
 export async function class2Release(apply:boolean, approvals:NodeJS.ProcessEnv=process.env, owner=false) {
-  return guardedRelease(2,apply,approvals,inspect,async (live,session)=>{
+  const target = await speakingTarget(mongoose.connection)
+  return guardedRelease(2,apply,approvals,session => inspect(session, target),async (live,session)=>{
     const grade = live.grade ?? await new CurriculumClass({ grade: 2, name: 'Class 2', order: 2 }).save({ session })
     if (live.grade && live.grade.status !== 'active') {
       await CurriculumClass.updateOne({ _id: grade._id, grade: 2 }, { $set: { status: 'active' } }, { session })
