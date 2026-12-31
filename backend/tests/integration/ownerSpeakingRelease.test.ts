@@ -2,6 +2,7 @@ import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider
 import * as speech from '../../src/providers/speech'
 import { env } from '../../src/config/env'
 ﻿import request from 'supertest'
+import mongoose from 'mongoose'
 import { createApp } from '../../src/app'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Lesson } from '../../src/models/Lesson'
@@ -146,4 +147,24 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
   const saved=await Progress.findOne({studentId:student.id}).lean()
   expect(saved?.xp).toBe(initial?.xp)
   expect(saved?.levels).toEqual(initial?.levels)
+},90000)
+
+it('commits the delegated release receipt atomically and rolls back on audit failure',async()=>{
+  const collection=await mongoose.connection.db!.createCollection<{_id:string; snapshot:string}>('delegatedreleaseauditfixture')
+  const preview=await ownerRelease(2,false,{})
+  const approvals={TALKORA_CLASS2_OWNER_APPROVAL:'class2-sequence-r1:'+preview.snapshot}
+  try {
+    await expect(ownerRelease(2,true,approvals,async(session,snapshot)=>{
+      await collection.insertOne({_id:'release-failed',snapshot},{session})
+      throw Error('Audit write failed')
+    })).rejects.toThrow('Audit write failed')
+    expect(await Level.countDocuments()).toBe(0)
+    expect(await collection.countDocuments()).toBe(0)
+    await ownerRelease(2,true,approvals,async(session,snapshot)=>{
+      await collection.insertOne({_id:'release-verified',snapshot},{session})
+    })
+    expect(await Level.countDocuments()).toBe(3)
+    expect(await collection.countDocuments({_id:'release-verified',snapshot:preview.snapshot})).toBe(1)
+    await expect(ownerRelease(2,true,approvals)).rejects.toThrow('blocked')
+  } finally { await collection.drop() }
 },90000)

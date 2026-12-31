@@ -1,4 +1,6 @@
 import express from 'express'
+import mongoose from 'mongoose'
+import { releaseAttestation } from './services/release-attestation'
 import type { VoiceLifecycle } from './services/voice-lifecycle'
 import helmet from 'helmet'
 import cors from 'cors'
@@ -25,6 +27,14 @@ export function createApp(lifecycle?: VoiceLifecycle) {
   app.get('/health/ready', (_req,res) => {
     const ready = lifecycle?.coreReady() === true
     res.setHeader('Cache-Control','no-store').status(ready ? 200 : 503).json({ready})
+  })
+  // Internal authenticated target attestation; disabled until explicitly configured.
+  app.get('/health/release-target', (req,res) => {
+    res.setHeader('Cache-Control','no-store')
+    const target = releaseAttestation(process.env, mongoose.connection.name, lifecycle?.coreReady() === true && !lifecycle.draining,
+      req.get('X-Talkora-Release-Key') ?? '')
+    if (!target) return res.status(404).json({error:'Not found'})
+    return res.json(target)
   })
   app.get('/health/voice-ready', (_req,res) => {
     const ready = lifecycle?.voiceReady() === true

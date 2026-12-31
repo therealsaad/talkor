@@ -25,7 +25,7 @@ import {
 } from './kg-pilot-access'
 import { spokenClass1Journey } from './spoken-class1-journey'
 import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
-import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent, requiresClass4LikesRelease } from './likes-practice'
 import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_TOTAL_SESSIONS } from './describing-people-practice'
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
@@ -158,7 +158,7 @@ export const StudentCurriculumService = {
     const story = student.grade===6 ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : null
     const likesRelease = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
     const likes = likesRelease?.parallel ? null : likesRelease
-    // Parallel releases keep the legacy map. Without a release, Level 1 links fail access.
+    // Only the Class 4 spoken/legacy Level 1 is held until the approved Likes release exists.
     const likesUnavailable = student.grade === 4 && !likesRelease
     const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
@@ -343,7 +343,7 @@ export const StudentCurriculumService = {
           const helloUnit = !!hello && unitId===String(hello.levelId)
           const coloursUnit=!!colours&&unitId===colours.levelId
           const unitProgress = progressByUnit.get(unitId)
-          const hideLevelOne = likesUnavailable && unit.number === 1 && unitProgress?.status !== 'completed'
+          const hideLevelOne = likesUnavailable && requiresClass4LikesRelease(student.grade,unit) && unitProgress?.status !== 'completed'
           const unitLessons = hideLevelOne ? [] : (lessonsByUnit.get(unitId) ?? []).filter(lesson=>helloUnit?String(lesson._id)===String(hello?.lessonId):coloursUnit?String(lesson._id)===colours?.lessonId:true)
 
           const unitActivities =

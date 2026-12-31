@@ -19,6 +19,12 @@ import { guidedTicket, verifyGuidedTicket } from './guided-classroom-access'
 
 type Actor = { id:string; schoolId?:string; role:string } | undefined
 
+/** The Class 4 Likes publication gate applies to the known spoken or legacy Level 1,
+ * never every independent, already-published Class 4 syllabus. */
+export function requiresClass4LikesRelease(grade:number,level:{number:number;title:string;curriculumVersion?:string}){
+  return grade===4 && level.number===1 && (level.curriculumVersion==='class4-term1-v1' || level.title==='Likes and Dislikes')
+}
+
 // Spoken releases need their own registered player.
 export function approvedClassFourActivity(settings:Record<string,unknown>|undefined){
   return settings?.studentPlayable===true && settings.reviewStatus==='approved' && !settings.spokenV2Release

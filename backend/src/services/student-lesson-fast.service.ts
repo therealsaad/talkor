@@ -33,7 +33,7 @@ import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registr
 import { likesId } from '../curriculum/spoken-v2/likes'
 import { reviewState } from './greetings-review'
 import { homePractice, toysPractice } from './my-home-practice'
-import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent, requiresClass4LikesRelease } from './likes-practice'
 import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_RELEASE } from './describing-people-practice'
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 
@@ -148,7 +148,7 @@ export const StudentLessonFastService = {
             ? { curriculumVersion: CLASS1_DEMO_VERSION, number: 1, status: 'draft', availability: 'UPCOMING' }
             : { status: 'active', availability: 'PUBLISHED' }),
       })
-        .select('_id number order title requiredLevelId').sort('order').lean(),
+        .select('_id number order title requiredLevelId curriculumVersion').sort('order').lean(),
     ])
 
     const gradeFour = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
@@ -198,7 +198,7 @@ export const StudentLessonFastService = {
       const unitProgress = progress.levels.find(item => item.levelId.toString() === unit._id.toString())
       const unitIsAccessible = Boolean(unitProgress && ['unlocked', 'in-progress'].includes(unitProgress.status))
       if(story)break
-      if (student.grade === 4 && unit.number === 1 && !gradeFour) {
+      if (requiresClass4LikesRelease(student.grade,unit) && !gradeFour) {
         if (unitProgress?.status === 'completed') continue
         break
       }
@@ -314,7 +314,7 @@ export const StudentLessonFastService = {
     const parallelGrade = likes?.parallel
     const parallelLesson=student.grade===4 && requested.lesson.settings?.delivery==='parallel-r1'
     const market=parallelLesson && level.number===2
-    if (story || market || (student.grade === 4 && level.number === 1 && (!parallelGrade || parallelLesson))) {
+    if (story || market || ((requiresClass4LikesRelease(student.grade,level) || parallelLesson && level.number===1) && (!parallelGrade || parallelLesson))) {
       const release = market ? await publishedMarketForStudent(studentId,String(student.schoolId)) : story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
       if((story||parallelLesson) && !release?.lessonId.equals(requested.lesson._id)) throw ApiError.activityUnavailable('Story Retelling is unavailable')
       if (!release) {

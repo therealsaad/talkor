@@ -9,6 +9,7 @@ import { Activity } from '../../src/models/Activity'
 import { Progress } from '../../src/models/Progress'
 import { ProgressService } from '../../src/services/progress.service'
 import { StudentLessonFastService } from '../../src/services/student-lesson-fast.service'
+import { StudentCurriculumService } from '../../src/services/student-curriculum.service'
 import { reviewState, reviewReceipt, acknowledgeReview, checkReviewTurn, turns } from '../../src/services/greetings-review'
 import { homePractice, toysPractice } from '../../src/services/my-home-practice'
 import { signToken } from '../../src/utils/jwt'
@@ -71,6 +72,11 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
     const next = await request(app).get('/api/students/me/next-lesson')
       .set('Authorization', authorization).expect(200)
     expect(next.body.data).toMatchObject({ lessonId: first.lesson._id.toString(), complete: false })
+    if (grade===4) {
+      await request(app).get('/api/students/me/lessons/' + first.lesson._id).set('Authorization', authorization).expect(200)
+      const map=await StudentCurriculumService.get(id)
+      expect(map.units.find(unit=>unit.id===first.level.id)).toMatchObject({status:'CURRENT',lessonCount:1})
+    }
 
     await request(app).get('/api/students/me/lessons/' + second.lesson._id)
       .set('Authorization', authorization).expect(422)
@@ -112,6 +118,20 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
   },
 )
 
+it.each([
+  ['My Favourite Things','class4-term1-v1'],
+  ['Likes and Dislikes','talkora-syllabus-v1'],
+])('Class 4 holds the registered Level 1 (%s) until approved publication',async(title,curriculumVersion)=>{
+  const {student,first,authorization}=await fixture(4)
+  await Level.updateOne({_id:first.level._id},{$set:{title,curriculumVersion}})
+  const next=await request(app).get('/api/students/me/next-lesson').set('Authorization',authorization).expect(200)
+  expect(next.body.data).toMatchObject({lessonId:null,complete:false,blocked:true})
+  const denied=await request(app).get('/api/students/me/lessons/'+first.lesson._id).set('Authorization',authorization).expect(403)
+  expect(denied.body.error).toMatchObject({code:'ACTIVITY_NOT_AVAILABLE'})
+  const map=await StudentCurriculumService.get(student.id)
+  expect(map.units.find(unit=>unit.id===first.level.id)).toMatchObject({status:'UPCOMING',lessonCount:0,lessons:[]})
+})
+ 
 it('a published lesson with no required activities never self-completes to unlock the next class level', async () => {
   const { student, klass, second } = await fixture(2)
   await Activity.deleteMany({ lessonId: (await Lesson.findOne({ levelId: (await Level.findOne({ classId: klass._id, number: 1 }))?._id }))?._id })
