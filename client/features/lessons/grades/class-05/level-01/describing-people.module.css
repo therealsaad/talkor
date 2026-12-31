@@ -1617,3 +1617,26 @@
     animation: none;
   }
 }
+
+
+/* A live speaker cue gives the named classmate a gentle "your turn" reaction. */
+.campusChar[data-highlighted='true'] .charSpotlightRing {
+  animation: characterCalledForward 1.8s ease-in-out infinite;
+}
+
+.campusChar:focus-visible {
+  outline: 3px solid #fef08a;
+  outline-offset: 5px;
+  border-radius: 18px;
+}
+
+@keyframes characterCalledForward {
+  0%, 100% { opacity: 0.42; transform: scale(1.08); }
+  50% { opacity: 0.82; transform: scale(1.24); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campusChar[data-highlighted='true'] .charSpotlightRing {
+    animation: none;
+  }
+}
