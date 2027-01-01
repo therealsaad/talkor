@@ -165,7 +165,7 @@ export const TeacherController = {
         className: 'KG-A',
       }).select('primaryTeacherId').lean()
       const teacher = assignment?.primaryTeacherId
-        ? await Teacher.findOne({ _id: assignment.primaryTeacherId, schoolId: req.auth.schoolId }).select(selection)
+        ? await Teacher.findOne({ _id: assignment.primaryTeacherId, schoolId: req.auth.schoolId, teacherScope: 'KG_A' }).select(selection)
         : null
       ok(res, teacher ? [{
         id: teacher._id.toString(),
@@ -180,9 +180,14 @@ export const TeacherController = {
       return
     }
 
-    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select(selection)
+    const teachers = await Teacher.find({ schoolId: req.auth.schoolId }).select(selection).sort({ name: 1 })
+    const kg = grade === undefined && teachers.some(t => t.teacherScope === 'KG_A')
+      ? await KGClassAssignment.findOne({ schoolId: req.auth.schoolId, grade: 0, className: 'KG-A' }).select('primaryTeacherId').lean()
+      : null
     const rows = teachers.map((teacher) => {
-      const assignments = publicAssignments(teacher)
+      const assignments = teacher.teacherScope === 'KG_A'
+        ? kg?.primaryTeacherId?.equals(teacher._id) ? [{ grade: 0, className: 'KG-A' }] : []
+        : publicAssignments(teacher)
       return {
       id: teacher._id.toString(),
       name: teacher.name,

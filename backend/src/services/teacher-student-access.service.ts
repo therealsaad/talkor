@@ -38,7 +38,8 @@ export async function assertTeacherAssignedToStudentClass(
     _id: teacherId,
     schoolId,
     status: 'active',
-    teacherScope: 'SCHOOL',
+    // Earlier regular accounts predate teacherScope. Dedicated KG teachers remain excluded.
+    $or: [{ teacherScope: 'SCHOOL' }, { teacherScope: { $exists: false } }],
   }).select('assignedClasses assignedClassId assignedGrade assignedClassName')
   if (session) teacherQuery.session(session)
   const teacher = await teacherQuery.lean()

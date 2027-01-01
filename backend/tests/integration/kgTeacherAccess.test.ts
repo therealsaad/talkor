@@ -1,3 +1,4 @@
+import { env } from '../../src/config/env'
 import request from 'supertest'
 import { Types } from 'mongoose'
 import { createApp } from '../../src/app'
@@ -364,6 +365,7 @@ describe('KG teacher access and account setup', () => {
     await request(app).post('/api/teachers/kg-invitations').set('Authorization', `Bearer ${teacherToken}`)
       .send({ name: 'New KG teacher', email: 'kg-new@school.test' }).expect(403)
 
+    jest.spyOn(TeacherInvitationEmailService, 'assertConfigured').mockImplementation(() => {})
     const send = jest.spyOn(TeacherInvitationEmailService, 'send').mockResolvedValue()
     const first = await request(app).post('/api/teachers/kg-invitations').set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'New KG teacher', email: 'kg-new@school.test' }).expect(201)
@@ -391,6 +393,7 @@ describe('KG teacher access and account setup', () => {
   it('creates regular teacher accounts through invitation, not an admin-supplied password', async () => {
     const school = await seedSchool()
     const adminToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
+    jest.spyOn(TeacherInvitationEmailService, 'assertConfigured').mockImplementation(() => {})
     const send = jest.spyOn(TeacherInvitationEmailService, 'send').mockResolvedValue(undefined)
     const response = await request(app).post('/api/teachers/invitations').set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'Grade teacher', email: 'grade-teacher@school.test' }).expect(201)
@@ -409,11 +412,44 @@ describe('KG teacher access and account setup', () => {
     expect(login.body.data.teacher.teacherScope).toBe('SCHOOL')
   })
 
+  it('does not create pending accounts when email is unconfigured', async () => {
+    const school = await seedSchool()
+    const token = signToken({ sub: school.id, role: 'SCHOOL_ADMIN', schoolId: school.id })
+    jest.replaceProperty(env, 'smtpHost', '')
+    for (const route of ['invitations', 'kg-invitations']) {
+      await request(app).post('/api/teachers/' + route).set('Authorization', 'Bearer ' + token)
+        .send({ name: 'Email Test', email: 'blocked@school.test' }).expect(502)
+    }
+    expect(await Teacher.countDocuments({schoolId: school.id})).toBe(0)
+  })
+
+  it('enrolls Classes 1-10 under a matching legacy teacher without requiring published content', async () => {
+    const school = await seedSchool()
+    const admin = 'Bearer ' + signToken({ sub: school.id, role: 'SCHOOL_ADMIN', schoolId: school.id })
+    const assignedClasses = Array.from({length: 10}, (_, i) => ({
+      grade: i + 1, className: 'Class ' + (i + 1), classId: new Types.ObjectId(), division: 'B',
+    }))
+    const { insertedId } = await Teacher.collection.insertOne({
+      schoolId: school._id, email: 'legacy@school.test', name: 'Legacy Teacher',
+      status: 'active', passwordHash: 'fixture', assignedClasses,
+    })
+    const directory = await request(app).get('/api/teachers').set('Authorization',admin).expect(200)
+    expect(directory.body.data).toMatchObject([{name:'Legacy Teacher',teacherScope:'SCHOOL'}])
+    for (const { grade } of assignedClasses) {
+      const enrolled = await request(app).post('/api/students').set('Authorization',admin)
+        .send({ fullName:'Learner ' + grade, grade, division:'B', rollNumber:String(grade),
+          avatarType:'GIRL', teacherId:String(insertedId) }).expect(201)
+      expect(enrolled.body.data.student).toMatchObject({ grade, division:'B', teacherId:String(insertedId) })
+      expect(enrolled.body.data.studentCode).toMatch(/^\d{5}$/)
+    }
+  })
+
   it('invites a division teacher, enrolls a learner and revokes stale access on reassignment and suspension', async () => {
     const school = await seedSchool()
     const principal = await request(app).post('/api/auth/school/login')
       .send({schoolCode:school.code, password:'school-password'}).expect(200)
     const admin = 'Bearer ' + principal.body.data.token
+    jest.spyOn(TeacherInvitationEmailService, 'assertConfigured').mockImplementation(() => {})
     const send = jest.spyOn(TeacherInvitationEmailService,'send').mockResolvedValue(undefined)
     const grade = await CurriculumClass.create({grade:4, name:'Class 4', order:4})
     const other = await CurriculumClass.create({grade:6, name:'Class 6', order:6})
@@ -467,6 +503,8 @@ describe('KG teacher access and account setup', () => {
     const created = await request(app).post('/api/students').set('Authorization', `Bearer ${adminToken}`)
       .send({ fullName: 'New KG learner', rollNumber: '01', grade: 0, className: 'KG-A', avatarType: 'BOY' }).expect(201)
     const studentId = created.body.data.student.id
+    const directory = await request(app).get('/api/teachers').set('Authorization', 'Bearer ' + adminToken).expect(200)
+    expect(directory.body.data).toMatchObject([{ teacherScope:'KG_A', assignedClasses:[{grade:0,className:'KG-A'}] }])
     const student = await Student.findById(studentId).select('+kgAAddedNotification')
     expect(student?.teacherId?.toString()).toBe(teacher._id.toString())
     expect(student?.kgAAddedNotification?.teacherId.toString()).toBe(teacher._id.toString())

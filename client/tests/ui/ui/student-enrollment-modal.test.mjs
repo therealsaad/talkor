@@ -26,7 +26,7 @@ test('student creation retains the Grade 0 school-admin workflow and existing PI
   assert.match(modal, /Array\.from\(\{ length: 11 \}/)
   assert.match(modal, /disabled=\{g === 0 && role !== 'SCHOOL_ADMIN'\}/)
   assert.match(modal, /grade === 0 && role === 'SCHOOL_ADMIN' \? <p className="school-student-enrollment-full-row school-student-enrollment-note"/)
-  assert.match(component, /schoolService\.createStudent\(\{[\s\S]*?grade,[\s\S]*?className,[\s\S]*?avatarType,[\s\S]*?\}\)/)
+  assert.match(component, /schoolService\.createStudent\(\{[\s\S]*?grade,[\s\S]*?className: grade === 0 \? 'KG-A' : className\.trim\(\),[\s\S]*?avatarType,[\s\S]*?\}\)/)
   assert.match(component, /code: created\.studentCode/)
   assert.match(modal, /<AvatarTypePicker value=\{avatarType\} onChange=\{setAvatarType\} \/>/)
 })
