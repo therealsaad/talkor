@@ -108,7 +108,7 @@ export const AuthService = {
     }
   },
 
-  /** PIN-only sign-in. Old accounts need their PIN reset by school staff first. */
+  /** PIN-only sign-in. Verified legacy lookups are promoted; missing lookups require verified account recovery. */
   async loginStudentByPin(pin: string) {
     const candidates = pinLookupCandidates(pin)
     // Never choose arbitrarily if legacy and primary indexes disagree.

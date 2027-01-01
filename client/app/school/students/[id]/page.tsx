@@ -1,7 +1,7 @@
 'use client'
 import { formatLearningDuration } from '@/lib/learning-duration'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -19,15 +19,17 @@ import {
   Target,
   Volume2,
   AlertCircle,
+  Settings,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { SchoolShell } from '@/components/school/school-shell'
 import { learnerAvatar } from '@/config/talkora-assets'
-import { schoolService, type StudentDetail } from '@/services/school-service'
+import { schoolService, type StudentDetail, type StudentPinHealth } from '@/services/school-service'
 import { gradeLabel } from '@/lib/grade-label'
 import { Breadcrumbs } from '@/components/portal/breadcrumbs'
 import { StatusBadge } from '@/components/portal/status-badge'
 import { MetricCard } from '@/components/portal/metric-card'
+import { pinHealthLabel, pinHealthColor } from '../pin-health'
 import '../students.css'
 
 const cardStyle: React.CSSProperties = {
@@ -54,28 +56,15 @@ function readableAnswer(answer: string): string {
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { role } = useAuth()
-  const [repairOpen, setRepairOpen] = useState(false)
-  const [existingPin, setExistingPin] = useState('')
-  const [repairing, setRepairing] = useState(false)
-  const [repairMessage, setRepairMessage] = useState('')
-  const repairBusy = useRef(false)
-
-  async function repairExistingPin() {
-    if (repairBusy.current || !/^\d{5}$/.test(existingPin)) return
-    repairBusy.current = true
-    setRepairing(true)
-    setRepairMessage('')
-    try {
-      const result = await schoolService.repairPin(id, existingPin)
-      setRepairMessage(result.repaired ? 'Existing PIN restored. No password or learning progress changed.' : 'Existing PIN verified; its lookup is already correct.')
-    } catch (error) {
-      setRepairMessage(error instanceof Error ? error.message : 'Could not verify the existing PIN. No reset was performed.')
-    } finally {
-      setExistingPin('')
-      repairBusy.current = false
-      setRepairing(false)
-    }
-  }
+  const [pinHealth, setPinHealth] = useState<{ id: string; status: StudentPinHealth | 'unavailable' } | null>(null)
+  useEffect(() => {
+    if (role !== 'SCHOOL_ADMIN') return
+    let active = true
+    schoolService.getPinHealth(id)
+      .then(({ status }) => { if (active) setPinHealth({ id, status }) })
+      .catch(() => { if (active) setPinHealth({ id, status: 'unavailable' }) })
+    return () => { active = false }
+  }, [id, role])
   const [student, setStudent] = useState<StudentDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [practiceAudioUrl, setPracticeAudioUrl] = useState('')
@@ -209,24 +198,6 @@ export default function StudentDetailPage() {
         ]}
       />
 
-      {role === 'SCHOOL_ADMIN' && <section style={{ ...cardStyle, marginBottom: 20 }}>
-        <button type="button" onClick={() => { setRepairOpen(!repairOpen); setExistingPin(''); setRepairMessage('') }} aria-expanded={repairOpen}
-          style={{ fontWeight: 700, color: '#4f46e5' }}>
-          {repairOpen ? 'Close PIN repair' : 'Repair existing student PIN'}
-        </button>
-        {repairOpen && <form onSubmit={event => { event.preventDefault(); void repairExistingPin() }} style={{ display: 'grid', gap: 12, marginTop: 12, maxWidth: 380 }}>
-          <p>Verify the student’s current five-digit PIN to restore sign-in without replacing their credential.</p>
-          <label htmlFor="existing-student-pin">Existing PIN</label>
-          <input id="existing-student-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={5} pattern="[0-9]{5}"
-            required value={existingPin} disabled={repairing} onChange={event => setExistingPin(event.target.value.replace(/\D/g, '').slice(0, 5))}
-            style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8, width: '100%' }} />
-          <button type="submit" disabled={repairing || existingPin.length !== 5} style={{ padding: 10, borderRadius: 8, background: '#4f46e5', color: '#fff' }}>
-            {repairing ? 'Verifying…' : 'Verify and repair'}
-          </button>
-          {repairMessage && <p role="status">{repairMessage}</p>}
-        </form>}
-      </section>}
-
       {/* Action Bar */}
       <div
         className="school-student-profile__toolbar"
@@ -255,7 +226,16 @@ export default function StudentDetailPage() {
           <ArrowLeft size={15} /> Back to student directory
         </Link>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {role === 'SCHOOL_ADMIN' && (
+            <Link className="school-student-profile__action" href={`/school/students/${encodeURIComponent(id)}/account`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', background: '#f8fafc', border: '1px solid #e2e8f0', color: '#0f172a', padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
+              <Settings size={15} /> Account settings
+              <span style={{ color: pinHealthColor(pinHealth?.id === id ? pinHealth.status : null) }}>
+                · {pinHealthLabel(pinHealth?.id === id ? pinHealth.status : null)}
+              </span>
+            </Link>
+          )}
           <Link
             className="school-student-profile__action"
             href={`/school/students/${encodeURIComponent(id)}/report`}

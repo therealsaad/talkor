@@ -437,6 +437,14 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
           ) : null}
         </section>
 
+        {role === 'SCHOOL_ADMIN' && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '0 0 12px' }}>
+            <Link href="/school/students/pin-recovery" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#4338ca', fontWeight: 700 }}>
+              <KeyRound size={18} /> PIN recovery queue
+            </Link>
+          </div>
+        )}
+
         <div className="school-student-toolbar">
           <form className="school-student-search" onSubmit={handleSearchSubmit}>
             <label className="school-student-search-field">
