@@ -10,6 +10,8 @@ export interface IStudent extends Document {
   studentCode?: string // legacy field; excluded from normal queries and no longer written
   passwordHash: string
   pinLookup?: string
+  pinLookupKeyVersion?: 'primary' | 'legacy'
+  pinCredentialAudit?: Array<{ action: 'reset' | 'repair'; actorId: Types.ObjectId; actorRole: 'SCHOOL_ADMIN' | 'TEACHER'; at: Date }>
   authVersion: number
   grade: number // 0 = KG, 1-10 = grades
   kgAlphabetPilotEnabled?: boolean // school-admin-approved ABCD pilot only; independent of legacy KG drafts
@@ -46,6 +48,18 @@ const studentSchema = new Schema<IStudent>(
     studentCode: { type: String, trim: true, uppercase: true, select: false },
     passwordHash: { type: String, required: true, select: false },
     pinLookup: { type: String, select: false },
+    pinLookupKeyVersion: { type: String, enum: ['primary', 'legacy'], select: false },
+    // Written atomically with a credential mutation; never returned in roster responses.
+    pinCredentialAudit: {
+      type: [new Schema({
+        action: { type: String, enum: ['reset', 'repair'], required: true },
+        actorId: { type: Schema.Types.ObjectId, required: true },
+        actorRole: { type: String, enum: ['SCHOOL_ADMIN', 'TEACHER'], required: true },
+        at: { type: Date, required: true },
+      }, { _id: false })],
+      default: undefined,
+      select: false,
+    },
     authVersion: { type: Number, default: 0 },
     grade: { type: Number, required: true, min: 0, max: 10 },
     kgAlphabetPilotEnabled: { type: Boolean, default: false },

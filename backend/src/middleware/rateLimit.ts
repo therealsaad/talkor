@@ -163,3 +163,20 @@ export const guidedSchoolVoiceLimiter = rateLimit({
  standardHeaders:true,legacyHeaders:false,
  message:{success:false,error:{code:'RATE_LIMITED',message:'The classroom is busy. Please try again with your teacher.'}},
 })
+
+// A privileged repair is still a low-entropy bcrypt verification. Rate-limit
+// both the authenticated school and target account across backend replicas.
+export const pinRepairSchoolLimiter = rateLimit({
+  windowMs: QUARTER_HOUR_MS, limit: 20,
+  store: sharedRateLimitStore('pin-repair-school', QUARTER_HOUR_MS),
+  keyGenerator: req => 'school:' + (req.auth?.schoolId || 'unknown'),
+  standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true,
+  message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many unsuccessful PIN repairs. Try again later.' } },
+})
+export const pinRepairStudentLimiter = rateLimit({
+  windowMs: QUARTER_HOUR_MS, limit: 5,
+  store: sharedRateLimitStore('pin-repair-student', QUARTER_HOUR_MS),
+  keyGenerator: req => 'student:' + req.auth?.schoolId + ':' + String(req.params.id).toLowerCase(),
+  standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true,
+  message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many unsuccessful PIN repairs. Try again later.' } },
+})

@@ -1,3 +1,7 @@
+import { publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
+import { directionsId, directionsEnd } from '../curriculum/spoken-v2/directions'
+import { publishedDirectionsForStudent } from './likes-practice'
+import { retellingId, retellingPrompts } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import {
   ProgressService,
@@ -23,7 +27,7 @@ import {
 } from './kg-pilot-access'
 import { spokenClass1Journey } from './spoken-class1-journey'
 import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
-import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent, requiresClass4LikesRelease } from './likes-practice'
 import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_TOTAL_SESSIONS } from './describing-people-practice'
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { hasCompletedHealthDoctor, isHealthDoctorPublishedInDb, publishedHealthDoctorForStudent, HEALTH_DOCTOR_TOTAL_SESSIONS } from './health-doctor-practice'
@@ -155,7 +159,13 @@ export const StudentCurriculumService = {
             })
             .lean()
         : []
-    const likes = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const story = student.grade===6 ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : null
+    const directions = story?.teachingOnly && units.some(u=>u.number===2 && u.title==='Giving Directions')
+      ? await publishedDirectionsForStudent(studentId,String(student.schoolId)) : null
+    const likesRelease = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const likes = likesRelease?.parallel ? null : likesRelease
+    // Only the Class 4 spoken/legacy Level 1 is held until the approved Likes release exists.
+    const likesUnavailable = student.grade === 4 && !likesRelease
     const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
     const healthDoctorPublished = student.grade===5 ? await isHealthDoctorPublishedInDb(curriculumClass._id) : null
     const healthDoctor = student.grade===5 ? await publishedHealthDoctorForStudent(studentId,String(student.schoolId)) : null
@@ -165,6 +175,7 @@ export const StudentCurriculumService = {
     const colours=journey?.colours
     const lessons = isClass1Demo
       ? preferClass1FirstDayLesson(lessonCandidates)
+      : story ? lessonCandidates.filter(l=>story.lessonId.equals(l._id) || directions?.lessonId.equals(l._id))
       : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id) || (!likes.levelId.equals(lesson.levelId) && approvedClassFourActivity(lesson.settings)))
       : lessonCandidates.filter(lesson=>
           lesson.settings?.experienceId===COLOURS_LEVEL
@@ -346,7 +357,9 @@ export const StudentCurriculumService = {
 
           const helloUnit = !!hello && unitId===String(hello.levelId)
           const coloursUnit=!!colours&&unitId===colours.levelId
-          const unitLessons = (lessonsByUnit.get(unitId) ?? []).filter(lesson=>helloUnit?String(lesson._id)===String(hello?.lessonId):coloursUnit?String(lesson._id)===colours?.lessonId:true)
+          const unitProgress = progressByUnit.get(unitId)
+          const hideLevelOne = likesUnavailable && requiresClass4LikesRelease(student.grade,unit) && unitProgress?.status !== 'completed'
+          const unitLessons = hideLevelOne ? [] : (lessonsByUnit.get(unitId) ?? []).filter(lesson=>helloUnit?String(lesson._id)===String(hello?.lessonId):coloursUnit?String(lesson._id)===colours?.lessonId:true)
 
           const unitActivities =
             unitLessons.flatMap(
@@ -354,11 +367,6 @@ export const StudentCurriculumService = {
                 activitiesByLesson.get(
                   lesson._id.toString(),
                 ) ?? [],
-            )
-
-          const unitProgress =
-            progressByUnit.get(
-              unitId,
             )
 
           /* ===============================================
@@ -415,6 +423,11 @@ export const StudentCurriculumService = {
               : unit.number === 3
                 ? Math.round((progress.toysPractice?.cursor ?? 0) * 100 / toyPrompts.length)
                 : null
+          const directionsUnit = directions?.levelId.equals(unit._id)
+          const directionsCursor = directions && progress.directionsPractice?.lessonId.equals(directions.lessonId)
+            ? progress.directionsPractice.cursor : 0
+          const storyUnit = story?.levelId.equals(unit._id)
+          const storyCursor = story && progress.retellingPractice?.lessonId.equals(story.lessonId) ? progress.retellingPractice.cursor : 0
           const likesUnit = !!likes && unit.number===1
           const likesCursor = likes && progress.likesPractice?.lessonId.equals(likes.lessonId) ? progress.likesPractice.cursor : 0
           const describingPeopleUnit = !!describingPeople && unit.number===1
@@ -423,7 +436,7 @@ export const StudentCurriculumService = {
           const healthDoctorUnit = student.grade === 5 && unit.number === 2 && !!healthDoctorPublished
           const healthDoctorCursor = healthDoctorPublished && progress.healthDoctorPractice?.lessonId?.equals(healthDoctorPublished.lessonId) ? progress.healthDoctorPractice.cursor : 0
           const healthDoctorComplete = healthDoctorPublished ? hasCompletedHealthDoctor(progress, healthDoctorPublished) : false
-          const completionPercent = describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : healthDoctorUnit ? (healthDoctorComplete ? 100 : describingPeopleComplete ? Math.round(healthDoctorCursor*100/HEALTH_DOCTOR_TOTAL_SESSIONS) : 0) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+          const completionPercent = directionsUnit ? Math.round(directionsCursor*100/directionsEnd) : storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : healthDoctorUnit ? (healthDoctorComplete ? 100 : describingPeopleComplete ? Math.round(healthDoctorCursor*100/HEALTH_DOCTOR_TOTAL_SESSIONS) : 0) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
             student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
@@ -450,7 +463,16 @@ export const StudentCurriculumService = {
            * Anything other than explicitly PUBLISHED
            * must not become playable.
            */
-          if (describingPeopleUnit) {
+          if (directionsUnit) {
+            // Keep the teaching route launchable for replay; next-lesson still blocks assessment.
+            status = 'CURRENT'
+          } else if (directions && storyUnit) {
+            status = 'LOCKED'
+          } else if (story) {
+            status = !storyUnit || !['unlocked','in-progress','completed'].includes(progressByUnit.get(String(unit._id))?.status??'') ? 'LOCKED' : hasCompletedRetelling(progress,story) ? 'COMPLETED' : 'CURRENT'
+          } else if (likes?.legacy && likesUnit && unitProgress?.status==='completed' && !hasCompletedLikes(progress,likes)) {
+            status='CURRENT'
+          } else if (describingPeopleUnit) {
             status = describingPeopleComplete ? 'COMPLETED' : 'CURRENT'
           } else if (healthDoctorUnit) {
             // Level 2 automatically unlocks once Level 1 is genuinely completed in MongoDB.
@@ -493,6 +515,8 @@ export const StudentCurriculumService = {
           ) {
             status =
               'COMPLETED'
+          } else if (hideLevelOne) {
+            status = 'UPCOMING'
           } else if (
             currentUnitId ===
             unitId
@@ -551,7 +575,7 @@ export const StudentCurriculumService = {
                     lesson.xpReward,
 
                   completed:
-                    likesUnit?status==='COMPLETED':helloUnit?!!journey?.helloComplete:coloursUnit?!!colours?.complete:Boolean(
+                    storyUnit||likesUnit?status==='COMPLETED':helloUnit?!!journey?.helloComplete:coloursUnit?!!colours?.complete:Boolean(
                       lessonProgress
                         ?.completed,
                     ),
@@ -585,8 +609,9 @@ export const StudentCurriculumService = {
             unitType:
               unit.unitType,
 
+            ...(directions && (storyUnit || directionsUnit) ? {teachingSaved:storyUnit || directionsCursor===directionsEnd} : {}),
             curriculumVersion:
-              describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:healthDoctorUnit?HEALTH_DOCTOR_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
+              directionsUnit?directionsId:storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:healthDoctorUnit?HEALTH_DOCTOR_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
 
             availability:
               hello&&!helloUnit&&!coloursUnit?'UPCOMING' as const:unit.availability,
@@ -749,7 +774,7 @@ export const StudentCurriculumService = {
       }
     }
 
-    if(currentUnit.curriculumVersion===likesId||currentUnit.curriculumVersion===COLOURS_LEVEL||currentUnit.curriculumVersion===HELLO_EXPERIENCE)return {...curriculum,currentUnit,currentLesson:currentUnit.lessons[0]??null,currentStage:null,currentActivity:null}
+    if(currentUnit.curriculumVersion===directionsId||currentUnit.curriculumVersion===retellingId||currentUnit.curriculumVersion===likesId||currentUnit.curriculumVersion===COLOURS_LEVEL||currentUnit.curriculumVersion===HELLO_EXPERIENCE)return {...curriculum,currentUnit,currentLesson:currentUnit.lessons[0]??null,currentStage:null,currentActivity:null}
 
     /* =====================================================
        ACCESS CHECK

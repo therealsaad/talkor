@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { GardenMap } from './Class6Garden'
 import { useEffect, useRef, useState } from 'react'
 import { Sprout, BookOpen, Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
@@ -29,19 +30,19 @@ export default function LevelExperience({division}: LevelExperienceProps & {divi
   </StaffCurriculumPreviewGuard>
 }
 
-function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
+export function Storybook({division,intro,studentCursor,teachingOnly=false}:{teachingOnly?:boolean;studentCursor?:number;division?:Division;intro:Intro|null}) {
   const [garden,setGarden]=useState(false)
   const [skipped,setSkipped]=useState(false)
   const [watched,setWatched]=useState(false)
-  const [index,setIndex]=useState(0)
+  const [index,setIndex]=useState(studentCursor??0)
   const {locale}=useLanguage()
   const t=copy[locale]
   const card=cards[index]
   const playing=!!intro?.accepted && !watched
-  const voice=useStoryVoice(card.id,locale,'staff',undefined,!playing&&!garden)
+  const voice=useStoryVoice(card.id,locale,studentCursor===undefined?'staff':'student',undefined,!playing&&!garden)
   const {phase,available,availabilityFailed,problem}=voice
   const auto=useRef(true)
-  const last=index===cards.length-1
+  const last=index===(teachingOnly?cards.findIndex(c=>!c.model):cards.length)-1
   const done=last && phase==='feedback'
   const retry=phase==='retry'||phase==='error'||availabilityFailed
   const gesture=problem==='permission' && !voice.message
@@ -52,7 +53,7 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
     hi:'स्टाफ़ वॉइस बंद है। व्यवस्थापक से इसे चालू करने को कहें।',
     mr:'स्टाफ व्हॉइस बंद आहे. प्रशासकांना ती सुरू करण्यास सांगा.',
   }
-  const status=voice.staffVoiceDisabled?disabledMessage[locale]:done?t[6]:availabilityFailed||problem==='service'?t[5]:problem==='permission'?
+  const status=voice.staffVoiceDisabled?disabledMessage[locale]:done?(teachingOnly?'Teaching practice saved':t[6]):availabilityFailed||problem==='service'?t[5]:problem==='permission'?
     gesture?t[0]:t[8]:listening?t[1]:phase==='thinking'?t[2]:feedback?voice.message:retry?t[3]:t[0]
 
   useEffect(()=>{auto.current=true},[locale,index,playing,garden])
@@ -70,7 +71,7 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
   },[available,phase,playing,garden,voice])
   useEffect(()=>{
     if(phase!=='feedback'||last)return
-    const timer=window.setTimeout(()=>setIndex(i=>i+1),1000)
+    const timer=window.setTimeout(()=>setIndex(i=>i+1),420)
     return ()=>window.clearTimeout(timer)
   },[phase,index,last])
 
@@ -78,7 +79,8 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
     finish={async()=>setWatched(true)}/>
   return <main className={garden?s.outdoors:s.retelling} data-phase={phase}>
     <header className={s.toolbar}>
-      <button onClick={()=>setGarden(!garden)} aria-expanded={garden}><Sprout/>My Garden</button>
+      {studentCursor!==undefined ? <Link href="/student/levels"><Sprout/>My Garden</Link> :
+        <button onClick={()=>setGarden(!garden)} aria-expanded={garden}><Sprout/>My Garden</button>}
       <div><b>Class 6 · Level 1</b><span>Staff preview{!intro?.accepted?' · Intro pending':''}</span></div>
       <fieldset disabled={phase==='feedback'&&!done}><LanguageSelector/></fieldset>
     </header>
@@ -100,7 +102,7 @@ function Storybook({division,intro}:{division?:Division;intro:Intro|null}) {
           <div role="status">{done&&skipped?'Rehearsal finished · Some practice skipped':status}
             {listening && <div className={s.wave} aria-hidden="true">{voice.levels.map((v,i)=><i key={i} style={{height:4+v*15}}/>)}</div>}
           </div>
-          {phase==='retry' && !last && voice.failedAttempts>=3 && <button onClick={()=>{setSkipped(true);setIndex(i=>i+1)}}>Next</button>}
+          {studentCursor===undefined && phase==='retry' && !!card.model && !last && voice.failedAttempts>=3 && <button onClick={()=>{setSkipped(true);setIndex(i=>i+1)}}>{locale==='mr'?'वगळा':locale==='hi'?'छोड़ें':'Skip'}</button>}
           {retry && !voice.staffVoiceDisabled && <button type="button" onClick={()=>{
             if(availabilityFailed){auto.current=true;voice.recheck()}
             else void voice.start('practice',false)

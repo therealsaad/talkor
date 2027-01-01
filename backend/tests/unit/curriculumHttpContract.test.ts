@@ -1,3 +1,7 @@
+// These HTTP contract fixtures use a signed active teacher without a database.
+jest.mock('../../src/models/Teacher', () => ({
+  Teacher: { findOne: () => ({ select: () => ({ lean: async () => ({ authVersion: 0 }) }) }) },
+}))
 jest.mock('../../src/models/Student', () => ({ Student: { findOne: jest.fn() } }))
 jest.mock('../../src/models/CurriculumClass', () => ({ CurriculumClass: { findById: jest.fn() } }))
 jest.mock('../../src/services/student-curriculum.service', () => ({
@@ -65,14 +69,14 @@ describe('curriculum HTTP authorization and error contract', () => {
 
   it('allows a school admin to create a Grade 0 student through the normal PIN flow', async () => {
     ;(StudentService.create as jest.Mock).mockResolvedValue({
-      student: { id: 'new-kg-student', grade: 0 },
+      student: { _id: 'new-kg-student', grade: 0 },
       studentCode: '48261',
     })
 
     const response = await request(app)
       .post('/api/students')
       .set('Authorization', `Bearer ${token('SCHOOL_ADMIN')}`)
-      .send({ fullName: 'KG Preview Learner', rollNumber: 'kg-preview-1', grade: 0, className: 'KG-Test', avatarType: 'GIRL' })
+      .send({ fullName: 'KG Preview Learner', rollNumber: 'kg-preview-1', grade: 0, className: 'KG-A', avatarType: 'GIRL' })
 
     expect(response.status).toBe(201)
     expect(response.body.data.studentCode).toMatch(/^\d{5}$/)

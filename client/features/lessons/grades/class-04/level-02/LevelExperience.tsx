@@ -1,8 +1,8 @@
 'use client'
 
-import Link from 'next/link'
+import {Class4Garden,GardenButton} from '../Class4Garden'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
+import { Check, Mic, RotateCcw, Volume2 } from 'lucide-react'
 import { LanguageSelector, useLanguage } from '@/components/i18n/language-provider'
 import type { LevelExperienceProps } from '../../../registry'
 import { StaffCurriculumPreviewGuard } from '../../../StaffCurriculumPreviewGuard'
@@ -18,9 +18,9 @@ type Intro = { accepted: boolean; source: string; durationSeconds: number }
 const film: Intro | null = assets.introVideo
 const phases = ['Learn','Use','Perform','Review']
 const copy = {
-  en: ['Listen to Miss Julie','Your turn · Speak in English','Listening back…','Try again','Start lesson','Check voice access','Unit check complete','Speak in English','Allow microphone access'],
-  hi: ['मिस जूली को सुनो','अपनी बारी · अंग्रेज़ी में बोलो','सुन रही हूँ…','फिर से बोलो','पाठ शुरू करें','आवाज़ जाँचें','अभ्यास पूरा हुआ','अंग्रेज़ी में बोलो','माइक की अनुमति दो'],
-  mr: ['मिस जुलीचे ऐक','तुझी पाळी · इंग्रजीत बोल','ऐकत आहे…','पुन्हा बोल','धडा सुरू करा','आवाज तपासा','सराव पूर्ण झाला','इंग्रजीत बोल','माइकची परवानगी दे'],
+  en: ['Listen to Miss Julie','Your turn · Speak in English','Listening back…','Try again','Start lesson','Check voice access','Unit check complete','Speak in English','Allow microphone access','Skip'],
+  hi: ['मिस जूली को सुनो','अपनी बारी · अंग्रेज़ी में बोलो','सुन रही हूँ…','फिर से बोलो','पाठ शुरू करें','आवाज़ जाँचें','अभ्यास पूरा हुआ','अंग्रेज़ी में बोलो','माइक की अनुमति दो','छोड़ें'],
+  mr: ['मिस जुलीचे ऐक','तुझी पाळी · इंग्रजीत बोल','ऐकत आहे…','पुन्हा बोल','धडा सुरू करा','आवाज तपासा','सराव पूर्ण झाला','इंग्रजीत बोल','माइकची परवानगी दे','सोडा'],
 }
 
 export default function LevelExperience({division}: LevelExperienceProps & {division?:Division}) {
@@ -29,17 +29,19 @@ export default function LevelExperience({division}: LevelExperienceProps & {divi
   </StaffCurriculumPreviewGuard>
 }
 
-function Market({division,intro}:{division?:Division;intro:Intro|null}) {
+export function Market({division,intro,studentCursor}:{studentCursor?:number;division?:Division;intro:Intro|null}) {
   const [watched,setWatched]=useState(false)
-  const [index,setIndex]=useState(0)
+  const [index,setIndex]=useState(studentCursor??0)
   const {locale}=useLanguage()
   const t=copy[locale]
   const card=cards[index]
   const playing=!!intro?.accepted && !watched
-  const voice=useStoryVoice(card.id,locale,'staff',undefined,!playing)
+  const [garden,setGarden]=useState(false)
+  const voice=useStoryVoice(card.id,locale,studentCursor===undefined?'staff':'student',undefined,!playing&&!garden)
   const {phase,available,availabilityFailed,problem}=voice
   const auto=useRef(true)
   const last=index===cards.length-1
+  const canSkip=studentCursor===undefined && phase==='retry' && !!card.model && !last && voice.failedAttempts>=3
   const done=last && phase==='feedback'
   const retry=phase==='retry'||phase==='error'||availabilityFailed
   const gesture=problem==='permission' && !voice.message
@@ -63,18 +65,20 @@ function Market({division,intro}:{division?:Division;intro:Intro|null}) {
   },[available,phase,playing,voice])
   useEffect(()=>{
     if(phase!=='feedback'||last)return
-    const timer=window.setTimeout(()=>setIndex(i=>i+1),1000)
+    const timer=window.setTimeout(()=>setIndex(i=>i+1),420)
     return ()=>window.clearTimeout(timer)
   },[phase,index,last])
 
-  if(playing && intro)return <StudentFilm source={intro.source} duration={intro.durationSeconds}
-    finish={async()=>setWatched(true)}/>
+  if(garden)return <Class4Garden student={studentCursor!==undefined} division={division} onReturn={()=>setGarden(false)}/>
+  if(playing && intro)return <>
+    <StudentFilm source={intro.source} duration={intro.durationSeconds}
+      finish={async()=>setWatched(true)}/>
+    <GardenButton floating open={()=>setGarden(true)}/>
+  </>
   return <main className={s.market} data-phase={phase}>
     <header className={s.toolbar}>
-      <Link href={'/school/spoken-v2/story/spoken-v2-g04-l01'+(division?'?division='+division:'')}>
-        <ArrowLeft size={18}/>Previous Level
-      </Link>
-      <div><b>Class 4 · Level 2</b><span>Staff preview{!intro?.accepted?' · Intro pending':''}</span></div>
+      <GardenButton open={()=>{voice.stop();setGarden(true)}}/>
+      <div><b>Class 4 · Level 2</b>{studentCursor===undefined && <span>Staff preview{!intro?.accepted?' · Intro pending':''}</span>}</div>
       <fieldset disabled={phase==='feedback'&&!done}><LanguageSelector/></fieldset>
     </header>
     <div className={s.stage}>
@@ -116,6 +120,7 @@ function Market({division,intro}:{division?:Division;intro:Intro|null}) {
             if(availabilityFailed){auto.current=true;voice.recheck()}
             else void voice.start('practice',false)
           }}><RotateCcw size={16}/>{gesture?t[4]:t[3]}</button>}
+          {canSkip && <button type="button" onClick={()=>{voice.stop();setIndex(index+1)}}>{t[9]}</button>}
         </footer>
       </section>
     </div>

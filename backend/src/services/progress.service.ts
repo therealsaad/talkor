@@ -1,3 +1,4 @@
+import {insideProgressTransaction,runProgressTransaction} from './runtime/atomic-progress'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import mongoose, {
   Types,
@@ -291,6 +292,7 @@ export const ProgressService = {
     mongoose.Document &
       IProgress
   > {
+    return runProgressTransaction(async()=>{
     /* =====================================================
        GRADE SECURITY
        ===================================================== */
@@ -448,6 +450,7 @@ export const ProgressService = {
       /*
        * Concurrent ensureProgress requests may race.
        */
+      if(insideProgressTransaction())throw error
       if (
         (
           error as {
@@ -556,6 +559,7 @@ export const ProgressService = {
       levelId: { $in: levels.map((level) => level._id) },
       ...(isClass1Demo ? CLASS1_DEMO_LESSON_FILTER : { status: levelStatus }),
       ...(curriculumClass.grade===1?{'settings.spokenV2Release':{$exists:false}}:{}),
+      ...(curriculumClass.grade===4?{'settings.delivery':{$ne:'parallel-r1'}}:{}),
     })
       .select('_id levelId settings')
       .lean()
@@ -611,6 +615,15 @@ export const ProgressService = {
       if (!levelProgress) continue
 
       const levelLessons = lessonsByLevel.get(level._id.toString()) || []
+      // A reviewed spoken release shares the historical level ID, not its activity checklist.
+      // Keep legacy lesson evidence and earned status intact, even on older rows without a timestamp.
+      const legacyVersion = curriculumClass.grade===4 ? 'class4-term1-v1' : curriculumClass.grade===6 ? 'class6-unpublished' : null
+      if (level.number===1 && legacyVersion && level.curriculumVersion===legacyVersion && levelLessons.some(({settings})=>
+        settings?.legacyCurriculum===legacyVersion && settings.reviewStatus==='approved' && settings.studentPlayable===true &&
+        settings.spokenV2Release==='spoken-v2-g0'+curriculumClass.grade+'-l01-r1')) {
+        previousLevelsComplete = previousLevelsComplete && levelProgress.status==='completed' && !!levelProgress.completedAt
+        continue
+      }
       let levelComplete = levelLessons.length > 0
 
       for (const lesson of levelLessons) {
@@ -714,6 +727,7 @@ export const ProgressService = {
     }
 
     return progress
+    })
   },
 
   /* =======================================================
@@ -833,6 +847,7 @@ export const ProgressService = {
       feedback?: string
     }
   }) {
+    return runProgressTransaction(async()=>{
     /* =====================================================
        ACTIVITY GRADE SECURITY
        ===================================================== */
@@ -1117,6 +1132,7 @@ export const ProgressService = {
     } catch (
       error
     ) {
+      if(insideProgressTransaction())throw error
       if (
         typeof error ===
           'object' &&
@@ -1369,6 +1385,7 @@ export const ProgressService = {
 
       score,
     }
+    })
   },
 
   /* =======================================================
@@ -1827,6 +1844,7 @@ export const ProgressService = {
     levelId: string,
     xpReward: number,
   ) {
+    return runProgressTransaction(async()=>{
     const progress = await this.getForStudent(studentId, classId)
     const levelProgress = progress.levels.find(item => item.levelId.toString() === levelId)
     if (!levelProgress || levelProgress.status === 'locked') {
@@ -1851,6 +1869,7 @@ export const ProgressService = {
     progress.lastActivityAt = now
     await progress.save()
     return progress
+    })
   },
 
   async _unlockNextLevel(

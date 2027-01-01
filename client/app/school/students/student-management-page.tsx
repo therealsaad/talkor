@@ -54,13 +54,15 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const [kgAlphabetPilotEnabled, setKgAlphabetPilotEnabled] = useState(false)
   const [pilotUpdating, setPilotUpdating] = useState<string | null>(null)
   const pilotUpdateInFlight = useRef(false)
-  const [className, setClassName] = useState(initialGradeFilter === undefined ? '4A' : initialGradeFilter === 0 ? 'KG-A' : '')
+  const [className, setClassName] = useState(initialGradeFilter === 0 ? 'KG-A' : '')
   const [division, setDivision] = useState<'A' | 'B' | 'C' | 'D' | ''>(initialDivisionFilter || '')
   const [avatarType, setAvatarType] = useState<'BOY' | 'GIRL'>('BOY')
   const [teacherId, setTeacherId] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [addError, setAddError] = useState('')
   const [assignmentWarning, setAssignmentWarning] = useState('')
+  const resetInFlight = useRef(false)
+  const [resetting, setResetting] = useState(false)
   const [createdCredential, setCreatedCredential] = useState<{ name: string; code: string } | null>(null)
   const [kgCurriculumCheck, setKgCurriculumCheck] = useState<KgCurriculumCheck>({ state: 'idle' })
 
@@ -146,7 +148,11 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
     return () => { active = false }
   }, [initialEditStudentId])
 
+  const listRequest = useRef(0)
+  const statsRequest = useRef(0)
+  const [editError, setEditError] = useState('')
   async function fetchStudents() {
+    const request = ++listRequest.current
     try {
       setLoading(true)
       setStudentsError('')
@@ -160,13 +166,14 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         page,
         limit: pageSize,
       })
+      if (request !== listRequest.current) return
       setStudents(data.students)
       setTotal(data.total)
     } catch (err) {
-      console.error('Failed to list students', err)
+      if (request !== listRequest.current) return
       setStudentsError('Students could not be loaded. Please try again.')
     } finally {
-      setLoading(false)
+      if (request === listRequest.current) setLoading(false)
     }
   }
 
@@ -175,12 +182,14 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   }, [divisionFilter, gradeFilter, page, submittedSearch, sortOrder, statusFilter])
 
   async function fetchStatistics() {
+    const request = ++statsRequest.current
     setStatisticsLoading(true)
     setStatisticsError('')
     const [active, inactive] = await Promise.allSettled([
       schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, division: divisionFilter || undefined, status: 'active', page: 1, limit: 1 }),
       schoolService.listStudents({ grade: gradeFilter, className: gradeFilter === 0 ? 'KG-A' : undefined, division: divisionFilter || undefined, status: 'inactive', page: 1, limit: 1 }),
     ])
+    if (request !== statsRequest.current) return
     if (active.status === 'fulfilled') {
       setStudentStats((current) => ({ ...current, active: active.value.total }))
     } else {
@@ -232,6 +241,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   async function handleAddStudent(e: FormEvent) {
     e.preventDefault()
+    if (submitting) return
     setAddError('')
     setSubmitting(true)
 
@@ -248,6 +258,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
       })
       setAssignmentWarning(created.assignmentWarning || '')
       setIsAddOpen(false)
+      setTeacherId('')
       setCreatedCredential({ name: fullName, code: created.studentCode })
       setFullName('')
       setRollNumber('')
@@ -262,7 +273,8 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   async function handleUpdateStudent(e: FormEvent) {
     e.preventDefault()
-    if (!editingStudent) return
+    if (!editingStudent || submitting) return
+    setEditError('')
     setSubmitting(true)
 
     try {
@@ -278,9 +290,9 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         avatarType: editAvatarType,
       })
       setEditingStudent(null)
-      fetchStudents()
+      await Promise.all([fetchStudents(), fetchStatistics()])
     } catch (err: any) {
-      alert(err.message || 'Failed to update student.')
+      setEditError(err.message || 'Failed to update student.')
     } finally {
       setSubmitting(false)
     }
@@ -329,13 +341,19 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   }
 
   async function handleResetCode(id: string, name: string) {
-    if (!confirm(`Issue a new 5-digit PIN for ${name}?`)) return
+    if (resetInFlight.current || !confirm(`Replace ${name}'s PIN? The old PIN and active sessions will stop working. Try repairing a known PIN in the student profile first.`)) return
+    resetInFlight.current = true
+    setResetting(true)
+    setCreatedCredential(null)
     try {
       const res = await schoolService.resetCode(id)
       setCreatedCredential({ name, code: res.studentCode })
       fetchStudents()
     } catch (err: any) {
       alert(err.message || 'Failed to reset code.')
+    } finally {
+      resetInFlight.current = false
+      setResetting(false)
     }
   }
 
@@ -510,6 +528,8 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
               className="school-student-enroll-button"
               type="button"
               onClick={() => {
+                setAddError('')
+                setTeacherId('')
                 if (gradeFilter !== undefined) {
                   setGrade(gradeFilter)
                   setClassName(gradeFilter === 0 ? 'KG-A' : '')
@@ -643,6 +663,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                           {role === 'SCHOOL_ADMIN' ? <button
                             type="button"
                             onClick={() => {
+                              setEditError('')
                               setEditingStudent(student)
                               setEditName(student.fullName)
                               setEditRoll(student.rollNumber)
@@ -659,6 +680,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
                           <button
                             type="button"
+                            disabled={resetting}
                             onClick={() => handleResetCode(student.id, student.fullName)}
                             title="Issue a new 5-digit student PIN"
                             className="school-student-action school-student-action--pin"
@@ -744,7 +766,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   <select
                     value={grade}
                     disabled={gradeFilterLocked}
-                    onChange={(e) => { const nextGrade = Number(e.target.value); setGrade(nextGrade); setDivision(''); setTeacherId(''); setClassName(nextGrade === 0 ? 'KG-A' : `${nextGrade}A`) }}
+                    onChange={(e) => { const nextGrade = Number(e.target.value); setGrade(nextGrade); setDivision(''); setTeacherId(''); setClassName(nextGrade === 0 ? 'KG-A' : '') }}
                   >
                     {Array.from({ length: 11 }, (_, i) => i).map((g) => (
                       <option key={g} value={g} disabled={g === 0 && role !== 'SCHOOL_ADMIN'}>
@@ -755,7 +777,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                 </label>
                 {grade > 0 ? <label className="school-student-enrollment-field">
                   Division
-                  <select value={division} onChange={(event) => {
+                  <select value={division} disabled={divisionFilterLocked} onChange={(event) => {
                     const value = event.target.value
                     setTeacherId('')
                     setDivision(value === 'A' || value === 'B' || value === 'C' || value === 'D' ? value : '')
@@ -830,6 +852,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
           >
             <h3 id="student-edit-title" className="school-student-modal-title">Edit Student <span>{editingStudent.fullName}</span></h3>
 
+            {editError && <p role="alert">{editError}</p>}
             <AvatarTypePicker value={editAvatarType} onChange={setEditAvatarType} />
 
             <div className="school-student-modal-fields">
@@ -857,7 +880,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   <select
                     value={editGrade}
                     disabled={gradeFilterLocked}
-                    onChange={(e) => { const nextGrade = Number(e.target.value); setEditGrade(nextGrade); setEditDivision('') }}
+                    onChange={(e) => { const nextGrade = Number(e.target.value); setEditGrade(nextGrade); setEditDivision(''); setEditClass(nextGrade === 0 ? 'KG-A' : '') }}
                   >
                     {Array.from({ length: 11 }, (_, i) => i).map((g) => (
                       <option key={g} value={g} disabled={g === 0 && role !== 'SCHOOL_ADMIN'}>

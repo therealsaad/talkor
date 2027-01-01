@@ -1,13 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Activity, Bell, BookOpen, CheckCircle2, Clock3, KeyRound, Users } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
 import { ApiError } from '@/lib/api-client'
 import { Class2LearningMap } from '@/features/lessons/grades/class-02/Class2LearningMap'
-import { schoolService, type KGTeacherDashboard } from '@/services/school-service'
+import { formatLearningDuration } from '@/lib/learning-duration'
+import { schoolService, type KGTeacherDashboard, type AnalyticsOverview } from '@/services/school-service'
 import { teacherPortalService, type TeacherCalendar, type TeacherResource, type TeacherTeachingSession } from '@/services/teacher-portal-service'
 import styles from '../teacher-portal.module.css'
 
@@ -31,12 +32,16 @@ export default function TeacherDashboardPage() {
   const { session, role } = useAuth()
   const isKGTeacher = session?.user?.teacherScope === 'KG_A'
   const [students, setStudents] = useState<TeacherStudent[]>([])
+  const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [total, setTotal] = useState(0)
   const [newlyAdded, setNewlyAdded] = useState<number | null>(null)
   const [notifications, setNotifications] = useState<KGTeacherDashboard['notifications']>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [assignmentPending, setAssignmentPending] = useState(false)
+  const resetInFlight = useRef(false)
+  const [resetting, setResetting] = useState(false)
   const [newCode, setNewCode] = useState<{ studentName: string; code: string } | null>(null)
   const [teachingCalendar, setTeachingCalendar] = useState<TeacherCalendar | null>(null)
   const [activeTeachingSession, setActiveTeachingSession] = useState<TeacherTeachingSession | null>(null)
@@ -61,15 +66,18 @@ export default function TeacherDashboardPage() {
         setNewlyAdded(dashboard.newlyAddedStudents)
         setNotifications(dashboard.notifications)
       } else {
-        const [roster, overview] = await Promise.all([
+        const [roster, overview, data] = await Promise.all([
           schoolService.listStudents({ limit: 100, page: 1 }),
           schoolService.getOverview(),
+          schoolService.getAnalytics(),
         ])
+        setAnalytics(data)
         setStudents(roster.students)
         setTotal(roster.total)
         setNewlyAdded(overview.newlyAddedStudentCount ?? null)
         setNotifications([])
       }
+      setLastUpdated(new Date())
     } catch (reason) {
       if (isKGTeacher && reason instanceof ApiError && reason.status === 403) {
         setAssignmentPending(true)
@@ -84,7 +92,7 @@ export default function TeacherDashboardPage() {
     }
   }, [isKGTeacher])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(); const timer = window.setInterval(() => { if (!document.hidden) void load() }, 60_000); return () => window.clearInterval(timer) }, [load])
 
   useEffect(() => {
     let active = true
@@ -121,7 +129,10 @@ export default function TeacherDashboardPage() {
   ).slice(0, 3) || []
 
   const classes = useMemo(() => {
-    const groups = new Map<string, { grade: number; className: string; students: number }>()
+    if (!isKGTeacher && analytics?.classBreakdown) return analytics.classBreakdown.map(group => ({
+      grade: group.grade, className: [group.className || 'Unsectioned', group.division ? 'Division ' + group.division : ''].filter(Boolean).join(' · '), students: group.studentCount, measured: group.measuredLearningTime.seconds, division: group.division,
+    }))
+    const groups = new Map<string, { grade: number; className: string; students: number; measured?: number | null; division?: string | null }>()
     for (const student of students) {
       const className = student.className || 'Unsectioned'
       const key = `${student.grade}:${className}`
@@ -130,11 +141,15 @@ export default function TeacherDashboardPage() {
       groups.set(key, group)
     }
     return [...groups.values()].sort((a, b) => a.grade - b.grade || a.className.localeCompare(b.className))
-  }, [students])
+  }, [students, analytics, isKGTeacher])
   const class2Authorized = classes.some((group) => group.grade === 2) ||
     teachingCalendar?.classrooms.some((classroom) => classroom.grade === 2) === true
 
   async function resetPin(student: TeacherStudent) {
+    if (resetInFlight.current || !window.confirm(`Replace ${student.fullName}'s PIN? Their current PIN and active sessions will stop working. Only do this if the existing PIN cannot be recovered.`)) return
+    resetInFlight.current = true
+    setResetting(true)
+    setNewCode(null)
     setError('')
     try {
       const result = isKGTeacher
@@ -143,6 +158,9 @@ export default function TeacherDashboardPage() {
       setNewCode({ studentName: student.fullName, code: result.studentCode })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The student PIN could not be reset.')
+    } finally {
+      resetInFlight.current = false
+      setResetting(false)
     }
   }
 
@@ -159,13 +177,14 @@ export default function TeacherDashboardPage() {
   return (
     <SchoolShell title="Teacher workspace" subtitle={`Your assigned classes and learners${session?.school?.name ? ` at ${session.school.name}` : ''}.`}>
       <main className={`${styles.page} ${styles.teacherDashboard}`}>
+        <div className="educator-live-row"><span role="status">{error ? 'Some data may be stale' : lastUpdated ? 'Database refreshed ' + lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Loading database…'}</span><button type="button" disabled={loading} onClick={() => void load()}>Refresh</button><Link href="/school/report-studio">A4 reports</Link></div>
         {error && <div role="alert" style={{ background: '#fff1f2', color: '#9f1239', padding: 14, borderRadius: 12 }}>{error}</div>}
         {assignmentPending && <div role="status" style={{ background: '#fff7ed', color: '#9a3412', padding: 16, borderRadius: 12 }}>
           Your KG-A class assignment is pending school-admin confirmation. No student records are available until an active primary teacher assignment is confirmed.
         </div>}
         {newCode && <div role="status" style={{ background: '#eff6ff', color: '#1e3a8a', padding: 16, borderRadius: 12 }}>
-          Temporary PIN for {newCode.studentName}: <strong>{newCode.code}</strong>. Share it securely with the student and do not leave it visible.
-          <button type="button" onClick={() => setNewCode(null)} aria-label="Hide temporary PIN" style={{ marginLeft: 12 }}>Hide</button>
+          New PIN for {newCode.studentName}: <strong>{newCode.code}</strong>. Share it securely with the student and do not leave it visible.
+          <button type="button" onClick={() => setNewCode(null)} aria-label="Hide new PIN" style={{ marginLeft: 12 }}>Hide</button>
         </div>}
 
         <section className={styles.dashboardHero}>
@@ -180,7 +199,7 @@ export default function TeacherDashboardPage() {
         <section className={styles.metrics}>
           <Metric icon={<Users />} label="My students" value={loading ? '…' : String(total)} />
           <Metric icon={<BookOpen />} label="My classes" value={isKGTeacher ? (loading ? '…' : String(classes.length)) : teachingSummaryLoading ? '…' : String(teachingCalendar?.classrooms.length || 0)} />
-          <Metric icon={<Bell />} label="Unread notifications" value={isKGTeacher ? String(notifications.filter((item) => !item.readAt).length) : '—'} />
+          <Metric icon={<Bell />} label={isKGTeacher ? "Unread notifications" : "Active lesson time"} value={isKGTeacher ? String(notifications.filter((item) => !item.readAt).length) : formatLearningDuration(analytics?.measuredLearningTime?.seconds)} />
           <Metric icon={<Activity />} label="New this week" value={newlyAdded === null ? '—' : String(newlyAdded)} />
         </section>
 
@@ -229,11 +248,13 @@ export default function TeacherDashboardPage() {
 
         <section id="classes" style={panelStyle}>
           <h2 style={{ marginTop: 0 }}>My Classes</h2>
-          {loading ? <p>Loading assigned classes…</p> : classes.length ? (
+          {loading && !lastUpdated ? <p>Loading assigned classes…</p> : classes.length ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
               {classes.map((group) => <div key={`${group.grade}-${group.className}`} style={classCardStyle}>
                 <strong>{group.grade === 0 ? 'Kindergarten' : `Grade ${group.grade}`} · {group.className}</strong>
                 <div>{group.students} assigned students</div>
+                {!isKGTeacher && <small>{formatLearningDuration(group.measured)} tracked</small>}
+                <div><Link href={'/school/report-studio?grade=' + group.grade + (group.division ? '&division=' + group.division : '')}>A4 class report</Link></div>
                 <Link
                   href={group.grade === 0 ? '/school/kg-preview' : `/school/classes/grade/${group.grade}`}
                   style={{ display: 'inline-block', marginTop: 8, color: '#355d91', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
@@ -287,7 +308,7 @@ export default function TeacherDashboardPage() {
                     {student.progress.completedLevels} completed levels · {student.progress.attemptCount || 0} activity attempts · {student.progress.accuracy}% accuracy
                   </div>}
                 </div>
-                <button type="button" onClick={() => void resetPin(student)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38 }}>
+                <button type="button" disabled={resetting} onClick={() => void resetPin(student)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38 }}>
                   <KeyRound size={15} /> Reset student PIN
                 </button>
               </div>
@@ -315,6 +336,7 @@ export default function TeacherDashboardPage() {
           <h2 style={{ marginTop: 0 }}>Learning Progress, Activities, Reports and Profile</h2>
           <p>Student progress and activity details are available from each assigned student profile. Use these links for class reporting and account settings.</p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <Link href="/school/report-studio">A4 school, class and parent reports</Link>
             <Link href="/school/reports">Learning progress and reports</Link>
             <Link href="/school/students">Activities and student profiles</Link>
             <Link href="/school/settings">My profile and settings</Link>

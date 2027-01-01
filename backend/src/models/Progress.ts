@@ -61,6 +61,12 @@ export interface IProgress extends Document {
   homeReplay?: IProgress['homePractice']
   toysReplay?: IProgress['homePractice']
   greetingsReplay?: { failedAttemptIds?: string[]; skippedSessionIds?: string[]; started: Date; watched: boolean; cursor: number; attempt: string }
+  marketPractice?: IProgress['likesPractice']
+  marketReview?: IProgress['likesPractice']
+  directionsPractice?: IProgress['likesPractice']
+  directionsReview?: IProgress['likesPractice']
+  retellingPractice?: IProgress['likesPractice']
+  retellingReview?: IProgress['likesPractice']
   likesReview?: IProgress['likesPractice']
   likesPractice?: {
     lessonId: Types.ObjectId
@@ -269,6 +275,12 @@ const progressSchema = new Schema<IProgress>(
     curriculumVersion: { type: String, required: true, default: 'legacy' },
     levels: [levelProgressSchema],
     class1Volumes: { type: [class1VolumeProgressSchema], default: [] },
+    marketPractice: { type: likesCheckpoint, default: undefined },
+    marketReview: { type: likesCheckpoint, default: undefined },
+    directionsPractice: { type: likesCheckpoint, default: undefined },
+    directionsReview: { type: likesCheckpoint, default: undefined },
+    retellingPractice: { type: likesCheckpoint, default: undefined },
+    retellingReview: { type: likesCheckpoint, default: undefined },
     likesPractice: { type: likesCheckpoint, default: undefined },
     likesReview: { type: likesCheckpoint, default: undefined },
     describingPeoplePractice: { type: describingPeopleCheckpoint, default: undefined },

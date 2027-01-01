@@ -1,3 +1,4 @@
+import { Teacher } from '../../src/models/Teacher'
 import request from 'supertest'
 import { createApp } from '../../src/app'
 import { KGAlphabetProgress } from '../../src/models/KGAlphabetProgress'
@@ -187,7 +188,7 @@ it('allows only the same-school principal to approve Level 6 release', async () 
     .expect(404)
 
   const teacherToken = signToken({
-    sub: student._id.toString(),
+    sub: (await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'qa@school.test', passwordHash: 'fixture' })).id,
     role: 'TEACHER',
     schoolId: school._id.toString(),
   })

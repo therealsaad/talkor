@@ -35,7 +35,6 @@ type Props = {
   sentenceMode: SentenceMode
   sentenceTemplate: string
   demoSentence: string | null
-  coreWords: readonly string[]
   hintLevel: number
   hints: readonly string[]
   partialTranscript: string
@@ -47,8 +46,9 @@ type Props = {
   onManualFinish: () => void
   onToggleMute: () => void
   onAccessibleSubmit: (text: string) => void
-  onPreviewState?: (state: Class5MicState) => void
-  showStatePreview?: boolean
+  canType: boolean
+  onOpenTyping: () => void
+  independent?: boolean
 }
 
 const STATE_META: Record<
@@ -73,7 +73,7 @@ const STATE_META: Record<
   thinking: {
     color: 'thinking',
     label: { en: 'Miss Julie is thinking…', hi: 'मिस जूली सोच रही हैं…', mr: 'मिस ज्युली विचार करत आहेत…' },
-    sub: { en: 'Checking meaning, vocabulary & grammar with Qwen', hi: 'अर्थ, शब्द और व्याकरण जाँचा जा रहा है', mr: 'अर्थ, शब्द आणि व्याकरण तपासत आहे' },
+    sub: { en: 'Checking your answer', hi: 'अर्थ, शब्द और व्याकरण जाँचा जा रहा है', mr: 'अर्थ, शब्द आणि व्याकरण तपासत आहे' },
   },
   retry: {
     color: 'retry',
@@ -82,8 +82,8 @@ const STATE_META: Record<
   },
   accepted: {
     color: 'accepted',
-    label: { en: 'Wonderful speaking!', hi: 'बहुत अच्छा बोला!', mr: 'शाब्बास! छान बोललेस!' },
-    sub: { en: 'Moving to the next adventure scene…', hi: 'अगले दृश्य पर जा रहे हैं…', mr: 'पुढच्या दृश्यावर जात आहोत…' },
+    label: { en: 'Well done!', hi: 'बहुत अच्छा बोला!', mr: 'शाब्बास! छान बोललेस!' },
+    sub: { en: 'Finishing feedback and saving your practice…', hi: 'अगले दृश्य पर जा रहे हैं…', mr: 'पुढच्या दृश्यावर जात आहोत…' },
   },
   paused: {
     color: 'paused',
@@ -95,43 +95,6 @@ const STATE_META: Record<
     label: { en: 'Mic or connection issue', hi: 'माइक या कनेक्शन की समस्या', mr: 'माइक किंवा कनेक्शनची अडचण' },
     sub: { en: 'Tap mic to retry or use accessible typing', hi: 'फिर कोशिश करो या नीचे टाइप करो', mr: 'पुन्हा प्रयत्न करा किंवा खाली टाइप करा' },
   },
-}
-
-const KNOWN_ADJECTIVES = new Set([
-  'tall', 'taller', 'short', 'shorter', 'kind', 'kinder', 'funny', 'funnier',
-  'honest', 'strong', 'stronger', 'shy', 'shyer', 'curly', 'curlier',
-  'friendly', 'friendlier', 'helpful', 'cheerful', 'patient', 'polite',
-  'brave', 'creative', 'quiet', 'quieter', 'talkative', 'caring',
-  'generous', 'responsible', 'hardworking', 'respectful', 'nice', 'good',
-  'happy', 'smart', 'sweet', 'warm', 'calm', 'gentle',
-  'headache', 'cough', 'fever', 'pain', 'medicine', 'prescription',
-  'patient', 'rest', 'injection', 'hospital', 'doctor', 'nurse',
-  'clinic', 'symptom', 'advice', 'water', 'healthy', 'sleep',
-  'thermometer', 'stethoscope', 'appointment',
-])
-
-const KNOWN_NAMES = new Set(['aarav', 'riya', 'meera', 'kabir', 'anaya', 'aditya', 'arjun', 'kavya'])
-
-/** Extracts matching descriptive words from a finalized transcript to animate into sentence blanks. */
-function extractBlankFills(transcript: string, coreWords: readonly string[], slotCount: number): string[] {
-  if (!transcript.trim() || slotCount <= 0) return []
-  const coreSet = new Set(coreWords.map(w => w.toLowerCase()))
-  const tokens = transcript
-    .toLowerCase()
-    .replace(/[^a-z\s'-]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean)
-
-  const picked: string[] = []
-  const seen = new Set<string>()
-  for (const tok of tokens) {
-    if ((coreSet.has(tok) || KNOWN_ADJECTIVES.has(tok) || KNOWN_NAMES.has(tok)) && !seen.has(tok)) {
-      seen.add(tok)
-      picked.push(KNOWN_NAMES.has(tok) ? tok.charAt(0).toUpperCase() + tok.slice(1) : tok)
-      if (picked.length >= slotCount) break
-    }
-  }
-  return picked
 }
 
 function StateIcon({ state }: { state: Class5MicState }) {
@@ -155,20 +118,10 @@ function StateIcon({ state }: { state: Class5MicState }) {
   }
 }
 
-function renderTemplateWithBlanks(template: string, fills: string[], filledState: boolean) {
+function renderTemplateWithBlanks(template: string) {
   const parts = template.split(/(___)/g)
-  let blankIdx = 0
   return parts.map((part, i) => {
     if (part !== '___') return <span key={i}>{part}</span>
-    const word = fills[blankIdx]
-    blankIdx += 1
-    if (word && filledState) {
-      return (
-        <span key={i} className={styles.sentenceBlankFilled} aria-label={`filled blank ${word}`}>
-          {word}
-        </span>
-      )
-    }
     return (
       <span key={i} className={styles.sentenceBlank} aria-label="blank">
         <span className={styles.blankShimmer} />
@@ -184,7 +137,6 @@ export function SmartMicDock({
   sentenceMode,
   sentenceTemplate,
   demoSentence,
-  coreWords,
   hintLevel,
   hints,
   partialTranscript,
@@ -196,8 +148,9 @@ export function SmartMicDock({
   onManualFinish,
   onToggleMute,
   onAccessibleSubmit,
-  onPreviewState,
-  showStatePreview = false,
+  canType,
+  onOpenTyping,
+  independent = false,
 }: Props) {
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [typedText, setTypedText] = useState('')
@@ -208,19 +161,15 @@ export function SmartMicDock({
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     const clean = typedText.trim()
-    if (!clean) return
+    if (!clean || !canType) return
     onAccessibleSubmit(clean)
     setTypedText('')
     setShowKeyboard(false)
   }
 
-  const isAssessment = sentenceMode === 'assessment'
+  const isAssessment = independent || sentenceMode === 'assessment'
   const showStarter = !isAssessment && (sentenceMode === 'guided' || (sentenceMode === 'independent' && hintLevel >= 1))
   const showDemo = !isAssessment && sentenceMode === 'demo' && demoSentence
-  const blankCount = (sentenceTemplate.match(/___/g) || []).length
-  const fills = !isAssessment && (micState === 'accepted' || micState === 'retry') && finalTranscript
-    ? extractBlankFills(finalTranscript, coreWords, blankCount)
-    : []
 
   return (
     <section className={styles.micDock} aria-label="Speaking microphone and live sentence builder">
@@ -278,19 +227,18 @@ export function SmartMicDock({
               <Square size={16} />
               <span>Done</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.sideControlBtn}
-              onClick={() => setShowKeyboard(prev => !prev)}
-              aria-expanded={showKeyboard}
-              aria-label="Type answer for accessibility"
-              title="Accessible typing input (does not count as pronunciation evidence)"
-            >
-              <Keyboard size={18} />
-              <span>Type</span>
-            </button>
-          )}
+          ) : null}
+          <button
+            type="button"
+            className={styles.sideControlBtn}
+            disabled={!canType}
+            onClick={() => { if (!showKeyboard) onOpenTyping(); setShowKeyboard(prev => !prev) }}
+            aria-expanded={showKeyboard}
+            aria-label="Type answer for accessibility"
+          >
+            <Keyboard size={18} />
+            <span>Type</span>
+          </button>
         </div>
       </div>
 
@@ -306,16 +254,6 @@ export function SmartMicDock({
             <em className={styles.provisionalText}>{partialTranscript}</em>
             <span className={styles.cursor} aria-hidden="true" />
           </p>
-        ) : showStarter && sentenceTemplate && fills.length > 0 && (micState === 'accepted' || micState === 'retry') ? (
-          <div className={styles.finalTranscriptBlock}>
-            <p className={styles.sentenceStarter}>
-              {renderTemplateWithBlanks(sentenceTemplate, fills, true)}
-            </p>
-            <p className={styles.inlineFeedback}>
-              <strong>You said:</strong> “{finalTranscript}”
-              {feedbackMessage ? ` · ${feedbackMessage}` : ''}
-            </p>
-          </div>
         ) : finalTranscript && (micState === 'accepted' || micState === 'retry' || micState === 'thinking') ? (
           <div className={styles.finalTranscriptBlock}>
             <p className={styles.liveTranscript}>
@@ -332,12 +270,12 @@ export function SmartMicDock({
           </p>
         ) : showStarter && sentenceTemplate ? (
           <p className={styles.sentenceStarter}>
-            {renderTemplateWithBlanks(sentenceTemplate, [], false)}
+            {renderTemplateWithBlanks(sentenceTemplate)}
             <span className={styles.cursor} aria-hidden="true" />
           </p>
         ) : isAssessment ? (
           <p className={styles.sentencePromptOnly}>
-            Final Assessment — speak your own 6 sentences comparing both characters. No answers shown.
+            Use your own English sentences. No model answer is shown.
           </p>
         ) : (
           <p className={styles.sentencePromptOnly}>
@@ -361,43 +299,18 @@ export function SmartMicDock({
             type="text"
             value={typedText}
             onChange={e => setTypedText(e.target.value)}
-            placeholder="Type your English sentence (accessibility option — not scored for pronunciation)…"
+            placeholder="Type your answer in English…"
+            disabled={!canType}
             maxLength={600}
             className={styles.accessibleInput}
           />
-          <button type="submit" className={styles.accessibleSend} aria-label="Submit typed answer">
+          <button type="submit" disabled={!canType || !typedText.trim()} className={styles.accessibleSend} aria-label="Submit typed answer">
             <Send size={16} />
             <span>Check</span>
           </button>
         </form>
       )}
 
-      {showStatePreview && onPreviewState && (
-        <div className={styles.statePreviewBar} role="group" aria-label="Preview microphone states">
-          <span>Preview:</span>
-          {(['teaching', 'listening', 'detecting', 'thinking', 'retry', 'accepted'] as Class5MicState[]).map(s => (
-            <button
-              key={s}
-              type="button"
-              data-active={micState === s}
-              data-mic-state={s}
-              onClick={() => onPreviewState(s)}
-            >
-              {s === 'teaching'
-                ? 'Teaching'
-                : s === 'listening'
-                  ? 'Listening'
-                  : s === 'detecting'
-                    ? 'Speaking'
-                    : s === 'thinking'
-                      ? 'Thinking'
-                      : s === 'retry'
-                        ? 'Retry'
-                        : 'Correct'}
-            </button>
-          ))}
-        </div>
-      )}
     </section>
   )
 }

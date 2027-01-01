@@ -33,3 +33,31 @@ test('cloud production cannot accidentally launch in shadow or with Class 2 eval
  expect(()=>validateCloudDeployment({...valid,TALKORA_SEMANTIC_EVALUATION_MODE:'shadow'})).toThrow(/semantic_authority/)
  expect(()=>validateCloudDeployment({...valid,TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED:'false'})).toThrow(/semantic_authority/)
 })
+
+
+test('cloud student traffic requires exact provider agreement and every release approval',()=>{
+ const cloud={
+  ...valid,
+  TALKORA_CLASS1_QWEN_PILOT:'true',
+  TALKORA_CLOUD_DEPLOYMENT_GUARD:'YES',
+  TALKORA_CLOUD_STUDENT_TRAFFIC_ENABLED:'YES',
+  TALKORA_CLOUD_PROVIDER_TERMS_APPROVED:'YES',
+  TALKORA_CLOUD_CHILD_DATA_APPROVED:'YES',
+  TALKORA_CLOUD_CAPACITY_APPROVED:'YES',
+  TALKORA_CLOUD_CLASSROOM_ACCEPTANCE_APPROVED:'YES',
+  TALKORA_CLOUD_SCHOOL_RELEASE_APPROVED:'YES',
+  TALKORA_EXPECTED_BRAIN_PROVIDER_CHAIN:'mixlayer,bytez,ollama',
+  TALKORA_EXPECTED_BRAIN_PRIMARY_MODEL:'qwen/qwen3.5-4b-free',
+  TALKORA_EXPECTED_BRAIN_FALLBACK_MODEL:'qwen3:4b-instruct',
+  TALKORA_CLOUD_PILOT_URL:'https://synthetic-pilot.example.invalid',
+ }
+ expect(cloudDeploymentChecks(cloud).every(c=>c.passed)).toBe(true)
+ expect(()=>validateCloudDeployment(cloud)).not.toThrow()
+ for(const flag of ['TALKORA_CLOUD_PROVIDER_TERMS_APPROVED','TALKORA_CLOUD_CHILD_DATA_APPROVED',
+  'TALKORA_CLOUD_CAPACITY_APPROVED','TALKORA_CLOUD_CLASSROOM_ACCEPTANCE_APPROVED','TALKORA_CLOUD_SCHOOL_RELEASE_APPROVED']){
+  expect(()=>validateCloudDeployment({...cloud,[flag]:'NO'})).toThrow(/cloud_provider_release/)
+ }
+ expect(()=>validateCloudDeployment({...cloud,TALKORA_EXPECTED_BRAIN_PROVIDER_CHAIN:'bytez,mixlayer,ollama'})).toThrow(/cloud_provider_release/)
+ expect(()=>validateCloudDeployment({...cloud,TALKORA_EXPECTED_BRAIN_PRIMARY_MODEL:'qwen/qwen3-4b'})).toThrow(/cloud_provider_release/)
+ expect(()=>validateCloudDeployment({...cloud,TALKORA_CLASS1_AI_URL:'https://synthetic-pilot.example.invalid'})).toThrow(/cloud_provider_release/)
+})

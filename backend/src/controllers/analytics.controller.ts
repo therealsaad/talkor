@@ -52,6 +52,7 @@ export const AnalyticsController = {
       division,
     )
     await revalidateTeacher(req)
+    res.setHeader('Cache-Control', 'private, no-store')
     ok(res, result)
   }),
 
@@ -62,6 +63,7 @@ export const AnalyticsController = {
       req.auth.schoolId, 5, req.auth.role === 'TEACHER' ? req.auth.id : undefined, grade, division,
     )
     await revalidateTeacher(req)
+    res.setHeader('Cache-Control', 'private, no-store')
     ok(res, result)
   }),
 }

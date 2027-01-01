@@ -32,10 +32,12 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const toys=sessionId.startsWith('spoken-v2-g02-l03-')
  const replay=audience==='student'&&typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('mode')==='replay'
  const likes=sessionId.startsWith('spoken-v2-g04-l01-')
- const story=audience==='staff'&&sessionId.startsWith('spoken-v2-g06-l01-')
+ const directions=sessionId.startsWith('spoken-v2-g06-l02-')
+ const story=sessionId.startsWith('spoken-v2-g06-l01-')
  const retell=story&&sessionId.endsWith('-s12')
- const market=audience==='staff'&&sessionId.startsWith('spoken-v2-g04-l02-')
- const classTwo=story||market||likes||greetings||home||toys
+ const market=sessionId.startsWith('spoken-v2-g04-l02-')
+ const staffPractice=(directions||story||market||likes)&&audience==='staff'
+ const classTwo=directions||story||market||likes||greetings||home||toys
  const [levels,setLevels]=useState<number[]>([])
  const [problem,setProblem]=useState<'permission'|'silence'|'service'|null>(null)
  const universalReview=audience==='staff'&&staffRehearsal==='universal'
@@ -69,8 +71,10 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [replayCount,setReplayCount]=useState(0)
  const [canonicalProgress,setCanonicalProgress]=useState<CanonicalLessonProgress|null>(null)
  const [failedAttempts,setFailedAttempts]=useState(initialFailedAttempts)
- // A staff rehearsal has one availability check across all twelve turns.
+ // A staff rehearsal has one availability check across its authored turns.
  // Every prompt and recording still requires fresh server authorization.
+ const starting=useRef(false)
+ const readyLesson=useRef('')
  const storyReadiness=useRef<'ready'|'disabled'|'failed'|null>(null)
  const [staffVoiceDisabled,setStaffVoiceDisabled]=useState(false)
  const [availabilityAttempt,setAvailabilityAttempt]=useState(0)
@@ -89,6 +93,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const [activeSpokenLocale,setActiveSpokenLocale]=useState<AppLocale>(locale)
  const resources=useRef<{abort:AbortController|null;stream:MediaStream|null;recorder:MediaRecorder|null;watch:(()=>void)|null;timer:number|null;audio:HTMLAudioElement|null;url:string|null;cancelPlayback:(()=>void)|null;cancelRecognition:(()=>void)|null;stopAcoustic:(()=>void)|null;stopMicMonitor:(()=>void)|null;interrupt:(()=>void)|null}>({abort:null,stream:null,recorder:null,watch:null,timer:null,audio:null,url:null,cancelPlayback:null,cancelRecognition:null,stopAcoustic:null,stopMicMonitor:null,interrupt:null})
  const cleanup=()=>{
+  starting.current=false
   generation.current++
   const r=resources.current
   r.abort?.abort();r.abort=null
@@ -105,25 +110,29 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  }
  useEffect(()=>{
   if(spokenPreference.current.selected!==locale){spokenPreference.current={selected:locale,active:locale};setActiveSpokenLocale(locale)}
-  if(!enabled){cleanup();setAvailableFor(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('');return}
+  if(!enabled){readyLesson.current='';cleanup();setAvailableFor(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('');return}
   let alive=true
   const abort=new AbortController()
   setAvailableFor(null);setAvailabilityFailed(false);setProviderMissing(false);setCompletedSession(null);setPhase('idle');setMessage('');setMessageKind(null);setEnglishReturn('')
-  const query=story?'?lesson=retelling':likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':replayMode?'?mode=replay':''
+  const query=directions?'?lesson=directions':story?'?lesson=retelling':market?'?lesson=market':likes?'?lesson=likes':greetings?'?lesson=greetings':home?'?lesson=home':toys?'?lesson=toys':replayMode?'?mode=replay':''
   setStaffVoiceDisabled(false)
-  if(story && storyReadiness.current){
+  const lessonKey=baseEndpoint+query+':'+runMode
+  // Capability only. Each prompt, turn and acknowledgement is authorized server-side.
+  if(classTwo && readyLesson.current===lessonKey){
+    setAvailableFor(key)
+  }else if((story||directions) && storyReadiness.current){
    const state=storyReadiness.current
    setAvailableFor(state==='ready'?key:null)
    setStaffVoiceDisabled(state==='disabled')
    setAvailabilityFailed(state!=='ready')
   }else void apiClient<{available:boolean;staffVoiceDisabled?:boolean;providerMissing?:boolean;guidedState?:GuidedClassroomState;classroomMode?:'guided'|'legacy';conversationConfigured?:boolean;guidedRealtime?:boolean;guidedProgressive?:boolean;reviewVoiceRuntime?:boolean;reviewRealtime?:boolean;reviewProgressive?:boolean;replayCount?:number;canonicalProgress?:CanonicalLessonProgress}>(baseEndpoint+'/availability'+query,{signal:abort.signal}).then(r=>{if(alive){
-    if(story){
+    if(story||directions){
      storyReadiness.current=r.staffVoiceDisabled?'disabled':r.available?'ready':'failed'
      setStaffVoiceDisabled(r.staffVoiceDisabled===true)
     }
-    setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);setReviewVoiceRuntime(r.reviewVoiceRuntime===true);setReviewRealtime(r.reviewRealtime===true);setReviewProgressive(r.reviewProgressive===true);if(typeof r.replayCount==='number')setReplayCount(r.replayCount);if(r.canonicalProgress)setCanonicalProgress(r.canonicalProgress);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
+    setProviderMissing(r.providerMissing===true);setClassroomMode(r.classroomMode??(r.guidedState?'guided':'legacy'));setConversationConfigured(r.conversationConfigured===true);setGuidedRealtime(r.guidedRealtime===true);setGuidedProgressive(r.guidedProgressive===true);setReviewVoiceRuntime(r.reviewVoiceRuntime===true);setReviewRealtime(r.reviewRealtime===true);setReviewProgressive(r.reviewProgressive===true);if(typeof r.replayCount==='number')setReplayCount(r.replayCount);if(r.canonicalProgress)setCanonicalProgress(r.canonicalProgress);if(r.guidedState)onGuidedState?.(r.guidedState);const ready=r.available===true&&(micro?r.guidedState?.step?.id===sessionId:!r.guidedState);if(classTwo && ready)readyLesson.current=lessonKey;setAvailableFor(ready?key:null);setAvailabilityFailed(r.available!==true||(micro&&!r.guidedState))}}).catch(error=>{
     if(!alive)return
-    if(story)storyReadiness.current='failed'
+    if(story||directions)storyReadiness.current='failed'
     setProviderMissing(classTwo && error?.status===503)
     setAvailabilityFailed(true)
   })
@@ -132,9 +141,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   // Network loss stops capture and playback immediately. A received signed
   // feedback receipt may be resumed manually; never resubmit uncertain audio.
   let disconnected=false
-  const offline=()=>{storyReadiness.current=null;disconnected=true;abort.abort();cleanup();setProblem('service');setPhase('retry');setAvailableFor(null);setAvailabilityFailed(true)}
+  const offline=()=>{readyLesson.current='';storyReadiness.current=null;disconnected=true;abort.abort();cleanup();setProblem('service');setPhase('retry');setAvailableFor(null);setAvailabilityFailed(true)}
   const online=()=>{if(disconnected&&!document.hidden){disconnected=false;setAvailabilityAttempt(n=>n+1)}}
-  const invalidate=()=>{storyReadiness.current=null;halt()}
+  const invalidate=()=>{readyLesson.current='';storyReadiness.current=null;halt()}
   window.addEventListener('offline',offline)
   window.addEventListener('online',online)
   document.addEventListener('visibilitychange',hidden)
@@ -142,14 +151,18 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   window.addEventListener('pagehide',halt)
   return ()=>{alive=false;abort.abort();cleanup();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('talkora:auth-invalidated',invalidate);window.removeEventListener('pagehide',halt);window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
  },[sessionId,locale,endpoint,enabled,availabilityAttempt,runMode])
+ useEffect(()=>{
+  if(phase==='retry'||phase==='error'||phase==='feedback'||phase==='idle')starting.current=false
+ },[phase])
  const start=async(mode:'practice'|'listen'='practice',preparePermission=true)=>{
   if(!enabled||!available||document.hidden||!navigator.onLine)return
+  if(classTwo && (starting.current || ['speaking','loading','thinking','listening'].includes(phase)))return
   cleanup()
   const seq=generation.current,token=getStoredToken(),r=resources.current
   const current=()=>generation.current===seq&&!document.hidden&&!!token&&token===getStoredToken()
   if(!token)return
   const abort=new AbortController();r.abort=abort
-  if(classTwo)setLevels([])
+  if(classTwo){starting.current=true;setLevels([])}
   setProblem(null)
   setCompletedSession(null);setPhase('loading');setMessage('');setMessageKind(null);setEnglishReturn('')
   const fail=(error?:unknown)=>{if(current()){
@@ -287,17 +300,21 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    }
    if(classTwo){
     if(audience==='student'&&reply.advance&&reply.heard&&!reply.retry){
-     await apiClient(endpoint+(likes?'/likes/ack':home?'/home/ack':toys?'/toys/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
+     await apiClient(endpoint+(directions?'/directions/ack':market?'/market/ack':story?'/retelling/ack':likes?'/likes/ack':home?'/home/ack':toys?'/toys/ack':'/greetings/ack'),{method:'POST',body:JSON.stringify({sessionId,ticket:reply.ticket}),signal:abort.signal})
      if(!current())return
-     if(likes)setFailedAttempts(0)
+     if(likes||directions)setFailedAttempts(0)
     }
     if(audience==='student'&&reply.failedAttempts!==undefined)setFailedAttempts(reply.failedAttempts)
-    if(story && reply.retry && !reply.heard && silentTurns===1){await listen();return}
-    if(story && reply.retry && reply.heard){
+    if(staffPractice && reply.retry && !reply.heard && silentTurns===1){await listen();return}
+    if(staffPractice && reply.retry && reply.heard){
      setFailedAttempts(++spokenFailures)
      if(spokenFailures<3){await listen();return}
     }
-    if(market && reply.retry && attempts<3){await listen();return}
+    if(directions&&audience==='student'&&reply.heard&&reply.retry){
+     if(reply.failedAttempts!==undefined&&reply.failedAttempts<3){await listen();return}
+     setPhase('retry')
+     return
+    }
     if(reviewCanListen(reply)){await listen();return}
     if(likes&&audience==='student'&&!reviewStudent){
      if(reply.heard&&reply.retry){
@@ -314,7 +331,7 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    setPhase(reply.retry?'retry':'feedback')
   }
   const silenceRetry=()=>{
-   if(story && ++silentTurns===1){void listen().catch(fail);return}
+   if(staffPractice && ++silentTurns===1){void listen().catch(fail);return}
    if(classTwo)setProblem('silence')
    if(!guided){setPhase('retry');return}
    setPhase('thinking')
@@ -382,10 +399,12 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
     })().catch(fail)
    }
    recorder.start(150);interruptionTiming?.micReady();interruptionTiming=undefined;setPhase('listening')
-   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:retell?3500:story?2000:1350,silenceAfterSpeechMs:retell?3500:story?2000:market||likes?1800:universalReview?1500:(home||toys)&&sessionId.endsWith('-s16')?2000:950,quickSpeechMs:700,hesitationMs:450,minimumSpeechMs:250,noSpeechTimeoutMs:story?10000:market||likes||micro||universalReview?9000:6500,sampleIntervalMs:story?25:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
+   const longerAnswer=directions&&sessionId.endsWith('-s11') || (home||toys)&&sessionId.endsWith('-s16') ||
+     greetings && /-s1[456]/.test(sessionId)
+   const unwatch=watchVoiceActivity(stream,info=>{if(info?.heardVoice)lastVoiceAt=info.lastVoiceAt;stop()},{silenceMs:retell?3500:story||longerAnswer?2000:1350,silenceAfterSpeechMs:retell?3500:story||longerAnswer?2000:classTwo?800:universalReview?1500:950,quickSpeechMs:classTwo?1000:700,hesitationMs:classTwo?320:450,minimumSpeechMs:250,noSpeechTimeoutMs:story?10000:classTwo||micro||universalReview?9000:6500,sampleIntervalMs:story?25:50,resumeContext:true,onLevel:classTwo?rms=>{if(current())setLevels(prev=>[...prev.slice(-12),Math.min(1,rms*9)])}:undefined,onSpeech:()=>{heard=true},onUnavailable:()=>{detectorUnavailable=true}})
    if(!current()){unwatch();return}
    r.watch=unwatch
-   r.timer=window.setTimeout(stop,retell?28000:story?12000:market||likes||micro||universalReview||toys&&sessionId.endsWith('-s16')?12000:10000)
+   r.timer=window.setTimeout(stop,retell?28000:classTwo||micro||universalReview?12000:10000)
   }
   try{
    if(!micro&&mode==='practice'&&(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'))throw new DOMException('mic unavailable','NotSupportedError')
@@ -396,13 +415,15 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
    if(url){r.url=url;audio.src=url}
    const unlock=url?audio.play().then(()=>{audio.pause();if(current())audioUnlocked.current=true}):Promise.resolve()
    const permission=mode==='practice'&&preparePermission?requestKGMicrophone(abort.signal).then(stream=>stopTracks(stream)):Promise.resolve()
-   await Promise.all([unlock,permission])
+   const requestPrompt=()=>apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale(),...(micro?modeField:{})}),signal:abort.signal})
+   // Begin fetching the signed teaching line during the silent browser unlock.
+   const [, , early]=await Promise.all([unlock,permission,classTwo&&!micro&&!preparePermission?requestPrompt():undefined])
    if(!current())return
    if(url){URL.revokeObjectURL(url);r.url=null;audio.removeAttribute('src')}
    const recovery=micro?recoverPending(pending.current,key,token):null
    if(recovery){promptTicket=recovery.promptTicket;if(recovery.reply.kind==='taught'){await ack(recovery.reply.ticket);if(current())clearPending()}else await handleReply(recovery.reply.feedback,recovery);return}
    clearPending()
-   const prompt=await apiClient<Prompt>(endpoint+'/prompt',{method:'POST',body:JSON.stringify({sessionId,locale:spokenLocale(),...(micro?modeField:{})}),signal:abort.signal})
+   const prompt=early??await requestPrompt()
    if(!current())return
    promptTicket=prompt.ticket
    if(micro&&(!promptTicket||typeof prompt.listenAfter!=='boolean'))throw Error('invalid teaching step')
@@ -426,8 +447,9 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
  const toggleAcoustic=()=>{if(acousticOwner.current){acousticOwner.current=null;resources.current.stopAcoustic?.();resources.current.stopAcoustic=null;setAcousticListening(false);setAcousticEnabled(false);return}const token=getStoredToken();if((guidedProgressive&&micro||reviewVoiceRuntime&&reviewProgressive)&&token&&!document.hidden){acousticOwner.current=token;setAcousticEnabled(true)}}
  const canSkip=audience==='student'&&(home||toys||greetings)&&phase==='retry'&&failedAttempts>=3
  const skipPractice=async()=>{
-  if(!canSkip||document.hidden)return
+  if(!canSkip||document.hidden||starting.current)return
   cleanup()
+  starting.current=true
   const seq=generation.current
   const abort=new AbortController()
   resources.current.abort=abort
@@ -450,5 +472,5 @@ export function useStoryVoice(sessionId:string,locale:AppLocale,audience:StoryVo
   setAvailabilityAttempt(n=>n+1)
   return r.guidedState
  }
- return {canSkip,skipPractice,skipped:skippedId===sessionId,phase,levels,problem,providerMissing,message,messageKind,messageLocale,activeSpokenLocale,guidedProgressive,reviewProgressive,acousticEnabled,acousticListening,canInterrupt,toggleAcoustic,interrupt:()=>resources.current.interrupt?.(),classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,staffVoiceDisabled,failedAttempts,replayCount,canonicalProgress,restartReplay,recheck:()=>{storyReadiness.current=null;setPhase('idle');setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
+ return {canSkip,skipPractice,skipped:skippedId===sessionId,phase,levels,problem,providerMissing,message,messageKind,messageLocale,activeSpokenLocale,guidedProgressive,reviewProgressive,acousticEnabled,acousticListening,canInterrupt,toggleAcoustic,interrupt:()=>resources.current.interrupt?.(),classroomMode,conversationConfigured,teachingSource,englishReturn,available,availabilityFailed,staffVoiceDisabled,failedAttempts,replayCount,canonicalProgress,restartReplay,recheck:()=>{readyLesson.current='';storyReadiness.current=null;setPhase('idle');setAvailabilityFailed(false);setAvailabilityAttempt(n=>n+1)},completedSession,start,stop}
 }

@@ -457,3 +457,118 @@ export const EvaluationService = {
     return { id: row._id.toString(), status: row.status }
   },
 }
+
+type Learner = { schoolId: string; id: string }
+
+// Only return the signed-in recipient's work. Never serialize a classroom document.
+async function recipient(auth: Learner, id?: string) {
+  const schoolId = oid(auth.schoolId)
+  const eligibleStudentIds = oid(auth.id)
+  const student = await Student.findOne({ schoolId, _id: eligibleStudentIds, status: 'active' })
+    .select('grade className').lean()
+  if (!student) throw ApiError.forbidden()
+  return {
+    schoolId, eligibleStudentIds, grade: student.grade,
+    className: { $in: [null, '', student.className || ''] },
+    ...(id ? { _id: oid(id) } : {}),
+  }
+}
+
+export const StudentEvaluationService = {
+  async assignments(auth: Learner, id?: string) {
+    const rows = await Assignment.find({
+      ...await recipient(auth, id), status: { $in: ['published', 'closed'] }, assignedAt: { $lte: new Date() },
+    }).select('title instructions dueAt status submissions').lean()
+    const items = rows.map(row => {
+      const work = row.submissions.find(item => item.studentId.equals(auth.id))
+      return {
+        id: row._id.toString(), title: row.title, instructions: row.instructions, dueAt: row.dueAt, status: row.status,
+        submission: work && {
+          status: work.status, responseText: work.responseText, revisionRequested: work.revisionRequested,
+          score: work.status === 'reviewed' ? work.score : null, feedback: work.feedback,
+        },
+      }
+    })
+    if (id && !items.length) throw ApiError.notFound('Assignment not found')
+    return id ? items[0] : items
+  },
+
+  async submitAssignment(auth: Learner, id: string, text: unknown) {
+    if (typeof text !== 'string' || !text.trim() || text.length > 5000) throw ApiError.badRequest('Enter a response of up to 5000 characters')
+    const scope = await recipient(auth, id)
+    const submittedAt = new Date()
+    const responseText = text.trim()
+    const saved = await Assignment.updateOne({
+      ...scope, status: 'published', assignedAt: { $lte: submittedAt }, dueAt: { $gt: submittedAt },
+      submissions: { $elemMatch: { studentId: oid(auth.id), $or: [
+        { status: 'pending' }, { status: { $in: ['submitted','reviewed'] }, revisionRequested: true },
+      ] } },
+    }, {
+      $set: { 'submissions.$[mine].status': 'submitted', 'submissions.$[mine].responseText': responseText,
+        'submissions.$[mine].revisionRequested': false, 'submissions.$[mine].submittedAt': submittedAt },
+      $push: { 'submissions.$[mine].history': { responseText, submittedAt } },
+    }, { arrayFilters: [{ 'mine.studentId': oid(auth.id) }] })
+    if (!saved.modifiedCount) throw ApiError.conflict('This assignment is not accepting another response')
+    return { status: 'submitted' }
+  },
+
+  async assessments(auth: Learner, id?: string) {
+    const rows = await Assessment.find({
+      ...await recipient(auth, id), status: { $in: ['published','completed'] }, scheduledAt: { $lte: new Date() },
+    }).select('title status scheduledAt durationMinutes maximumMarks results').lean()
+    const items = rows.map(row => {
+      const result = row.results.find(item => item.studentId.equals(auth.id))
+      const released = result?.status === 'graded' && !!result.releasedAt
+      return {
+        id: row._id.toString(), title: row.title, status: row.status, scheduledAt: row.scheduledAt,
+        durationMinutes: row.durationMinutes, maximumMarks: row.maximumMarks, released,
+        score: released ? result.score : null, feedback: released ? result.feedback : null,
+      }
+    })
+    if (id && !items.length) throw ApiError.notFound('Assessment not found')
+    return id ? items[0] : items
+  },
+
+  async start(auth: Learner, id: string) {
+    const scope = await recipient(auth, id)
+    const now = new Date()
+    const active = { ...scope, status: 'published', scheduledAt: { $lte: now } }
+    const attempt = { studentId: oid(auth.id), status: 'not_attempted' }
+    await Assessment.updateOne({ ...active, results: { $elemMatch: { ...attempt, startedAt: null } } },
+      { $set: { 'results.$[mine].startedAt': now } }, { arrayFilters: [{ 'mine.studentId': oid(auth.id) }] })
+    const row = await Assessment.findOne({ ...active, results: { $elemMatch: attempt } }).lean()
+    const startedAt = row?.results.find(item => item.studentId.equals(auth.id))?.startedAt
+    if (!row || !startedAt) throw ApiError.conflict('Assessment is unavailable')
+    if (Date.now() >= startedAt.getTime() + row.durationMinutes * 60000) throw ApiError.badRequest('Time has expired')
+    return { startedAt, durationMinutes: row.durationMinutes, instructions: row.instructions,
+      questions: row.questions.map(({ id, prompt, type, options, marks }) => ({ id, prompt, type, options, marks })) }
+  },
+
+  async submitAssessment(auth: Learner, id: string, input: unknown) {
+    const active = { ...await recipient(auth, id), status: 'published', scheduledAt: { $lte: new Date() } }
+    const row = await Assessment.findOne(active).select('+questions.correctAnswer').lean()
+    const attempt = row?.results.find(item => item.studentId.equals(auth.id))
+    if (!row || !attempt?.startedAt || attempt.status !== 'not_attempted') throw ApiError.conflict('No open attempt')
+    if (Date.now() >= attempt.startedAt.getTime() + row.durationMinutes * 60000) throw ApiError.badRequest('Time has expired')
+    if (!Array.isArray(input) || !input.length || input.length > row.questions.length) throw ApiError.badRequest('Invalid answers')
+    const seen = new Set<string>()
+    let objectiveScore = 0
+    const answers = input.map(item => {
+      const question = row.questions.find(q => q.id === item?.questionId)
+      if (!question || seen.has(question.id) || typeof item.answer !== 'string' || item.answer.length > 5000) {
+        throw ApiError.badRequest('Invalid answer')
+      }
+      seen.add(question.id)
+      const answer = item.answer.trim()
+      if (['true_false','mcq','fill_blank'].includes(question.type) && question.correctAnswer &&
+          question.correctAnswer.trim().toLowerCase() === answer.toLowerCase()) objectiveScore += question.marks
+      return { questionId: question.id, answer }
+    })
+    const saved = await Assessment.updateOne({
+      ...active, results: { $elemMatch: { studentId: oid(auth.id), status: 'not_attempted', startedAt: attempt.startedAt } },
+    }, { $set: { 'results.$[mine].answers': answers, 'results.$[mine].submittedAt': new Date(),
+      'results.$[mine].status': 'submitted', 'results.$[mine].score': objectiveScore } }, { arrayFilters: [{ 'mine.studentId': oid(auth.id) }] })
+    if (!saved.modifiedCount) throw ApiError.conflict('Attempt already submitted')
+    return { objectiveScore }
+  },
+}

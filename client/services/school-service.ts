@@ -7,6 +7,13 @@ import {
   handleUnauthorizedResponse,
 } from '@/lib/api-client'
 
+export interface MeasuredLearningTime {
+  seconds: number | null
+  trackedStudents: number
+  firstMeasuredAt: string | null
+  lastMeasuredAt: string | null
+}
+
 export interface StudentListItem {
   id: string
   teacherId?: string
@@ -30,6 +37,7 @@ export interface StudentListItem {
     completedActivities?: number
     totalXp: number
     learningTimeMinutes: number
+    measuredLearningTime?: MeasuredLearningTime
     streak: number
   }
 }
@@ -246,6 +254,7 @@ export interface SchoolOverview {
   teacherCount: number
   averageProgress: number
   totalLearningMinutes: number
+  measuredLearningTime?: MeasuredLearningTime
   totalXp?: number
 }
 
@@ -263,6 +272,8 @@ export interface AnalyticsOverview {
   totalAttempts: number
   avgAccuracy: number
   totalLearningTimeMinutes: number
+  measuredLearningTime?: MeasuredLearningTime
+  classBreakdown?: Array<{ grade: number; className: string | null; division: string | null; studentCount: number; attempts: number; measuredLearningTime: MeasuredLearningTime }>
   activeTodayCount: number
 
   gradeBreakdown: Array<{
@@ -271,6 +282,7 @@ export interface AnalyticsOverview {
     attemptedStudentCount: number
     avgAccuracy: number
     avgLevelsCompleted: number
+    measuredLearningTime?: MeasuredLearningTime
   }>
 
   studentsNeedingAttention?: Array<{
@@ -335,31 +347,23 @@ export const schoolService = {
     }))
   },
 
-  async createTeacher(data: {
+  async resendTeacherInvitation({ name, email }: TeacherListItem) {
+    return apiClient('/teachers/invitations', { method: 'POST', body: JSON.stringify({ name, email }) })
+  },
+
+  async inviteTeacher(data: {
     name: string
     email: string
-    password: string
     contactNumber: string
-    assignedClasses: Array<{ classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
-  }): Promise<{
-    id: string
-    name: string
-    email: string
-    contactNumber?: string
-    assignedClasses?: TeacherListItem['assignedClasses']
-  }> {
-    if (!data.contactNumber?.trim()) {
-      throw new Error('Contact number is required to create a teacher.')
-    }
-    return apiClient('/teachers', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    })
+    assignedClasses: Array<{ classId: string; division?: 'A' | 'B' | 'C' | 'D' }>
+  }) {
+    return apiClient('/teachers/invitations', { method: 'POST', body: JSON.stringify(data) })
   },
 
   async updateTeacher(
     id: string,
     data: {
+      status?: 'active' | 'suspended'
       contactNumber?: string
       assignedClasses?: Array<{ classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
     },
@@ -422,7 +426,7 @@ export const schoolService = {
     return apiClient(`/kg-teacher/notifications/${encodeURIComponent(studentId)}/read`, { method: 'PATCH' })
   },
   async resetKGStudentPin(studentId: string): Promise<{ studentId: string; studentCode: string }> {
-    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}/reset-pin`, { method: 'POST' })
+    return apiClient(`/kg-teacher/students/${encodeURIComponent(studentId)}/reset-pin`, { method: 'POST', body: JSON.stringify({ confirmed: true }) })
   },
   async activateKGTeacher(token: string, password: string): Promise<{ activated: boolean }> {
     return apiClient('/auth/teacher/activate', { method: 'POST', body: JSON.stringify({ token, password }) })
@@ -600,6 +604,13 @@ export const schoolService = {
   ): Promise<{ studentCode: string }> {
     return apiClient(`/students/${id}/reset-code`, {
       method: 'POST',
+      body: JSON.stringify({ confirmed: true }),
+    })
+  },
+
+  async repairPin(id: string, pin: string): Promise<{ repaired: boolean }> {
+    return apiClient(`/students/${encodeURIComponent(id)}/repair-pin`, {
+      method: 'POST', body: JSON.stringify({ pin }),
     })
   },
 
@@ -929,6 +940,7 @@ export type LearningProgressOverview = {
     studentsInProgress: number
     activeLearnersInPeriod: number
     timeSpentMinutes: number | null
+    measuredLearningTime?: MeasuredLearningTime
   }
 
   recentCompletions: Array<{

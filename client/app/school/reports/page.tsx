@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { formatLearningDuration } from '@/lib/learning-duration'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Activity,
@@ -34,6 +35,7 @@ import {
   type LearningProgressStudentDetail,
 } from '@/services/school-service'
 import { gradeLabel } from '@/lib/grade-label'
+import { EvidenceReport } from '@/components/school/evidence-report'
 import { GuidedLearningInsights } from '@/components/school/guided-learning-insights'
 import { KGAlphabetReport } from '@/components/school/kg-alphabet-report'
 import { ReportCsvDownload } from '@/components/school/report-csv-download'
@@ -415,9 +417,9 @@ function LearningProgressReportsContent() {
       },
       {
         label: 'Learning time',
-        value: current?.timeSpentMinutes == null ? '—' : `${current.timeSpentMinutes} min`,
-        support: current?.timeSpentMinutes == null ? 'No timed activity recorded' : 'Recorded activity time',
-        comparison: delta(current?.timeSpentMinutes ?? undefined, previous?.timeSpentMinutes ?? undefined),
+        value: formatLearningDuration(current?.measuredLearningTime?.seconds),
+        support: current?.measuredLearningTime?.seconds == null ? 'No lesson-time records yet' : 'Foreground lesson time estimate',
+        comparison: delta(current?.measuredLearningTime?.seconds ?? undefined, previous?.measuredLearningTime?.seconds ?? undefined),
         Icon: Clock3,
       },
     ] as const
@@ -569,7 +571,7 @@ function LearningProgressReportsContent() {
         ['Overview', 'Students with at least one completion', current.studentsWhoCompletedAtLeastOneLevel, ''],
         ['Overview', 'Students in progress', current.studentsInProgress, ''],
         ['Overview', 'Teachers in scope', current.teacherCount, ''],
-        ['Overview', 'Learning time (minutes)', current.timeSpentMinutes ?? '', ''],
+        ['Overview', 'Active lesson time (seconds)', current.measuredLearningTime?.seconds ?? '', ''],
       )
 
       if (reportCategory !== 'practice') {
@@ -614,7 +616,7 @@ function LearningProgressReportsContent() {
         rows.push(
           ['Attempt analytics · all time', 'Average attempt accuracy', `${attemptAnalytics.avgAccuracy}%`, ''],
           ['Attempt analytics · all time', 'Attempts', attemptAnalytics.totalAttempts, ''],
-          ['Attempt analytics · all time', 'Learning time (minutes)', attemptAnalytics.totalLearningTimeMinutes, ''],
+          ['Attempt analytics · all time', 'Active lesson time (seconds)', attemptAnalytics.measuredLearningTime?.seconds ?? '', ''],
         )
         for (const row of attemptAnalytics.gradeBreakdown) {
           rows.push([
@@ -646,13 +648,16 @@ function LearningProgressReportsContent() {
       }
       workspaceClassName="school-reports-workspace"
     >
+      <EvidenceReport key={studentParam || 'cohort'} studentId={studentParam || undefined} />
+      <details className="report-advanced a4-noprint" open={!!(levelParam || studentParam)}>
+      <summary>Advanced curriculum reports, filters & CSV exports</summary>
       <div className="school-reports">
       <section className="school-reports__hero" aria-labelledby="school-reports-title">
         <div className="school-reports__hero-copy">
           <span className="school-reports__eyebrow">
             <Sparkles size={13} /> LEARNING INTELLIGENCE
           </span>
-          <h2 id="school-reports-title">See progress. Shape what comes next.</h2>
+          <h2 id="school-reports-title">Curriculum progress detail</h2>
           <p>
             Explore verified learning milestones, learner activity, and practice patterns using your authorized
             school data.
@@ -1405,7 +1410,7 @@ function LearningProgressReportsContent() {
               </article>
               <article className="school-reports__analytics-stat">
                 <small>Total learning time</small>
-                <strong>{attemptAnalytics?.totalLearningTimeMinutes ?? '—'}<i> min</i></strong>
+                <strong>{formatLearningDuration(attemptAnalytics?.measuredLearningTime?.seconds)}</strong>
                 <span>From recorded attempts</span>
               </article>
             </div>
@@ -1461,6 +1466,7 @@ function LearningProgressReportsContent() {
       </section>
       ) : null}
       </div>
+      </details>
     </SchoolShell>
   )
 }

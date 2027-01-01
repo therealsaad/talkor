@@ -129,7 +129,7 @@
 .school-teachers__class-option { display: flex !important; align-items: center; gap: 9px; min-height: 42px; border-radius: 9px; padding: 8px 10px; background: #fff; cursor: pointer; }
 .school-teachers__class-option:hover { background: #f5f8fc; }
 .school-teachers__class-option.is-selected { background: #edf3fd; color: #244f8d; }
-.school-teachers__class-option input { width: 17px; height: 17px; min-height: 17px; padding: 0; accent-color: #2256a5; }
+.school-teacher-modal-field .school-teachers__class-option input[type="checkbox"] { flex: 0 0 17px; width: 17px; height: 17px; min-height: 17px; padding: 0; accent-color: #2256a5; }
 .school-teachers__selected-classes { display: flex; flex-wrap: wrap; gap: 7px; }
 .school-teachers__selected-classes button { display: inline-flex; min-height: 34px; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 6px 9px 6px 12px; background: #e8f0ff; color: #2256a5; font-size: 12px; font-weight: 800; }
 .school-teachers__edit-assignment { min-height: 36px; border: 1px solid #cfd9e5; border-radius: 10px; padding: 7px 10px; background: #fff; color: #2256a5; font-size: 12px; font-weight: 800; white-space: nowrap; }
@@ -162,21 +162,29 @@
   background: rgb(19 31 50 / 65%);
 }
 
-.school-teacher-modal-form { display: grid; gap: 17px; width: min(460px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 23px; padding: clamp(20px, 4vw, 30px); background: #fff; color: #203149; box-shadow: 0 24px 65px rgb(0 0 0 / 20%); }
+.school-teacher-modal-form { display: grid; gap: 17px; width: min(520px, 100%); min-width: 0; grid-template-columns: minmax(0,1fr); overscroll-behavior: contain; box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 23px; padding: clamp(20px, 4vw, 30px); background: #fff; color: #203149; box-shadow: 0 24px 65px rgb(0 0 0 / 20%); }
 .school-teacher-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 4px; }
 .school-teacher-modal-header h2 { font-size: 24px; }
 .school-teacher-modal-close { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border: 0; border-radius: 10px; background: #eef3f9; color: #526580; }
-.school-teacher-modal-field { display: grid; gap: 7px; font-size: 13px; font-weight: 700; }
-.school-teacher-modal-field input,
+.school-teacher-modal-field { min-width: 0; border: 0; padding: 0; margin: 0; display: grid; gap: 7px; font-size: 13px; font-weight: 700; }
+.school-teacher-modal-field input:not([type="checkbox"]),
 .school-teacher-modal-field select { width: 100%; min-height: 45px; border: 1px solid #cfd9e5; border-radius: 11px; padding: 10px 13px; background: #fff; color: #203149; font: inherit; font-weight: 400; }
 .school-teacher-modal-field small { color: #64748b; font-size: 12px; font-weight: 400; }
 .school-teachers__class-error { color: #991b1b !important; }
-.school-teacher-modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 5px; }
+.school-teachers__divisions { display:flex; gap:8px; align-items:center; margin:5px 0; flex-wrap:wrap; }
+.school-teachers__divisions select { flex:1; min-width:120px; }
+.school-teacher-modal-field input, .school-teacher-modal-field select { box-sizing:border-box; min-width:0; }
+.school-teacher-modal-actions { position:sticky; bottom:0; background:white; box-shadow:0 16px 0 16px white; display: flex; justify-content: flex-end; gap: 10px; padding-top: 5px; }
 .school-teacher-modal-cancel { min-height: 44px; border: 1px solid #cfd9e5; border-radius: 12px; padding: 10px 17px; background: #fff; color: #203149; font-weight: 700; }
 .school-teacher-modal-submit:disabled,
 .school-teacher-modal-cancel:disabled { cursor: wait; opacity: .6; }
 
 @media (max-width: 740px) {
+  .school-teacher-modal-overlay { padding: 8px; }
+  .school-teacher-modal-form { padding: 16px; max-height: calc(100dvh - 16px); gap: 12px; }
+  .school-teacher-modal-actions button { padding-inline: 10px; font-size: 13px; }
+  .school-teachers__filters { flex-wrap: wrap; }
+  .school-teachers__class-picker { max-height: 38dvh; }
   .school-teachers__intro { flex-wrap: wrap; }
   .school-teachers__add-button { width: 100%; }
   .school-teachers__stats { grid-template-columns: 1fr; gap: 10px; }

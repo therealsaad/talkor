@@ -1,4 +1,5 @@
 import { Types } from 'mongoose'
+import { measuredTimeByStudent, noMeasuredTime, sumMeasuredTime } from './learning-time.service'
 
 import { Activity } from '../models/Activity'
 import { Student } from '../models/Student'
@@ -212,7 +213,7 @@ async function levelActivityStudentIds(studentIds: Types.ObjectId[], levelId: Ty
   return ids
 }
 
-async function kgVerifiedCompletions(
+export async function kgVerifiedCompletions(
   schoolId: string,
   studentIds: Types.ObjectId[],
   from?: Date,
@@ -314,6 +315,7 @@ export const LearningProgressService = {
           studentsInProgress: 0,
           activeLearnersInPeriod: 0,
           timeSpentMinutes: null as number | null,
+          measuredLearningTime: noMeasuredTime,
         },
         recentCompletions: [] as unknown[],
         gradeBreakdown: [] as unknown[],
@@ -325,7 +327,7 @@ export const LearningProgressService = {
     if (filters.to) dateMatch.$lte = filters.to
     const hasDate = Object.keys(dateMatch).length > 0
 
-    const [completions, kgCompletions, attemptStats, kgAttemptStats, kgLevel2AttemptStats, kgContinuationAttemptStats, inProgressRows] = await Promise.all([
+    const [completions, kgCompletions, attemptStats, kgAttemptStats, kgLevel2AttemptStats, kgContinuationAttemptStats, inProgressRows, measuredTime] = await Promise.all([
       verifiedCompletions(studentIds, filters.from, filters.to),
       kgVerifiedCompletions(
         scope.schoolId,
@@ -378,6 +380,7 @@ export const LearningProgressService = {
         { $match: { 'levels.status': 'in-progress' } },
         { $group: { _id: '$studentId' } },
       ]).allowDiskUse(true),
+      measuredTimeByStudent(scope.schoolId, studentIds, filters.from, filters.to),
     ])
 
     const completedStudentIds = new Set(completions.map((c) => String(c.studentId)))
@@ -393,6 +396,8 @@ export const LearningProgressService = {
     for (const id of kgAttemptStats[0]?.students || []) activityStudents.add(String(id))
     for (const id of kgLevel2AttemptStats[0]?.students || []) activityStudents.add(String(id))
     for (const id of kgContinuationAttemptStats[0]?.students || []) activityStudents.add(String(id))
+
+    for (const studentId of measuredTime.keys()) activityStudents.add(studentId)
 
     // In progress = Progress status in-progress, OR activity without any verified completion yet.
     const studentsInProgressSet = new Set(inProgressRows.map((row) => String(row._id)))
@@ -489,6 +494,7 @@ export const LearningProgressService = {
         studentsWhoCompletedAtLeastOneLevel: studentsCompleted.size,
         studentsInProgress: inProgressInGrade,
         studentsNotStarted: Math.max(0, group.length - withActivity),
+        measuredLearningTime: sumMeasuredTime([...groupIds].map(id => measuredTime.get(id) || noMeasuredTime)),
       }
     })
 
@@ -511,6 +517,7 @@ export const LearningProgressService = {
         studentsInProgress,
         // When no date filter is set, active learners = students with any recorded activity.
         activeLearnersInPeriod: activityStudents.size,
+        measuredLearningTime: sumMeasuredTime(measuredTime.values()),
         timeSpentMinutes:
           totalTimeMs > 0
             ? Math.round(totalTimeMs / 60000)

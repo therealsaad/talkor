@@ -10,6 +10,7 @@ import { StudentLessonFastService } from '../services/student-lesson-fast.servic
 import { Progress } from '../models/Progress'
 import { CurriculumAccessService } from '../services/curriculum-access.service'
 import { Student } from '../models/Student'
+import { School } from '../models/School'
 import { HomePractice, homePracticeUnitKey } from '../models/HomePractice'
 import { Types } from 'mongoose'
 import { teacherStudentFilter } from '../services/teacher-student-access.service'
@@ -25,6 +26,7 @@ export const StudentController = {
   }),
 
   get: catchAsync(async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store')
     if (!req.auth) throw ApiError.unauthorized()
     const detail = await AnalyticsService.studentDetail(req.auth.schoolId, req.params.id, req.auth.role === 'TEACHER' ? req.auth.id : undefined)
     if (!detail) throw ApiError.notFound('Student not found')
@@ -111,9 +113,19 @@ export const StudentController = {
   }),
 
   resetCode: catchAsync(async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store')
     if (!req.auth) throw ApiError.unauthorized()
+    if (!(await School.exists({ _id: req.auth.schoolId, status: 'active' }))) throw ApiError.forbidden()
     const { student, studentCode } = await StudentService.resetCode(req.auth.schoolId, req.params.id, req.auth.role === 'TEACHER' ? req.auth.id : undefined)
     ok(res, { student, studentCode })
+  }),
+
+  repairPin: catchAsync(async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store')
+    if (req.auth?.role !== 'SCHOOL_ADMIN' || req.auth.id !== req.auth.schoolId) throw ApiError.forbidden()
+    const school = await School.exists({ _id: req.auth.schoolId, status: 'active' })
+    if (!school) throw ApiError.forbidden()
+    ok(res, await StudentService.repairPin(req.auth.schoolId, req.params.id, req.body.pin))
   }),
 
   /** Explicit school-admin approval for the NEW ABCD pilot, not the old unpublished KG syllabus. */

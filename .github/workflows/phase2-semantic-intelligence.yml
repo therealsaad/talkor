@@ -1,0 +1,45 @@
+name: Phase 2 semantic intelligence checks
+on:
+  pull_request:
+    paths:
+      - 'backend/src/services/semantic-*.ts'
+      - 'backend/src/services/universal-semantic-answer.ts'
+      - 'backend/src/curriculum/spoken-v2/semantic-intelligence-expressions.json'
+      - 'backend/src/curriculum/spoken-v2/semantic-likes-lesson-wide.json'
+      - 'backend/tests/unit/semanticIntelligence.test.ts'
+      - 'backend/tests/unit/semanticExpandedAcceptance.test.ts'
+      - 'backend/tests/unit/universalSemanticAnswer.test.ts'
+      - 'backend/tests/unit/likes.test.ts'
+      - 'backend/.env.example'
+      - 'docs/phase2-semantic-intelligence.md'
+      - '.github/workflows/phase2-semantic-intelligence.yml'
+jobs:
+  semantic-intelligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install locked backend dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: backend
+      - name: Type-check and build the complete backend
+        run: pnpm build
+        working-directory: backend
+      - name: Verify semantic scopes, privacy screens, paraphrase gate and adaptive help
+        run: pnpm exec jest --runInBand tests/unit/semanticIntelligence.test.ts tests/unit/semanticExpandedAcceptance.test.ts tests/unit/universalSemanticAnswer.test.ts tests/unit/likes.test.ts tests/unit/semanticAnswerEvaluator.test.ts tests/unit/qwenFirstValidation.test.ts tests/unit/semanticHelloLessonWide.test.ts tests/unit/semanticColoursLessonWide.test.ts
+        working-directory: backend
+      - name: Confirm no test or build step requires production credentials
+        run: |
+          if grep -R -nE 'TALKORA_CLOUD_STUDENT_TRAFFIC_ENABLED=(YES|true)|MIXLAYER_API_KEY=.{8,}|BYTEZ_API_KEY=.{8,}' src tests; then
+            echo "Production provider configuration must not be introduced by Phase 2 tests."
+            exit 1
+          fi
+        working-directory: backend

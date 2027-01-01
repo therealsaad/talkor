@@ -1,3 +1,4 @@
+import { Teacher } from '../../src/models/Teacher'
 import { randomUUID } from 'node:crypto'
 import { homePractice, homeReplayPractice, toysReplayPractice } from '../../src/services/my-home-practice'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
@@ -54,8 +55,9 @@ test('signed staff audio, language binding and gated student playback, resume an
     })
     const school=await School.create({name:'Home review',code:'QA2HOME',passwordHash:'fixture'})
     const student=await Student.create({schoolId:school.id,grade:2,fullName:'Learner',rollNumber:'1',passwordHash:'fixture'})
+    const staff = await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'qa@school.test', passwordHash: 'fixture' })
     const auth=(role:'SCHOOL_ADMIN'|'TEACHER'|'STUDENT')=>'Bearer '+signToken({
-      sub:role==='STUDENT'?student.id:school.id,role,schoolId:school.id
+      sub:role==='STUDENT'?student.id:role==='TEACHER'?staff.id:school.id,role,schoolId:school.id
     })
     const teacher=auth('TEACHER')
     const sessionId='spoken-v2-g02-l02-s01'

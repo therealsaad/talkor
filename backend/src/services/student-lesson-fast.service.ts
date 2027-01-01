@@ -1,3 +1,8 @@
+import { publishedMarketForStudent, marketPractice, likesPractice, publishedRetellingForStudent, hasCompletedRetelling } from './likes-practice'
+import { marketId } from '../curriculum/spoken-v2/market'
+import { directionsId, directionsEnd } from '../curriculum/spoken-v2/directions'
+import { publishedDirectionsForStudent } from './likes-practice'
+import { retellingId, retellingPrompts } from '../curriculum/spoken-v2/retelling'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import { Types } from 'mongoose'
 import { Activity } from '../models/Activity'
@@ -30,7 +35,7 @@ import { spokenTeachingRegistry } from '../curriculum/spoken-v2/teaching-registr
 import { likesId } from '../curriculum/spoken-v2/likes'
 import { reviewState } from './greetings-review'
 import { homePractice, toysPractice } from './my-home-practice'
-import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent } from './likes-practice'
+import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent, requiresClass4LikesRelease } from './likes-practice'
 import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_RELEASE } from './describing-people-practice'
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { hasCompletedHealthDoctor, publishedHealthDoctorForStudent, HEALTH_DOCTOR_RELEASE } from './health-doctor-practice'
@@ -87,7 +92,18 @@ export const StudentLessonFastService = {
       if(journey.colours&&!journey.colours.complete)return {grade:1,lessonId:journey.colours.lessonId,unitTitle:'Colours',activityId:null,complete:false}
       return {grade:1,lessonId:null,unitTitle:null,activityId:null,complete:false,blocked:true,blockedMessage:'Your completed practice is saved. Miss Julie is preparing your next approved lesson.'}
     }
-    const access = await CurriculumAccessService.context(studentId)
+    // Only a missing curriculum for a supported grade is a blocked journey.
+    const access = await CurriculumAccessService.context(studentId).catch((error: unknown) => {
+      if (error instanceof ApiError && error.code === 'NOT_FOUND') {
+        const grade = [2,4,6].find(g=>error.message===CurriculumAccessService.unpublishedCurriculumMessage(g))
+        if (grade) return {missingGrade:grade}
+      }
+      throw error
+    })
+    if ('missingGrade' in access) return {
+      grade: access.missingGrade, lessonId: null, activityId: null, unitTitle: null, complete: false,
+      blocked: true, blockedMessage: CurriculumAccessService.unpublishedCurriculumMessage(access.missingGrade),
+    }
     const { student, curriculumClass, isKGPilot, isClass1Demo } = access
     if (access.isClass2DraftAcceptance && access.class2DraftContract) {
       const level = await Level.findOne({
@@ -136,11 +152,40 @@ export const StudentLessonFastService = {
             ? { curriculumVersion: CLASS1_DEMO_VERSION, number: 1, status: 'draft', availability: 'UPCOMING' }
             : { status: 'active', availability: 'PUBLISHED' }),
       })
-        .select('_id number order title requiredLevelId').sort('order').lean(),
+        .select('_id number order title requiredLevelId curriculumVersion').sort('order').lean(),
     ])
 
-    const spokenClassFour=student.grade===4 && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
-    const likes=spokenClassFour ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    const gradeFour = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
+    if(gradeFour?.parallel){
+      const first=await likesPractice.readState({role:'STUDENT',id:studentId,schoolId:String(student.schoolId)})
+      const release=first.complete ? await publishedMarketForStudent(studentId,String(student.schoolId)) : gradeFour
+      if(release && (!first.complete || !(await marketPractice.readState({role:'STUDENT',id:studentId,schoolId:String(student.schoolId)})).complete)){
+        return {grade:4,lessonId:String(release.lessonId),activityId:null,complete:false,
+          unitTitle:first.complete?'Market and Money':'Likes and Dislikes',
+          studentRoute:first.complete?'/student/market-and-money':'/student/likes-and-dislikes'}
+      }
+    }
+    const spokenClassFour=student.grade===4 && !gradeFour?.parallel && (Boolean(progress.likesPractice) || units.some(unit=>unit.number===1 && unit.title==='Likes and Dislikes'))
+    const likes=spokenClassFour ? gradeFour : null
+    const story = student.grade===6 && units.some(u=>u.number===1 && u.title==='Story Retelling')
+    const firstRelease = story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
+    const firstStatus = firstRelease && progress.levels.find(p=>p.levelId.equals(firstRelease.levelId))?.status
+    const pendingLegacy = firstRelease?.legacy && firstStatus==='completed' &&
+      !(story ? hasCompletedRetelling(progress,firstRelease) : hasCompletedLikes(progress,firstRelease))
+    if (firstRelease?.teachingOnly && progress.retellingPractice?.lessonId.equals(firstRelease.lessonId) && progress.retellingPractice.cursor>=retellingPrompts.findIndex(p=>p.independent)) {
+      const directions = await publishedDirectionsForStudent(studentId,String(student.schoolId))
+      if(directions && !(progress.directionsPractice?.lessonId.equals(directions.lessonId) &&
+          progress.directionsPractice.cursor===directionsEnd)) {
+        return {grade:6,lessonId:String(directions.lessonId),activityId:null,unitTitle:'Giving Directions',
+          complete:false,studentRoute:'/student/giving-directions'}
+      }
+      return {grade:6,lessonId:null,activityId:null,unitTitle:null,complete:false,blocked:true,blockedMessage:'Your teaching practice is saved. The assessment is not available yet.'}
+    }
+    if (firstRelease && (firstStatus==='unlocked' || firstStatus==='in-progress' || pendingLegacy)) {
+      return {grade:student.grade,lessonId:String(firstRelease.lessonId),activityId:null,complete:false,
+        unitTitle:story?'Story Retelling':'Likes and Dislikes',
+        studentRoute:story?'/student/story-retelling':'/student/likes-and-dislikes'}
+    }
     if (student.grade === 5 && student.schoolId) {
       const describing = await publishedDescribingPeopleForStudent(studentId, String(student.schoolId))
       if (describing) {
@@ -173,6 +218,11 @@ export const StudentLessonFastService = {
     for (const unit of units) {
       const unitProgress = progress.levels.find(item => item.levelId.toString() === unit._id.toString())
       const unitIsAccessible = Boolean(unitProgress && ['unlocked', 'in-progress'].includes(unitProgress.status))
+      if(story)break
+      if (requiresClass4LikesRelease(student.grade,unit) && !gradeFour) {
+        if (unitProgress?.status === 'completed') continue
+        break
+      }
       if(spokenClassFour){
         if(!likes || unit.number!==expected++ || !unitProgress || unitProgress.status==='locked')break
         if(unit.number===1 && (!likes.levelId.equals(unit._id) || !hasCompletedLikes(progress,likes)))break
@@ -302,8 +352,17 @@ export const StudentLessonFastService = {
         completedActivityIds: [],
       }
     }
-    if (student.grade === 4 && level.number === 1) {
-      const release = await publishedLikesForStudent(studentId, student.schoolId.toString())
+    const directions = student.grade===6 && level.number===2 &&
+      (level.title==='Giving Directions' || requested.lesson.settings?.experienceId===directionsId)
+    const story = student.grade===6 && level.number===1 && level.title==='Story Retelling'
+    const likes = student.grade === 4 ? await publishedLikesForStudent(studentId, String(student.schoolId)) : null
+    const parallelGrade = likes?.parallel
+    const parallelLesson=student.grade===4 && requested.lesson.settings?.delivery==='parallel-r1'
+    const market=parallelLesson && level.number===2
+    if (directions || story || market || ((requiresClass4LikesRelease(student.grade,level) || parallelLesson && level.number===1) && (!parallelGrade || parallelLesson))) {
+      const release = directions ? await publishedDirectionsForStudent(studentId,String(student.schoolId)) : market ? await publishedMarketForStudent(studentId,String(student.schoolId)) : story ? await publishedRetellingForStudent(studentId,String(student.schoolId)) : likes
+      if(directions && !release?.lessonId.equals(requested.lesson._id))throw ApiError.activityUnavailable('Finish Story Retelling teaching first')
+      if((story||parallelLesson) && !release?.lessonId.equals(requested.lesson._id)) throw ApiError.activityUnavailable('Story Retelling is unavailable')
       if (!release) {
         throw ApiError.activityUnavailable(
           'Class 4 Level 1 is unavailable until its approved Likes and Dislikes lesson is published for your account.',
@@ -311,8 +370,8 @@ export const StudentLessonFastService = {
       }
       return {
         grade: student.grade,
-        experienceId: likesId,
-        studentRoute: '/student/likes-and-dislikes',
+        experienceId: directions?directionsId:market?marketId:story?retellingId:likesId,
+        studentRoute: directions?'/student/giving-directions':market?'/student/market-and-money':story?'/student/story-retelling':'/student/likes-and-dislikes',
         curriculumClass: {
           id: curriculumClass._id.toString(),
           grade: student.grade,
@@ -406,9 +465,8 @@ export const StudentLessonFastService = {
       throw ApiError.activityUnavailable('Finish your previous level before opening this lesson')
     }
     let previousLessonId:string|undefined
-    if(student.grade===4 && level.number>1 && (progress.likesPractice ||
+    if(student.grade===4 && level.number>1 && (progress.likesPractice && !parallelGrade ||
       await Level.exists({classId:curriculumClass._id,number:1,title:'Likes and Dislikes'}))){
-      const likes=await publishedLikesForStudent(studentId,String(student.schoolId))
       const previous=await Level.findOne({classId:curriculumClass._id,number:level.number-1,status:'active',availability:'PUBLISHED'}).select('_id').lean()
       if(!likes || !previous || !approvedClassFourActivity(lesson.settings) ||
         !progress.levels.some(item=>item.levelId.equals(previous._id)&&item.status==='completed') ||

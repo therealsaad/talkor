@@ -1,3 +1,4 @@
+import { Teacher } from '../../src/models/Teacher'
 import request from 'supertest'
 import mongoose from 'mongoose'
 import { createApp } from '../../src/app'
@@ -15,8 +16,8 @@ afterEach(clearTestDatabase)
 
 it('saves the student recording and lets the student, assigned teacher, and school play it', async () => {
   const school = await School.create({ name: 'Practice School', code: 'HOME01', passwordHash: 'hash', status: 'active' })
-  const teacherId = new mongoose.Types.ObjectId()
-  const otherTeacherId = new mongoose.Types.ObjectId()
+  const teacherId = (await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'qa@school.test', passwordHash: 'fixture' }))._id
+  const otherTeacherId = (await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'other@school.test', passwordHash: 'fixture' }))._id
   const student = await Student.create({ schoolId: school._id, teacherId, fullName: 'Saad', rollNumber: '1', passwordHash: 'hash', grade: 4, avatarType: 'BOY' })
   const studentToken = signToken({ sub: student._id.toString(), role: 'STUDENT', schoolId: school._id.toString() })
   const teacherToken = signToken({ sub: teacherId.toString(), role: 'TEACHER', schoolId: school._id.toString() })
@@ -87,7 +88,7 @@ it('saves the student recording and lets the student, assigned teacher, and scho
 
 it('saves Class 1 first-day speaking homework for the active Class 1 learner and exposes it to their teacher', async () => {
   const school = await School.create({ name: 'First Day School', code: 'DAY001', passwordHash: 'hash', status: 'active' })
-  const teacherId = new mongoose.Types.ObjectId()
+  const teacherId = (await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'qa@school.test', passwordHash: 'fixture' }))._id
   const student = await Student.create({ schoolId: school._id, teacherId, fullName: 'Mina', rollNumber: '1', passwordHash: 'hash', grade: 1, avatarType: 'GIRL', status: 'active' })
   const otherGrade = await Student.create({ schoolId: school._id, teacherId, fullName: 'Ravi', rollNumber: '2', passwordHash: 'hash', grade: 2, avatarType: 'BOY', status: 'active' })
   const inactive = await Student.create({ schoolId: school._id, teacherId, fullName: 'Neha', rollNumber: '3', passwordHash: 'hash', grade: 1, avatarType: 'GIRL', status: 'inactive' })

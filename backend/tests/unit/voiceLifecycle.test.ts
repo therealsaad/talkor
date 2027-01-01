@@ -97,3 +97,54 @@ test('cloud readiness rejects an outdated but warm brain and disabled semantic s
  await expect(probe({...capability,registries:{}})).resolves.toBe(false)
  await expect(probe(capability,{TALKORA_SEMANTIC_EVALUATION_MODE:'shadow'})).resolves.toBe(false)
 })
+
+
+test('cloud semantic readiness requires an exact approved Mixlayer→Bytez→local provider chain',async()=>{
+ const config={
+  TALKORA_CLOUD_DEPLOYMENT_GUARD:'YES',
+  TALKORA_CLOUD_STUDENT_TRAFFIC_ENABLED:'YES',
+  TALKORA_CLASS1_AI_URL:'https://brain.example.invalid',
+  TALKORA_SERVICE_KEY:'b'.repeat(40),
+  TALKORA_QWEN_EXPECTED_MODEL:'qwen3:4b-instruct',
+  TALKORA_EXPECTED_BRAIN_PROVIDER_CHAIN:'mixlayer,bytez,ollama',
+  TALKORA_EXPECTED_BRAIN_PRIMARY_MODEL:'qwen/qwen3.5-4b-free',
+  TALKORA_EXPECTED_BRAIN_FALLBACK_MODEL:'qwen3:4b-instruct',
+  TALKORA_GUIDED_QWEN_ENABLED:'true',
+  TALKORA_GUIDED_CONVERSATION_ENABLED:'true',
+  TALKORA_UNIVERSAL_SEMANTIC_ENABLED:'true',
+  TALKORA_QWEN_FIRST_VALIDATION_ENABLED:'true',
+  TALKORA_HELLO_LESSON_WIDE_ENABLED:'true',
+  TALKORA_COLOURS_LESSON_WIDE_ENABLED:'true',
+  TALKORA_SEMANTIC_RECALL_ENABLED:'true',
+  TALKORA_SEMANTIC_MULTILINGUAL_ENABLED:'true',
+  TALKORA_CLASS2_SEMANTIC_STAFF_ENABLED:'true',
+  TALKORA_SEMANTIC_EVALUATION_MODE:'approve'
+ }
+ const chain=[
+  {provider:'mixlayer',model:'qwen/qwen3.5-4b-free'},
+  {provider:'bytez',model:'Qwen/Qwen3-4B-Instruct-2507'},
+  {provider:'ollama',model:'qwen3:4b-instruct'}
+ ]
+ const capability={
+  version:UNIVERSAL_SEMANTIC_VERSION,
+  model:'qwen3:4b-instruct',
+  evaluationPolicy:REQUIRED_SEMANTIC_EVALUATION_POLICY,
+  inferenceVerified:false,
+  studentReleaseCertified:false,
+  registries:semanticRegistryFingerprints(),
+  enabledFlags:Object.fromEntries(requiredBrainSemanticFlags(config).map(k=>[k,true])),
+  providerChain:chain,
+  primaryProvider:'mixlayer',
+  primaryModel:'qwen/qwen3.5-4b-free',
+  runtimeMode:'approved-production-candidate',
+  studentTrafficGateEnabled:true,
+  remoteContextVerified:false,
+ }
+ const probe=(body:unknown)=>probeLocalBrain(jest.fn(async(url:string)=>new Response(
+  JSON.stringify(url.endsWith('/ready')?{ready:true}:body),{status:200}
+ )) as unknown as typeof fetch,config)
+ await expect(probe(capability)).resolves.toBe(true)
+ await expect(probe({...capability,primaryModel:'Qwen/Qwen3-4B-Instruct-2507'})).resolves.toBe(false)
+ await expect(probe({...capability,providerChain:chain.slice(0,2)})).resolves.toBe(false)
+ await expect(probe({...capability,studentTrafficGateEnabled:false})).resolves.toBe(false)
+})

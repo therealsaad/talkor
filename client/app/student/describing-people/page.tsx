@@ -97,6 +97,12 @@ export default function DescribingPeopleStudentPage() {
       audience="student"
       initialCursor={state.cursor}
       runMode={runMode}
+      onReplay={() => {
+        setError('')
+        void apiClient<StudentState>(`${ENDPOINT}/replay/start`, { method: 'POST' })
+          .then(next => { setRunMode('replay'); setState(next) })
+          .catch(() => setError('Replay is temporarily unavailable. Please return to your journey map.'))
+      }}
       onCompletedAll={() => {
         void apiClient<StudentState>(`${ENDPOINT}/`, { method: 'GET' })
           .then(next => setState(next))

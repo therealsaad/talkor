@@ -1,9 +1,10 @@
+import { directionsId, directionsFeedback } from '../curriculum/spoken-v2/directions'
 import { retellingId, retellingFeedback, retellingNarration } from '../curriculum/spoken-v2/retelling'
 import { marketId, marketFeedback, marketNarration } from '../curriculum/spoken-v2/market'
 import marketCards from '../curriculum/spoken-v2/market.json'
 import {authorizeReviewVoice,reviewVoiceRuntimeEnabled,reviewRealtimeEnabled,reviewProgressiveEnabled} from '../services/review-voice-transport'
 import {intelligenceEnabled,scopedMeaningQuestion} from '../services/semantic-intelligence'
-import { likesPractice } from '../services/likes-practice'
+import { directionsPractice, likesPractice, retellingPractice, marketPractice } from '../services/likes-practice'
 import { likesId, likesFeedback, LIKES_SEMANTIC_REVISION } from '../curriculum/spoken-v2/likes'
 import { toysId, toyFeedback } from '../curriculum/spoken-v2/toys-and-play'
 import {homePractice,toysPractice,homeReplayPractice,toysReplayPractice} from '../services/my-home-practice'
@@ -61,13 +62,13 @@ import { resolveTeachingAccess,recordTeachingPractice } from '../services/spoken
 import { greetingsId, greetingTurn, greetingFeedback } from '../curriculum/spoken-v2/greetings'
 const router=Router()
 const isReplayRequest=(req: {baseUrl?:string})=>req.baseUrl?.endsWith('/replay')===true
-const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g06-l01-s\d{2}|g04-l01-s\d{2}|g04-l02-s\d{2}(?:-t[1-3])?|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
+const request=z.object({sessionId:z.string().regex(/^spoken-v2-(?:g01-l\d{2}-s\d{2}|g06-l0[12]-s\d{2}|g04-l01-s\d{2}|g04-l02-s\d{2}(?:-t[1-3])?|g02-l0[23]-s\d{2}|g02-l01-s\d{2}(?:-t[1-5])?)$/),locale:z.enum(['en','mr','hi'])}).strict()
 function parse(body:unknown){
  const parsed=request.safeParse(body)
  if(!parsed.success)throw ApiError.badRequest('Invalid story preview request')
  const [id,part] = parsed.data.sessionId.split('-t')
  const session=part ? spokenTeachingRegistry.getSession(id) : spokenTeachingRegistry.getSession(parsed.data.sessionId)
- if(!session)throw ApiError.notFound()
+ if(!session || (session.unit.levelId===directionsId && session.prompt.independent))throw ApiError.notFound()
  const greeting = session.unit.levelId===greetingsId ? greetingTurn(id,Number(part??0)) : null
  if(session.unit.levelId===greetingsId && !greeting)throw ApiError.notFound()
  const market=session.unit.levelId===marketId ? marketCards.find(card=>card.id===parsed.data.sessionId) : undefined
@@ -94,8 +95,30 @@ export async function azure(text:string,language:string,signal:AbortSignal,engli
  if(!hasExpectedAudioHeader(bytes,stream.contentType))throw ApiError.provider('Invalid synthesized audio bytes')
  return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
+// Only fixed curriculum narration enters this bounded cache. Never store feedback,
+// transcripts, credentials or signed tickets. Authorization runs before each lookup.
+const authoredAudio=new Map<string,Awaited<ReturnType<typeof azure>>>()
+let cachedBytes=0
+async function classroomPrompt(text:string,language:string,signal:AbortSignal,englishReturn?:string){
+ const key=JSON.stringify([language,text,englishReturn])
+ const cached=authoredAudio.get(key)
+ if(cached)return cached
+ const audio=await azure(text,language,signal,englishReturn)
+ if(audio.audioBase64.length<=8*1024*1024&&!signal.aborted&&!authoredAudio.has(key)){
+  while(cachedBytes+audio.audioBase64.length>8*1024*1024){
+   const oldest=authoredAudio.keys().next().value
+   if(oldest===undefined)break
+   cachedBytes-=authoredAudio.get(oldest)!.audioBase64.length
+   authoredAudio.delete(oldest)
+  }
+  authoredAudio.set(key,audio)
+  cachedBytes+=audio.audioBase64.length
+ }
+ return audio
+}
+
 router.get('/availability',catchAsync(async(req,res)=>{
- if((req.query.lesson==='retelling'||req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
+ if((req.query.lesson==='directions'||req.query.lesson==='retelling'||req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
   res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
  }
  checkProvider()
@@ -115,8 +138,10 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
- const review=likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
- if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
+ const storyStudent=req.auth?.role==='STUDENT' ? (session.unit.levelId===directionsId?directionsPractice:market?marketPractice:session.unit.levelId===retellingId?retellingPractice:null) : null
+ const review=storyStudent || likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
+ if(storyStudent)await storyStudent.checkTurn(req.auth,sessionId)
+ else if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
  else if(!replay){
   if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
  }else if(review){
@@ -129,13 +154,13 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(session.unit.levelId===directionsId || session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
   if(!review&&access?.audience!=='staff')throw ApiError.forbidden()
   const {text,englishReturn}=greeting
    ? {text:locale==='en'?greeting.text:greeting[locale],englishReturn:locale==='en'?'':greeting.text}
-   : session.unit.levelId===retellingId ? retellingNarration(session.prompt,locale)
+   : session.unit.levelId===directionsId || session.unit.levelId===retellingId ? retellingNarration(session.prompt,locale)
    : market ? marketNarration(market,locale) : homeNarration(session.prompt,locale)
-  const audio=await azure(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
+  const audio=await classroomPrompt(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   const ticket=issueTeacherContext(scope,{kind:'practice',topic:sessionId,attempts:0},[sessionId])
   if(!ticket)throw ApiError.forbidden()
@@ -202,12 +227,14 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  const replay=isReplayRequest(req)
  const classTwoPractice=session.unit.levelId===toysId?(replay?toysReplayPractice:toysPractice):session.unit.levelId===homeId?(replay?homeReplayPractice:homePractice):null
  const likesStudent=session.unit.levelId===likesId && req.auth?.role==='STUDENT'
- const review=likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
+ const storyStudent=req.auth?.role==='STUDENT' ? (session.unit.levelId===directionsId?directionsPractice:market?marketPractice:session.unit.levelId===retellingId?retellingPractice:null) : null
+ const review=storyStudent || likesStudent || (greeting || classTwoPractice) && req.auth?.role==='STUDENT'
  const turnAttemptId=typeof fields.turnAttemptId==='string'?fields.turnAttemptId:''
- if(likesStudent&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(turnAttemptId)) {
+ if((likesStudent||storyStudent===directionsPractice)&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(turnAttemptId)) {
   throw ApiError.badRequest('A microphone attempt identifier is required')
  }
- if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
+ if(storyStudent)await storyStudent.checkTurn(req.auth,sessionId)
+ else if(likesStudent)await likesPractice.checkTurn(req.auth,sessionId)
  else if(!replay){
   if(review)await (greeting ? checkReviewTurn : classTwoPractice!.checkTurn)(req.auth,sessionId)
  }else if(review){
@@ -223,35 +250,38 @@ router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>(sessionId===retellingId+'-s12'?28000:12000))throw ApiError.badRequest('Invalid preview recording')
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
- if(session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
+ if(session.unit.levelId===directionsId || session.unit.levelId===retellingId || market || greeting || classTwoPractice || session.unit.levelId===likesId){
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   if((!review&&access?.audience!=='staff')||!readTeacherContext(scope,fields.ticket,[sessionId]))throw ApiError.forbidden()
  }
  const provider=getSpeechProvider()
  if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam is required')
  const published=access?.audience==='published'
- const reviewScope=review&&(reviewRealtimeEnabled()||reviewProgressiveEnabled())?await authorizeReviewVoice(req.auth,sessionId,req.headers.authorization||'',locale,fields.ticket):null
- const realtime=reviewScope&&reviewRealtimeEnabled()?guidedRecognitionReceipts.consume(reviewScope,fields.recognitionReceipt):null
- const result=realtime?{...realtime,available:true}:await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(sessionId===retellingId+'-s12'?{storyRetell:true}:{}),...(published||review?{detectLanguage:true}:{})})
+ const reviewScope=review&&!storyStudent&&(reviewRealtimeEnabled()||reviewProgressiveEnabled())?await authorizeReviewVoice(req.auth,sessionId,req.headers.authorization||'',locale,fields.ticket):null
+ const realtime=reviewScope&&reviewRealtimeEnabled()?await guidedRecognitionReceipts.consume(reviewScope,fields.recognitionReceipt):null
+ const result=realtime?{...realtime,available:true}:await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,...(published||review?{detectLanguage:true}:{})})
  if(res.destroyed||abort.signal.aborted)return
  if(!result.available)throw ApiError.provider('Speech recognition unavailable')
  // Only optional, non-advancing support may stream. An unavailable/expired
  // ticket returns to ordinary recording and never mints progress evidence.
  const reviewAudio=async(text:string,language:string,englishReturn:string|undefined,optional:boolean)=>{
   if(optional&&reviewScope&&fields.progressive==='1'&&reviewProgressiveEnabled()&&!abort.signal.aborted){
-   const streamTicket=guidedProgressiveReplies.issue(reviewScope,{text,language,englishReturn})
+   const streamTicket=await guidedProgressiveReplies.issue(reviewScope,{text,language,englishReturn})
    if(streamTicket)return {streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:''}
   }
   return azure(text,language,abort.signal,englishReturn)
  }
- if(market || session.unit.levelId===retellingId){
-  const feedback=market ? marketFeedback(market,result.transcript??'',locale) : retellingFeedback(session.prompt,result.transcript??'',locale)
+ if(market || session.unit.levelId===retellingId || session.unit.levelId===directionsId){
+  const feedback=session.unit.levelId===directionsId ? directionsFeedback(session.prompt,result.transcript??'',locale) : market ? marketFeedback(market,result.transcript??'',locale) : retellingFeedback(session.prompt,result.transcript??'',locale)
+  const failedAttempts=storyStudent===directionsPractice && feedback.heard && feedback.retry
+    ? (await directionsPractice.recordUnsuccessfulAttempt(req.auth,sessionId,turnAttemptId)).failedAttempts : undefined
+  const receipt=storyStudent && feedback.advance && feedback.heard && !feedback.retry ? await storyStudent.receipt(req.auth,sessionId) : undefined
   const language=spokenLanguage(feedback.advance?'en':locale)
   const line=locale==='en'?feedback.message+' '+feedback.englishReturn:feedback.message
   const audio=await azure(line,language,abort.signal,locale==='en'?undefined:feedback.englishReturn||undefined)
   if(!res.destroyed&&!abort.signal.aborted){
    res.setHeader('Cache-Control','no-store')
-   ok(res,{...feedback,language,...audio})
+   ok(res,{...feedback,language,...audio,ticket:receipt,failedAttempts})
   }
   return
  }
@@ -548,7 +578,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const context=step.independent?null:readTeacherContext(contextScope,turnTeacherContext,classroomVocabularyTopics)
  const file=upload.voiceFile,durationMs=Number(fields.durationMs)
  if(!file||!file.size||file.size>4*1024*1024||!isSupportedVoiceAudioMimeType(file.mimetype)||!Number.isFinite(durationMs)||durationMs<250||durationMs>12000)throw ApiError.badRequest('Invalid guided recording')
- const realtime=guidedRealtimeEnabled()&&guidedPilotEligible(req.auth)?guidedRecognitionReceipts.consume(contextScope,fields.recognitionReceipt):null
+ const realtime=guidedRealtimeEnabled()&&guidedPilotEligible(req.auth)?await guidedRecognitionReceipts.consume(contextScope,fields.recognitionReceipt):null
  checkProvider()
  const abort=new AbortController()
  res.once('close',()=>{if(!res.writableEnded)abort.abort()})
@@ -565,10 +595,10 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const semanticEligible=guidedPilotEligible(req.auth)||semanticSchoolRolloutAllowed(req.auth?.schoolId,GUIDED_LEVEL,GUIDED_REVISION)
  const activeRubric=semanticEligible?registeredValidationRubric(GUIDED_LEVEL,GUIDED_REVISION,step):undefined
  const singleRubric=activeRubric&&(!('targets' in activeRubric)||(Array.isArray(activeRubric.targets)&&activeRubric.targets.length===1))?activeRubric:undefined
- const practice=personalizedPractice(singleRubric,contextScope,turnTeacherContext,semanticEligible,step.independent)
- const offerProgressive=(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
+ const practice=personalizedPractice(singleRubric,contextScope,fields.teacherContext,semanticEligible,step.independent)
+ const offerProgressive=async(message:string,language:string,englishReturn:string,teachingSource:string,teacherContext?:string)=>{
   if(step.independent||res.destroyed||abort.signal.aborted||fields.progressive!=='1'||!guidedProgressiveEnabled()||!guidedPilotEligible(req.auth))return false
-  const streamTicket=guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
+  const streamTicket=await guidedProgressiveReplies.issue(contextScope,{text:message,language,englishReturn})
   if(!streamTicket)return false
   res.setHeader('Cache-Control','no-store');res.setHeader('Server-Timing',serverTimingHeader(timer.finish().steps))
   ok(res,{message,language,englishReturn,heard:true,retry:true,advance:false,teachingSource,streamTicket,provider:'azure',contentType:'application/x-ndjson',audioBase64:'',...(teacherContext?{teacherContext}:{})})
@@ -594,7 +624,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const socialRecall=!socialAccepted&&step.independent?independentRecallRetry(step,social.locale,spoken.reply):null
   let message=socialRecall?.message??spoken.reply,teachingSource:string=spoken.source
   const retainedContext=!socialAccepted&&!step.independent&&context&&fields.teacherContext?fields.teacherContext:undefined
-  if(!socialAccepted&&offerProgressive(message,language,'',teachingSource,retainedContext))return
+  if(!socialAccepted&&await offerProgressive(message,language,'',teachingSource,retainedContext))return
   let audio
   try{audio=await timer.time('tts',()=>azure(message,language,abort.signal,socialRecall?.englishReturn||undefined))}
   catch(error){
@@ -618,7 +648,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const verified=generated&&matchesTeacherIdentity(generated,identity)?generated:null
   const message=verified||teacherIdentityReply(identity),language=spokenLanguage(identity),teachingSource=verified?'QWEN_CONVERSATION':'AUTHORED_IDENTITY'
   const retainedContext=context&&fields.teacherContext?fields.teacherContext:undefined
-  if(offerProgressive(message,language,'',teachingSource,retainedContext))return
+  if(await offerProgressive(message,language,'',teachingSource,retainedContext))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal))
   if(!res.destroyed&&!abort.signal.aborted){res.setHeader('Cache-Control','no-store');ok(res,{message,language,englishReturn:'',heard:true,retry:true,advance:false,teachingSource,...audio,...(retainedContext?{teacherContext:retainedContext}:{})})}
   return
@@ -637,7 +667,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   if(res.destroyed||abort.signal.aborted)return
   const message=[acknowledgement,reply.message].filter(Boolean).join(' '),language=spokenLanguage(reply.locale)
   const teachingSource=acknowledgement?'QWEN_GROUNDED_PRACTICE':'AUTHORED'
-  if(offerProgressive(message,language,reply.englishReturn,teachingSource,reply.teacherContext))return
+  if(await offerProgressive(message,language,reply.englishReturn,teachingSource,reply.teacherContext))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal,reply.englishReturn||undefined))
   if(!res.destroyed&&!abort.signal.aborted)ok(res,{...audio,message,language,englishReturn:reply.englishReturn,heard:true,retry:true,advance:false,teachingSource,coachingStage:reply.stage,teacherContext:reply.teacherContext})
   return
@@ -659,7 +689,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
   const englishReturn=recall?.englishReturn??(meaning.locale==='en'?'':example)
   const language=spokenLanguage(meaning.locale)
   const contextToken=!step.independent&&meaning.words.length===1?issueTeacherContext(contextScope,{kind:'vocabulary',topic:meaning.words[0],attempts:Math.min(12,(context?.attempts??0)+1)},classroomVocabularyTopics):undefined
-  if(offerProgressive(message,language,englishReturn,acknowledgement?'QWEN_GROUNDED_VOCABULARY':'AUTHORED_VOCABULARY',contextToken))return
+  if(await offerProgressive(message,language,englishReturn,acknowledgement?'QWEN_GROUNDED_VOCABULARY':'AUTHORED_VOCABULARY',contextToken))return
   const audio=await timer.time('tts',()=>azure(message,language,abort.signal,englishReturn||undefined))
   if(!res.destroyed&&!abort.signal.aborted){
    const timing=timer.finish().steps
@@ -717,7 +747,7 @@ router.post('/guided/turn',voiceMediaLimiter,guidedSchoolVoiceLimiter,guidedTurn
  const englishReturn=recall?.englishReturn??(personalized?personalized.englishReturn:adaptive?'':translation?.englishReturn??localized?.englishReturn??'')
  // If Azure rejects generated text, use the reviewed fallback rather than
  // break the lesson. Advancement depends only on server-side accepted evidence.
- if(!accepted&&category!=='silence'&&offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED',personalized?.teacherContext))return
+ if(!accepted&&category!=='silence'&&await offerProgressive(message,language,englishReturn,generated?'QWEN_CONVERSATION':action?'QWEN':'AUTHORED',personalized?.teacherContext))return
  let spokenMessage=message
  let usedGenerated=!!generated
  let audio

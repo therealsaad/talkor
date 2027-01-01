@@ -110,6 +110,16 @@ async function fixture({ resumed = false, failStart = false, blockAutoplay = fal
         body: JSON.stringify(status < 400 ? { success: true, data } : { success: false, error: { code: 'INTRO_FIXTURE_FAILURE', message: data } }) })
       if (p === '/auth/student/pin-login') { signedIn = true; return await json({ token, student, school }) }
       if (p === '/auth/me') return await json(signedIn ? { role: 'STUDENT', student, school } : 'Sign in required', signedIn ? 200 : 401)
+      // Background timing is not a voice, progression or introduction-complete request.
+      // Validate the exact authenticated payload; preserve every original gate assertion.
+      if (p === '/students/me/learning-time') {
+        assert.equal(request.method(), 'POST')
+        assert.equal(request.headers().authorization, 'Bearer ' + token)
+        const body = JSON.parse(request.postData())
+        assert.deepEqual(Object.keys(body), ['receipt'])
+        assert.ok(body.receipt === null || typeof body.receipt === 'string')
+        return await json({ receipt: 'synthetic-learning-receipt', credited: false })
+      }
       if (p === '/students/me/progress') return await json({ xp: 0, stars: 0, streak: 0 })
       const helloId='666666666666666666666666'
       if (p === '/students/me/next-lesson') return await json({ grade: 1, lessonId:publishedHello&&!oldBookmark?helloId:lessonId, activityId: publishedHello?null:activities[resumed ? 2 : 0].id, complete: false })
@@ -419,3 +429,4 @@ test('interrupted feedback acknowledgement resumes without resubmitting the spea
   assert.deepEqual(f.errors,[])
  }finally{await f.context.close()}
 })
+

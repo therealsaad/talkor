@@ -22,6 +22,7 @@ export const SchoolController = {
     if (!req.auth) throw ApiError.unauthorized()
     const rows = await AnalyticsService.schoolOverview(req.auth.schoolId, req.auth.role === 'TEACHER' ? req.auth.id : undefined)
     if (req.auth.role === 'TEACHER') await teacherStudentFilter(req.auth.schoolId, req.auth.id)
+    res.setHeader('Cache-Control', 'private, no-store')
     ok(res, rows)
   }),
 

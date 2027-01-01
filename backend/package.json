@@ -20,6 +20,7 @@
     "migrate:curriculum-v1": "tsx src/scripts/migrate-curriculum-v1.ts",
     "migrate:school-class-divisions": "tsx src/scripts/migrate-school-class-divisions.ts",
     "db:ensure-indexes": "tsx src/scripts/ensure-indexes.ts",
+    "db:ensure-learning-time-index": "tsx src/scripts/ensure-learning-time-index.ts",
     "reports:export": "tsx src/scripts/export-school-reports.ts",
     "reports:reconcile-completions": "tsx src/scripts/reconcile-level-completions.ts",
     "audit:curriculum": "tsx src/scripts/audit-curriculum-atlas.ts",
@@ -72,8 +73,9 @@
     "mongoose": "^8.5.2",
     "morgan": "^1.10.0",
     "nodemailer": "^6.10.1",
-    "zod": "^3.23.8",
-    "ws": "8.21.3"
+    "redis": "4.7.1",
+    "ws": "8.21.3",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "@jest/globals": "^29.7.0",
@@ -94,5 +96,3 @@
     "typescript": "^5.5.4"
   }
 }
-
-

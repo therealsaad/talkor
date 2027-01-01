@@ -6,6 +6,7 @@ import { KGContinuationProgress } from '../../src/models/KGContinuationProgress'
 import { KGLevel2Attempt } from '../../src/models/KGLevel2Attempt'
 import { KGContinuationAttempt } from '../../src/models/KGContinuationAttempt'
 import { School } from '../../src/models/School'
+import { Teacher } from '../../src/models/Teacher'
 import { Student } from '../../src/models/Student'
 import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
 import { signToken } from '../../src/utils/jwt'
@@ -52,7 +53,11 @@ it('only completed own KG lessons permit spoken read-only revision, without intr
   // Neither valid PIN nor direct URL nor a review query can shortcut
   // recorded completion. No intro ticket is intentionally supplied.
   await request(app).get(level2Url).expect(401)
-  await request(app).get(level2Url).set('Authorization', token(first._id.toString(), 'TEACHER')).expect(403)
+  await request(app).get(level2Url).set('Authorization', token(first._id.toString(), 'TEACHER')).expect(401)
+  const teacher = await Teacher.create({
+    schoolId: school._id, name: 'Review Teacher', email: 'review@school.test', passwordHash: 'fixture',
+  })
+  await request(app).get(level2Url).set('Authorization', token(teacher.id, 'TEACHER')).expect(403)
   await request(app).get(level2Url).set('Authorization', authorization).expect(403)
   await request(app).get(level2Url).set('Authorization', token(second._id.toString())).expect(403)
   await request(app).get(level3Url).set('Authorization', authorization).expect(403)

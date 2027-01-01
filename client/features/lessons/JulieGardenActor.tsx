@@ -20,15 +20,15 @@ const poses = {
 const pointingPose={still:'pointing',clip:'pointing',gesture:'point'} as const
 const celebratingPose={still:'celebrating',clip:'celebrating',gesture:'celebrate'} as const
 const greetingPose={still:'greeting',clip:'idle',gesture:'welcome'} as const
-const selectPose=(phase:StoryVoicePhase,pointing:boolean,teachingGesture?:string,coloursChoreography=false)=>
- coloursChoreography&&phase==='feedback'?celebratingPose:
- coloursChoreography&&phase==='speaking'&&teachingGesture==='welcome'?greetingPose:
+const selectPose=(phase:StoryVoicePhase,pointing:boolean,teachingGesture?:string,coloursChoreography=false,campusChoreography=false)=>
+ (coloursChoreography||campusChoreography)&&phase==='feedback'?celebratingPose:
+ (coloursChoreography||campusChoreography)&&phase==='speaking'&&(teachingGesture==='welcome'||teachingGesture==='greeting')?greetingPose:
  phase==='speaking'&&teachingGesture==='welcome'?poses.idle:
  phase==='speaking'&&teachingGesture==='pointing'?pointingPose:
  pointing&&phase==='idle'?pointingPose:poses[phase]
 
-function PoseLayer({phase, motion, pointing,teachingGesture,faceRig,fullBody,coloursChoreography}: {phase: StoryVoicePhase; motion: boolean; pointing:boolean;teachingGesture?:string;faceRig?:boolean;fullBody?:boolean;coloursChoreography?:boolean}) {
- const pose = selectPose(phase,pointing,teachingGesture,coloursChoreography)
+function PoseLayer({phase, motion, pointing,teachingGesture,faceRig,fullBody,coloursChoreography,campusChoreography}: {phase: StoryVoicePhase; motion: boolean; pointing:boolean;teachingGesture?:string;faceRig?:boolean;fullBody?:boolean;coloursChoreography?:boolean;campusChoreography?:boolean}) {
+ const pose = selectPose(phase,pointing,teachingGesture,coloursChoreography,campusChoreography)
  const [playing, setPlaying] = useState(false)
  const [failed, setFailed] = useState(false)
  const [rigVisible,setRigVisible]=useState(false)
@@ -42,7 +42,7 @@ function PoseLayer({phase, motion, pointing,teachingGesture,faceRig,fullBody,col
  </div>
 }
 
-export function JulieGardenActor({phase,pointing=false,teachingGesture,faceRig=false,fullBody=false,coloursChoreography=false,activeColour}:{phase:StoryVoicePhase;pointing?:boolean;teachingGesture?:string;faceRig?:boolean;coloursChoreography?:boolean;fullBody?:boolean;activeColour?:string}){
+export function JulieGardenActor({phase,pointing=false,teachingGesture,faceRig=false,fullBody=false,coloursChoreography=false,campusChoreography=false,activeColour}:{phase:StoryVoicePhase;pointing?:boolean;teachingGesture?:string;faceRig?:boolean;coloursChoreography?:boolean;campusChoreography?:boolean;fullBody?:boolean;activeColour?:string}){
  const [motion,setMotion]=useState(false)
  useEffect(()=>{
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -52,10 +52,10 @@ export function JulieGardenActor({phase,pointing=false,teachingGesture,faceRig=f
   document.addEventListener('visibilitychange',sync)
   return ()=>{preference.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)}
  },[])
- const pose=selectPose(phase,pointing,teachingGesture,coloursChoreography)
+ const pose=selectPose(phase,pointing,teachingGesture,coloursChoreography,campusChoreography)
  const safeColour=coloursChoreography&&activeColour&&/^#[0-9a-f]{3,6}$/i.test(activeColour)?activeColour:undefined
- return <div className={styles.actor} data-julie-theme={coloursChoreography?'colours':undefined} data-julie-phase={phase} data-julie-gesture={pose.gesture} data-julie-motion={motion?'on':'off'} style={safeColour?{'--active-colour':safeColour} as React.CSSProperties:undefined}>
-  <PoseLayer key={phase+':'+pose.gesture+':'+(motion?'motion':'still')} phase={phase} motion={motion} pointing={pointing} teachingGesture={teachingGesture} faceRig={faceRig} fullBody={fullBody} coloursChoreography={coloursChoreography}/>
+ return <div className={styles.actor} data-julie-theme={campusChoreography?'campus':coloursChoreography?'colours':undefined} data-julie-phase={phase} data-julie-gesture={pose.gesture} data-julie-motion={motion?'on':'off'} style={safeColour?{'--active-colour':safeColour} as React.CSSProperties:undefined}>
+  <PoseLayer key={phase+':'+pose.gesture+':'+(motion?'motion':'still')} phase={phase} motion={motion} pointing={pointing} teachingGesture={teachingGesture} faceRig={faceRig} fullBody={fullBody} coloursChoreography={coloursChoreography} campusChoreography={campusChoreography}/>
   {coloursChoreography&&motion&&safeColour&&(phase==='speaking'||pointing)&&<span className={styles.activeColourHalo} aria-hidden="true"/>}
   {coloursChoreography&&motion&&(phase==='feedback'||(phase==='speaking'&&teachingGesture==='pointing'))&&<div className={styles.colourRibbon} aria-hidden="true">{[0,1,2,3,4,5].map(i=><i key={i}/>)}</div>}
   {phase==='feedback'&&motion&&<div className={styles.encouragement} aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>}

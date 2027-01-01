@@ -1293,3 +1293,104 @@
     transition: none !important;
   }
 }
+
+/* Friendship Campus stage: the dialogue spans the scene; Julie and the pupils
+   share a visible floor line. The stage, rather than the dialogue or dock,
+   scrolls on compact screens so content cannot disappear behind the mic. */
+.room { justify-content: flex-start; }
+.mainStage {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  grid-template-columns: minmax(130px, 28%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr);
+  grid-template-areas: "dialogue dialogue" "julie pupils";
+  align-items: end;
+  gap: 10px clamp(8px, 1.8vw, 24px);
+  padding: 12px clamp(12px, 3vw, 52px) 8px;
+}
+.dialoguePanel { grid-area: dialogue; display: grid; gap: 5px; min-width: 0; align-self: start; }
+.speechBubble { border-radius: 18px; padding: 10px 16px; }
+.speechBubble::before { display: none; }
+.speechQuestion { font-weight: 650; font-size: clamp(1rem, 1.6vw, 1.26rem); }
+.speechSpeaker { text-transform: none; letter-spacing: .02em; font-size: .86rem; }
+.julieColumn { grid-area: julie; height: auto; min-width: 0; align-self: end; padding: 0; justify-content: flex-end; flex-direction: column; gap: 4px; }
+.julieStage { width: 100%; height: clamp(165px, 36dvh, 380px); flex: none; min-height: 0; max-height: none; }
+.julieNameplate { margin-top: 0; background: #3730a3; font-size: .78rem; padding: 5px 12px; }
+.lessonColumn { grid-area: pupils; height: auto; min-height: 0; padding: 0; overflow: visible; align-self: end; }
+.stageContent { min-width: 0; flex: none; gap: 8px; }
+.campusStageRow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: clamp(4px, 1.6vw, 24px); padding: 0; }
+.campusStageRow[data-count="6"] { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.campusCharSlot { min-width: 0; }
+.campusChar { width: 100%; padding: 0 2px; min-width: 0; animation: none; }
+.campusCharFigure { width: 100%; height: clamp(118px, 29dvh, 310px); }
+.campusCharCompact .campusCharFigure { height: clamp(95px, 24dvh, 220px); }
+.campusCharImg { width: 100%; max-width: 190px; object-fit: contain; max-height: 100%; }
+.charNameBadge { max-width: 100%; flex-direction: column; gap: 2px; padding: 3px 8px; border-radius: 12px; }
+.charMicroTraits { flex-wrap: wrap; justify-content: center; }
+.charMicroTraits em { font-size: .67rem; padding: 1px 5px; }
+.charGroundShadow { max-width: 75%; }
+.charSpotlightRing { width: 90%; }
+.vsBadge { display: none; }
+.campusChar:disabled { opacity: 1; cursor: default; }
+.campusChar:disabled:hover { transform: none; }
+.vocabStrip { margin-top: 2px; }
+.micDock { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, #142950bf, #102044f5); max-width: none; }
+.micRow, .sentenceArea, .accessibleForm { max-width: 820px; }
+.micRow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; }
+.micRow > .sideControlBtn { justify-self: end; }
+.rightControls { justify-self: start; }
+.sideControlBtn { min-width: 44px; min-height: 44px; }
+.sideControlBtn:disabled, .accessibleSend:disabled { opacity: .5; cursor: not-allowed; }
+.micStatusLine { text-align: center; }
+@media (max-width: 860px) {
+  .mainStage { grid-template-columns: minmax(86px, 28%) minmax(0, 1fr); padding: 8px 10px 6px; }
+  .julieStage { width: 100%; height: clamp(130px, 31dvh, 260px); }
+  .campusCharFigure { height: clamp(104px, 23dvh, 200px); }
+  .campusStageRow[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .campusStageRow[data-count="6"] .campusCharFigure { height: 86px; }
+  .charMicroTraits { display: none; }
+  .charNameBadge strong { font-size: .76rem; }
+  .charHintRibbon, .wordDetailToast { border-radius: 10px; font-size: .76rem; }
+  .speechHeader { align-items: start; }
+  .speechScene { max-width: 42%; text-align: center; }
+  .speechQuestion { font-size: 1rem; line-height: 1.4; }
+  .title { font-size: 1.1rem; }
+  .hudRight { flex-wrap: wrap; }
+  .micWrapper { width: clamp(74px, 12dvh, 106px); height: clamp(74px, 12dvh, 106px); }
+  .sideControlBtn { padding: 0 10px; }
+  .micDock { gap: 4px; padding-top: 8px; }
+  .sentenceArea { padding: 8px 10px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mainStage { padding: 6px 12px; }
+  .julieStage { height: 112px; }
+  .campusCharFigure, .campusCharCompact .campusCharFigure { height: 92px; }
+  .micDock { padding: 5px 10px; }
+  .micWrapper { width: 64px; height: 64px; }
+  .micGlyph { width: 30px; height: 30px; }
+}
+.mainStage[data-complete="true"] { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; }
+.campusChar[data-character="meera"] .campusCharImg { height: 82%; }
+.campusChar[data-character="riya"] .campusCharImg { height: 93%; }
+.campusChar[data-character="anaya"] .campusCharImg { height: 92%; }
+.campusChar[data-character="kabir"] .campusCharImg { height: 95%; }
+.campusChar .campusCharFigure { align-items: flex-end; }
+
+
+/* Friendship Campus scene arrival and live character cue. */
+.mainStage[data-scene] { animation: campusSceneArrival 720ms cubic-bezier(.2,.72,.24,1) both; transform-origin: 50% 62%; }
+@keyframes campusSceneArrival {
+  from { opacity: .72; transform: translate3d(0,16px,0) scale(.975); filter: saturate(.86) blur(2px); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: saturate(1) blur(0); }
+}
+.campusChar[data-highlighted='true'] .charSpotlightRing { animation: characterCalledForward 1.8s ease-in-out infinite; }
+@keyframes characterCalledForward {
+  0%,100% { opacity: .42; transform: scale(1.08); }
+  50% { opacity: .82; transform: scale(1.24); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mainStage[data-scene], .campusChar[data-highlighted='true'] .charSpotlightRing { animation: none; }
+}

@@ -28,7 +28,9 @@
   "coreVocabulary": [
     {
       "word": "tall",
-      "syllables": ["tall"],
+      "syllables": [
+        "tall"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Having more height than average.",
@@ -43,7 +45,9 @@
     },
     {
       "word": "short",
-      "syllables": ["short"],
+      "syllables": [
+        "short"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Not very tall in height.",
@@ -58,7 +62,9 @@
     },
     {
       "word": "kind",
-      "syllables": ["kind"],
+      "syllables": [
+        "kind"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Caring, gentle, and considerate to others.",
@@ -73,7 +79,10 @@
     },
     {
       "word": "funny",
-      "syllables": ["FUN", "ny"],
+      "syllables": [
+        "FUN",
+        "ny"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Making people laugh with harmless jokes or cheerful stories.",
@@ -88,7 +97,10 @@
     },
     {
       "word": "honest",
-      "syllables": ["HON", "est"],
+      "syllables": [
+        "HON",
+        "est"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Always telling the truth and doing the right thing.",
@@ -103,7 +115,9 @@
     },
     {
       "word": "strong",
-      "syllables": ["strong"],
+      "syllables": [
+        "strong"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Having physical or inner strength and capability.",
@@ -118,7 +132,9 @@
     },
     {
       "word": "shy",
-      "syllables": ["shy"],
+      "syllables": [
+        "shy"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Quiet or a little nervous around new people.",
@@ -133,7 +149,10 @@
     },
     {
       "word": "curly",
-      "syllables": ["CUR", "ly"],
+      "syllables": [
+        "CUR",
+        "ly"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Hair shaped in soft loops or waves.",
@@ -148,7 +167,10 @@
     },
     {
       "word": "friendly",
-      "syllables": ["FRIEND", "ly"],
+      "syllables": [
+        "FRIEND",
+        "ly"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Warm, welcoming, and easy to talk to.",
@@ -163,7 +185,10 @@
     },
     {
       "word": "helpful",
-      "syllables": ["HELP", "ful"],
+      "syllables": [
+        "HELP",
+        "ful"
+      ],
       "stressIndex": 0,
       "partOfSpeech": "adjective",
       "meaningEn": "Ready to give support and make things easier for others.",
@@ -178,30 +203,165 @@
     }
   ],
   "extendedVocabulary": [
-    { "word": "cheerful", "syllables": ["CHEER", "ful"], "stressIndex": 0, "meaningEn": "Bright and happy.", "meaningMr": "आनंदी.", "meaningHi": "प्रसन्न और खुशमिज़ाज." },
-    { "word": "patient", "syllables": ["PA", "tient"], "stressIndex": 0, "meaningEn": "Calm while waiting or learning.", "meaningMr": "संयमी.", "meaningHi": "धैर्यवान." },
-    { "word": "polite", "syllables": ["po", "LITE"], "stressIndex": 1, "meaningEn": "Using kind words like please and thank you.", "meaningMr": "नम्र.", "meaningHi": "विनम्र." },
-    { "word": "brave", "syllables": ["brave"], "stressIndex": 0, "meaningEn": "Ready to try something new even when nervous.", "meaningMr": "धाडसी.", "meaningHi": "बहादुर." },
-    { "word": "creative", "syllables": ["cre", "A", "tive"], "stressIndex": 1, "meaningEn": "Full of fresh ideas in art, stories, or games.", "meaningMr": "कल्पक / सर्जनशील.", "meaningHi": "रचनात्मक." },
-    { "word": "quiet", "syllables": ["QUI", "et"], "stressIndex": 0, "meaningEn": "Speaking softly or enjoying calm moments.", "meaningMr": "शांत.", "meaningHi": "शांत." },
-    { "word": "talkative", "syllables": ["TALK", "a", "tive"], "stressIndex": 0, "meaningEn": "Enjoying chatting and sharing stories.", "meaningMr": "बोलका / गप्पी.", "meaningHi": "बातूनी." },
-    { "word": "caring", "syllables": ["CAR", "ing"], "stressIndex": 0, "meaningEn": "Thinking about how others feel.", "meaningMr": "काळजी घेणारा.", "meaningHi": "देखभाल करने वाला." },
-    { "word": "generous", "syllables": ["GEN", "er", "ous"], "stressIndex": 0, "meaningEn": "Happy to share books, time, or ideas.", "meaningMr": "उदार.", "meaningHi": "उदार." },
-    { "word": "responsible", "syllables": ["re", "SPON", "si", "ble"], "stressIndex": 1, "meaningEn": "Taking good care of tasks and promises.", "meaningMr": "जबाबदार.", "meaningHi": "ज़िम्मेदार." },
-    { "word": "hardworking", "syllables": ["hard", "WORK", "ing"], "stressIndex": 1, "meaningEn": "Putting steady effort into learning.", "meaningMr": "कष्टाळू / मेहनती.", "meaningHi": "मेहनती." },
-    { "word": "respectful", "syllables": ["re", "SPECT", "ful"], "stressIndex": 1, "meaningEn": "Listening kindly and valuing everyone.", "meaningMr": "आदरणीय / आदर देणारा.", "meaningHi": "सम्मानजनक." }
+    {
+      "word": "cheerful",
+      "syllables": [
+        "CHEER",
+        "ful"
+      ],
+      "stressIndex": 0,
+      "meaningEn": "Bright and happy.",
+      "meaningMr": "आनंदी.",
+      "meaningHi": "प्रसन्न और खुशमिज़ाज."
+    },
+    {
+      "word": "patient",
+      "syllables": [
+        "PA",
+        "tient"
+      ],
+      "stressIndex": 0,
+      "meaningEn": "Calm while waiting or learning.",
+      "meaningMr": "संयमी.",
+      "meaningHi": "धैर्यवान."
+    },
+    {
+      "word": "polite",
+      "syllables": [
+        "po",
+        "LITE"
+      ],
+      "stressIndex": 1,
+      "meaningEn": "Using kind words like please and thank you.",
+      "meaningMr": "नम्र.",
+      "meaningHi": "विनम्र."
+    },
+    {
+      "word": "brave",
+      "syllables": [
+        "brave"
+      ],
+      "stressIndex": 0,
+      "meaningEn": "Ready to try something new even when nervous.",
+      "meaningMr": "धाडसी.",
+      "meaningHi": "बहादुर."
+    },
+    {
+      "word": "creative",
+      "syllables": [
+        "cre",
+        "A",
+        "tive"
+      ],
+      "stressIndex": 1,
+      "meaningEn": "Full of fresh ideas in art, stories, or games.",
+      "meaningMr": "कल्पक / सर्जनशील.",
+      "meaningHi": "रचनात्मक."
+    },
+    {
+      "word": "quiet",
+      "syllables": [
+        "QUI",
+        "et"
+      ],
+      "stressIndex": 0,
+      "meaningEn": "Speaking softly or enjoying calm moments.",
+      "meaningMr": "शांत.",
+      "meaningHi": "शांत."
+    },
+    {
+      "word": "talkative",
+      "syllables": [
+        "TALK",
+        "a",
+        "tive"
+      ],
+      "stressIndex": 0,
+      "meaningEn": "Enjoying chatting and sharing stories.",
+      "meaningMr": "बोलका / गप्पी.",
+      "meaningHi": "बातूनी."
+    },
+    {
+      "word": "caring",
+      "syllables": [
+        "CAR",
+        "ing"
+      ],
+      "stressIndex": 0,
+      "meaningEn": "Thinking about how others feel.",
+      "meaningMr": "काळजी घेणारा.",
+      "meaningHi": "देखभाल करने वाला."
+    },
+    {
+      "word": "generous",
+      "syllables": [
+        "GEN",
+        "er",
+        "ous"
+      ],
+      "stressIndex": 0,
+      "meaningEn": "Happy to share books, time, or ideas.",
+      "meaningMr": "उदार.",
+      "meaningHi": "उदार."
+    },
+    {
+      "word": "responsible",
+      "syllables": [
+        "re",
+        "SPON",
+        "si",
+        "ble"
+      ],
+      "stressIndex": 1,
+      "meaningEn": "Taking good care of tasks and promises.",
+      "meaningMr": "जबाबदार.",
+      "meaningHi": "ज़िम्मेदार."
+    },
+    {
+      "word": "hardworking",
+      "syllables": [
+        "hard",
+        "WORK",
+        "ing"
+      ],
+      "stressIndex": 1,
+      "meaningEn": "Putting steady effort into learning.",
+      "meaningMr": "कष्टाळू / मेहनती.",
+      "meaningHi": "मेहनती."
+    },
+    {
+      "word": "respectful",
+      "syllables": [
+        "re",
+        "SPECT",
+        "ful"
+      ],
+      "stressIndex": 1,
+      "meaningEn": "Listening kindly and valuing everyone.",
+      "meaningMr": "आदरणीय / आदर देणारा.",
+      "meaningHi": "सम्मानजनक."
+    }
   ],
   "characters": [
     {
       "id": "aarav",
       "name": "Aarav",
       "pronouns": "he/him",
-      "image": null,
-      "assetStatus": "pending-quota",
+      "image": "/lessons/class-05/level-01/char-aarav.webp",
+      "assetStatus": "generated",
       "accentColor": "#0EA5E9",
       "outfit": "turquoise polo shirt, round glasses, navy shorts, coral sneakers",
-      "interests": ["reading science notebooks", "team cricket", "welcoming new friends"],
-      "traits": ["tall", "friendly", "helpful", "cheerful"],
+      "interests": [
+        "reading science notebooks",
+        "team cricket",
+        "welcoming new friends"
+      ],
+      "traits": [
+        "tall",
+        "friendly",
+        "helpful",
+        "cheerful"
+      ],
       "bio": "Aarav is tall and friendly. He wears glasses and loves welcoming new classmates."
     },
     {
@@ -212,20 +372,39 @@
       "assetStatus": "generated",
       "accentColor": "#F97316",
       "outfit": "coral-orange tunic, yellow hair clip, blue jeans, turquoise sneakers",
-      "interests": ["storybooks", "harmless jokes", "drama club"],
-      "traits": ["curly", "funny", "talkative", "creative"],
+      "interests": [
+        "storybooks",
+        "harmless jokes",
+        "drama club"
+      ],
+      "traits": [
+        "curly",
+        "funny",
+        "talkative",
+        "creative"
+      ],
       "bio": "Riya has curly hair. She is funny, loves storybooks, and makes everyone smile."
     },
     {
       "id": "meera",
       "name": "Meera",
       "pronouns": "she/her",
-      "image": null,
-      "assetStatus": "pending-quota",
+      "image": "/lessons/class-05/level-01/char-meera.webp",
+      "assetStatus": "generated",
       "accentColor": "#10B981",
       "outfit": "emerald-green cardigan, twin braids with ribbons, mustard skirt",
-      "interests": ["sketching birds", "painting murals", "quiet reading"],
-      "traits": ["short", "shy", "quiet", "creative", "kind"],
+      "interests": [
+        "sketching birds",
+        "painting murals",
+        "quiet reading"
+      ],
+      "traits": [
+        "short",
+        "shy",
+        "quiet",
+        "creative",
+        "kind"
+      ],
       "bio": "Meera is short and has neat braids. She is a little shy at first and very creative."
     },
     {
@@ -236,20 +415,38 @@
       "assetStatus": "generated",
       "accentColor": "#EAB308",
       "outfit": "sunshine-yellow hoodie, teal t-shirt, dark blue joggers, orange sneakers",
-      "interests": ["library helper", "board games", "organizing desks"],
-      "traits": ["helpful", "patient", "kind", "responsible"],
+      "interests": [
+        "library helper",
+        "board games",
+        "organizing desks"
+      ],
+      "traits": [
+        "helpful",
+        "patient",
+        "kind",
+        "responsible"
+      ],
       "bio": "Kabir is helpful and patient. He carries storybooks to the library and shares ideas."
     },
     {
       "id": "anaya",
       "name": "Anaya",
       "pronouns": "she/her",
-      "image": null,
-      "assetStatus": "pending-quota",
+      "image": "/lessons/class-05/level-01/char-anaya.webp",
+      "assetStatus": "generated",
       "accentColor": "#8B5CF6",
       "outfit": "purple denim jacket, sky-blue tee, coral headband, pink sneakers",
-      "interests": ["school council", "nature club", "helping classmates"],
-      "traits": ["honest", "kind", "polite", "respectful"],
+      "interests": [
+        "school council",
+        "nature club",
+        "helping classmates"
+      ],
+      "traits": [
+        "honest",
+        "kind",
+        "polite",
+        "respectful"
+      ],
       "bio": "Anaya is honest and polite. She always returns lost pencils and listens carefully."
     },
     {
@@ -260,41 +457,50 @@
       "assetStatus": "generated",
       "accentColor": "#14B8A6",
       "outfit": "sky-blue and coral sports tee, track pants, bright green sneakers",
-      "interests": ["campus gardening", "football", "teamwork projects"],
-      "traits": ["strong", "hardworking", "brave", "friendly"],
+      "interests": [
+        "campus gardening",
+        "football",
+        "teamwork projects"
+      ],
+      "traits": [
+        "strong",
+        "hardworking",
+        "brave",
+        "friendly"
+      ],
       "bio": "Aditya is strong and hardworking. He helps lift flowerpots during campus gardening."
     }
   ],
   "scenes": {
     "campus-courtyard": {
       "label": "Friendship Campus Courtyard",
-      "landscape": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
+      "landscape": "/lessons/class-05/level-01/campus-courtyard-landscape.webp",
       "portrait": "/lessons/class-05/level-01/campus-courtyard-portrait.webp",
-      "assetNote": "Landscape shares generated Discovery Garden; dedicated courtyard landscape pending quota."
+      "assetNote": "Original dedicated landscape and portrait artwork."
     },
     "discovery-garden": {
       "label": "Character Discovery Garden",
       "landscape": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
-      "portrait": "/lessons/class-05/level-01/campus-courtyard-portrait.webp",
+      "portrait": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
       "assetNote": "Original generated artwork."
     },
     "teamwork-library": {
       "label": "Library & Creativity Corner",
       "landscape": "/lessons/class-05/level-01/teamwork-library-landscape.webp",
-      "portrait": "/lessons/class-05/level-01/campus-courtyard-portrait.webp",
+      "portrait": "/lessons/class-05/level-01/teamwork-library-landscape.webp",
       "assetNote": "Original generated artwork."
     },
     "pronunciation-studio": {
       "label": "Pronunciation Sound Studio",
-      "landscape": "/lessons/class-05/level-01/teamwork-library-landscape.webp",
-      "portrait": "/lessons/class-05/level-01/campus-courtyard-portrait.webp",
-      "assetNote": "Themed studio lighting over generated library art; dedicated studio bg pending quota."
+      "landscape": "/lessons/class-05/level-01/pronunciation-studio-landscape.webp",
+      "portrait": "/lessons/class-05/level-01/pronunciation-studio-landscape.webp",
+      "assetNote": "Original dedicated generated campus artwork; portrait uses the matching scene crop."
     },
     "assessment-stage": {
       "label": "Amphitheatre & Celebration Stage",
-      "landscape": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
-      "portrait": "/lessons/class-05/level-01/campus-courtyard-portrait.webp",
-      "assetNote": "Festive stage lighting over generated garden art; dedicated amphitheatre bg pending quota."
+      "landscape": "/lessons/class-05/level-01/assessment-stage-landscape.webp",
+      "portrait": "/lessons/class-05/level-01/assessment-stage-landscape.webp",
+      "assetNote": "Original dedicated generated campus artwork; portrait uses the matching scene crop."
     }
   },
   "pronunciationLab": {
@@ -304,7 +510,12 @@
       "tipEn": "Place your tongue tip gently between your teeth and blow soft air.",
       "tipHi": "जीभ की नोक दाँतों के बीच रखें और हल्की हवा बाहर छोड़ें (गले में कंपन नहीं)।",
       "tipMr": "जिभेचे टोक दातांच्या मध्ये ठेवा आणि हलकी हवा बाहेर सोडा (घशात कंप नाही).",
-      "words": ["think", "three", "thank", "thin"]
+      "words": [
+        "think",
+        "three",
+        "thank",
+        "thin"
+      ]
     },
     "voicedTh": {
       "symbol": "/ð/",
@@ -312,17 +523,82 @@
       "tipEn": "Same tongue spot, now add a gentle humming buzz in your throat.",
       "tipHi": "जीभ वहीं रखें और गले से हल्की गूँज वाली आवाज़ जोड़ें।",
       "tipMr": "जीभ तिथेच ठेवा आणि घशातून हलका कंप असलेला आवाज जोडा.",
-      "words": ["this", "that", "these", "those", "they", "than"]
+      "words": [
+        "this",
+        "that",
+        "these",
+        "those",
+        "they",
+        "than"
+      ]
     },
     "wordStress": [
-      { "word": "friendly", "syllables": ["FRIEND", "ly"], "stressIndex": 0 },
-      { "word": "helpful", "syllables": ["HELP", "ful"], "stressIndex": 0 },
-      { "word": "honest", "syllables": ["HON", "est"], "stressIndex": 0 },
-      { "word": "funny", "syllables": ["FUN", "ny"], "stressIndex": 0 },
-      { "word": "curly", "syllables": ["CUR", "ly"], "stressIndex": 0 },
-      { "word": "creative", "syllables": ["cre", "A", "tive"], "stressIndex": 1 },
-      { "word": "polite", "syllables": ["po", "LITE"], "stressIndex": 1 },
-      { "word": "talkative", "syllables": ["TALK", "a", "tive"], "stressIndex": 0 }
+      {
+        "word": "friendly",
+        "syllables": [
+          "FRIEND",
+          "ly"
+        ],
+        "stressIndex": 0
+      },
+      {
+        "word": "helpful",
+        "syllables": [
+          "HELP",
+          "ful"
+        ],
+        "stressIndex": 0
+      },
+      {
+        "word": "honest",
+        "syllables": [
+          "HON",
+          "est"
+        ],
+        "stressIndex": 0
+      },
+      {
+        "word": "funny",
+        "syllables": [
+          "FUN",
+          "ny"
+        ],
+        "stressIndex": 0
+      },
+      {
+        "word": "curly",
+        "syllables": [
+          "CUR",
+          "ly"
+        ],
+        "stressIndex": 0
+      },
+      {
+        "word": "creative",
+        "syllables": [
+          "cre",
+          "A",
+          "tive"
+        ],
+        "stressIndex": 1
+      },
+      {
+        "word": "polite",
+        "syllables": [
+          "po",
+          "LITE"
+        ],
+        "stressIndex": 1
+      },
+      {
+        "word": "talkative",
+        "syllables": [
+          "TALK",
+          "a",
+          "tive"
+        ],
+        "stressIndex": 0
+      }
     ]
   },
   "assessmentRubric": {
@@ -369,16 +645,25 @@
       "scene": "campus-courtyard",
       "mode": "conversation",
       "turnProfile": "short-sentence",
-      "characters": ["riya", "kabir"],
-      "coreWords": ["kind", "friendly", "helpful"],
-      "extendedWords": ["cheerful"],
+      "characters": [
+        "riya",
+        "kabir"
+      ],
+      "coreWords": [
+        "kind",
+        "friendly",
+        "helpful"
+      ],
+      "extendedWords": [
+        "cheerful"
+      ],
       "grammarTarget": "is / are + descriptive adjective",
       "pronunciationFocus": "Clear greeting rhythm & word stress in FRIEND-ly",
       "objective": "Meet Miss Julie at the Friendship Campus and describe a fictional friend using is or are.",
       "teacherPrompt": {
-        "en": "Welcome to the Friendship Campus! Look at Riya and Kabir. In one sentence, how can you describe them?",
-        "hi": "फ्रेंडशिप कैंपस में स्वागत है! रिया और कबीर को देखो। एक वाक्य में बताओ कि वे कैसे हैं?",
-        "mr": "फ्रेंडशिप कॅम्पसमध्ये स्वागत आहे! रिया आणि कबीरकडे पहा. एका वाक्यात त्यांचे वर्णन कर."
+        "en": "A describing word tells us what someone is like. We say 'Kabir is helpful' because he carries books for his friends. 'Is' describes one person; 'are' describes more than one. Now describe Riya or Kabir in a complete sentence.",
+        "hi": "किसी व्यक्ति की खूबी बताने वाला शब्द describing word है। कबीर किताबें ले जाने में मदद करता है: 'Kabir is helpful.' एक व्यक्ति के लिए is, कई लोगों के लिए are बोलते हैं। अब रिया या कबीर पर पूरा अंग्रेज़ी वाक्य बोलो।",
+        "mr": "एखाद्या व्यक्तीचा गुण सांगणारा शब्द describing word आहे. कबीर पुस्तकांची मदत करतो: 'Kabir is helpful.' एका व्यक्तीसाठी is, अनेकांसाठी are वापरतो. आता रिया किंवा कबीरबद्दल पूर्ण इंग्रजी वाक्य बोल."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "They are ___ and ___.",
@@ -391,8 +676,20 @@
       ],
       "acceptance": {
         "minWords": 3,
-        "requiredAnyVocab": ["kind", "friendly", "helpful", "cheerful", "nice", "good", "happy", "polite"],
-        "preferredGrammar": ["is", "are"],
+        "requiredAnyVocab": [
+          "kind",
+          "friendly",
+          "helpful",
+          "cheerful",
+          "nice",
+          "good",
+          "happy",
+          "polite"
+        ],
+        "preferredGrammar": [
+          "is",
+          "are"
+        ],
         "independent": false,
         "maxSentencesHint": 2
       },
@@ -407,16 +704,24 @@
       "scene": "discovery-garden",
       "mode": "visual_vocabulary",
       "turnProfile": "short-sentence",
-      "characters": ["aarav", "riya", "meera"],
-      "coreWords": ["tall", "short", "curly"],
+      "characters": [
+        "aarav",
+        "riya",
+        "meera"
+      ],
+      "coreWords": [
+        "tall",
+        "short",
+        "curly"
+      ],
       "extendedWords": [],
       "grammarTarget": "is (tall/short) vs. has (curly hair)",
       "pronunciationFocus": "Word stress: CUR-ly",
       "objective": "Use neutral appearance words with illustrated characters and distinguish is from has.",
       "teacherPrompt": {
-        "en": "Look at Aarav, Riya, and Meera. Notice how we say 'She is tall' but 'She has curly hair'. Can you describe Riya or Aarav?",
-        "hi": "आरव, रिया और मीरा को देखो। ध्यान दो: हम 'She is tall' और 'She has curly hair' कहते हैं। रिया या आरव का वर्णन करो।",
-        "mr": "आरव, रिया आणि मीराकडे पहा. 'She is tall' पण 'She has curly hair' असे म्हणतो. रिया किंवा आरवचे वर्णन कर."
+        "en": "Look at these fictional classmates. Use 'is' with an adjective and 'has' with something a person has: 'She is tall. She has curly hair.' Describe Riya or Aarav using is or has.",
+        "hi": "काल्पनिक वर्गमित्रों को देखो। गुण के साथ is और किसी चीज़ के लिए has: 'She is tall. She has curly hair.' अब रिया या आरव का वर्णन करो।",
+        "mr": "काल्पनिक वर्गमित्रांकडे पाहा. गुणासाठी is आणि एखादी गोष्ट असण्यासाठी has: 'She is tall. She has curly hair.' आता रिया किंवा आरवचे वर्णन कर."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "Riya has ___ hair, and Aarav is ___.",
@@ -429,8 +734,16 @@
       ],
       "acceptance": {
         "minWords": 3,
-        "requiredAnyVocab": ["tall", "short", "curly", "hair"],
-        "preferredGrammar": ["is", "has"],
+        "requiredAnyVocab": [
+          "tall",
+          "short",
+          "curly",
+          "hair"
+        ],
+        "preferredGrammar": [
+          "is",
+          "has"
+        ],
         "independent": false,
         "maxSentencesHint": 2
       },
@@ -445,16 +758,28 @@
       "scene": "discovery-garden",
       "mode": "conversation",
       "turnProfile": "short-sentence",
-      "characters": ["riya", "meera", "anaya"],
-      "coreWords": ["kind", "funny", "shy", "friendly"],
-      "extendedWords": ["quiet", "caring"],
+      "characters": [
+        "riya",
+        "meera",
+        "anaya"
+      ],
+      "coreWords": [
+        "kind",
+        "funny",
+        "shy",
+        "friendly"
+      ],
+      "extendedWords": [
+        "quiet",
+        "caring"
+      ],
       "grammarTarget": "Personality adjectives from observed actions",
       "pronunciationFocus": "Word stress: FUN-ny, FRIEND-ly",
       "objective": "Describe personality from actions and understand that being shy or quiet is completely positive.",
       "teacherPrompt": {
-        "en": "Riya tells a harmless joke, while Meera smiles quietly with her sketchbook. Being shy is totally okay! How would you describe Riya and Meera?",
-        "hi": "रिया मज़ेदार चुटकुला सुनाती है और मीरा शांत रहकर चित्र बनाती है। शर्मीला होना बिल्कुल ठीक है! रिया और मीरा कैसी हैं?",
-        "mr": "रिया मजेशीर गोष्ट सांगते आणि मीरा शांतपणे चित्र काढते. लाजाळू असणे पूर्णपणे चांगले आहे! रिया आणि मीरा कशा आहेत?"
+        "en": "A personality word tells us how someone acts. Riya tells funny stories, while Meera enjoys quiet sketching. Being quiet or shy is okay. Say a complete sentence about Riya and Meera.",
+        "hi": "Personality word बताता है कि कोई कैसे व्यवहार करता है। रिया मज़ेदार कहानियाँ सुनाती है और मीरा शांति से चित्र बनाती है। शांत या शर्मीला होना ठीक है। दोनों के बारे में पूरा वाक्य बोलो।",
+        "mr": "Personality word व्यक्ती कशी वागते हे सांगतो. रिया मजेशीर गोष्टी सांगते आणि मीरा शांतपणे चित्र काढते. शांत किंवा लाजाळू असणे ठीक आहे. दोघींबद्दल पूर्ण वाक्य बोल."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "Riya is ___, and Meera is ___.",
@@ -467,8 +792,18 @@
       ],
       "acceptance": {
         "minWords": 3,
-        "requiredAnyVocab": ["kind", "funny", "shy", "friendly", "quiet", "caring", "creative"],
-        "preferredGrammar": ["is"],
+        "requiredAnyVocab": [
+          "kind",
+          "funny",
+          "shy",
+          "friendly",
+          "quiet",
+          "caring",
+          "creative"
+        ],
+        "preferredGrammar": [
+          "is"
+        ],
         "independent": false,
         "maxSentencesHint": 2
       },
@@ -483,16 +818,27 @@
       "scene": "teamwork-library",
       "mode": "conversation",
       "turnProfile": "short-sentence",
-      "characters": ["anaya", "aditya", "kabir"],
-      "coreWords": ["honest", "strong", "helpful"],
-      "extendedWords": ["responsible", "hardworking"],
+      "characters": [
+        "anaya",
+        "aditya",
+        "kabir"
+      ],
+      "coreWords": [
+        "honest",
+        "strong",
+        "helpful"
+      ],
+      "extendedWords": [
+        "responsible",
+        "hardworking"
+      ],
       "grammarTarget": "Connecting actions to honest, strong, helpful",
       "pronunciationFocus": "Silent 'h' in HON-est & stress in HELP-ful",
       "objective": "Identify honest, strong, and helpful from teamwork actions and pass the Week 1 checkpoint.",
       "teacherPrompt": {
-        "en": "Anaya returns a lost pencil, Kabir carries library books, and Aditya lifts a flowerpot for teamwork. Pick two friends and describe their good qualities!",
-        "hi": "अनाया खोई हुई पेंसिल लौटाती है, कबीर किताबें उठाता है और आदित्य गमला संभालता है। दो दोस्तों के अच्छे गुण बताओ!",
-        "mr": "अनाया हरवलेली पेन्सिल परत करते, कबीर पुस्तके नेतो आणि आदित्य कुंडी उचलतो. कोणत्याही दोन मित्रांचे गुण सांग!"
+        "en": "Actions help us choose a describing word. Anaya returns a lost pencil: that is honest. Kabir carries library books; Aditya helps move a flowerpot. Describe two friends and say which action shows their quality.",
+        "hi": "काम से सही describing word चुनते हैं। अनाया खोई पेंसिल लौटाती है: honest. कबीर किताबें ले जाता है, आदित्य गमला उठाने में मदद करता है। दो दोस्तों के गुण और काम बताओ।",
+        "mr": "कृतीवरून योग्य describing word निवडतो. अनाया हरवलेली पेन्सिल परत करते: honest. कबीर पुस्तके नेतो, आदित्य कुंडी हलवायला मदत करतो. दोन मित्रांचे गुण आणि कृती सांग."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "Anaya is ___, and Kabir is ___.",
@@ -505,8 +851,16 @@
       ],
       "acceptance": {
         "minWords": 4,
-        "requiredAnyVocab": ["honest", "strong", "helpful", "responsible", "hardworking"],
-        "preferredGrammar": ["is"],
+        "requiredAnyVocab": [
+          "honest",
+          "strong",
+          "helpful",
+          "responsible",
+          "hardworking"
+        ],
+        "preferredGrammar": [
+          "is"
+        ],
         "independent": false,
         "maxSentencesHint": 3
       },
@@ -521,16 +875,27 @@
       "scene": "campus-courtyard",
       "mode": "sentence",
       "turnProfile": "conversational",
-      "characters": ["aarav", "riya"],
-      "coreWords": ["kind", "helpful", "curly", "friendly"],
-      "extendedWords": ["cheerful", "polite"],
+      "characters": [
+        "aarav",
+        "riya"
+      ],
+      "coreWords": [
+        "kind",
+        "helpful",
+        "curly",
+        "friendly"
+      ],
+      "extendedWords": [
+        "cheerful",
+        "polite"
+      ],
       "grammarTarget": "Complete sentences with is / has / and",
       "pronunciationFocus": "Smooth phrasing across two adjectives",
       "objective": "Move from single-word answers to complete descriptive sentences with two adjectives.",
       "teacherPrompt": {
-        "en": "Let's build complete sentences! Can you describe your fictional friend using two adjectives in one sentence?",
-        "hi": "अब पूरे वाक्य बनाते हैं! एक वाक्य में दो विशेषण इस्तेमाल करके अपने काल्पनिक दोस्त का वर्णन करो।",
-        "mr": "आता पूर्ण वाक्ये बनवूया! एका वाक्यात दोन विशेषणे वापरून तुझ्या काल्पनिक मित्राचे वर्णन कर."
+        "en": "A complete sentence has a subject and a verb. Use 'and' to join two describing words: 'My friend is kind and helpful.' Choose a fictional friend and use two adjectives in your own sentence.",
+        "hi": "पूरा वाक्य subject और verb से बनता है। दो गुणों को and से जोड़ो: 'My friend is kind and helpful.' अब काल्पनिक दोस्त पर अपने दो गुणों वाला वाक्य बोलो।",
+        "mr": "पूर्ण वाक्यात subject आणि verb असतो. दोन गुण and ने जोडतो: 'My friend is kind and helpful.' आता काल्पनिक मित्राबद्दल दोन गुण वापरून स्वतःचे वाक्य बोल."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "My friend is ___ and ___.",
@@ -543,8 +908,28 @@
       ],
       "acceptance": {
         "minWords": 4,
-        "requiredAnyVocab": ["tall", "short", "kind", "funny", "honest", "strong", "shy", "curly", "friendly", "helpful", "cheerful", "polite", "creative", "patient", "caring", "brave"],
-        "preferredGrammar": ["is", "and"],
+        "requiredAnyVocab": [
+          "tall",
+          "short",
+          "kind",
+          "funny",
+          "honest",
+          "strong",
+          "shy",
+          "curly",
+          "friendly",
+          "helpful",
+          "cheerful",
+          "polite",
+          "creative",
+          "patient",
+          "caring",
+          "brave"
+        ],
+        "preferredGrammar": [
+          "is",
+          "and"
+        ],
         "independent": false,
         "maxSentencesHint": 2
       },
@@ -559,16 +944,28 @@
       "scene": "teamwork-library",
       "mode": "conversation",
       "turnProfile": "multi-sentence",
-      "characters": ["kabir", "meera"],
-      "coreWords": ["helpful", "kind", "shy", "short"],
-      "extendedWords": ["creative", "patient", "quiet"],
+      "characters": [
+        "kabir",
+        "meera"
+      ],
+      "coreWords": [
+        "helpful",
+        "kind",
+        "shy",
+        "short"
+      ],
+      "extendedWords": [
+        "creative",
+        "patient",
+        "quiet"
+      ],
       "grammarTarget": "2–4 connected sentences describing one character",
       "pronunciationFocus": "Clear sentence pauses & natural intonation",
       "objective": "Describe one character profile using two to four connected sentences.",
       "teacherPrompt": {
-        "en": "Choose Kabir or Meera. Look at their outfit and interests, and tell me two to four sentences about them!",
-        "hi": "कबीर या मीरा को चुनो। उनके कपड़े और पसंद देखकर दो से चार वाक्य बोलो!",
-        "mr": "कबीर किंवा मीराला निवड. त्यांचे कपडे आणि आवडी पाहून दोन ते चार वाक्ये सांग!"
+        "en": "A description can grow into a conversation. Name a character, describe one quality, and explain an interest. For example, 'Kabir is helpful. He likes board games.' Choose Kabir or Meera and tell me two to four connected sentences.",
+        "hi": "वर्णन को बातचीत में बदलो: नाम, एक गुण और पसंद। 'Kabir is helpful. He likes board games.' कबीर या मीरा पर दो से चार जुड़े अंग्रेज़ी वाक्य बोलो।",
+        "mr": "वर्णनातून संवाद बनव: नाव, एक गुण आणि आवड. 'Kabir is helpful. He likes board games.' कबीर किंवा मीराबद्दल दोन ते चार जोडलेली इंग्रजी वाक्ये बोल."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "___ is ___ and ___. He/She likes ___.",
@@ -581,8 +978,20 @@
       ],
       "acceptance": {
         "minWords": 7,
-        "requiredAnyVocab": ["helpful", "kind", "shy", "short", "creative", "patient", "quiet", "responsible"],
-        "preferredGrammar": ["is", "and"],
+        "requiredAnyVocab": [
+          "helpful",
+          "kind",
+          "shy",
+          "short",
+          "creative",
+          "patient",
+          "quiet",
+          "responsible"
+        ],
+        "preferredGrammar": [
+          "is",
+          "and"
+        ],
         "independent": false,
         "maxSentencesHint": 4
       },
@@ -597,16 +1006,25 @@
       "scene": "discovery-garden",
       "mode": "sentence",
       "turnProfile": "conversational",
-      "characters": ["aarav", "meera", "aditya"],
-      "coreWords": ["tall", "short", "strong", "kind"],
+      "characters": [
+        "aarav",
+        "meera",
+        "aditya"
+      ],
+      "coreWords": [
+        "tall",
+        "short",
+        "strong",
+        "kind"
+      ],
       "extendedWords": [],
       "grammarTarget": "Regular comparatives (-er + than)",
       "pronunciationFocus": "Voiced /ð/ in 'than'",
       "objective": "Form comparative sentences using taller than, shorter than, stronger than, or kinder than.",
       "teacherPrompt": {
-        "en": "Now let's compare two characters neutrally! We add '-er' and 'than': 'Aarav is taller than Meera.' Try making your own comparison!",
-        "hi": "अब दो पात्रों की तटस्थ तुलना करते हैं! हम '-er' और 'than' लगाते हैं। अपना तुलना वाला वाक्य बनाओ।",
-        "mr": "आता दोन पात्रांची तटस्थ तुलना करूया! '-er' आणि 'than' वापरतो. तुझे स्वतःचे वाक्य बनव."
+        "en": "Comparatives show a difference, not who is better. Add -er to short adjectives and use than: 'Aarav is taller than Meera.' Look at our characters and make your own comparison with than.",
+        "hi": "Comparative सिर्फ अंतर बताता है, कौन बेहतर है यह नहीं। छोटे adjective में er और than लगाते हैं: 'Aarav is taller than Meera.' पात्रों को देखकर अपना than वाला वाक्य बनाओ।",
+        "mr": "Comparative म्हणजे फरक, कोण श्रेष्ठ हे नाही. छोट्या adjective ला er आणि than वापरतो: 'Aarav is taller than Meera.' पात्रांकडे पाहून than वापरून स्वतःचे वाक्य बोल."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "___ is ___er than ___.",
@@ -619,8 +1037,16 @@
       ],
       "acceptance": {
         "minWords": 4,
-        "requiredAnyVocab": ["taller", "shorter", "stronger", "kinder", "than"],
-        "preferredGrammar": ["than"],
+        "requiredAnyVocab": [
+          "taller",
+          "shorter",
+          "stronger",
+          "kinder",
+          "than"
+        ],
+        "preferredGrammar": [
+          "than"
+        ],
         "independent": false,
         "maxSentencesHint": 2
       },
@@ -635,16 +1061,29 @@
       "scene": "teamwork-library",
       "mode": "conversation",
       "turnProfile": "multi-sentence",
-      "characters": ["riya", "meera", "kabir"],
-      "coreWords": ["helpful", "friendly", "funny", "shy"],
-      "extendedWords": ["talkative", "quiet", "patient"],
+      "characters": [
+        "riya",
+        "meera",
+        "kabir"
+      ],
+      "coreWords": [
+        "helpful",
+        "friendly",
+        "funny",
+        "shy"
+      ],
+      "extendedWords": [
+        "talkative",
+        "quiet",
+        "patient"
+      ],
       "grammarTarget": "Comparatives with 'more' and -ier (more helpful, funnier, quieter)",
       "pronunciationFocus": "Clear rhythm in 'more HELP-ful than'",
       "objective": "Use 'more + adjective + than' and -ier forms respectfully to show different strengths.",
       "teacherPrompt": {
-        "en": "Everyone has different wonderful strengths! Compare Riya and Meera or Kabir using 'more helpful', 'more talkative', 'funnier', or 'quieter'.",
-        "hi": "हर किसी की अपनी खास खूबी होती है! 'more helpful', 'funnier' या 'quieter' से रिया, मीरा या कबीर की तुलना करो।",
-        "mr": "प्रत्येकाची वेगळी खासियत असते! 'more helpful', 'funnier' किंवा 'quieter' वापरून तुलना कर."
+        "en": "Some longer describing words use more, like 'more talkative than'. A word ending in y can change to -ier: funny becomes funnier. Compare Riya and Meera using one of these patterns.",
+        "hi": "लंबे describing words के साथ more बोलते हैं: 'more talkative than'. Funny में y बदलकर funnier बनता है। रिया और मीरा की तुलना इन में से एक pattern से करो।",
+        "mr": "लांब describing words सोबत more वापरतो: 'more talkative than'. Funny चे y बदलून funnier होते. रिया आणि मीराची यापैकी एका pattern ने तुलना कर."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "Riya is ___ than Meera, and Meera is ___ than Riya.",
@@ -657,8 +1096,19 @@
       ],
       "acceptance": {
         "minWords": 5,
-        "requiredAnyVocab": ["more", "funnier", "quieter", "helpful", "friendly", "patient", "talkative", "than"],
-        "preferredGrammar": ["than"],
+        "requiredAnyVocab": [
+          "more",
+          "funnier",
+          "quieter",
+          "helpful",
+          "friendly",
+          "patient",
+          "talkative",
+          "than"
+        ],
+        "preferredGrammar": [
+          "than"
+        ],
         "independent": false,
         "maxSentencesHint": 3
       },
@@ -673,20 +1123,27 @@
       "scene": "pronunciation-studio",
       "mode": "listen_repeat",
       "turnProfile": "short-sentence",
-      "characters": ["aarav", "anaya"],
-      "coreWords": ["honest", "friendly", "helpful"],
+      "characters": [
+        "aarav",
+        "anaya"
+      ],
+      "coreWords": [
+        "honest",
+        "friendly",
+        "helpful"
+      ],
       "extendedWords": [],
       "grammarTarget": "Voiceless /θ/ vs. voiced /ð/ in descriptive sentences",
       "pronunciationFocus": "TH contrast: think/three/thank/thin vs. this/that/they/than",
       "objective": "Distinguish and practise soft /θ/ and buzzing /ð/ TH words in a lively sentence.",
       "teacherPrompt": {
-        "en": "Welcome to the Sound Studio! Listen closely: soft air for 'think, three, thank', and a gentle buzz for 'this, that, they, than'. Now say: I think that they are taller than three books!",
-        "hi": "साउंड स्टूडियो में स्वागत है! 'think, three, thank' में हल्की हवा और 'this, that, they, than' में हल्का कंपन! अब यह वाक्य बोलो।",
-        "mr": "साउंड स्टुडिओमध्ये स्वागत आहे! 'think, three, thank' मध्ये हलकी हवा आणि 'this, that, they, than' मध्ये हलका कंप! आता हे वाक्य बोल."
+        "en": "Listen to two TH sounds. Think, three and thank use soft air. This, that, they and than use a gentle voice buzz. Say with me: 'I think that they are helpful.' Now try your own sentence containing both TH sounds.",
+        "hi": "दो TH sounds सुनो। Think, three, thank में हवा; this, that, they, than में हल्की आवाज़। मेरे साथ बोलो: 'I think that they are helpful.' अब दोनों TH sounds वाले शब्दों से अपना वाक्य बोलो।",
+        "mr": "दोन TH sounds ऐक. Think, three, thank मध्ये हवा; this, that, they, than मध्ये हलका आवाज. माझ्याबरोबर बोल: 'I think that they are helpful.' आता दोन्ही TH sounds असलेल्या शब्दांनी वाक्य बोल."
       },
       "sentenceMode": "demo",
-      "sentenceTemplate": "I think that they are helpful and thank three friends.",
-      "demoSentence": "I think that they are helpful and thank three friends.",
+      "sentenceTemplate": "I think that they are helpful.",
+      "demoSentence": "I think that they are helpful.",
       "hints": [
         "Touch your tongue gently between your teeth for every TH sound.",
         "Try slowly: I think… that they… are helpful.",
@@ -695,7 +1152,18 @@
       ],
       "acceptance": {
         "minWords": 3,
-        "requiredAnyVocab": ["think", "three", "thank", "thin", "this", "that", "these", "those", "they", "than"],
+        "requiredAnyVocab": [
+          "think",
+          "three",
+          "thank",
+          "thin",
+          "this",
+          "that",
+          "these",
+          "those",
+          "they",
+          "than"
+        ],
         "preferredGrammar": [],
         "independent": false,
         "maxSentencesHint": 2
@@ -711,16 +1179,30 @@
       "scene": "pronunciation-studio",
       "mode": "listen_repeat",
       "turnProfile": "conversational",
-      "characters": ["riya", "kabir", "meera"],
-      "coreWords": ["friendly", "helpful", "honest", "funny", "curly"],
-      "extendedWords": ["creative", "polite", "talkative"],
+      "characters": [
+        "riya",
+        "kabir",
+        "meera"
+      ],
+      "coreWords": [
+        "friendly",
+        "helpful",
+        "honest",
+        "funny",
+        "curly"
+      ],
+      "extendedWords": [
+        "creative",
+        "polite",
+        "talkative"
+      ],
       "grammarTarget": "Natural stress & pacing in descriptive sentences",
       "pronunciationFocus": "Syllable stress: FRIEND-ly, HELP-ful, HON-est, cre-A-tive, po-LITE",
       "objective": "Highlight stressed syllables and speak a descriptive sentence with natural rhythm.",
       "teacherPrompt": {
-        "en": "Words have a musical beat! Tap the louder beat: FRIEND-ly, HELP-ful, cre-A-tive, po-LITE. Speak this sentence smoothly with natural rhythm!",
-        "hi": "शब्दों में एक लय होती है! ज़ोर वाला हिस्सा सुनो: FRIEND-ly, HELP-ful, cre-A-tive, po-LITE. इसे सहज लय में बोलो।",
-        "mr": "शब्दांमध्ये एक ताल असतो! ठळक भाग ऐक: FRIEND-ly, HELP-ful, cre-A-tive, po-LITE. सहज लयीत बोल."
+        "en": "Word stress means one part sounds a little stronger: FRIEND-ly, HELP-ful, cre-A-tive, po-LITE. Listen to the rhythm: 'My friendly classmate is helpful, polite and creative.' Say the sentence naturally at your own pace.",
+        "hi": "Word stress में एक हिस्सा थोड़ा ज़्यादा साफ़ सुनता है: FRIEND-ly, HELP-ful, cre-A-tive, po-LITE. सुनो: 'My friendly classmate is helpful, polite and creative.' अपने सहज अंदाज़ में बोलो।",
+        "mr": "Word stress म्हणजे एका भागावर थोडा जास्त जोर: FRIEND-ly, HELP-ful, cre-A-tive, po-LITE. ऐक: 'My friendly classmate is helpful, polite and creative.' सहज गतीने वाक्य बोल."
       },
       "sentenceMode": "demo",
       "sentenceTemplate": "My FRIEND-ly classmate is HELP-ful, po-LITE, and cre-A-tive.",
@@ -733,8 +1215,19 @@
       ],
       "acceptance": {
         "minWords": 4,
-        "requiredAnyVocab": ["friendly", "helpful", "honest", "funny", "curly", "creative", "polite", "talkative"],
-        "preferredGrammar": ["is"],
+        "requiredAnyVocab": [
+          "friendly",
+          "helpful",
+          "honest",
+          "funny",
+          "curly",
+          "creative",
+          "polite",
+          "talkative"
+        ],
+        "preferredGrammar": [
+          "is"
+        ],
         "independent": false,
         "maxSentencesHint": 2
       },
@@ -749,14 +1242,31 @@
       "scene": "discovery-garden",
       "mode": "roleplay",
       "turnProfile": "conversational",
-      "characters": ["aarav", "riya", "meera", "kabir", "anaya", "aditya"],
-      "coreWords": ["curly", "funny", "honest", "strong", "helpful", "shy"],
-      "extendedWords": ["creative", "polite"],
+      "characters": [
+        "aarav",
+        "riya",
+        "meera",
+        "kabir",
+        "anaya",
+        "aditya"
+      ],
+      "coreWords": [
+        "curly",
+        "funny",
+        "honest",
+        "strong",
+        "helpful",
+        "shy"
+      ],
+      "extendedWords": [
+        "creative",
+        "polite"
+      ],
       "grammarTarget": "Identifying & explaining clues in English",
       "pronunciationFocus": "Clear question & clue emphasis",
       "objective": "Identify the mystery character from clues and describe another character for Miss Julie to guess.",
       "teacherPrompt": {
-        "en": "Let's play Guess the Character! My mystery friend has curly hair, loves storybooks, and tells harmless jokes. Who is it, and why do you think so?",
+        "en": "Look at the six fictional classmates. My mystery friend has curly hair, loves storybooks, and tells harmless jokes. Who is it? Tell me why using because.",
         "hi": "चलो 'Guess the Character' खेलते हैं! मेरी दोस्त के घुँघराले बाल हैं, उसे किताबें पसंद हैं और वह चुटकुले सुनाती है। वह कौन है और क्यों?",
         "mr": "'Guess the Character' खेळूया! माझ्या मैत्रिणीचे कुरळे केस आहेत आणि ती मजेशीर गोष्टी सांगते. ती कोण आहे आणि का?"
       },
@@ -771,8 +1281,17 @@
       ],
       "acceptance": {
         "minWords": 4,
-        "requiredAnyVocab": ["riya", "curly", "funny", "story", "jokes", "because"],
-        "preferredGrammar": ["because"],
+        "requiredAnyVocab": [
+          "riya",
+          "curly",
+          "funny",
+          "story",
+          "jokes",
+          "because"
+        ],
+        "preferredGrammar": [
+          "because"
+        ],
         "independent": false,
         "maxSentencesHint": 3
       },
@@ -787,30 +1306,48 @@
       "scene": "campus-courtyard",
       "mode": "roleplay",
       "turnProfile": "multi-sentence",
-      "characters": ["anaya", "kabir"],
-      "coreWords": ["friendly", "kind", "helpful", "honest"],
-      "extendedWords": ["polite", "patient", "respectful"],
+      "characters": [
+        "anaya",
+        "kabir"
+      ],
+      "coreWords": [
+        "friendly",
+        "kind",
+        "helpful",
+        "honest"
+      ],
+      "extendedWords": [
+        "polite",
+        "patient",
+        "respectful"
+      ],
       "grammarTarget": "Asking & answering descriptive questions (3–5 sentences)",
       "pronunciationFocus": "Rising intonation on yes/no questions",
       "objective": "Role-play welcoming a fictional new classmate by answering questions and asking one back.",
       "teacherPrompt": {
-        "en": "Imagine I am asking about your new classmate Anaya. What is she like? Is she friendly? What does she enjoy doing? Tell me in three to five sentences!",
-        "hi": "मान लो मैं तुम्हारी नई सहपाठी अनाया के बारे में पूछ रही हूँ। वह कैसी है? क्या वह दोस्ताना है? तीन से पाँच वाक्यों में बताओ!",
-        "mr": "समज मी तुझ्या नवीन वर्गमैत्रिणीबद्दल — अनायाबद्दल — विचारत आहे. ती कशी आहे? तीन ते पाच वाक्यांत सांग!"
+        "en": "Imagine Anaya is a new classmate at Friendship Campus. In three to five English sentences, describe her qualities, say what she enjoys, and ask me one question about her.",
+        "hi": "कल्पना करो अनाया नई सहपाठी है। तीन से पाँच अंग्रेज़ी वाक्यों में उसकी खूबियाँ और पसंद बताओ और उसके बारे में एक सवाल पूछो।",
+        "mr": "समज अनाया नवीन वर्गमैत्रीण आहे. तीन ते पाच इंग्रजी वाक्यांत तिचे गुण व आवडी सांग आणि तिच्याबद्दल एक प्रश्न विचार."
       },
       "sentenceMode": "independent",
       "sentenceTemplate": "She is ___ and ___. She enjoys ___.",
       "demoSentence": "Anaya is honest, kind, and very friendly. She enjoys helping classmates and listening carefully. Is she in our group?",
-      "hints": [
-        "Answer two questions: What is she like? What does she enjoy doing?",
-        "Try: Anaya is ___ and ___. She likes ___.",
-        "Bonus: Ask me a question too, like 'Is she friendly?'",
-        "Keep talking naturally—brief pauses are totally fine!"
-      ],
+      "hints": [],
       "acceptance": {
         "minWords": 8,
-        "requiredAnyVocab": ["anaya", "friendly", "kind", "helpful", "honest", "polite", "patient", "respectful"],
-        "preferredGrammar": ["is"],
+        "requiredAnyVocab": [
+          "anaya",
+          "friendly",
+          "kind",
+          "helpful",
+          "honest",
+          "polite",
+          "patient",
+          "respectful"
+        ],
+        "preferredGrammar": [
+          "is"
+        ],
         "independent": true,
         "maxSentencesHint": 5
       },
@@ -825,16 +1362,29 @@
       "scene": "teamwork-library",
       "mode": "sentence",
       "turnProfile": "multi-sentence",
-      "characters": ["kabir", "aditya", "anaya"],
-      "coreWords": ["helpful", "funny", "honest", "strong"],
-      "extendedWords": ["generous", "caring", "hardworking"],
+      "characters": [
+        "kabir",
+        "aditya",
+        "anaya"
+      ],
+      "coreWords": [
+        "helpful",
+        "funny",
+        "honest",
+        "strong"
+      ],
+      "extendedWords": [
+        "generous",
+        "caring",
+        "hardworking"
+      ],
       "grammarTarget": "Supporting adjectives with 'because'",
       "pronunciationFocus": "Natural pause before 'because'",
       "objective": "Support descriptive adjectives with clear reasons using because.",
       "teacherPrompt": {
-        "en": "Great speakers give reasons! Tell me why a character has a quality, using 'because'. For example: 'She is helpful because she shares her books.'",
-        "hi": "अच्छे वक्ता कारण बताते हैं! 'because' लगाकर बताओ कि किसी पात्र में वह गुण क्यों है।",
-        "mr": "चांगले वक्ते कारण सांगतात! 'because' वापरून एखाद्या पात्रात तो गुण का आहे ते सांग."
+        "en": "Because connects a description to a reason. Listen: 'Kabir is helpful because he carries books.' Choose Anaya, Kabir or Aditya and explain a different good quality with because.",
+        "hi": "Because गुण और कारण को जोड़ता है। सुनो: 'Kabir is helpful because he carries books.' अनाया, कबीर या आदित्य का अलग गुण because से समझाओ।",
+        "mr": "Because गुण आणि कारण जोडतो. ऐक: 'Kabir is helpful because he carries books.' अनाया, कबीर किंवा आदित्यचा वेगळा गुण because वापरून समजाव."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "I think ___ is ___ because ___.",
@@ -847,8 +1397,21 @@
       ],
       "acceptance": {
         "minWords": 6,
-        "requiredAnyVocab": ["because", "helpful", "honest", "strong", "funny", "kind", "friendly", "generous", "caring", "hardworking"],
-        "preferredGrammar": ["because"],
+        "requiredAnyVocab": [
+          "because",
+          "helpful",
+          "honest",
+          "strong",
+          "funny",
+          "kind",
+          "friendly",
+          "generous",
+          "caring",
+          "hardworking"
+        ],
+        "preferredGrammar": [
+          "because"
+        ],
         "independent": false,
         "maxSentencesHint": 3
       },
@@ -863,16 +1426,30 @@
       "scene": "assessment-stage",
       "mode": "conversation",
       "turnProfile": "multi-sentence",
-      "characters": ["aarav", "meera"],
-      "coreWords": ["tall", "short", "kind", "friendly", "shy", "helpful"],
-      "extendedWords": ["creative", "quiet", "cheerful"],
+      "characters": [
+        "aarav",
+        "meera"
+      ],
+      "coreWords": [
+        "tall",
+        "short",
+        "kind",
+        "friendly",
+        "shy",
+        "helpful"
+      ],
+      "extendedWords": [
+        "creative",
+        "quiet",
+        "cheerful"
+      ],
       "grammarTarget": "Balanced comparison with both, and, but, than",
       "pronunciationFocus": "Contrast stress on names and comparatives",
       "objective": "Guide a balanced 4–6 sentence comparison of Aarav and Meera using both, and, but, and than.",
       "teacherPrompt": {
-        "en": "Let's compare Aarav and Meera side by side! Use 'both', 'and', 'but', and 'than' to build around six connected sentences about them.",
-        "hi": "चलो आरव और मीरा की तुलना साथ में करते हैं! 'both', 'and', 'but' और 'than' से करीब छह जुड़े हुए वाक्य बोलो।",
-        "mr": "चला आरव आणि मीराची एकत्र तुलना करूया! 'both', 'and', 'but' आणि 'than' वापरून सुमारे सहा वाक्ये बोल."
+        "en": "Let's build a six-sentence description. First describe Aarav, then Meera. Use both for a shared quality, but for a difference and than for a comparison. Finish with an interest or action. Try four to six connected sentences about them.",
+        "hi": "छह वाक्यों का वर्णन बनाओ। पहले आरव, फिर मीरा। समान गुण के लिए both, अंतर के लिए but और तुलना के लिए than. आखिर में पसंद या काम बताओ। चार से छह जुड़े वाक्य बोलो।",
+        "mr": "सहा वाक्यांचे वर्णन तयार करू. प्रथम आरव, मग मीरा. समान गुणासाठी both, फरकासाठी but आणि तुलनेसाठी than. शेवटी आवड किंवा कृती सांग. चार ते सहा जोडलेली वाक्ये बोल."
       },
       "sentenceMode": "guided",
       "sentenceTemplate": "Both Aarav and Meera are ___. Aarav is ___er than Meera, but Meera is ___.",
@@ -885,8 +1462,26 @@
       ],
       "acceptance": {
         "minWords": 14,
-        "requiredAnyVocab": ["aarav", "meera", "both", "than", "but", "tall", "short", "kind", "friendly", "shy", "creative", "quiet"],
-        "preferredGrammar": ["both", "but", "than", "and"],
+        "requiredAnyVocab": [
+          "aarav",
+          "meera",
+          "both",
+          "than",
+          "but",
+          "tall",
+          "short",
+          "kind",
+          "friendly",
+          "shy",
+          "creative",
+          "quiet"
+        ],
+        "preferredGrammar": [
+          "both",
+          "but",
+          "than",
+          "and"
+        ],
         "independent": false,
         "maxSentencesHint": 6
       },
@@ -901,9 +1496,24 @@
       "scene": "assessment-stage",
       "mode": "conversation",
       "turnProfile": "assessment",
-      "characters": ["riya", "aditya"],
-      "coreWords": ["curly", "funny", "strong", "friendly", "helpful", "kind"],
-      "extendedWords": ["talkative", "hardworking", "brave", "creative"],
+      "characters": [
+        "riya",
+        "aditya"
+      ],
+      "coreWords": [
+        "curly",
+        "funny",
+        "strong",
+        "friendly",
+        "helpful",
+        "kind"
+      ],
+      "extendedWords": [
+        "talkative",
+        "hardworking",
+        "brave",
+        "creative"
+      ],
       "grammarTarget": "Independent 6-sentence description & comparison",
       "pronunciationFocus": "Clear pacing, TH sounds, and word stress",
       "objective": "Independently describe and compare Riya and Aditya with minimal scaffolding.",
@@ -915,16 +1525,28 @@
       "sentenceMode": "independent",
       "sentenceTemplate": "",
       "demoSentence": null,
-      "hints": [
-        "No starter yet—tell me about Riya, Aditya, and how they compare.",
-        "You can mention hair, actions, qualities, and what makes each one special.",
-        "Try including 'both', 'because', and 'than'.",
-        "Aim for around six clear sentences—pause naturally whenever you need."
-      ],
+      "hints": [],
       "acceptance": {
         "minWords": 18,
-        "requiredAnyVocab": ["riya", "aditya", "curly", "funny", "strong", "helpful", "friendly", "kind", "hardworking", "talkative", "creative"],
-        "preferredGrammar": ["than", "and", "but", "because"],
+        "requiredAnyVocab": [
+          "riya",
+          "aditya",
+          "curly",
+          "funny",
+          "strong",
+          "helpful",
+          "friendly",
+          "kind",
+          "hardworking",
+          "talkative",
+          "creative"
+        ],
+        "preferredGrammar": [
+          "than",
+          "and",
+          "but",
+          "because"
+        ],
         "independent": true,
         "maxSentencesHint": 6
       },
@@ -939,9 +1561,28 @@
       "scene": "assessment-stage",
       "mode": "assessment",
       "turnProfile": "assessment",
-      "characters": ["aarav", "riya"],
-      "coreWords": ["tall", "short", "kind", "funny", "honest", "strong", "shy", "curly", "friendly", "helpful"],
-      "extendedWords": ["creative", "patient", "polite", "cheerful"],
+      "characters": [
+        "aarav",
+        "riya"
+      ],
+      "coreWords": [
+        "tall",
+        "short",
+        "kind",
+        "funny",
+        "honest",
+        "strong",
+        "shy",
+        "curly",
+        "friendly",
+        "helpful"
+      ],
+      "extendedWords": [
+        "creative",
+        "patient",
+        "polite",
+        "cheerful"
+      ],
       "grammarTarget": "Full A2 descriptive & comparative rubric (6 sentences)",
       "pronunciationFocus": "TH sounds and word stress (audio scorer required for verified score)",
       "objective": "Complete the final 6-sentence description & comparison of Aarav and Riya and review the 4-part rubric.",
@@ -956,8 +1597,27 @@
       "hints": [],
       "acceptance": {
         "minWords": 20,
-        "requiredAnyVocab": ["tall", "short", "kind", "funny", "honest", "strong", "shy", "curly", "friendly", "helpful"],
-        "preferredGrammar": ["is", "has", "than", "and", "but", "both", "because"],
+        "requiredAnyVocab": [
+          "tall",
+          "short",
+          "kind",
+          "funny",
+          "honest",
+          "strong",
+          "shy",
+          "curly",
+          "friendly",
+          "helpful"
+        ],
+        "preferredGrammar": [
+          "is",
+          "has",
+          "than",
+          "and",
+          "but",
+          "both",
+          "because"
+        ],
         "independent": true,
         "maxSentencesHint": 6
       },

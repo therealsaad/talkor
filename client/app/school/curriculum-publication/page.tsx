@@ -15,44 +15,39 @@ import {
   Archive,
 } from 'lucide-react'
 
-import { apiClient } from '@/lib/api-client'
+import { gradeLevelMapService, type GradeLevelMap } from '@/services/grade-level-map'
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
 import styles from './publication.module.css'
 
-type ReadinessLevel = {
-  id: string
-  number: number
-  title: string
-  curriculumVersion: string
-  status: 'active' | 'draft'
-  availability: 'PUBLISHED' | 'UPCOMING' | 'ARCHIVED'
-  databasePublished: boolean
-  contentReady: boolean
-  totalLessons: number
-  activeLessons: number
-  activeActivities: number
-  issues: string[]
-}
-
-type ReadinessReport = {
-  grade: number
-  readOnly: boolean
-  curriculumClass: {
-    id: string
-    name: string
-    status: string
-  } | null
-  summary: {
-    total: number
-    published: number
-    upcoming: number
-    archived: number
-    draft: number
-    needsReview: number
+function readiness(map: GradeLevelMap) {
+  const levels = map.levels.map(level => {
+    const active = level.lessons.filter(lesson => lesson.status === 'active' && !lesson.placeholder)
+    const activeActivities = active.reduce((sum, lesson) => sum + (lesson.activeCount ?? 0), 0)
+    const issues: string[] = []
+    if (level.publication === 'PUBLISHED') {
+      if (map.classStatus !== 'active') issues.push('Class is not active.')
+      if (level.status === 'DRAFT') issues.push('Level is still a draft.')
+      if (!active.length) issues.push('No active lessons.')
+      else if (!activeActivities) issues.push('No active activities. Check teaching-only release rules.')
+    }
+    const databasePublished = level.status === 'PUBLISHED' && !issues.length
+    return {
+      id: level.address, number: level.level, title: level.actualTitle || level.plannedTitle,
+      curriculumVersion: level.version || 'Planned', activeLessons: active.length, activeActivities,
+      availability: level.publication === 'PUBLISHED' && !databasePublished ? 'INCOMPLETE' : level.publication,
+      databasePublished, issues,
+    }
+  })
+  return {
+    name: map.name, levels,
+    summary: {
+      total: levels.length,
+      published: levels.filter(level => level.databasePublished).length,
+      upcoming: levels.filter(level => level.availability === 'UPCOMING').length,
+      needsReview: levels.filter(level => level.issues.length).length,
+    },
   }
-  levels: ReadinessLevel[]
-  note?: string
 }
 
 export default function CurriculumPublicationPage() {
@@ -60,7 +55,7 @@ export default function CurriculumPublicationPage() {
 
   const [grade, setGrade] = useState(1)
   const [refresh, setRefresh] = useState(0)
-  const [report, setReport] = useState<ReadinessReport | null>(null)
+  const [report, setReport] = useState<ReturnType<typeof readiness> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -71,11 +66,9 @@ export default function CurriculumPublicationPage() {
     setError('')
     setReport(null)
 
-    apiClient<ReadinessReport>(
-      `/analytics/curriculum-readiness/grades/${grade}`
-    )
+    gradeLevelMapService.grade(grade)
       .then(result => {
-        if (active) setReport(result)
+        if (active) setReport(readiness(result))
       })
       .catch((err: unknown) => {
         if (active) {
@@ -203,12 +196,12 @@ export default function CurriculumPublicationPage() {
             <div className={styles.sectionHeading}>
               <div>
                 <h2>
-                  {report.curriculumClass?.name ??
+                  {report.name ??
                     (grade === 0 ? 'Kindergarten' : `Class ${grade}`)}
                   {' '}— Level Overview
                 </h2>
                 <p>
-                  Live MongoDB records.
+                  Curriculum map and current database records.
                   Draft, upcoming and archived levels are
                   not treated as completed student work.
                 </p>
@@ -273,12 +266,12 @@ export default function CurriculumPublicationPage() {
                           <p key={i}>{issue}</p>
                         ))}
                       </div>
-                    ) : (
+                    ) : level.databasePublished ? (
                       <div className={styles.ready}>
                         <CheckCircle2 size={16} />
                         Basic content checks passed
                       </div>
-                    )}
+                    ) : null}
                   </article>
                 ))}
               </div>

@@ -24,6 +24,7 @@ const navItems: NavItem[] = [
   { href: '/school/curriculum', label: 'Curriculum Explorer', icon: Layers3 },
   { href: '/school/teachers', label: 'Teachers', icon: BookOpen, adminOnly: true },
   { href: '/school/reports', label: 'Learning Progress', teacherLabel: 'Learning Progress', icon: BarChart3 },
+  { href: '/school/report-studio', label: 'A4 Report Studio', icon: FileText },
   { href: '/school/calendar', label: 'Academic Calendar', icon: CalendarDays, adminOnly: true },
   { href: '/school/settings', label: 'Settings', teacherLabel: 'My Account', icon: Settings },
 ]
@@ -53,6 +54,16 @@ export function SchoolShell({
   const name = session?.user?.name || (isTeacher ? 'Teacher' : 'School Administrator')
   const school = session?.school?.name || 'Talkora School'
   const roleLabel = isTeacher ? 'Teacher' : 'School Admin'
+
+  async function handleLogout() {
+    await logout()
+    router.replace(isTeacher ? '/login/teacher' : '/login/school')
+  }
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setMenu(false); setAi(false) } }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [])
 
   async function askAssistant(message: string) {
     if (!message.trim() || assistantBusy) return
@@ -84,6 +95,7 @@ export function SchoolShell({
         { href: '/school/resource-library', label: 'Resource Library', icon: Library },
         { href: '/school/classroom-attendance', label: 'Classroom Attendance', icon: CalendarCheck },
         { href: '/school/reports', label: 'Learning Progress', icon: BarChart3 },
+        { href: '/school/report-studio', label: 'A4 Report Studio', icon: FileText },
         { href: '/school/assignments', label: 'Assignments & Homework', icon: FileText },
         { href: '/school/assessments', label: 'Assessments & Tests', icon: ClipboardList },
         { href: '/school/student-learning-insights', label: 'Student Learning Insights', icon: BrainCircuit },
@@ -171,10 +183,7 @@ export function SchoolShell({
           <button
             aria-label="Log out"
             title="Log out of Talkora"
-            onClick={async () => {
-              await logout()
-              router.replace(isTeacher ? '/login/teacher' : '/login/school')
-            }}
+            onClick={handleLogout}
           >
             <LogOut />
           </button>
@@ -206,6 +215,7 @@ export function SchoolShell({
               <small style={{ fontSize: 11, color: '#64748b' }}>{school} · {roleLabel}</small>
             </div>
           </div>
+          <button className="educator-topbar-logout" type="button" aria-label="Sign out" title="Sign out" onClick={handleLogout}><LogOut size={19} /></button>
         </header>
 
         <main className={`educator-workspace${workspaceClassName ? ` ${workspaceClassName}` : ''}`}>
