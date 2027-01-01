@@ -1,6 +1,6 @@
 # Class 5 Level 2 — Health and the Doctor
 
-The shared staff/student classroom uses the 16 canonical session identifiers and 4 required turns per session (Observe, Understand, Practise, Speak). All conversations are fictional English-language practice, not medical advice. English, Hindi and Marathi coaching are reviewed curriculum text. The server gates recording by actual Azure playback; Sarvam recognizes speech. No text response or recording duration constitutes evidence of acoustic pronunciation or fluency.
+The shared staff/student classroom uses the 16 canonical session identifiers and 4 required turns per session (Observe, Understand, Practise, Speak). All conversations are fictional English-language practice, not medical advice. Learners can ask for reviewed vocabulary meanings, repeat the question, or request a Hindi/Marathi/English explanation without losing their place; independent speaking never reveals the answer. Progression follows the reviewed prompts rather than generated medical content. English, Hindi and Marathi coaching are reviewed curriculum text. The server gates recording by actual Azure playback; Sarvam recognizes speech. No text response or recording duration constitutes evidence of acoustic pronunciation or fluency.
 
 ## Release controls
 

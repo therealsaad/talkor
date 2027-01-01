@@ -1,7 +1,7 @@
 import {Router} from 'express'
 import {z} from 'zod'
 import {HEALTH_DOCTOR_DATA,HEALTH_DOCTOR_LEVEL_ID,HEALTH_DOCTOR_REVISION,evaluateHealthDoctorDeterministic,getHealthDoctorListeningBudget,getHealthDoctorSession,isHealthAnswerHidden,type HealthDoctorLocale,type HealthDoctorSession,type HealthDoctorTurnProfile} from '../curriculum/spoken-v2/health-and-doctor'
-import {HEALTH_ASSESSMENT_STAGE,HEALTH_TOTAL_STAGES,healthPracticeStep,healthStageTopics,healthCheckPractice,healthPracticeMessage} from '../curriculum/spoken-v2/health-and-doctor-practice-steps'
+import {HEALTH_ASSESSMENT_STAGE,HEALTH_TOTAL_STAGES,healthPracticeStep,healthStageTopics,healthCheckPractice,healthPracticeMessage,healthClarification} from '../curriculum/spoken-v2/health-and-doctor-practice-steps'
 import {healthDoctorPractice} from '../services/health-doctor-practice'
 import {issueTeacherContext,readTeacherContext,type TeacherContextScope} from '../services/teacher-turn-context'
 import {recordSpokenReportEvent} from '../services/spoken-report-event'
@@ -145,6 +145,12 @@ export function createHealthDoctorRouter(audience:'staff'|'student'='staff'){
   }))
   async function finishTurn(actor:Actor,session:HealthDoctorSession,mode:'learning'|'replay',scope:TeacherContextScope,stage:number,attempts:number,transcript:string,locale:HealthDoctorLocale,signal:AbortSignal,inputMode?:'text-accessible'){
     const sessionId=session.id
+    const help=healthClarification(session,stage,transcript,locale)
+    if(help){
+      const audio=await speak(help.message,help.locale,signal)
+      return {...audio,transcript,heard:true,message:help.message,stage,retry:true,advance:false,verdict:'clarification',decisionSource:'CURRICULUM_SUPPORT',
+        teacherContext:issue(scope,sessionId,stage,attempts),ticket:issue(scope,sessionId,0,0),failedAttempts:attempts,listeningBudget:budget(session,stage),inputMode,language:spokenLanguage(help.locale)}
+    }
     if(stage<HEALTH_ASSESSMENT_STAGE){
       const accepted=healthCheckPractice(session,stage,transcript),nextStage=accepted?stage+1:stage
       const failedAttempts=accepted?0:attempts+1,retry=accepted||failedAttempts<4

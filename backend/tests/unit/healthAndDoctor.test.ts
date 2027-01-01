@@ -10,7 +10,7 @@ import {
   getHealthDoctorSession,
 } from '../../src/curriculum/spoken-v2/health-and-doctor'
 
-import { healthPracticeStep, healthCheckPractice, HEALTH_TOTAL_STAGES } from '../../src/curriculum/spoken-v2/health-and-doctor-practice-steps'
+import { healthPracticeStep, healthCheckPractice, healthClarification, healthPracticeMessage, HEALTH_TOTAL_STAGES } from '../../src/curriculum/spoken-v2/health-and-doctor-practice-steps'
 
 const answers = [
 ['Nurse Kavya', 'patient', 'Dr Arjun is a doctor.', 'A doctor helps a patient.'],
@@ -62,6 +62,17 @@ describe('Class 5 Level 2 — Health and the Doctor curriculum & evaluator', () 
       expect(final.rubric.fluency.score).toBeNull()
       expect(final.rubric.pronunciation.score).toBeNull()
     }
+  })
+
+  test('responds to contextual vocabulary and language clarification without exposing assessment answers', () => {
+    const session=HEALTH_DOCTOR_DATA.sessions[0]
+    expect(healthClarification(session,0,'What does patient mean?','en')?.message).toContain('patient')
+    expect(healthClarification(session,0,'Explain in Marathi','en')?.locale).toBe('mr')
+    expect(healthClarification(session,0,'Explain in Hindi','en')?.locale).toBe('hi')
+    expect(healthClarification(session,3,'What does patient mean?','en')).toBeNull()
+    expect(healthClarification(session,0,'What does prescription mean?','en')).toBeNull()
+    expect(healthClarification(session,0,'What medicine should I take?','en')).toBeNull()
+    expect(healthPracticeMessage(session,2,false,'en','doctor')).toContain('You used doctor')
   })
 
   test('rejects unrelated and list-only final answers', () => {

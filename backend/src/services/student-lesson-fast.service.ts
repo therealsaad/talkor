@@ -332,7 +332,8 @@ export const StudentLessonFastService = {
         }
       }
     }
-    if (student.grade === 5 && level.number === 2) {
+    if (student.grade === 5 && level.number === 2 &&
+        (level.title === 'Health and the Doctor' || requested.lesson.settings?.experienceId === HEALTH_DOCTOR_LEVEL_ID)) {
       const release = await publishedHealthDoctorForStudent(studentId, student.schoolId.toString())
       if (!release || String(requested.lesson._id) !== String(release.lessonId)) {
         throw ApiError.activityUnavailable('The certified Health and the Doctor classroom is not yet available to this student')
