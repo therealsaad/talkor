@@ -30,6 +30,8 @@ import { COLOURS_LEVEL } from '../curriculum/spoken-v2/colours-authoring'
 import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent, requiresClass4LikesRelease } from './likes-practice'
 import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_TOTAL_SESSIONS } from './describing-people-practice'
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
+import { hasCompletedHealthDoctor, isHealthDoctorPublishedInDb, publishedHealthDoctorForStudent, HEALTH_DOCTOR_TOTAL_SESSIONS } from './health-doctor-practice'
+import { HEALTH_DOCTOR_LEVEL_ID } from '../curriculum/spoken-v2/health-and-doctor'
 import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
 import { publishedHelloForStudent,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
 import greetingsTurns from '../curriculum/spoken-v2/greetings-turns.json'
@@ -165,6 +167,8 @@ export const StudentCurriculumService = {
     // Only the Class 4 spoken/legacy Level 1 is held until the approved Likes release exists.
     const likesUnavailable = student.grade === 4 && !likesRelease
     const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
+    const healthDoctorPublished = student.grade===5 ? await isHealthDoctorPublishedInDb(curriculumClass._id) : null
+    const healthDoctor = student.grade===5 ? await publishedHealthDoctorForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
     const helloPractice = hello?await helloPracticeState(studentId,hello):null
     const journey=hello?await spokenClass1Journey(studentId,hello,String(student.schoolId)):null
@@ -173,7 +177,13 @@ export const StudentCurriculumService = {
       ? preferClass1FirstDayLesson(lessonCandidates)
       : story ? lessonCandidates.filter(l=>story.lessonId.equals(l._id) || directions?.lessonId.equals(l._id))
       : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id) || (!likes.levelId.equals(lesson.levelId) && approvedClassFourActivity(lesson.settings)))
-      : lessonCandidates.filter(lesson=>lesson.settings?.experienceId===COLOURS_LEVEL?String(lesson._id)===colours?.lessonId:!lesson.settings?.spokenV2Release || (hello&&String(lesson._id)===String(hello.lessonId)))
+      : lessonCandidates.filter(lesson=>
+          lesson.settings?.experienceId===COLOURS_LEVEL
+            ? String(lesson._id)===colours?.lessonId
+            : !lesson.settings?.spokenV2Release
+              || (hello&&String(lesson._id)===String(hello.lessonId))
+              || (healthDoctorPublished&&String(lesson._id)===String(healthDoctorPublished.lessonId))
+        )
 
     /* =====================================================
        ACTIVITIES
@@ -422,7 +432,10 @@ export const StudentCurriculumService = {
           const describingPeopleUnit = !!describingPeople && unit.number===1
           const describingPeopleCursor = describingPeople && progress.describingPeoplePractice?.lessonId?.equals(describingPeople.lessonId) ? progress.describingPeoplePractice.cursor : 0
           const describingPeopleComplete = describingPeople ? hasCompletedDescribingPeople(progress, describingPeople) : false
-          const completionPercent = directionsUnit ? Math.round(directionsCursor*100/directionsEnd) : storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+          const healthDoctorUnit = student.grade === 5 && unit.number === 2 && !!healthDoctorPublished
+          const healthDoctorCursor = healthDoctorPublished && progress.healthDoctorPractice?.lessonId?.equals(healthDoctorPublished.lessonId) ? progress.healthDoctorPractice.cursor : 0
+          const healthDoctorComplete = healthDoctorPublished ? hasCompletedHealthDoctor(progress, healthDoctorPublished) : false
+          const completionPercent = directionsUnit ? Math.round(directionsCursor*100/directionsEnd) : storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : healthDoctorUnit ? (healthDoctorComplete ? 100 : describingPeopleComplete ? Math.round(healthDoctorCursor*100/HEALTH_DOCTOR_TOTAL_SESSIONS) : 0) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
             student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
@@ -460,6 +473,15 @@ export const StudentCurriculumService = {
             status='CURRENT'
           } else if (describingPeopleUnit) {
             status = describingPeopleComplete ? 'COMPLETED' : 'CURRENT'
+          } else if (healthDoctorUnit) {
+            // Level 2 automatically unlocks once Level 1 is genuinely completed in MongoDB.
+            status = !describingPeopleComplete
+              ? 'LOCKED'
+              : healthDoctorComplete
+                ? 'COMPLETED'
+                : healthDoctor
+                  ? 'CURRENT'
+                  : 'LOCKED'
           } else if (describingPeople && !describingPeopleUnit) {
             status = unit.availability === 'PUBLISHED' && describingPeopleComplete ? 'LOCKED' : 'UPCOMING'
           } else if (likes && !likesUnit && (!hasCompletedLikes(progress,likes) || !unitLessons.length || !units.some(prior=>prior.number===unit.number-1 &&
@@ -580,7 +602,7 @@ export const StudentCurriculumService = {
 
             ...(directions && (storyUnit || directionsUnit) ? {teachingSaved:storyUnit || directionsCursor===directionsEnd} : {}),
             curriculumVersion:
-              directionsUnit?directionsId:storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
+              directionsUnit?directionsId:storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:healthDoctorUnit?HEALTH_DOCTOR_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
 
             availability:
               hello&&!helloUnit&&!coloursUnit?'UPCOMING' as const:unit.availability,

@@ -1,0 +1,918 @@
+{
+  "1": [
+    {
+      "prompt": {
+        "en": "Welcome to the imaginary clinic. Nurse Kavya welcomes visitors; Dr. Arjun is the doctor. Who welcomes the visitors?",
+        "hi": "काल्पनिक क्लिनिक में स्वागत है। नर्स काव्या आने वालों का स्वागत करती हैं। कौन स्वागत करता है?",
+        "mr": "काल्पनिक दवाखान्यात स्वागत. नर्स काव्या येणाऱ्यांचे स्वागत करतात. कोण स्वागत करते?"
+      },
+      "allOf": [
+        [
+          "nurse",
+          "kavya"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "A patient is a person who visits a doctor for care. What do we call that person?",
+        "hi": "इलाज के लिए डॉक्टर से मिलने वाले व्यक्ति को patient कहते हैं। वह कौन है?",
+        "mr": "डॉक्टरांकडे उपचारासाठी आलेल्या व्यक्तीला patient म्हणतात. ती व्यक्ती कोण?"
+      },
+      "allOf": [
+        [
+          "patient"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Say a complete sentence introducing Dr. Arjun and what he does at the clinic.",
+        "hi": "डॉ. अर्जुन का परिचय देने वाला पूरा अंग्रेज़ी वाक्य बोलो।",
+        "mr": "डॉ. अर्जुन यांची ओळख करून देणारे पूर्ण इंग्रजी वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "doctor",
+          "dr arjun",
+          "arjun"
+        ],
+        [
+          "is",
+          "helps",
+          "works",
+          "cares",
+          "listens"
+        ]
+      ],
+      "minWords": 4
+    }
+  ],
+  "2": [
+    {
+      "prompt": {
+        "en": "In our story, Kabir coughs. A cough is a sudden sound from the throat. Which English word did you hear?",
+        "hi": "कहानी में कबीर खाँसता है। गले से निकलने वाली आवाज़ को cough कहते हैं। कौन-सा शब्द सुना?",
+        "mr": "कथेत कबीर खोकतो. घशातून येणाऱ्या आवाजाला cough म्हणतात. कोणता शब्द ऐकला?"
+      },
+      "allOf": [
+        [
+          "cough",
+          "coughs",
+          "coughing"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Riya's fictional head hurts. A headache is pain in the head. Tell Nurse Kavya the English word.",
+        "hi": "काल्पनिक रिया के सिर में दर्द है। उसका अंग्रेज़ी शब्द क्या है?",
+        "mr": "काल्पनिक रियाचे डोके दुखते. त्यासाठी इंग्रजी शब्द कोणता?"
+      },
+      "allOf": [
+        [
+          "headache"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Compare the story characters: Riya has a headache and Kabir has a cough. Describe both using has.",
+        "hi": "रिया को headache और कबीर को cough है। has से दोनों का वर्णन करो।",
+        "mr": "रियाला headache आणि कबीरला cough आहे. has वापरून दोघांचे वर्णन कर."
+      },
+      "allOf": [
+        [
+          "riya"
+        ],
+        [
+          "kabir"
+        ],
+        [
+          "has"
+        ],
+        [
+          "headache"
+        ],
+        [
+          "cough"
+        ]
+      ],
+      "minWords": 7
+    }
+  ],
+  "3": [
+    {
+      "prompt": {
+        "en": "Kabir feels tired in the story. Is tired a feeling or a place?",
+        "hi": "कहानी में कबीर थका है। tired भावना है या जगह?",
+        "mr": "कथेत कबीर थकला आहे. tired ही भावना आहे की जागा?"
+      },
+      "allOf": [
+        [
+          "feeling",
+          "feelings"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Practise the story's grammar: I feel tired, and he feels tired. Describe Kabir using feels.",
+        "hi": "I feel tired और he feels tired सुनो। feels से कबीर का वर्णन करो।",
+        "mr": "I feel tired आणि he feels tired ऐक. feels वापरून कबीरचे वर्णन कर."
+      },
+      "allOf": [
+        [
+          "kabir feels",
+          "he feels"
+        ],
+        [
+          "tired",
+          "unwell"
+        ]
+      ],
+      "minWords": 3
+    },
+    {
+      "prompt": {
+        "en": "Nurse Kavya asks how Kabir feels. Speak as the fictional character; greet her and use I feel.",
+        "hi": "नर्स काव्या पूछती हैं कबीर कैसा महसूस करता है। काल्पनिक किरदार की तरह अभिवादन करो और I feel बोलो।",
+        "mr": "नर्स काव्या कबीरला कसे वाटते विचारतात. काल्पनिक पात्र म्हणून अभिवादन कर आणि I feel वापर."
+      },
+      "allOf": [
+        [
+          "hello",
+          "good morning",
+          "good afternoon"
+        ],
+        [
+          "i feel"
+        ],
+        [
+          "tired",
+          "unwell",
+          "warm"
+        ]
+      ],
+      "minWords": 5
+    }
+  ],
+  "4": [
+    {
+      "prompt": {
+        "en": "We use have for symptoms, not am. Which verb fits: I ___ a cough?",
+        "hi": "लक्षण के साथ have कहते हैं, am नहीं। I ___ a cough में कौन-सी क्रिया?",
+        "mr": "लक्षणासाठी have वापरतो, am नाही. I ___ a cough मध्ये कोणते क्रियापद?"
+      },
+      "allOf": [
+        [
+          "have"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "In the story, Riya has a headache. Report this in a whole sentence using she or Riya.",
+        "hi": "कहानी में रिया को headache है। she या Riya से पूरा वाक्य बोलो।",
+        "mr": "कथेत रियाला headache आहे. she किंवा Riya वापरून पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "riya has",
+          "she has"
+        ],
+        [
+          "headache"
+        ]
+      ],
+      "minWords": 4
+    },
+    {
+      "prompt": {
+        "en": "Pretend you are Riya in our story. Tell the fictional doctor about a cough using I have.",
+        "hi": "कहानी में रिया बनकर काल्पनिक डॉक्टर को cough के बारे में I have से बताओ।",
+        "mr": "कथेत रिया बनून काल्पनिक डॉक्टरला cough बद्दल I have वापरून सांग."
+      },
+      "allOf": [
+        [
+          "i have"
+        ],
+        [
+          "cough"
+        ]
+      ],
+      "minWords": 4
+    }
+  ],
+  "5": [
+    {
+      "prompt": {
+        "en": "A polite question often starts with Do you. What two words begin Do you have a cough?",
+        "hi": "विनम्र सवाल Do you से शुरू हो सकता है। Do you have a cough के पहले दो शब्द क्या हैं?",
+        "mr": "नम्र प्रश्न Do you ने सुरू होतो. Do you have a cough चे पहिले दोन शब्द कोणते?"
+      },
+      "allOf": [
+        [
+          "do you"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Dr. Arjun wants to ask Aditya about pain. Form a polite question with Where.",
+        "hi": "डॉ. अर्जुन आदित्य से दर्द के बारे में पूछना चाहते हैं। Where से विनम्र प्रश्न बनाओ।",
+        "mr": "डॉ. अर्जुन आदित्यला वेदनेबद्दल विचारतात. Where ने नम्र प्रश्न बनव."
+      },
+      "allOf": [
+        [
+          "where"
+        ],
+        [
+          "pain",
+          "hurt"
+        ],
+        [
+          "is",
+          "does",
+          "do"
+        ]
+      ],
+      "minWords": 4
+    },
+    {
+      "prompt": {
+        "en": "Now ask a different fictional patient about a cough with Do you have.",
+        "hi": "अब दूसरे काल्पनिक रोगी से cough के बारे में Do you have से पूछो।",
+        "mr": "आता दुसऱ्या काल्पनिक रुग्णाला cough बद्दल Do you have ने विचार."
+      },
+      "allOf": [
+        [
+          "do you have"
+        ],
+        [
+          "cough"
+        ]
+      ],
+      "minWords": 5
+    }
+  ],
+  "6": [
+    {
+      "prompt": {
+        "en": "Dr. Arjun asks when the imaginary cough began. Yesterday means the day before today. Which word means the previous day?",
+        "hi": "डॉ. अर्जुन काल्पनिक cough कब शुरू हुई पूछते हैं। बीते दिन को क्या कहेंगे?",
+        "mr": "डॉ. अर्जुन काल्पनिक cough कधी सुरू झाला विचारतात. कालच्या दिवसासाठी इंग्रजी शब्द?"
+      },
+      "allOf": [
+        [
+          "yesterday"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Riya's fictional cough began yesterday. Answer when it began in a complete sentence.",
+        "hi": "काल्पनिक रिया की cough कल शुरू हुई। पूरा वाक्य बोलो।",
+        "mr": "काल्पनिक रियाचा cough काल सुरू झाला. पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "cough"
+        ],
+        [
+          "started",
+          "began",
+          "since",
+          "had"
+        ],
+        [
+          "yesterday"
+        ]
+      ],
+      "minWords": 4
+    },
+    {
+      "prompt": {
+        "en": "The doctor asks the fictional Riya, Do you also have a fever? Give a polite yes or no answer with a complete sentence.",
+        "hi": "डॉक्टर काल्पनिक रिया से पूछते हैं, Do you also have a fever? yes या no में पूरा जवाब दो।",
+        "mr": "डॉक्टर काल्पनिक रियाला विचारतात, Do you also have a fever? yes किंवा no ने पूर्ण उत्तर दे."
+      },
+      "allOf": [
+        [
+          "yes",
+          "no"
+        ],
+        [
+          "i have",
+          "i do",
+          "i don't",
+          "i do not",
+          "i haven't"
+        ],
+        [
+          "fever",
+          "yes i do",
+          "no i don't",
+          "no i do not"
+        ]
+      ],
+      "minWords": 4
+    }
+  ],
+  "7": [
+    {
+      "prompt": {
+        "en": "This is language practice, not medical care. Should is a word for a suggestion. Which word makes a suggestion?",
+        "hi": "यह भाषा अभ्यास है, इलाज नहीं। सुझाव के लिए should कहते हैं। कौन-सा शब्द सुझाव देता है?",
+        "mr": "हा भाषा सराव आहे, उपचार नाही. सूचना देण्यासाठी should वापरतो. कोणता शब्द?"
+      },
+      "allOf": [
+        [
+          "should"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "A fictional student needs help. Who should the student tell: a trusted adult or a stranger?",
+        "hi": "काल्पनिक छात्र को मदद चाहिए। किसे बताए: भरोसेमंद वयस्क या अजनबी?",
+        "mr": "काल्पनिक विद्यार्थ्याला मदत हवी. कोणाला सांगावे: विश्वासू मोठ्या व्यक्तीला की अनोळखी व्यक्तीला?"
+      },
+      "allOf": [
+        [
+          "trusted adult",
+          "adult",
+          "parent",
+          "teacher"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Use You should to tell a story character to speak to a trusted adult. Do not suggest treatment.",
+        "hi": "You should से कहानी के पात्र को भरोसेमंद बड़े से बात करने को कहो। इलाज मत सुझाओ।",
+        "mr": "You should वापरून पात्राला विश्वासू मोठ्या व्यक्तीशी बोलायला सांग. उपचार सुचवू नको."
+      },
+      "allOf": [
+        [
+          "you should"
+        ],
+        [
+          "tell",
+          "ask",
+          "talk",
+          "speak"
+        ],
+        [
+          "adult",
+          "parent",
+          "teacher",
+          "doctor"
+        ]
+      ],
+      "minWords": 5
+    }
+  ],
+  "8": [
+    {
+      "prompt": {
+        "en": "In this story, Kabir washes his hands before lunch. What everyday action is he doing?",
+        "hi": "कहानी में कबीर खाने से पहले हाथ धोता है। वह क्या कर रहा है?",
+        "mr": "कथेत कबीर जेवणाआधी हात धुतो. तो काय करत आहे?"
+      },
+      "allOf": [
+        [
+          "wash",
+          "washes",
+          "washing"
+        ],
+        [
+          "hands"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Because links an action to a reason. Which linking word explains why?",
+        "hi": "Because कारण जोड़ता है। क्यों बताने वाला शब्द कौन-सा है?",
+        "mr": "Because कारण जोडतो. का हे सांगणारा शब्द कोणता?"
+      },
+      "allOf": [
+        [
+          "because"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Give a complete fictional sentence about handwashing with because and cleanliness.",
+        "hi": "हाथ धोने पर because और सफाई वाला पूरा अंग्रेज़ी वाक्य बोलो।",
+        "mr": "हात धुण्याविषयी because आणि स्वच्छतेसह पूर्ण इंग्रजी वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "wash",
+          "washes",
+          "washing"
+        ],
+        [
+          "hands"
+        ],
+        [
+          "because"
+        ],
+        [
+          "clean",
+          "cleanliness",
+          "germs"
+        ]
+      ],
+      "minWords": 6
+    }
+  ],
+  "9": [
+    {
+      "prompt": {
+        "en": "Listen to patient and pain. They begin with P. Say both words.",
+        "hi": "patient और pain सुनो। दोनों P से शुरू होते हैं। दोनों बोलो।",
+        "mr": "patient आणि pain ऐक. दोन्ही P ने सुरू होतात. दोन्ही म्हण."
+      },
+      "allOf": [
+        [
+          "patient"
+        ],
+        [
+          "pain"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Listen to prescription and please. Repeat both; your natural accent is welcome.",
+        "hi": "prescription और please सुनो। अपना स्वाभाविक उच्चारण रखते हुए दोनों बोलो।",
+        "mr": "prescription आणि please ऐक. नैसर्गिक उच्चारात दोन्ही म्हण."
+      },
+      "allOf": [
+        [
+          "prescription"
+        ],
+        [
+          "please"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Practise the phrase: Please help the patient. Say the whole phrase.",
+        "hi": "Please help the patient पूरा वाक्य बोलो।",
+        "mr": "Please help the patient हे पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "please"
+        ],
+        [
+          "help"
+        ],
+        [
+          "patient"
+        ]
+      ],
+      "minWords": 4
+    }
+  ],
+  "10": [
+    {
+      "prompt": {
+        "en": "Listen to take and rest. Notice their T sounds, then repeat both.",
+        "hi": "take और rest में T की आवाज़ सुनो, दोनों बोलो।",
+        "mr": "take आणि rest मधील T आवाज ऐक, दोन्ही म्हण."
+      },
+      "allOf": [
+        [
+          "take"
+        ],
+        [
+          "rest"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Listen to cough and clinic. Repeat both K-sound words.",
+        "hi": "cough और clinic सुनो। K की आवाज़ वाले दोनों शब्द बोलो।",
+        "mr": "cough आणि clinic ऐक. K आवाजाचे दोन्ही शब्द म्हण."
+      },
+      "allOf": [
+        [
+          "cough"
+        ],
+        [
+          "clinic"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Say the clinic phrase: The doctor works at the clinic.",
+        "hi": "क्लिनिक वाक्य बोलो: The doctor works at the clinic.",
+        "mr": "दवाखान्याचे वाक्य म्हण: The doctor works at the clinic."
+      },
+      "allOf": [
+        [
+          "doctor"
+        ],
+        [
+          "works"
+        ],
+        [
+          "clinic"
+        ]
+      ],
+      "minWords": 6
+    }
+  ],
+  "11": [
+    {
+      "prompt": {
+        "en": "Listen to HEAD-ache. The first syllable carries the stress. Say headache.",
+        "hi": "HEAD-ache में पहली ध्वनि पर ज़ोर है। headache बोलो।",
+        "mr": "HEAD-ache मध्ये पहिल्या अक्षरावर जोर आहे. headache म्हण."
+      },
+      "allOf": [
+        [
+          "headache"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Listen to PA-tient and HOS-pital. Say both words naturally.",
+        "hi": "PA-tient और HOS-pital सुनो। दोनों स्वाभाविक ढंग से बोलो।",
+        "mr": "PA-tient आणि HOS-pital ऐक. दोन्ही सहज म्हण."
+      },
+      "allOf": [
+        [
+          "patient"
+        ],
+        [
+          "hospital"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Practise this English sentence with a small pause: I have a cough, so I told an adult.",
+        "hi": "विराम के साथ बोलो: I have a cough, so I told an adult.",
+        "mr": "थोडा विराम देऊन म्हण: I have a cough, so I told an adult."
+      },
+      "allOf": [
+        [
+          "i have"
+        ],
+        [
+          "cough"
+        ],
+        [
+          "so"
+        ],
+        [
+          "adult"
+        ]
+      ],
+      "minWords": 7
+    }
+  ],
+  "12": [
+    {
+      "prompt": {
+        "en": "A fictional clinic visit starts with a greeting. Give Dr. Arjun a polite greeting.",
+        "hi": "काल्पनिक क्लिनिक में शुरुआत अभिवादन से करें। डॉ. अर्जुन का अभिवादन करो।",
+        "mr": "काल्पनिक भेट अभिवादनाने सुरू होते. डॉ. अर्जुन यांना नमस्कार कर."
+      },
+      "allOf": [
+        [
+          "hello",
+          "good morning",
+          "good afternoon"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "In our story, Aarav has a cough. As Aarav, explain it in a complete I have sentence.",
+        "hi": "कहानी में आरव को cough है। आरव की तरह I have से पूरा वाक्य बोलो।",
+        "mr": "कथेत आरवला cough आहे. आरव म्हणून I have ने पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "i have"
+        ],
+        [
+          "cough"
+        ]
+      ],
+      "minWords": 4
+    },
+    {
+      "prompt": {
+        "en": "The fictional doctor asks When did it start? Reply politely using yesterday or today.",
+        "hi": "काल्पनिक डॉक्टर पूछते हैं When did it start? yesterday या today से विनम्र उत्तर दो।",
+        "mr": "काल्पनिक डॉक्टर विचारतात When did it start? yesterday किंवा today ने नम्र उत्तर दे."
+      },
+      "allOf": [
+        [
+          "started",
+          "began",
+          "since",
+          "had"
+        ],
+        [
+          "yesterday",
+          "today"
+        ]
+      ],
+      "minWords": 3
+    }
+  ],
+  "13": [
+    {
+      "prompt": {
+        "en": "Meera's fictional symptoms are a cough and a headache. Name both English words.",
+        "hi": "काल्पनिक मीरा को cough और headache है। दोनों शब्द बोलो।",
+        "mr": "काल्पनिक मीराला cough आणि headache आहे. दोन्ही शब्द म्हण."
+      },
+      "allOf": [
+        [
+          "cough"
+        ],
+        [
+          "headache"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "And connects two ideas. Use she has to describe both symptoms in one sentence.",
+        "hi": "And दो विचार जोड़ता है। she has से दोनों लक्षण एक वाक्य में बताओ।",
+        "mr": "And दोन विचार जोडतो. she has ने दोन्ही लक्षणे एकाच वाक्यात सांग."
+      },
+      "allOf": [
+        [
+          "she has",
+          "meera has"
+        ],
+        [
+          "cough"
+        ],
+        [
+          "headache"
+        ],
+        [
+          "and"
+        ]
+      ],
+      "minWords": 6
+    },
+    {
+      "prompt": {
+        "en": "In the story she tells Nurse Kavya. Join the symptom and action with so or because.",
+        "hi": "कहानी में वह नर्स काव्या को बताती है। लक्षण और कदम so या because से जोड़ो।",
+        "mr": "कथेत ती नर्स काव्याला सांगते. लक्षण आणि कृती so किंवा because ने जोड."
+      },
+      "allOf": [
+        [
+          "cough",
+          "headache"
+        ],
+        [
+          "so",
+          "because"
+        ],
+        [
+          "told",
+          "tell",
+          "asked",
+          "talked",
+          "spoke"
+        ],
+        [
+          "nurse",
+          "kavya",
+          "adult"
+        ]
+      ],
+      "minWords": 7
+    }
+  ],
+  "14": [
+    {
+      "prompt": {
+        "en": "In the imaginary clinic, a patient visits a doctor. Who listens to patients?",
+        "hi": "काल्पनिक क्लिनिक में रोगी डॉक्टर के पास आता है। कौन सुनता है?",
+        "mr": "काल्पनिक दवाखान्यात रुग्ण डॉक्टरांकडे येतो. कोण ऐकतो?"
+      },
+      "allOf": [
+        [
+          "doctor",
+          "dr arjun",
+          "nurse"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Riya asks a polite question about visiting the clinic. Use Can I and please in a whole question.",
+        "hi": "रिया क्लिनिक जाने पर विनम्र सवाल पूछती है। Can I और please से पूरा प्रश्न बनाओ।",
+        "mr": "रिया दवाखान्याला भेट देण्याबद्दल नम्र प्रश्न विचारते. Can I आणि please ने पूर्ण प्रश्न बनव."
+      },
+      "allOf": [
+        [
+          "can i"
+        ],
+        [
+          "please"
+        ],
+        [
+          "clinic",
+          "doctor",
+          "nurse",
+          "visit",
+          "speak"
+        ]
+      ],
+      "minWords": 5
+    },
+    {
+      "prompt": {
+        "en": "Close the fictional visit politely. Use thank you and mention whom you are thanking.",
+        "hi": "काल्पनिक मुलाक़ात विनम्रता से समाप्त करो। thank you और किसे धन्यवाद दे रहे हो बताओ।",
+        "mr": "काल्पनिक भेट नम्रपणे संपव. thank you आणि कोणाला धन्यवाद देतोस ते सांग."
+      },
+      "allOf": [
+        [
+          "thank you",
+          "thanks"
+        ],
+        [
+          "doctor",
+          "nurse",
+          "arjun",
+          "kavya"
+        ]
+      ],
+      "minWords": 3
+    }
+  ],
+  "15": [
+    {
+      "prompt": {
+        "en": "For our English challenge, choose one fictional symptom word you remember. Do not share your own health details.",
+        "hi": "अंग्रेज़ी चुनौती के लिए एक काल्पनिक लक्षण का शब्द चुनो। अपनी स्वास्थ्य जानकारी मत बताओ।",
+        "mr": "इंग्रजी आव्हानासाठी एखादा काल्पनिक लक्षणाचा शब्द निवड. स्वतःची आरोग्य माहिती सांगू नको."
+      },
+      "allOf": [
+        [
+          "headache",
+          "cough",
+          "fever",
+          "pain"
+        ]
+      ],
+      "minWords": 1
+    },
+    {
+      "prompt": {
+        "en": "Recall a polite clinic greeting and question. Create one using a fictional character.",
+        "hi": "क्लिनिक का विनम्र अभिवादन और सवाल याद करो। काल्पनिक पात्र के लिए एक बनाओ।",
+        "mr": "दवाखान्यातील नम्र अभिवादन व प्रश्न आठव. काल्पनिक पात्रासाठी एक तयार कर."
+      },
+      "allOf": [
+        [
+          "hello",
+          "good morning",
+          "good afternoon",
+          "please"
+        ],
+        [
+          "can",
+          "do",
+          "how",
+          "what",
+          "where"
+        ],
+        [
+          "doctor",
+          "nurse",
+          "patient",
+          "clinic"
+        ]
+      ],
+      "minWords": 5
+    },
+    {
+      "prompt": {
+        "en": "Recall how to connect two ideas. Say a fictional clinic sentence with because or so.",
+        "hi": "दो विचार कैसे जोड़ते हैं याद करो। काल्पनिक क्लिनिक वाक्य because या so से बोलो।",
+        "mr": "दोन विचार कसे जोडतो ते आठव. काल्पनिक दवाखान्याचे वाक्य because किंवा so ने सांग."
+      },
+      "allOf": [
+        [
+          "because",
+          "so"
+        ],
+        [
+          "doctor",
+          "patient",
+          "nurse",
+          "clinic",
+          "hospital"
+        ],
+        [
+          "i",
+          "he",
+          "she",
+          "they",
+          "the"
+        ]
+      ],
+      "minWords": 6
+    }
+  ],
+  "16": [
+    {
+      "prompt": {
+        "en": "Before the final speaking task, recall one word for a person and one for a place in a clinic story.",
+        "hi": "अंतिम बोलने से पहले क्लिनिक कहानी में व्यक्ति और जगह के लिए एक-एक शब्द याद करो।",
+        "mr": "अंतिम बोलण्याआधी दवाखान्याच्या कथेत व्यक्ती आणि जागेसाठी प्रत्येकी एक शब्द आठव."
+      },
+      "allOf": [
+        [
+          "patient",
+          "doctor",
+          "nurse"
+        ],
+        [
+          "hospital",
+          "clinic"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Think of a fictional clinic visit. Which two English words start a polite suggestion?",
+        "hi": "काल्पनिक क्लिनिक मुलाक़ात सोचो। विनम्र सुझाव के पहले दो अंग्रेज़ी शब्द कौन-से हैं?",
+        "mr": "काल्पनिक दवाखान्याची भेट आठव. नम्र सूचनेचे पहिले दोन इंग्रजी शब्द कोणते?"
+      },
+      "allOf": [
+        [
+          "you should"
+        ]
+      ],
+      "minWords": 2
+    },
+    {
+      "prompt": {
+        "en": "Give a polite closing sentence for a fictional conversation. Then we will speak independently.",
+        "hi": "काल्पनिक संवाद को विनम्रता से समाप्त करने वाला वाक्य बोलो। फिर स्वतंत्र बोलेंगे।",
+        "mr": "काल्पनिक संवाद संपवणारे नम्र वाक्य बोल. नंतर स्वतंत्र बोलू."
+      },
+      "allOf": [
+        [
+          "thank you",
+          "thanks"
+        ],
+        [
+          "doctor",
+          "nurse",
+          "help",
+          "listening",
+          "time"
+        ]
+      ],
+      "minWords": 3
+    }
+  ]
+}
