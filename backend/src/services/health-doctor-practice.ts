@@ -1,3 +1,4 @@
+import { clinicRuntimeCertification } from '../scripts/class5-health-release-evidence'
 import { randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { env } from '../config/env'
@@ -30,6 +31,9 @@ async function scope(actor: Actor) {
   ) {
     throw ApiError.forbidden('Class 5 student access required')
   }
+
+  const certification=clinicRuntimeCertification()
+  if(!certification)throw ApiError.forbidden('Class 5 Level 2 classroom evidence is not approved')
 
   const [student, school, grade] = await Promise.all([
     Student.exists({ _id: actor.id, schoolId: actor.schoolId, grade: 5, status: 'active' }),
@@ -72,6 +76,8 @@ async function scope(actor: Actor) {
     'settings.experienceId': HEALTH_DOCTOR_LEVEL_ID,
     'settings.spokenV2Release': HEALTH_DOCTOR_RELEASE,
     'settings.healthDoctorCertification': 'approved-v2',
+    'settings.clinicPackageDigest': certification.packageDigest,
+    'settings.clinicEvidenceDigest': certification.evidenceDigest,
   })
     .select('_id xpReward')
     .limit(2)
@@ -117,6 +123,8 @@ export async function publishedHealthDoctorForStudent(studentId: string, schoolI
 
 /** Check if Level 2 itself is published in DB (independent of whether a student finished Level 1). */
 export async function isHealthDoctorPublishedInDb(classId: Types.ObjectId | string) {
+  const certification=clinicRuntimeCertification()
+  if(!certification)return null
   const level = await Level.findOne({
     classId,
     number: 2,
@@ -133,6 +141,8 @@ export async function isHealthDoctorPublishedInDb(classId: Types.ObjectId | stri
     'settings.experienceId': HEALTH_DOCTOR_LEVEL_ID,
     'settings.spokenV2Release': HEALTH_DOCTOR_RELEASE,
     'settings.healthDoctorCertification': 'approved-v2',
+    'settings.clinicPackageDigest': certification.packageDigest,
+    'settings.clinicEvidenceDigest': certification.evidenceDigest,
   })
     .select('_id')
     .limit(2)

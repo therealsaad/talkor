@@ -48,6 +48,8 @@ type Props = {
   onOpenTyping: () => void
   independent?: boolean
   playingTeacher: boolean
+  bargeListening: boolean
+  clarificationMode: boolean
   needsStartTap: boolean
   stage: number
   typingPreferred: boolean
@@ -157,7 +159,7 @@ export function SmartMicDock({
   canType,
   onOpenTyping,
   independent = false,
-  playingTeacher, needsStartTap, stage, typingPreferred,
+  playingTeacher, bargeListening, clarificationMode, needsStartTap, stage, typingPreferred,
 }: Props) {
   const [showKeyboard, setShowKeyboard] = useState(typingPreferred)
   const [typedText, setTypedText] = useState('')
@@ -179,7 +181,9 @@ export function SmartMicDock({
   const busy = ['preparing', 'teaching', 'thinking'].includes(micState) || playingTeacher
   const status = muted ? { en: 'Microphone muted', hi: 'माइक बंद है', mr: 'माइक बंद आहे' }[locale]
     : showKeyboard && micState === 'paused' ? { en: 'Type your answer', hi: 'अपना उत्तर लिखो', mr: 'उत्तर लिही' }[locale]
+    : playingTeacher && bargeListening ? {en:'Miss Julie is speaking · mic ready for questions',hi:'मिस जूली बोल रही हैं · सवाल पूछने के लिए माइक चालू है',mr:'मिस ज्युली बोलत आहेत · प्रश्नासाठी माइक चालू आहे'}[locale]
     : playingTeacher ? STATE_META.teaching.label[locale]
+    : clarificationMode && ['listening','detecting','paused'].includes(micState) ? {en:'Ask Miss Julie your question',hi:'मिस जूली से सवाल पूछो',mr:'मिस ज्युलींना प्रश्न विचार'}[locale]
     : needsStartTap && micState === 'paused' ? { en: 'Start class', hi: 'कक्षा शुरू करें', mr: 'वर्ग सुरू करा' }[locale]
     : meta.label[locale]
   const canUseMic = !muted && !busy

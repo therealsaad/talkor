@@ -10,7 +10,7 @@ Student routes require a completed canonical Class 5 Level 1 release, an active 
 - studentPlayable: true
 - healthDoctorCertification: approved-v2
 
-The last value is intentionally NOT written by this change. A separate authorized publication operation must follow educator review and real-device verification. Do not set it manually to bypass certification. Student progress is scoped to the canonical student, school, lesson, attempt, and mode, and progression requires a signed receipt acknowledged after feedback playback. Replay cannot award repeat XP. Staff interactions do not mutate student progress.
+In addition, the committed release evidence must pass verification and the lesson must carry the matching clinicPackageDigest and clinicEvidenceDigest. The registered class5-health-doctor-r1 delegated publisher writes these settings atomically only after the exact classroom package is approved. The evidence is currently pending; do not change flags manually. See docs/class5-health-doctor-acceptance.md for the approval and physical-device protocol. Student progress is scoped to the canonical student, school, lesson, attempt, and mode, and progression requires a signed receipt acknowledged after feedback playback. Replay cannot award repeat XP. Staff interactions do not mutate student progress.
 
 ## Required before student release
 - All required repository CI and integration checks.
@@ -20,4 +20,4 @@ The last value is intentionally NOT written by this change. A separate authorize
 - Isolated DB rehearsal of publication, prerequisites, progress reconnect, acknowledgement retry, replay, and unchanged other classes.
 - Review exact delegated publication adapter and approved evidence. No production DB changes are part of this PR.
 
-The guided progression is finite and reviewed. Advisory AI receives closed-set linguistic evidence only; its output is never spoken and is not authoritative. Unscripted conversational assessment, independent pronunciation scoring, physical device testing, and release certification remain outstanding.
+The guided progression is finite and reviewed. Advisory AI receives closed-set linguistic evidence only; its output is never spoken and is not authoritative. Permission-gated local voice activity detection can pause eligible narration and open a clarification-only turn. Independent pronunciation scoring and unrestricted unscripted conversational assessment are not implemented; physical device and educator acceptance remain outstanding.

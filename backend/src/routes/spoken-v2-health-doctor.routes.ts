@@ -1,7 +1,7 @@
 import {Router} from 'express'
 import {z} from 'zod'
 import {HEALTH_DOCTOR_DATA,HEALTH_DOCTOR_LEVEL_ID,HEALTH_DOCTOR_REVISION,evaluateHealthDoctorDeterministic,getHealthDoctorListeningBudget,getHealthDoctorSession,isHealthAnswerHidden,type HealthDoctorLocale,type HealthDoctorSession,type HealthDoctorTurnProfile} from '../curriculum/spoken-v2/health-and-doctor'
-import {HEALTH_ASSESSMENT_STAGE,HEALTH_TOTAL_STAGES,healthPracticeStep,healthStageTopics,healthCheckPractice,healthPracticeMessage,healthClarification} from '../curriculum/spoken-v2/health-and-doctor-practice-steps'
+import {HEALTH_ASSESSMENT_STAGE,HEALTH_TOTAL_STAGES,healthPracticeStep,healthStageTopics,healthCheckPractice,healthPracticeMessage,healthClarification,healthInterruptionHelp} from '../curriculum/spoken-v2/health-and-doctor-practice-steps'
 import {healthDoctorPractice} from '../services/health-doctor-practice'
 import {issueTeacherContext,readTeacherContext,type TeacherContextScope} from '../services/teacher-turn-context'
 import {recordSpokenReportEvent} from '../services/spoken-report-event'
@@ -24,7 +24,7 @@ const localeSchema=z.enum(['en','hi','mr']).default('en')
 const modeSchema=z.enum(['learning','replay']).default('learning')
 const teacherToken=z.string().min(10).max(2048)
 const promptSchema=z.object({sessionId:sessionIdSchema,locale:localeSchema,mode:modeSchema,hintLevel:z.number().int().min(0).max(3).optional()}).strict()
-const answerSchema=z.object({sessionId:sessionIdSchema,locale:localeSchema,mode:modeSchema,ticket:teacherToken,teacherContext:teacherToken.optional(),transcript:z.string().trim().min(1).max(1200),inputMode:z.literal('text-accessible').optional()}).strict()
+const answerSchema=z.object({sessionId:sessionIdSchema,locale:localeSchema,mode:modeSchema,ticket:teacherToken,teacherContext:teacherToken.optional(),transcript:z.string().trim().min(1).max(1200),inputMode:z.literal('text-accessible').optional(),intent:z.enum(['answer','clarify']).default('answer')}).strict()
 const ackSchema=z.object({sessionId:sessionIdSchema,ticket:z.string().min(10).max(4096),mode:modeSchema}).strict()
 type Actor=Parameters<typeof healthDoctorPractice.checkTurn>[0]
 const budget=(session:HealthDoctorSession,stage:number)=>getHealthDoctorListeningBudget(stage===HEALTH_ASSESSMENT_STAGE?session.turnProfile as HealthDoctorTurnProfile:'short-sentence')
@@ -143,9 +143,9 @@ export function createHealthDoctorRouter(audience:'staff'|'student'='staff'){
     const audio=await speak(canonical,'en',abort.signal)
     if(!res.destroyed&&!abort.signal.aborted)ok(res,audio)
   }))
-  async function finishTurn(actor:Actor,session:HealthDoctorSession,mode:'learning'|'replay',scope:TeacherContextScope,stage:number,attempts:number,transcript:string,locale:HealthDoctorLocale,signal:AbortSignal,inputMode?:'text-accessible'){
+  async function finishTurn(actor:Actor,session:HealthDoctorSession,mode:'learning'|'replay',scope:TeacherContextScope,stage:number,attempts:number,transcript:string,locale:HealthDoctorLocale,signal:AbortSignal,inputMode?:'text-accessible',intent:'answer'|'clarify'='answer'){
     const sessionId=session.id
-    const help=healthClarification(session,stage,transcript,locale)
+    const help=intent==='clarify'?healthInterruptionHelp(session,stage,transcript,locale):healthClarification(session,stage,transcript,locale)
     if(help){
       const audio=await speak(help.message,help.locale,signal)
       return {...audio,transcript,heard:true,message:help.message,stage,retry:true,advance:false,verdict:'clarification',decisionSource:'CURRICULUM_SUPPORT',
@@ -172,21 +172,21 @@ export function createHealthDoctorRouter(audience:'staff'|'student'='staff'){
   router.post('/accessible-turn',voiceMediaLimiter,catchAsync(async(req,res)=>{
     const parsed=answerSchema.safeParse(req.body)
     if(!parsed.success)throw ApiError.badRequest('Invalid classroom answer')
-    const {sessionId,locale,mode,ticket,teacherContext,transcript}=parsed.data
+    const {sessionId,locale,mode,ticket,teacherContext,transcript,intent}=parsed.data
     const session=getHealthDoctorSession(sessionId)
     if(!session)throw ApiError.notFound()
     const scope=await authorizeScope(isStudent,req.auth,req.headers.authorization||'',sessionId,locale,mode)
     const {stage,attempts}=verifyStages(scope,sessionId,ticket,teacherContext)
     const abort=new AbortController()
     res.once('close',()=>{if(!res.writableEnded)abort.abort()})
-    const reply=await finishTurn(req.auth,session,mode,scope,stage,attempts,transcript,locale,abort.signal,'text-accessible')
+    const reply=await finishTurn(req.auth,session,mode,scope,stage,attempts,transcript,locale,abort.signal,'text-accessible',intent)
     if(!res.destroyed&&!abort.signal.aborted)ok(res,reply)
   }))
   router.post('/turn',voiceMediaLimiter,parseVoiceUpload,catchAsync(async(req,res)=>{
     const upload=req as VoiceUploadRequest,fields=upload.voiceFields||{}
-    const parsed=z.object({sessionId:sessionIdSchema,locale:localeSchema,mode:modeSchema,ticket:teacherToken,teacherContext:teacherToken.optional()}).safeParse(fields)
+    const parsed=z.object({sessionId:sessionIdSchema,locale:localeSchema,mode:modeSchema,ticket:teacherToken,teacherContext:teacherToken.optional(),intent:z.enum(['answer','clarify']).default('answer')}).safeParse(fields)
     if(!parsed.success)throw ApiError.badRequest('Invalid voice turn')
-    const {sessionId,locale,mode,ticket,teacherContext}=parsed.data
+    const {sessionId,locale,mode,ticket,teacherContext,intent}=parsed.data
     const session=getHealthDoctorSession(sessionId)
     if(!session)throw ApiError.notFound()
     const scope=await authorizeScope(isStudent,req.auth,req.headers.authorization||'',sessionId,locale,mode)
@@ -204,7 +204,7 @@ export function createHealthDoctorRouter(audience:'staff'|'student'='staff'){
     const transcript=(stt.transcript||'').trim().slice(0,1200)
     const coachingLocale:HealthDoctorLocale=stt.languageCode==='hi-IN'?'hi':stt.languageCode==='mr-IN'?'mr':locale
     // Redirect real health concerns before any model call.
-    const reply=await finishTurn(req.auth,session,mode,scope,stage,attempts,transcript,coachingLocale,abort.signal)
+    const reply=await finishTurn(req.auth,session,mode,scope,stage,attempts,transcript,coachingLocale,abort.signal,undefined,intent)
     if(!res.destroyed&&!abort.signal.aborted)ok(res,reply)
   }))
   return router
