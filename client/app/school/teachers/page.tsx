@@ -10,7 +10,7 @@ import { curriculumService, type CurriculumClass } from '@/services/curriculum-s
 import './teachers.css'
 
 type Teacher = TeacherListItem
-type Assignment = { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
+type Assignment = { classId: string; grade?: number; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
 
 type StatusFilter = 'all' | Teacher['status']
 
@@ -137,15 +137,17 @@ export default function TeachersPage() {
         {Array.from({length:10}, (_, index) => {
           const grade = index + 1
           const id = classes.find(item => item.grade === grade)?.id
-          const checked = assignments.some(a => a.classId === id)
+          const checked = assignments.some(a => a.classId === id || (!id && a.classId === '' && a.grade === grade))
           return <label key={grade} className={'school-teachers__class-option' + (checked ? ' is-selected' : '')}>
-            <input type="checkbox" checked={checked} disabled={!id || kg}
-              onChange={() => id && setAssignments(checked ? assignments.filter(a => a.classId !== id) : [...assignments, {classId:id}])}/>
+            <input type="checkbox" checked={checked} disabled={kg}
+              onChange={() => setAssignments(checked
+                ? assignments.filter(a => id ? a.classId !== id : a.grade !== grade)
+                : [...assignments, id ? {classId:id} : {classId:'', grade} as Assignment])}/>
             Class {grade}
           </label>
         })}
       </div>
-      {!classesLoading && classes.length < 10 && !kg && <small>Dimmed numbered classes have no active curriculum record.</small>}
+      {!classesLoading && !kg && <small>All classes can be assigned; curriculum publication does not affect enrollment access.</small>}
       {kg && <small>After activation, confirm this teacher in KG management before enrolling learners.</small>}
       {kg && <div className="school-teachers__division-row">
         <span>KG</span>
@@ -155,8 +157,11 @@ export default function TeachersPage() {
           </div>
         </div>
       </div>}
-      {classes.map(({ id, grade }) => {
-        const selected = assignments.filter(a => a.classId === id)
+      {Array.from({length:10}, (_, index) => {
+        const grade = index + 1
+        return { id: classes.find(item => item.grade === grade)?.id || '', grade }
+      }).map(({ id, grade }) => {
+        const selected = assignments.filter(a => id ? a.classId === id : a.grade === grade)
         if (!selected.length) return null
         return <div key={id} className="school-teachers__division-row">
           <span>Class {grade}</span>
@@ -180,7 +185,7 @@ export default function TeachersPage() {
             {selected.length > 0 && selected.length < 4 && selected.every(a => a.division && !a.sectionName) &&
               <button className="school-teachers__edit-assignment" type="button" onClick={() => {
                 const division = (['A','B','C','D'] as const).find(d => !selected.some(a => a.division === d))
-                if (division) setAssignments([...assignments, { classId: id, division }])
+                if (division) setAssignments([...assignments, id ? { classId: id, division } : { classId: '', grade, division }])
               }}>Add division</button>}
           </div>
       })}

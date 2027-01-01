@@ -10,9 +10,11 @@ export const kgTeacherInvitationSchema = z.object({
 export const teacherInvitationSchema = z.object({
   body: kgTeacherInvitationSchema.shape.body.extend({
     assignedClasses: z.array(z.object({
-      classId: z.string().regex(/^[a-f0-9]{24}$/),
+      classId: z.string().regex(/^[a-f0-9]{24}$/).optional(),
+      grade: z.number().int().min(1).max(10).optional(),
       division: z.enum(['A','B','C','D']).optional(),
-    })).min(1).max(40).optional(),
+    }).refine((item) => Boolean(item.classId || item.grade),
+      'Choose a class')).min(1).max(40).optional(),
   }),
 })
 
