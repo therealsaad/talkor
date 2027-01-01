@@ -201,7 +201,9 @@ export const StudentLessonFastService = {
           }
         }
         const healthDoctor = await publishedHealthDoctorForStudent(studentId, String(student.schoolId))
-        if (healthDoctor && !hasCompletedHealthDoctor(progress, healthDoctor)) {
+        if (!healthDoctor) return { grade:5, lessonId:null, activityId:null, unitTitle:null, complete:false, blocked:true,
+          blockedMessage:'The next classroom is being reviewed. Your Describing People progress is saved.' }
+        if (!hasCompletedHealthDoctor(progress, healthDoctor)) {
           return {
             grade: 5,
             lessonId: String(healthDoctor.lessonId),
@@ -333,7 +335,7 @@ export const StudentLessonFastService = {
     if (student.grade === 5 && level.number === 2) {
       const release = await publishedHealthDoctorForStudent(studentId, student.schoolId.toString())
       if (!release || String(requested.lesson._id) !== String(release.lessonId)) {
-        throw ApiError.forbidden('Complete Class 5 Level 1 — Describing People to unlock Level 2')
+        throw ApiError.activityUnavailable('The certified Health and the Doctor classroom is not yet available to this student')
       }
       return {
         grade: student.grade,
