@@ -29,6 +29,10 @@ export function getDescribingPeopleSession(sessionId: string): DescribingPeopleS
   return data.sessions.find(s => s.id === sessionId)
 }
 
+export function isDescribingPeopleAnswerHidden(session: DescribingPeopleSession): boolean {
+  return session.acceptance.independent || session.order === 11 || session.sentenceMode === 'assessment'
+}
+
 export function getListeningBudget(profile: DescribingPeopleTurnProfile) {
   switch (profile) {
     case 'short-sentence':
@@ -76,15 +80,32 @@ function normalize(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9\s'.!?,-]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+// Recognize a question even when speech recognition omits terminal punctuation.
+function hasQuestion(raw: string): boolean {
+  const text = normalize(raw)
+  const subject = '(?:she|he|they|anaya|kabir|riya|meera|aarav|aditya|you|we)'
+  const auxiliary = '(?:is|are|does|do|did|can|could|would|has|have|will)'
+  return new RegExp('\\b(?:(?:what|where|when|why|how|which|who)\\s+' + auxiliary + '|' + auxiliary + ')\\s+' + subject + '\\b', 'i').test(text) ||
+    /\b(?:what|who)\s+(?:is|are)\s+\w+/i.test(text)
+}
+
 function countSentences(raw: string): number {
   const parts = normalize(raw).split(/[.!?]+/).map(p => p.trim()).filter(Boolean)
   const subject = '(?:aarav|riya|meera|kabir|anaya|aditya|he|she|they|both|my friend|i)'
   const verb = '(?:is|are|am|has|have|likes?|loves?|enjoys?|helps?|wears?|carries|returns|plays?|thinks?|reads?|makes?|shares?)'
   const clause = new RegExp('\\b' + subject + '\\s+' + verb + '\\b', 'gi')
-  return parts.reduce((total, part) => {
-    const count = (part.match(clause) || []).length
-    return total + (part.split(/\s+/).length >= 3 ? Math.max(1, count) : 0)
-  }, 0)
+  // Distinct clauses, not punctuation or repeated identical answers, are evidence.
+  const evidence = new Set<string>()
+  for (const part of parts) {
+    const matches = [...part.matchAll(clause)]
+    for (const [index, match] of matches.entries()) {
+      const end = matches[index + 1]?.index ?? part.length
+      const segment = part.slice(match.index!, end).replace(/\b(?:and|but|because|while)\s*$/i, '').trim()
+      if (segment.split(/\s+/).length >= 3) evidence.add(segment)
+    }
+    if (hasQuestion(part)) evidence.add('question:' + part)
+  }
+  return evidence.size
 }
 
 /**
@@ -98,6 +119,7 @@ export function evaluateDescribingPeopleDeterministic(
   locale: DescribingPeopleLocale = 'en',
   _timingEvidence?: { durationMs?: number; pauseCount?: number },
 ): MultiSentenceRubricResult {
+  const answerHidden = isDescribingPeopleAnswerHidden(session)
   const cleaned = normalize(rawTranscript)
   const tokens = cleaned.replace(/[.,!?]/g, ' ').split(/\s+/).filter(Boolean)
   const wordCount = tokens.length
@@ -214,10 +236,11 @@ export function evaluateDescribingPeopleDeterministic(
     (session.order === 9 || hasIsOrAre || hasHasOrHave || (session.order === 11 && hasBecause)) &&
     (![7, 8].includes(session.order) || (hasComparative && hasThan && charactersMentioned.length >= 2)) &&
     (![11, 13].includes(session.order) || hasBecause) &&
-    (session.order !== 11 || charactersMentioned.includes('riya')) &&
+    (session.order !== 11 || (charactersMentioned.includes('riya') && /\b(curly|hair|story|stories|storybooks?|books?|jokes?|funny)\b/i.test(cleaned))) &&
     (session.order !== 5 || (hasConnector && totalUsefulVocab >= 2)) &&
     (session.order !== 6 || sentenceCount >= 2) &&
-    (session.order !== 12 || (sentenceCount >= 3 && totalUsefulVocab >= 2)) &&
+    (session.order !== 12 || (sentenceCount >= 3 && totalUsefulVocab >= 2 &&
+      charactersMentioned.includes('anaya') && /\b(likes?|loves?|enjoys?)\b/i.test(cleaned) && hasQuestion(rawTranscript))) &&
     (session.order !== 9 || ['think', 'thank', 'three', 'thin'].some(w => tokenSet.has(w)) && ['this', 'that', 'these', 'those', 'they', 'than'].some(w => tokenSet.has(w)))
   ) {
     verdict = 'correct'
@@ -243,10 +266,15 @@ export function evaluateDescribingPeopleDeterministic(
     feedbackMessage = session.acceptance.independent ? 'Take your time. Try again using your own complete English sentences.' : `Nice try! ${session.hints[1] || session.hints[0] || focusSkill}`
   }
 
-  if (!accepted && session.acceptance.independent && locale !== 'en') {
+  if (!accepted && answerHidden) {
+    focusSkill = session.order === 11 ? 'Name the mystery character and explain a clue in your own words.' :
+      session.order === 12 ? 'Describe the new classmate, mention an interest, and ask a question.' :
+      'Describe both characters in your own connected English sentences.'
     feedbackMessage = locale === 'hi'
-      ? 'अच्छा प्रयास! दोनों पात्रों को देखकर अपने शब्दों में पूरे अंग्रेज़ी वाक्य बोलो।'
-      : 'छान प्रयत्न! दोन्ही पात्रांकडे पाहून स्वतःच्या शब्दांत पूर्ण इंग्रजी वाक्ये बोल.'
+      ? 'अच्छा प्रयास! दिए गए सवाल का जवाब अपने शब्दों में पूरे अंग्रेज़ी वाक्यों में दो।'
+      : locale === 'mr'
+        ? 'छान प्रयत्न! दिलेल्या प्रश्नाचे उत्तर स्वतःच्या शब्दांत पूर्ण इंग्रजी वाक्यांत दे.'
+        : 'Good effort! ' + focusSkill
   }
   return {
     verdict,
@@ -271,6 +299,6 @@ export function evaluateDescribingPeopleDeterministic(
     strengths,
     focusSkill,
     feedbackMessage,
-    suggestedExample: session.acceptance.independent || session.sentenceMode === 'assessment' ? null : session.demoSentence,
+    suggestedExample: answerHidden ? null : session.demoSentence,
   }
 }

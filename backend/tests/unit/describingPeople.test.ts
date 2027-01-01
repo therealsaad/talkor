@@ -8,6 +8,7 @@ import {
   evaluateDescribingPeopleDeterministic,
   getDescribingPeopleSession,
   getListeningBudget,
+  isDescribingPeopleAnswerHidden,
 } from '../../src/curriculum/spoken-v2/describing-people'
 import { scopedMeaningQuestion } from '../../src/services/semantic-intelligence'
 
@@ -110,6 +111,54 @@ describe('Class 5 Level 1 — Describing People curriculum & rubric', () => {
     }
   })
 
+  it('checks all 16 authored sessions with positive evidence and rejects empty input', () => {
+    const examples = [
+      'Kabir is helpful.',
+      'Riya has curly hair.',
+      'Riya is funny and Meera is quiet.',
+      'Anaya is honest because she returns pencils. Kabir is helpful.',
+      'Kabir is kind and helpful.',
+      'Kabir is helpful. He likes board games.',
+      'Aarav is taller than Meera.',
+      'Riya is funnier than Meera.',
+      'I think that they are helpful.',
+      'My friendly classmate is helpful and polite.',
+      'It is Riya because she tells funny stories.',
+      'Anaya is honest and kind. She enjoys helping friends. Is she in our group?',
+      'Kabir is helpful because he carries books.',
+      'Aarav is tall and friendly. Meera is short and creative. Aarav is taller than Meera. They are both kind.',
+      'Riya is funny and friendly. Aditya is strong and helpful. Riya has curly hair. Aditya is stronger than Riya. They are both kind.',
+      'Aarav is tall and friendly. Riya has curly hair and is funny. Aarav is taller than Riya. She is kind and helpful. He likes cricket. They are both honest.',
+    ]
+    DESCRIBING_PEOPLE_DATA.sessions.forEach((step, index) => {
+      expect(evaluateDescribingPeopleDeterministic(step, examples[index]).accepted).toBe(true)
+      expect(evaluateDescribingPeopleDeterministic(step, '').accepted).toBe(false)
+    })
+  })
+
+  it('requires distinct speaking evidence, a role-play question and a real mystery clue', () => {
+    const at = (n: number) => DESCRIBING_PEOPLE_DATA.sessions[n - 1]
+    expect(evaluateDescribingPeopleDeterministic(at(11), 'Riya is the answer because I said so.').accepted).toBe(false)
+    expect(evaluateDescribingPeopleDeterministic(at(11), 'Riya is the friend because she loves storybooks.').accepted).toBe(true)
+    expect(evaluateDescribingPeopleDeterministic(at(12), 'Anaya is kind and helpful. She enjoys reading. She is honest.').accepted).toBe(false)
+    // Sarvam may omit punctuation, so question intent is recognized without a question mark.
+    expect(evaluateDescribingPeopleDeterministic(at(12), 'Anaya is kind and helpful she enjoys reading is she in our group').accepted).toBe(true)
+    const repeated = 'Aarav is tall and kind and friendly. Aarav is tall and kind and friendly. Aarav is tall and kind and friendly. Riya is funny and helpful. Riya is funny and helpful. Aarav is taller than Riya.'
+    expect(evaluateDescribingPeopleDeterministic(at(16), repeated).accepted).toBe(false)
+  })
+
+  it('does not reveal answers through fallback on independent or mystery turns in any language', () => {
+    for (const step of DESCRIBING_PEOPLE_DATA.sessions.filter(isDescribingPeopleAnswerHidden)) {
+      for (const language of ['en', 'hi', 'mr'] as const) {
+        const result = evaluateDescribingPeopleDeterministic(step, 'she is curly hair', language)
+        expect(result.accepted).toBe(false)
+        expect(result.suggestedExample).toBeNull()
+        expect(result.feedbackMessage).not.toMatch(/Riya|Aarav|Meera|रिया|आरव|मीरा/)
+        expect(result.focusSkill).not.toContain('Riya')
+      }
+    }
+  })
+
   it('answers scoped Class 5 meaning questions in EN/HI/MR', () => {
     const helpEn = scopedMeaningQuestion(
       'what does honest mean?',
@@ -138,6 +187,7 @@ describe('Class 5 Level 1 — Describing People curriculum & rubric', () => {
   it('resolves every scene and generated character asset on disk and builds deterministic S3 Priya keys', () => {
     const publicDir = path.resolve(__dirname, '../../../client/public')
     const sceneKeys = Object.keys(DESCRIBING_PEOPLE_DATA.scenes)
+    expect(new Set(Object.values(DESCRIBING_PEOPLE_DATA.scenes).map(scene => scene.landscape)).size).toBe(sceneKeys.length)
     for (const s of DESCRIBING_PEOPLE_DATA.sessions) {
       expect(sceneKeys).toContain(s.scene)
       const scene = DESCRIBING_PEOPLE_DATA.scenes[s.scene as keyof typeof DESCRIBING_PEOPLE_DATA.scenes]

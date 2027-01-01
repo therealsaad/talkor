@@ -9,6 +9,7 @@ import {
   evaluateDescribingPeopleDeterministic,
   getDescribingPeopleSession,
   getListeningBudget,
+  isDescribingPeopleAnswerHidden,
   type DescribingPeopleLocale,
   type DescribingPeopleTurnProfile,
 } from '../curriculum/spoken-v2/describing-people'
@@ -104,8 +105,20 @@ async function evaluateWithQwenOrFallback(
   if (!transcript.trim()) return deterministic
   // These are objective teaching requirements; AI can coach, but must not
   // bypass a comparison, independent assessment or explicit grammar repair.
-  const requiresObjectiveEvidence = session.acceptance.independent || [7, 8, 9, 11, 13, 14].includes(session.order) || deterministic.verdict === 'grammar_improvable'
+  const answerHidden = isDescribingPeopleAnswerHidden(session)
+  const requiresObjectiveEvidence = answerHidden || [5, 6, 7, 8, 9, 13, 14].includes(session.order) || deterministic.verdict === 'grammar_improvable'
   const safeAcceptance = (accepted: boolean) => accepted && (!requiresObjectiveEvidence || deterministic.accepted)
+  const feedbackFor = (accepted: boolean, proposed: string) => {
+    if (answerHidden && !accepted && deterministic.accepted) {
+      // AI can still request a retry when the objective evidence exists. Do
+      // not play a contradictory success message or expose a model answer.
+      return locale === 'hi' ? 'अच्छा प्रयास! अपने शब्दों में दोबारा जवाब दो।'
+        : locale === 'mr' ? 'छान प्रयत्न! स्वतःच्या शब्दांत पुन्हा उत्तर दे.'
+        : 'Good effort! Try answering the question once more in your own words.'
+    }
+    return answerHidden || (!accepted && requiresObjectiveEvidence) ? deterministic.feedbackMessage : proposed
+  }
+
 
 
   const recentMistakes = [
@@ -139,7 +152,7 @@ async function evaluateWithQwenOrFallback(
     extendedWords: session.extendedWords,
     characters: DESCRIBING_PEOPLE_DATA.characters.filter(c => session.characters.includes(c.id)).map(c => ({ name: c.name, bio: c.bio })),
     locale,
-    independent: session.acceptance.independent,
+    independent: answerHidden,
     recentMistakes,
     memoryFacts,
     hintLevel: Math.min(3, attempts),
@@ -204,12 +217,12 @@ async function evaluateWithQwenOrFallback(
           })
           return {
             ...deterministic,
-            verdict: accepted ? verdict : verdict === 'correct' ? 'partial' : verdict,
+            verdict: accepted ? 'correct' : verdict === 'correct' ? 'partial' : verdict,
             accepted,
             decisionSource: 'QWEN_SEMANTIC' as const,
-            feedbackMessage: !accepted && requiresObjectiveEvidence ? deterministic.feedbackMessage : feedbackMessage,
-            focusSkill,
-            strengths,
+            feedbackMessage: feedbackFor(accepted, feedbackMessage),
+            focusSkill: answerHidden ? deterministic.focusSkill : focusSkill,
+            strengths: answerHidden ? deterministic.strengths : strengths,
             aiMeta: { provider: 'ollama', model: CANONICAL_QWEN_MODEL, latencyMs, contextTokens: CANONICAL_QWEN_CONTEXT },
           }
         }
@@ -288,7 +301,7 @@ async function evaluateWithQwenOrFallback(
       accepted: aiAccepted,
       verdict: aiAccepted ? 'correct' : deterministic.verdict === 'correct' ? 'partial' : deterministic.verdict,
       decisionSource: source,
-      feedbackMessage: !aiAccepted && requiresObjectiveEvidence ? deterministic.feedbackMessage : aiMessage.slice(0, 320),
+      feedbackMessage: feedbackFor(aiAccepted, aiMessage.slice(0, 320)),
       aiMeta: { provider: provider.name, model: env.qwenModel || env.conversationGroqModel || env.groqModel, latencyMs },
     }
   } catch (error) {
@@ -371,7 +384,8 @@ export function createDescribingPeopleRouter(audience: 'staff' | 'student' = 'st
     const qwenConfigured = Boolean(
       (env.aiProvider === 'qwen' && (env.qwenApiKey || env.qwenApiBase)) ||
       (env.aiProvider === 'groq' && env.groqApiKey) ||
-      (env.aiProvider === 'openai' && env.openaiApiKey),
+      (env.aiProvider === 'openai' && env.openaiApiKey) ||
+      (env.aiProvider === 'python' && env.aiServiceUrl),
     )
     ok(res, {
       available: voiceReady,
@@ -420,7 +434,7 @@ export function createDescribingPeopleRouter(audience: 'staff' | 'student' = 'st
     const ticket = issueTeacherContext(scope, { kind: 'practice', topic: sessionId, attempts: 0 }, [sessionId])
     if (!ticket) throw ApiError.forbidden()
 
-    const text = !session.acceptance.independent && hintLevel > 0 && session.hints[hintLevel - 1]
+    const text = !isDescribingPeopleAnswerHidden(session) && hintLevel > 0 && session.hints[hintLevel - 1]
       ? session.hints[hintLevel - 1]
       : session.teacherPrompt[locale]
 
@@ -540,7 +554,7 @@ export function createDescribingPeopleRouter(audience: 'staff' | 'student' = 'st
       ? scopedMeaningQuestion(transcript, {
           targets: [...session.coreWords, ...session.extendedWords, 'than'],
           grammar: session.grammarTarget,
-          independent: session.acceptance.independent,
+          independent: isDescribingPeopleAnswerHidden(session),
         }, coachingLocale)
       : null
 
@@ -581,6 +595,7 @@ export function createDescribingPeopleRouter(audience: 'staff' | 'student' = 'st
     }
 
     const audio = await azure(evaluation.feedbackMessage, spokenLanguage(coachingLocale), abort.signal)
+    if (res.destroyed || abort.signal.aborted) return
     const retry = !evaluation.accepted && attempts < 4
     const teacherContext = retry
       ? issueTeacherContext(scope, { kind: 'practice', topic: sessionId, attempts }, [sessionId])
@@ -640,14 +655,16 @@ export function createDescribingPeopleRouter(audience: 'staff' | 'student' = 'st
     const nextContext = retry
       ? issueTeacherContext(scope, { kind: 'practice', topic: sessionId, attempts }, [sessionId])
       : undefined
+    // Apply the same audio-before-receipt contract to accessible answers.
+    // An unavailable speech provider must not produce an advance or signed receipt.
+    const audio = await azure(evaluation.feedbackMessage, spokenLanguage(locale), abort.signal)
+    if (res.destroyed || abort.signal.aborted) return
     const ackTicket = isStudent && evaluation.accepted
       ? await describingPeoplePractice.receipt(req.auth, sessionId, mode, {
           vocabulary: evaluation.rubric.vocabulary.score, grammar: evaluation.rubric.grammar.score,
           fluency: null, decisionSource: evaluation.decisionSource,
         })
       : undefined
-
-    const audio = await azure(evaluation.feedbackMessage, spokenLanguage(locale), abort.signal).catch(() => ({ audioBase64: '', contentType: 'audio/mpeg', provider: 'unavailable' }))
     if (res.destroyed || abort.signal.aborted) return
     ok(res, {
       ...audio,
