@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Types } from 'mongoose'
-import { Teacher } from '../models/Teacher'
+import { Teacher, type ITeacher } from '../models/Teacher'
 import { SchoolAuditEvent } from '../models/SchoolAuditEvent'
 import { TeacherInvitationEmailService } from './teacher-invitation-email.service'
 import { env } from '../config/env'
@@ -44,21 +44,32 @@ export const KGTeacherAccountService = {
   async invite(
     schoolId: string,
     actorId: string,
-    input: { name: string; email: string },
+    input: { name: string; email: string; contactNumber?: string },
     teacherScope: 'SCHOOL' | 'KG_A' = 'KG_A',
+    assignedClasses?: ITeacher['assignedClasses'],
   ) {
     const email = input.email.trim().toLowerCase()
+    const primary = assignedClasses?.[0]
+    const details = primary ? {
+      assignedClasses, assignedClassId: primary.classId, assignedGrade: primary.grade,
+      assignedClassName: primary.className, contactNumber: input.contactNumber,
+    } : {}
     let teacher = await Teacher.findOne({ schoolId, email })
     if (teacher) {
       if (teacher.teacherScope !== teacherScope || teacher.status !== 'pending') {
         throw ApiError.conflict('A teacher account already exists for this email in this school')
       }
-      teacher.name = input.name.trim()
-      await teacher.save()
+      const updated = await Teacher.findOneAndUpdate(
+        { _id: teacher._id, schoolId, teacherScope, status: 'pending' },
+        { $set: { name: input.name.trim(), ...details } }, { new: true, runValidators: true },
+      )
+      if (!updated) throw ApiError.conflict('This teacher invitation is no longer pending')
+      teacher = updated
     } else {
       try {
         teacher = await Teacher.create({
           schoolId,
+          ...details,
           name: input.name.trim(),
           email,
           teacherScope,

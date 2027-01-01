@@ -11,7 +11,7 @@ import { isClassDivision } from '../constants/class-division'
 
 type AssignmentInput = { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
 
-async function resolveAssignments(schoolId: string, input: unknown, legacyClassId?: unknown) {
+export async function resolveAssignments(schoolId: string, input: unknown, legacyClassId?: unknown) {
   let values: AssignmentInput[]
   if (Array.isArray(input)) {
     values = input.map((item) => {
@@ -40,6 +40,10 @@ async function resolveAssignments(schoolId: string, input: unknown, legacyClassI
     `${value.classId.trim()}::${value.sectionName?.trim() || ''}::${value.division || ''}`,
   ))
   if (uniqueAssignments.size !== values.length) throw ApiError.badRequest('Duplicate class assignments are not allowed')
+  if (values.some(a => !a.division && values.some(b => b !== a &&
+    b.classId === a.classId && (!a.sectionName || a.sectionName === b.sectionName)))) {
+    throw ApiError.badRequest('Choose either the whole class or individual divisions')
+  }
   if (uniqueIds.some((id) => !Types.ObjectId.isValid(id))) {
     throw ApiError.badRequest('Choose available active classes or grades')
   }
@@ -199,6 +203,16 @@ export const TeacherController = {
     const teacher = await Teacher.findOne({ _id: req.params.id, schoolId: req.auth.schoolId })
     if (!teacher) throw ApiError.notFound('Teacher not found in this school')
 
+    if (req.body.status !== undefined) {
+      if (teacher.teacherScope === 'KG_A' || teacher.status === 'pending' ||
+          !['active', 'suspended'].includes(req.body.status)) {
+        throw ApiError.badRequest('Only activated school teachers can be suspended or restored')
+      }
+      if (teacher.status !== req.body.status) {
+        teacher.status = req.body.status
+        teacher.$inc('authVersion', 1)
+      }
+    }
     if (Object.prototype.hasOwnProperty.call(req.body, 'contactNumber')) {
       teacher.contactNumber = typeof req.body.contactNumber === 'string' ? req.body.contactNumber.trim() : undefined
     }
@@ -206,6 +220,9 @@ export const TeacherController = {
         Object.prototype.hasOwnProperty.call(req.body, 'assignedClassId')) {
       const assignments = await resolveAssignments(req.auth.schoolId, req.body.assignedClasses, req.body.assignedClassId)
       const primary = assignments[0]
+      if (teacher.teacherScope === 'KG_A' || assignments.some(a => !a.grade)) {
+        throw ApiError.badRequest('Manage KG assignments through KG management')
+      }
       teacher.assignedClasses = assignments
       teacher.assignedClassId = primary.classId
       teacher.assignedGrade = primary.grade

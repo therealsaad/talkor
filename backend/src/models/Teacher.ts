@@ -17,6 +17,7 @@ export interface ITeacher extends Document {
     sectionName?: string
     division?: ClassDivision
   }>
+  authVersion?: number
   passwordHash?: string
   role: 'TEACHER'
   status: 'pending' | 'active' | 'suspended'
@@ -50,6 +51,7 @@ const teacherSchema = new Schema<ITeacher>(
       }],
       default: [],
     },
+    authVersion: { type: Number, default: 0 },
     passwordHash: {
       type: String,
       required: function (this: ITeacher) { return this.status !== 'pending' },

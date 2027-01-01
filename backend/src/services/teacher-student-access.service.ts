@@ -87,7 +87,7 @@ export async function teacherStudentFilter(schoolId: string, teacherId: string, 
     schoolId,
     teacherId,
     grade: { $ne: 0 },
-    ...(divisionScopes.some((scope) => 'division' in scope) ? { $or: divisionScopes } : {}),
+    ...(divisionScopes.length ? { $or: divisionScopes } : assignments.length ? { _id: { $in: [] } } : {}),
   }
 }
 

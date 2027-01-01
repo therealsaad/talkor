@@ -347,31 +347,23 @@ export const schoolService = {
     }))
   },
 
-  async createTeacher(data: {
+  async resendTeacherInvitation({ name, email }: TeacherListItem) {
+    return apiClient('/teachers/invitations', { method: 'POST', body: JSON.stringify({ name, email }) })
+  },
+
+  async inviteTeacher(data: {
     name: string
     email: string
-    password: string
     contactNumber: string
-    assignedClasses: Array<{ classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
-  }): Promise<{
-    id: string
-    name: string
-    email: string
-    contactNumber?: string
-    assignedClasses?: TeacherListItem['assignedClasses']
-  }> {
-    if (!data.contactNumber?.trim()) {
-      throw new Error('Contact number is required to create a teacher.')
-    }
-    return apiClient('/teachers', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    })
+    assignedClasses: Array<{ classId: string; division?: 'A' | 'B' | 'C' | 'D' }>
+  }) {
+    return apiClient('/teachers/invitations', { method: 'POST', body: JSON.stringify(data) })
   },
 
   async updateTeacher(
     id: string,
     data: {
+      status?: 'active' | 'suspended'
       contactNumber?: string
       assignedClasses?: Array<{ classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
     },

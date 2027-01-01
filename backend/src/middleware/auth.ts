@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express'
 import { verifyToken, Role } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
+import { Teacher } from '../models/Teacher'
 import { Student } from '../models/Student'
 
 /** Verifies the bearer token and attaches { id, role, schoolId } to req.auth. Identity always comes from the token, never from the request body. */
@@ -9,6 +10,13 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   if (!header?.startsWith('Bearer ')) return next(ApiError.unauthorized())
   try {
     const payload = verifyToken(header.slice('Bearer '.length))
+    if (payload.role === 'TEACHER') {
+      const teacher = await Teacher.findOne({ _id: payload.sub, schoolId: payload.schoolId, status: 'active' })
+        .select('authVersion').lean()
+      if (!teacher || (teacher.authVersion || 0) !== (payload.sv || 0)) {
+        return next(ApiError.unauthorized('Your teacher session has ended. Please sign in again.'))
+      }
+    }
     if (payload.role === 'STUDENT') {
       const student = await Student.findOne({ _id: payload.sub, schoolId: payload.schoolId, status: 'active' })
         .select('authVersion').lean()
