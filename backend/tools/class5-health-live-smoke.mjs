@@ -57,7 +57,7 @@ for(const locale of ['en','hi','mr']){
   const turn=await post('/turn',form)
   assertAzure(turn.data)
   const expectedLanguage={en:'en-IN',hi:'hi-IN',mr:'mr-IN'}[locale]
-  if(!turn.data.heard||!String(turn.data.transcript??'').trim()||turn.data.language!==expectedLanguage||turn.data.advance||turn.data.ackTicket||turn.data.verdict!==(locale==='en'?'practice-complete':'clarification'))fail('Live recognition/feedback did not meet '+locale+' acceptance')
+  if(!turn.data.heard||!String(turn.data.transcript??'').trim()||turn.data.recognitionProvider!=='sarvam'||turn.data.recognitionLanguage!==expectedLanguage||turn.data.language!==expectedLanguage||turn.data.advance||turn.data.ackTicket||turn.data.verdict!==(locale==='en'?'practice-complete':'clarification'))fail('Live recognition/feedback did not meet '+locale+' acceptance')
   results.push({locale,promptMs:prompt.latencyMs,turnMs:turn.latencyMs,azureAudio:true,sarvamRecognition:true,studentWrites:false})
 }
 console.log(JSON.stringify({levelId:'spoken-v2-g05-l02',mode:'staff-only adult-recording smoke',results,physicalDeviceCertified:false,studentReleaseCertified:false},null,2))

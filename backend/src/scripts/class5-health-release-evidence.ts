@@ -14,12 +14,17 @@ const paths=[
   'backend/src/services/health-doctor-practice.ts',
   'client/lib/kg-microphone.ts','client/lib/voice-activity.ts',
   'client/features/lessons/JulieGardenActor.tsx',
+  'client/features/lessons/julie-garden-actor.module.css',
+  'client/features/lessons/use-classroom-display.ts',
+  'client/components/student/lesson/julie-face-rig.tsx','client/lib/julie-face-rig.ts',
+  'client/lib/voice-turn-safety.ts','client/services/progressive-support-audio.ts',
+  ...['riya','kabir','aditya','aarav','meera','anaya'].map(name=>'client/public/lessons/class-05/level-01/char-'+name+'.webp'),
   ...['HealthDoctorClassroom.tsx','HealthSceneStage.tsx','SmartMicDock.tsx','clinic-barge-in.ts','health-doctor.module.css','assets.json','LevelExperience.tsx']
     .map(path=>'client/features/lessons/grades/class-05/level-02/'+path),
 ]
-const assetDir='client/public/lessons/class-05/level-02'
+const assetDirs=['client/public/lessons/class-05/level-02','client/public/miss-julie','client/public/miss-julie-animations/transparent']
 export function clinicPackageDigest(){
-  const files=[...paths,...readdirSync(resolve(root,assetDir)).filter(p=>/\.(?:webp|gif|webm|png)$/i.test(p)).map(p=>assetDir+'/'+p)].sort()
+  const files=[...paths,...assetDirs.flatMap(dir=>readdirSync(resolve(root,dir)).filter(p=>/\.(?:webp|gif|webm|png)$/i.test(p)).map(p=>dir+'/'+p))].sort()
   const digest=createHash('sha256')
   for(const file of files){
     const bytes=readFileSync(resolve(root,file))

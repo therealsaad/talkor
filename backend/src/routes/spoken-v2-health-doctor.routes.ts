@@ -205,7 +205,7 @@ export function createHealthDoctorRouter(audience:'staff'|'student'='staff'){
     const coachingLocale:HealthDoctorLocale=stt.languageCode==='hi-IN'?'hi':stt.languageCode==='mr-IN'?'mr':locale
     // Redirect real health concerns before any model call.
     const reply=await finishTurn(req.auth,session,mode,scope,stage,attempts,transcript,coachingLocale,abort.signal,undefined,intent)
-    if(!res.destroyed&&!abort.signal.aborted)ok(res,reply)
+    if(!res.destroyed&&!abort.signal.aborted)ok(res,isStudent?reply:{...reply,recognitionProvider:'sarvam',recognitionLanguage:stt.languageCode??null})
   }))
   return router
 }

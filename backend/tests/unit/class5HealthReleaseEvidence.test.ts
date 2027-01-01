@@ -1,11 +1,14 @@
-import { clinicEvidenceBlockers,clinicPackageDigest,clinicRuntimeCertification } from '../../src/scripts/class5-health-release-evidence'
+import { clinicEvidenceBlockers,clinicPackageDigest,clinicRuntimeCertification,clinicReviewedEvidence } from '../../src/scripts/class5-health-release-evidence'
 import {fixtureEvidence} from '../class5-health-evidence-fixture'
 it('binds the real classroom revision and fails closed with pending evidence',()=>{
   const digest=clinicPackageDigest()
   expect(digest).toMatch(/^[a-f0-9]{64}$/)
   const blockers=clinicEvidenceBlockers({status:'pending'},digest)
-  // This branch intentionally contains no attestation of real-device or educator results.
-  expect(clinicRuntimeCertification()).toBeNull()
+  expect(clinicRuntimeCertification({status:'pending'})).toBeNull()
+  // A future approved manifest must bind the current source and asset bytes.
+  const reviewed=clinicReviewedEvidence() as {status?:string}
+  if(reviewed.status==='approved')expect(clinicEvidenceBlockers(reviewed,digest)).toEqual([])
+  else expect(clinicRuntimeCertification(reviewed)).toBeNull()
   expect(blockers).toContain('Live Azure and Sarvam audio evidence is missing')
   expect(blockers).toContain('Physical Android, iOS and desktop acceptance evidence is missing')
 })
