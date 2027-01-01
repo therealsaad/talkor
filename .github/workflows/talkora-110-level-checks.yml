@@ -52,6 +52,14 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         working-directory: client
+      - name: Retain synthetic Class 5 clinic viewport evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: class5-health-classroom-browser-evidence
+          path: client/class5-health-browser-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify educator dashboard duration and A4 print contracts
         run: node --experimental-strip-types --test tests/ui/educator-report-duration.test.mjs
         working-directory: client
