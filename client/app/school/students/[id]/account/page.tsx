@@ -11,7 +11,10 @@ import { ApiError } from '@/lib/api-client'
 import { gradeLabel } from '@/lib/grade-label'
 import { pinHealthLabel, pinHealthColor } from '../../pin-health'
 
+type AccountDetail = Omit<StudentPinHealthDetail, 'status'> & { status: StudentPinHealthDetail['status'] | 'unavailable' }
+
 const explanations = {
+  unavailable: 'Credential health is temporarily unavailable. You can still verify the existing PIN to restore sign-in; recovery remains school-admin-only.',
   inactive: 'This account is inactive. Restore account access before attempting PIN recovery.',
   missing_lookup: 'The account has no PIN lookup. Verify the existing PIN to restore sign-in without changing the credential.',
   invalid_lookup: 'The stored lookup is malformed. Verify the existing PIN to restore sign-in without changing the credential.',
@@ -32,7 +35,7 @@ export default function StudentAccountPage() {
 }
 
 function StudentAccount({ id }: { id: string }) {
-  const [detail, setDetail] = useState<StudentPinHealthDetail | null>(null)
+  const [detail, setDetail] = useState<AccountDetail | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const [open, setOpen] = useState(false)
@@ -52,7 +55,22 @@ function StudentAccount({ id }: { id: string }) {
     let active = true
     setDetail(null)
     setLoadError(false)
-    schoolService.getPinHealth(id)
+    async function loadAccount(): Promise<AccountDetail> {
+      try {
+        return await schoolService.getPinHealth(id)
+      } catch (error) {
+        // The previous backend has the same protected repair endpoint but not
+        // the health endpoint. Preserve recovery during a rolling deployment.
+        // Never bypass authentication, authorization, or rate-limit failures.
+        if (!(error instanceof ApiError) || error.status !== 404) throw error
+        const student = await schoolService.getStudent(id)
+        return {
+          status: student.status === 'active' ? 'unavailable' : 'inactive',
+          student: { id, fullName: student.fullName, rollNumber: student.rollNumber, grade: student.grade },
+        }
+      }
+    }
+    loadAccount()
       .then(data => { if (active) setDetail(data) })
       .catch(() => { if (active) setLoadError(true) })
     return () => { active = false }
