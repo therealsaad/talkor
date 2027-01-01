@@ -47,6 +47,11 @@ jobs:
       - name: Verify Class 5 shared classroom and saved-cursor contracts
         run: node --test tests/class5-classroom-contract.test.mjs tests/class5-health-classroom-contract.test.mjs
         working-directory: client
+      - name: Verify the shared Class 5 Level 2 clinic in real Chromium with isolated fixtures
+        run: node --test tests/class5-health-classroom.browser.test.mjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        working-directory: client
       - name: Verify educator dashboard duration and A4 print contracts
         run: node --experimental-strip-types --test tests/ui/educator-report-duration.test.mjs
         working-directory: client
