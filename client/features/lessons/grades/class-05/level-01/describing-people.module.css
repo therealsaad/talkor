@@ -1394,3 +1394,104 @@
 @media (prefers-reduced-motion: reduce) {
   .mainStage[data-scene], .campusChar[data-highlighted='true'] .charSpotlightRing { animation: none; }
 }
+
+/* Class 5 classroom: bright, quiet navigation; dialogue and actors share a
+   single stage. A foreground apron establishes a common footline rather than
+   moving characters up and down when a vocabulary chip is selected. */
+.room { background: #dff7f1; }
+.backdropLayer { bottom: 90px; }
+.backdropImg { transform: none; filter: saturate(1.06); }
+.backdropTint, .backdropTint[data-scene] { background: linear-gradient(180deg, rgba(233,250,255,.04) 0%, transparent 50%, rgba(25,67,58,.16) 100%); }
+.hud { background: #f9fffe; color: #10394b; padding: 9px clamp(10px,2vw,28px); border-bottom: 1px solid #c5e6e0; box-shadow: 0 2px 12px #15465a15; }
+.hudLeft { flex: 1 1 220px; }
+.hudRight { gap: 5px; }
+.eyebrow { color: #166b6b; letter-spacing: .04em; }
+.title { color: #10394b; font-size: clamp(1.08rem,1.6vw,1.45rem); }
+.iconBtn, .sessionPicker, .localeToggle { background: #e4f7f2; border: 1px solid #b6e1d9; color: #153e50; box-shadow: none; }
+.iconBtn:hover { background: #bdeee1; }
+.localeToggle button { color: #173f50; }
+.localeToggle button[data-active='true'] { background: #117d79; color: white; }
+.progressPill { background: #e3f2ff; border: 1px solid #c6e0f2; color: #163f59; box-shadow: none; }
+.progressTrack { background: #c6e2ed; }
+.mainStage { position: relative; z-index: 3; grid-template-columns: minmax(110px, 32%) minmax(0,1fr); grid-template-rows: auto minmax(min-content,1fr); align-items: end; gap: clamp(8px,1.4vh,16px); padding: 12px max(4vw,12px) 0; }
+.mainStage::before { content: ''; position: absolute; inset: auto 0 0; height: clamp(30px,7dvh,68px); background: linear-gradient(#d9efb6de,#f8edbde8); border-top: 2px solid #ffffffa0; box-shadow: 0 -7px 20px #184d4720; z-index: -1; pointer-events: none; }
+.dialoguePanel { justify-self: center; width: min(100%, 920px); }
+.speechBubble { background: #fffefa; border: 2px solid #b4e4db; padding: 12px 20px 15px; border-radius: 20px; box-shadow: 0 5px 20px #1b49532a; }
+.speechHeader { margin-bottom: 6px; gap: 8px; }
+.speechSpeaker { color: #087a74; font-size: .9rem; font-weight: 850; }
+.speechScene { color: #345363; background: #e7f8f1; border: 0; font-size: .79rem; }
+.speechQuestion { color: #17394a; font-size: clamp(1.05rem,1.7vw,1.45rem); font-weight: 650; line-height: 1.42; }
+.offlineNotice { background: #fff3d0; border: 1px solid #f2c76b; color: #684b0a; margin: 0; border-radius: 12px; font-size: .9rem; }
+.julieColumn, .lessonColumn { align-self: end; padding: 0; padding-bottom: 8px; }
+.julieColumn { gap: 4px; }
+.julieStage { width: 100%; height: clamp(145px,44dvh,460px); filter: none; }
+.julieStage[data-mic-state='teaching'], .julieStage[data-mic-state='accepted'] { filter: none; }
+.julieNameplate, .charNameBadge { background: #fffdf5; border: 1px solid #b4dfd4; color: #184151; box-shadow: 0 2px 7px #14394e21; min-height: 27px; padding: 3px 11px; margin: 0; font-size: .85rem; }
+.lessonColumn { position: relative; }
+.stageContent { gap: 0; align-items: stretch; }
+.campusStageRow { width: min(100%, 790px); align-self: center; margin: 0 auto; gap: clamp(12px,3vw,40px); align-items: end; }
+.campusCharSlot { align-items: flex-end; }
+.campusChar, .campusChar:hover, .campusChar[data-highlighted='true'] { transform: none; }
+.campusCharFigure { height: clamp(126px,36dvh,375px); width: 100%; filter: drop-shadow(0 7px 7px #1c423948); }
+.campusCharCompact .campusCharFigure { height: clamp(95px,25dvh,240px); }
+.campusCharImg { width: auto; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom center; }
+.campusChar[data-character] .campusCharImg { height: 100%; }
+.campusChar[data-character='meera'] .campusCharImg { height: 83%; }
+.campusChar[data-character='riya'] .campusCharImg { height: 92%; }
+.campusChar[data-character='anaya'] .campusCharImg { height: 91%; }
+.campusChar[data-character='kabir'] .campusCharImg { height: 95%; }
+.charGroundShadow { position: absolute; bottom: 28px; margin: 0; width: 50%; height: 10px; z-index: -1; }
+.charSpotlightRing { bottom: 30px; height: 18px; }
+.campusChar[data-highlighted='true'] .campusCharFigure { filter: drop-shadow(0 0 7px var(--char-accent)) drop-shadow(0 7px 7px #1c423948); }
+.vocabStrip { position: static; order: -1; gap: 4px; justify-content: center; padding-bottom: 6px; }
+.vocabChip { font-size: .8rem; border: 1px solid #b4dfd4; box-shadow: none; padding: 4px 10px; min-height: 38px; }
+.charHintRibbon, .wordDetailToast { margin: 0; position: absolute; bottom: 40px; left: 0; right: 0; z-index: 8; background: #fffdf4; color: #17394a; border: 1px solid #95d4c4; box-shadow: 0 3px 12px #15485b30; }
+.charHintRibbon strong { color: #127b70; }
+.rubricPanel { position: relative; margin-top: 6px; }
+.micDock { background: #f9fffe; border-top: 1px solid #b3dfd8; box-shadow: 0 -4px 14px #17465412; padding: 8px 12px max(7px,env(safe-area-inset-bottom)); gap: 5px; }
+.micRow { max-width: 560px; gap: 16px; }
+.micWrapper { width: clamp(58px,8.5dvh,88px); height: clamp(58px,8.5dvh,88px); }
+.micGlyph { width: 34px; height: 34px; }
+.micButton { border: 3px solid white; box-shadow: 0 4px 12px #1a4b5d30; }
+.micButton:disabled { cursor: default; transform: none; }
+.micOuterRing, .micPulseRing { inset: -4px; border-width: 3px; }
+.micStatusLine { color: #163d50; text-shadow: none; }
+.micStatusLine strong { font-size: .93rem; }
+.micStatusLine span { font-size: .77rem; }
+.sideControlBtn { color: #174b56; background: #e4f7f2; border: 1px solid #b7e1d9; box-shadow: none; font-size: .85rem; }
+.sentenceArea { min-height: auto; padding: 6px 10px; background: #f0faf6; border: 1px solid #c4e9e0; border-radius: 12px; box-shadow: none; }
+.liveTranscript, .sentenceStarter { font-size: 1rem; overflow-wrap: anywhere; }
+.accessibleForm { max-width: 700px; }
+.accessibleInput { min-width: 0; }
+.iconBtn:focus-visible, .micButton:focus-visible, .sideControlBtn:focus-visible, .campusChar:focus-visible, .vocabChip:focus-visible { outline: 3px solid #005fcc; outline-offset: 3px; }
+@media (max-width: 860px) {
+  .hud { flex-wrap: wrap; padding: 7px 9px; gap: 6px; }
+  .hudLeft { flex: 1 1 180px; }
+  .hudCenter { margin-left: auto; }
+  .hudRight { width: 100%; justify-content: center; }
+  .hudRight .iconBtn { padding: 0 8px; min-width: 40px; }
+  .mainStage { grid-template-columns: minmax(80px,33%) minmax(0,1fr); grid-template-rows: auto minmax(min-content,1fr); padding: 8px 10px 0; }
+  .dialoguePanel { width: 100%; }
+  .speechBubble { padding: 10px 12px; }
+  .speechQuestion { font-size: 1rem; }
+  .speechScene { max-width: none; font-size: .72rem; }
+  .julieStage { height: clamp(130px,30dvh,290px); }
+  .campusCharFigure { height: clamp(104px,25dvh,240px); }
+  .campusStageRow { gap: 6px; }
+  .campusStageRow[data-count="6"] .campusCharFigure { height: clamp(72px,12dvh,118px); }
+  .sideControlBtn span { display: inline; }
+  .vocabStrip { position: static; order: -1; padding-bottom: 4px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .hud { padding: 3px 8px; flex-wrap: nowrap; }
+  .hudRight { width: auto; }
+  .mainStage { grid-template-rows: auto minmax(min-content,1fr); padding-top: 5px; }
+  .julieStage { height: 112px; }
+  .campusCharFigure, .campusCharCompact .campusCharFigure { height: 90px; }
+  .micDock { padding: 4px 10px; }
+  .micWrapper { width: 53px; height: 53px; }
+  .micGlyph { width: 27px; height: 27px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mainStage[data-scene], .campusChar[data-highlighted='true'] .charSpotlightRing { animation: none; }
+}

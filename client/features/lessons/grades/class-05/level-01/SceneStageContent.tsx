@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { Award, CheckCircle2, Info, Sparkles, Volume2 } from 'lucide-react'
+import { Award, CheckCircle2, Info, Volume2 } from 'lucide-react'
 import data from '../../../../../../backend/src/curriculum/spoken-v2/describing-people.json'
 import styles from './describing-people.module.css'
 
@@ -78,13 +78,6 @@ function LivingCampusCharacter({
       <span className={styles.charGroundShadow} aria-hidden="true" />
       <span className={styles.charNameBadge}>
         <strong>{char.name}</strong>
-        {!hideTraits && (
-          <span className={styles.charMicroTraits}>
-            {char.traits.slice(0, compact ? 1 : 2).map(t => (
-              <em key={t}>{t}</em>
-            ))}
-          </span>
-        )}
       </span>
     </button>
   )
@@ -92,6 +85,7 @@ function LivingCampusCharacter({
 
 export function SceneStageContent({
   session,
+  stage,
   locale,
   lastEvaluation,
   highlightedCharacterId,
@@ -99,6 +93,7 @@ export function SceneStageContent({
   onSelectCharacter,
 }: {
   session: Session
+  stage: number
   locale: Locale
   lastEvaluation: EvaluationSummary | null
   highlightedCharacterId?: string | null
@@ -115,12 +110,12 @@ export function SceneStageContent({
   const isAssessment = session.acceptance.independent || session.mode === 'assessment'
   const hideAnswers = isAssessment || session.order === 11
   const selectedMeta = selectedWord ? CORE_BY_WORD.get(selectedWord) : null
-  const focusedChar = (activeCharId || highlightedCharacterId)
-    ? CHARACTER_BY_ID.get(activeCharId || highlightedCharacterId || '')
+  const focusedChar = activeCharId
+    ? CHARACTER_BY_ID.get(activeCharId)
     : null
 
   return (
-    <div className={styles.stageContent}>
+    <div className={styles.stageContent} data-practice-stage={stage}>
       {isThLab ? (
         <div className={styles.phonicsLab}>
           <div className={styles.thToggleRow}>
@@ -219,7 +214,7 @@ export function SceneStageContent({
         </div>
       )}
 
-      {!hideAnswers && !isThLab && !isStressLab && (
+      {!hideAnswers && stage === 1 && !isThLab && !isStressLab && (
         <div className={styles.vocabStrip} role="group" aria-label="Core vocabulary help">
           {session.coreWords.slice(0, 6).map(word => {
             const meta = CORE_BY_WORD.get(word)
