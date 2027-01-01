@@ -230,7 +230,6 @@ export function SceneStageContent({
                 }}
                 title={meta?.meaningEn}
               >
-                <Sparkles size={13} aria-hidden="true" />
                 <span>{word}</span>
               </button>
             )
