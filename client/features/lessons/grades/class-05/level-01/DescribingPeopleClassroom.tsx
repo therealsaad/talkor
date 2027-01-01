@@ -997,6 +997,7 @@ export function DescribingPeopleClassroom({
               key={session.id}
               session={session}
               stage={stage}
+              demonstrating={playingTeacher}
               locale={locale}
               lastEvaluation={lastEvaluation}
               highlightedCharacterId={highlightedCharacterId}

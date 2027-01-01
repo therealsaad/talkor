@@ -70,3 +70,16 @@ test('all five Class 5 scene landscapes are distinct and versioned', () => {
     assert.ok(buffer.length <= 400 * 1024, asset)
   }
 })
+
+test('the first demonstration animates the original Kabir character only during narration, with a reduced-motion still', () => {
+  assert.match(classroom, /demonstrating=\{playingTeacher\}/)
+  assert.match(scene, /demonstrating && session.order === 1 && stage === 0 && cid === 'kabir'/)
+  assert.match(scene, /prefers-reduced-motion: no-preference/)
+  assert.match(scene, /onError=\{\(\) => setActionFailed\(true\)\}/)
+  const file = '/lessons/class-05/level-01/kabir-offers-books.gif'
+  const manifest = JSON.parse(read('assets.json'))
+  assert.ok(manifest.animations.includes(file))
+  const bytes = fs.readFileSync(path.join(client, 'public', file))
+  assert.equal(bytes.toString('ascii',0,6), 'GIF89a')
+  assert.ok(bytes.length <= 256 * 1024)
+})

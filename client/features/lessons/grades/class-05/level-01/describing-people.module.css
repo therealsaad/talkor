@@ -1495,3 +1495,11 @@
 @media (prefers-reduced-motion: reduce) {
   .mainStage[data-scene], .campusChar[data-highlighted='true'] .charSpotlightRing { animation: none; }
 }
+
+/* Action clip contains transparent horizontal padding for the book gesture;
+   constrain by visible actor height, not the square canvas width. */
+.characterAction { position: absolute; inset: 0; display: grid; place-items: end center; pointer-events: none; }
+.campusChar[data-character="kabir"] .characterAction .campusCharImg {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: auto; height: 95%; max-width: none; object-fit: contain;
+}

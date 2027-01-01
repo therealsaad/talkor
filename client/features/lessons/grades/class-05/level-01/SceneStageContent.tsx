@@ -35,6 +35,7 @@ function LivingCampusCharacter({
   hideTraits,
   onSelect,
   index,
+  demonstrateBooks,
 }: {
   id: string
   highlighted: boolean
@@ -42,7 +43,9 @@ function LivingCampusCharacter({
   hideTraits: boolean
   onSelect: () => void
   index: number
+  demonstrateBooks: boolean
 }) {
+  const [actionFailed, setActionFailed] = useState(false)
   const char = CHARACTER_BY_ID.get(id)
   if (!char) return null
 
@@ -62,7 +65,13 @@ function LivingCampusCharacter({
     >
       <span className={styles.charSpotlightRing} aria-hidden="true" />
       <div className={styles.campusCharFigure}>
-        {char.image ? (
+        {demonstrateBooks && !actionFailed && char.image ? (
+          <picture className={styles.characterAction}>
+            <source media="(prefers-reduced-motion: no-preference)" srcSet="/lessons/class-05/level-01/kabir-offers-books.gif"/>
+            <Image src={char.image} alt="Kabir holding books" width={285} height={820} unoptimized
+              className={styles.campusCharImg} onError={() => setActionFailed(true)}/>
+          </picture>
+        ) : char.image ? (
           <Image
             src={char.image}
             alt={`${char.name}, fictional Class 5 classmate`}
@@ -86,6 +95,7 @@ function LivingCampusCharacter({
 export function SceneStageContent({
   session,
   stage,
+  demonstrating,
   locale,
   lastEvaluation,
   highlightedCharacterId,
@@ -94,6 +104,7 @@ export function SceneStageContent({
 }: {
   session: Session
   stage: number
+  demonstrating: boolean
   locale: Locale
   lastEvaluation: EvaluationSummary | null
   highlightedCharacterId?: string | null
@@ -197,6 +208,7 @@ export function SceneStageContent({
                   compact={session.characters.length >= 4}
                   hideTraits={hideAnswers}
                   index={idx}
+                  demonstrateBooks={demonstrating && session.order === 1 && stage === 0 && cid === 'kabir'}
                   onSelect={() => {
                     setActiveCharId(prev => (prev === cid ? null : cid))
                     if (c) {
