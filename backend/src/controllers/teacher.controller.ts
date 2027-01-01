@@ -188,6 +188,8 @@ export const TeacherController = {
       name: teacher.name,
       email: teacher.email,
       contactNumber: teacher.contactNumber,
+      ...legacyAssignmentFields(teacher),
+      assignedGrade: publicAssignedGrade(teacher),
       assignedClasses: grade === undefined ? assignments : assignments.filter((assignment) => assignment.grade === grade),
       status: teacher.status,
       teacherScope: teacher.teacherScope,

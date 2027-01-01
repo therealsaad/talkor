@@ -1,3 +1,6 @@
+import { catchAsync } from '../utils/catchAsync'
+import { ok } from '../utils/ApiResponse'
+import { StudentEvaluationService } from '../services/evaluation.service'
 import { Router } from 'express'
 import { authenticate, requireRole } from '../middleware/auth'
 import { validate } from '../middleware/validate'
@@ -19,3 +22,20 @@ router.post('/assessments', validate(createAssessmentSchema), EvaluationControll
 router.get('/assessments/:id', validate(idParamsSchema), EvaluationController.assessmentDetail)
 
 export default router
+
+export const studentEvaluationRoutes = Router()
+studentEvaluationRoutes.use(authenticate, requireRole('STUDENT'))
+for (const path of ['/assignments', '/assignments/:id']) {
+  studentEvaluationRoutes.get(path, catchAsync(async (req, res) =>
+    ok(res, await StudentEvaluationService.assignments(req.auth!, req.params.id))))
+}
+studentEvaluationRoutes.post('/assignments/:id/submissions', catchAsync(async (req, res) =>
+  ok(res, await StudentEvaluationService.submitAssignment(req.auth!, req.params.id, req.body?.responseText))))
+for (const path of ['/assessments', '/assessments/:id']) {
+  studentEvaluationRoutes.get(path, catchAsync(async (req, res) =>
+    ok(res, await StudentEvaluationService.assessments(req.auth!, req.params.id))))
+}
+studentEvaluationRoutes.post('/assessments/:id/start', catchAsync(async (req, res) =>
+  ok(res, await StudentEvaluationService.start(req.auth!, req.params.id))))
+studentEvaluationRoutes.post('/assessments/:id/submit', catchAsync(async (req, res) =>
+  ok(res, await StudentEvaluationService.submitAssessment(req.auth!, req.params.id, req.body?.answers))))

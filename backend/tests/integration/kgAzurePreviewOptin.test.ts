@@ -1,3 +1,7 @@
+// These HTTP contract fixtures use a signed active teacher without a database.
+jest.mock('../../src/models/Teacher', () => ({
+  Teacher: { findOne: () => ({ select: () => ({ lean: async () => ({ authVersion: 0 }) }) }) },
+}))
 import request from 'supertest'
 import { createApp } from '../../src/app'
 import { signToken } from '../../src/utils/jwt'

@@ -439,6 +439,10 @@ describe('KG teacher access and account setup', () => {
     await request(app).patch('/api/students/'+id).set('Authorization',admin).send({fullName:'Updated Learner'}).expect(200)
     const roster = await request(app).get('/api/students?search=Updated&division=B&grade=4').set('Authorization',auth).expect(200)
     expect(roster.body.data.students).toMatchObject([{id}])
+    await request(app).post('/api/students').set('Authorization',admin)
+      .send({...student,teacherId:undefined,division:'A',rollNumber:'78'}).expect(201)
+    const options = await request(app).get('/api/teacher/assignments/options').set('Authorization',auth).expect(200)
+    expect(options.body.data.students).toMatchObject([{value:id}])
     const path = '/api/teachers/'+teacherId
     await request(app).patch(path).set('Authorization',auth).send({status:'active'}).expect(403)
     await request(app).patch(path).set('Authorization',admin).send({assignedClasses:[{classId:other.id}]}).expect(200)

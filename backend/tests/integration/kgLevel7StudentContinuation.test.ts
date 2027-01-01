@@ -10,6 +10,7 @@ const { KGAlphabetProgress } = require('../../src/models/KGAlphabetProgress') as
 const { KGLevel2Progress } = require('../../src/models/KGLevel2Progress') as typeof import('../../src/models/KGLevel2Progress')
 const { KGContinuationProgress } = require('../../src/models/KGContinuationProgress') as typeof import('../../src/models/KGContinuationProgress')
 const { KGContinuationAttempt } = require('../../src/models/KGContinuationAttempt') as typeof import('../../src/models/KGContinuationAttempt')
+const { Teacher } = require('../../src/models/Teacher') as typeof import('../../src/models/Teacher')
 const { School } = require('../../src/models/School') as typeof import('../../src/models/School')
 const { Student } = require('../../src/models/Student') as typeof import('../../src/models/Student')
 const { KGSpeechService } = require('../../src/services/kg-speech.service') as typeof import('../../src/services/kg-speech.service')
@@ -125,7 +126,7 @@ it('serves the Level 7 student map entry only after the current Level 5 prerequi
   await request(app).get('/api/kg-continuation/7/state').expect(401)
   await request(app).get('/api/kg-continuation/7/state')
     .set('Authorization', 'Bearer ' + signToken({
-      sub: student._id.toString(), schoolId: school._id.toString(), role: 'TEACHER', sv: 0,
+      sub: (await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'qa@school.test', passwordHash: 'fixture' })).id, schoolId: school._id.toString(), role: 'TEACHER', sv: 0,
     })).expect(403)
 
   await KGContinuationProgress.updateOne({ studentId: student._id, level: 5 }, { $unset: { completedAt: 1 } })

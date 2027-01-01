@@ -27,7 +27,7 @@ import kgRewardsRoutes from './kg-rewards.routes'
 import levelMapRoutes from './level-map.routes'
 import kgTeacherRoutes from './kg-teacher.routes'
 import teacherPortalRoutes from './teacher-portal.routes'
-import schoolEvaluationRoutes from './school-evaluation.routes'
+import schoolEvaluationRoutes, { studentEvaluationRoutes } from './school-evaluation.routes'
 import schoolLearningIntelligenceRoutes from './school-learning-intelligence.routes'
 import schoolLearningPlanMonitoringRoutes from './school-learning-plan-monitoring.routes'
 import schoolAnnouncementsRoutes from './school-announcements.routes'
@@ -45,6 +45,7 @@ router.use('/schools', schoolRoutes)
 router.use('/teachers', teacherRoutes)
 router.use('/teacher', teacherPortalRoutes)
 router.use('/students', studentRoutes)
+router.use('/student/evaluation', studentEvaluationRoutes)
 // Mount before the authenticated root curriculum router: the Level 6 video
 // route is a short-lived bearer capability used by native <video> requests.
 router.use('/kg-continuation', kgContinuationRoutes)

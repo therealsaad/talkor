@@ -1,3 +1,4 @@
+import { Teacher } from '../../src/models/Teacher'
 import request from 'supertest'
 import { createApp } from '../../src/app'
 import { KGAlphabetProgress } from '../../src/models/KGAlphabetProgress'
@@ -89,7 +90,7 @@ it('unlocks student E–J only after authoritative KG1 completion; keeps preview
   await request(app).post('/api/kg-level2/attempt')
     .set('Authorization', auth).send({ letter: 'E', submissionId: 'too-early-12345' }).expect(409)
   const staffAuth = 'Bearer ' + signToken({
-    sub: student._id.toString(), schoolId: school._id.toString(), role: 'TEACHER', sv: 0,
+    sub: (await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'qa@school.test', passwordHash: 'fixture' })).id, schoolId: school._id.toString(), role: 'TEACHER', sv: 0,
   })
   await get(staffAuth).expect(403)
   // Staff preview remains independent; no students can call its endpoints.
