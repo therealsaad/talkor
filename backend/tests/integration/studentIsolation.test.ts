@@ -1,3 +1,4 @@
+import { CurriculumClass } from '../../src/models/CurriculumClass'
 import request from 'supertest'
 import { createApp } from '../../src/app'
 import { connectTestDatabase, disconnectTestDatabase, clearTestDatabase } from './dbTestUtils'
@@ -80,7 +81,8 @@ describe('student data isolation', () => {
   it('shows an admin-enrolled student in the assigned teacher directory', async () => {
     const { Teacher } = await import('../../src/models/Teacher')
     const school = await School.create({ name: 'Assigned School', code: 'SCHAS1', passwordHash: await hashPassword('pw'), status: 'active' })
-    const teacher = await Teacher.create({ schoolId: school._id, name: 'Ms Teacher', email: 'teacher@assigned.dev', passwordHash: await hashPassword('pw'), status: 'active' })
+    const grade = await CurriculumClass.create({grade:4,name:'Class 4',order:4})
+    const teacher = await Teacher.create({ assignedClassId:grade._id, assignedGrade:4, schoolId: school._id, name: 'Ms Teacher', email: 'teacher@assigned.dev', passwordHash: await hashPassword('pw'), status: 'active' })
     const adminToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
     const teacherToken = signToken({ sub: teacher._id.toString(), role: 'TEACHER', schoolId: school._id.toString() })
 

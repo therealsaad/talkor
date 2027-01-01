@@ -81,7 +81,7 @@ async function assertStudentTeacherAssignment(
   if (await assertTeacherInSchool(schoolId, teacherId) === 'KG_A') {
     throw ApiError.forbidden('The KG-A teacher can only be assigned to KG-A students')
   }
-  await assertTeacherAssignedToStudentClass(schoolId, teacherId, grade, division, session)
+  await assertTeacherAssignedToStudentClass(schoolId, teacherId, grade, division, className, session)
 }
 
 type StudentUpdateInput =
@@ -375,7 +375,8 @@ export const StudentService = {
         nextTeacherId !== currentTeacherId
       if (assignmentChanged) {
         if (nextGrade === 0 && nextClassName?.trim() === 'KG-A') normalizedUpdates.className = 'KG-A'
-        const studentScopeChanged = nextGrade !== current.grade || nextDivision !== currentDivision
+        const studentScopeChanged = nextGrade !== current.grade || nextDivision !== currentDivision ||
+          (nextClassName || '').trim() !== (current.className || '')
         if (nextGrade === 0 || studentScopeChanged || nextTeacherId !== currentTeacherId) {
           await assertStudentTeacherAssignment(
             schoolId,

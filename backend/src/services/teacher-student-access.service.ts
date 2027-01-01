@@ -28,6 +28,7 @@ export async function assertTeacherAssignedToStudentClass(
   teacherId: string,
   grade: number,
   division?: ClassDivision,
+  className?: string,
   session?: ClientSession,
 ) {
   if (!Types.ObjectId.isValid(schoolId) || !Types.ObjectId.isValid(teacherId)) {
@@ -42,7 +43,7 @@ export async function assertTeacherAssignedToStudentClass(
   if (session) teacherQuery.session(session)
   const teacher = await teacherQuery.lean()
   const assigned = teacher && normalizedAssignments(teacher).some((assignment) =>
-    assignment.grade === grade &&
+    assignment.grade === grade && (!assignment.sectionName || assignment.sectionName === className?.trim()) &&
     (division
       ? !assignment.division || assignment.division === division
       : !assignment.division),
@@ -87,7 +88,7 @@ export async function teacherStudentFilter(schoolId: string, teacherId: string, 
     schoolId,
     teacherId,
     grade: { $ne: 0 },
-    ...(divisionScopes.some((scope) => 'division' in scope) ? { $or: divisionScopes } : {}),
+    ...(divisionScopes.length ? { $or: divisionScopes } : assignments.length ? { _id: { $in: [] } } : {}),
   }
 }
 

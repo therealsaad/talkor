@@ -1,3 +1,4 @@
+import { requireKGATeacher } from './teacher-student-access.service'
 import { Types } from 'mongoose'
 import { Assignment } from '../models/Assignment'
 import { Assessment } from '../models/Assessment'
@@ -22,7 +23,8 @@ async function authorizedStudentFilter(auth: Auth) {
   const teacher = await Teacher.findOne({ _id: oid(auth.id), schoolId, status: 'active' })
   if (!teacher) throw ApiError.forbidden('Teacher account is not active in this school')
   if (teacher.teacherScope === 'KG_A') {
-    return { schoolId, grade: 0, className: 'KG-A' }
+    // Keep the mandatory roster constraints separate from user-selected filters.
+    return { $and: [await requireKGATeacher(auth.schoolId, auth.id)] }
   }
   const assignments = teacher.assignedClasses?.length
     ? teacher.assignedClasses
@@ -30,10 +32,12 @@ async function authorizedStudentFilter(auth: Auth) {
       ? [{ grade: teacher.assignedGrade, className: teacher.assignedClassName }]
       : []
   if (!assignments.length) throw ApiError.forbidden('No authorized classrooms are assigned to this teacher')
-  const result: any = { schoolId }
+  const result: any = { schoolId, $and: [{ grade: { $gt: 0 } }] }
   result.$or = assignments.map((item: any) => ({
       grade: item.grade,
-      ...(item.sectionName ? { className: item.sectionName } : item.className ? { className: item.className } : {}),
+      ...(item.division ? { division: item.division } : {}),
+      ...(item.sectionName ? { className: item.sectionName } :
+        item.className && item.className !== 'Class ' + item.grade ? { className: item.className } : {}),
   }))
   return result
 }

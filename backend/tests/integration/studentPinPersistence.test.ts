@@ -1,3 +1,4 @@
+import { Teacher } from '../../src/models/Teacher'
 import request from 'supertest'
 import mongoose from 'mongoose'
 import { createApp } from '../../src/app'
@@ -123,7 +124,8 @@ it('repairs a missing lookup only with verified existing PIN and correct school 
   await login(app, pin).expect(401)
   const stranger = new mongoose.Types.ObjectId().toString()
   const foreignToken = signToken({ sub: stranger, schoolId: stranger, role: 'SCHOOL_ADMIN' })
-  const teacherToken = signToken({ sub: stranger, schoolId: school.id, role: 'TEACHER' })
+  const staff = await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'qa@school.test', passwordHash: 'fixture' })
+  const teacherToken = signToken({ sub: staff.id, schoolId: school.id, role: 'TEACHER' })
   await request(app).post(endpoint).set('Authorization', 'Bearer ' + foreignToken).send({ pin }).expect(403)
   await request(app).post(endpoint).set('Authorization', 'Bearer ' + teacherToken).send({ pin }).expect(403)
   await request(app).post(endpoint).set('Authorization', 'Bearer ' + token).send({ pin: '12342' }).expect(400)

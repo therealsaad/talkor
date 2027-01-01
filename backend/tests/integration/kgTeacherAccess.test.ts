@@ -409,6 +409,53 @@ describe('KG teacher access and account setup', () => {
     expect(login.body.data.teacher.teacherScope).toBe('SCHOOL')
   })
 
+  it('invites a division teacher, enrolls a learner and revokes stale access on reassignment and suspension', async () => {
+    const school = await seedSchool()
+    const principal = await request(app).post('/api/auth/school/login')
+      .send({schoolCode:school.code, password:'school-password'}).expect(200)
+    const admin = 'Bearer ' + principal.body.data.token
+    const send = jest.spyOn(TeacherInvitationEmailService,'send').mockResolvedValue(undefined)
+    const grade = await CurriculumClass.create({grade:4, name:'Class 4', order:4})
+    const other = await CurriculumClass.create({grade:6, name:'Class 6', order:6})
+    const input = {name:'Division teacher', email:'division@school.test', contactNumber:'1234567890',
+      assignedClasses:[{classId:grade.id,division:'B'}]}
+    const invited = await request(app).post('/api/teachers/invitations').set('Authorization',admin).send(input).expect(201)
+    const teacherId = invited.body.data.teacher.id
+    const password = 'secure-test-password-123'
+    const credentials = {schoolCode:school.code,email:input.email,password}
+    const token = new URL(send.mock.calls[0][0].activationUrl).hash.slice(1)
+    await request(app).post('/api/auth/teacher/activate').send({token,password}).expect(200)
+    await request(app).post('/api/teachers/invitations').set('Authorization',admin)
+      .send({...input,email:input.email.toUpperCase()}).expect(409)
+    expect(send).toHaveBeenCalledTimes(1)
+    const login = await request(app).post('/api/auth/teacher/login').send(credentials).expect(200)
+    const auth = 'Bearer ' + login.body.data.token
+    const student = {fullName:'Division Learner',rollNumber:'77',grade:4,avatarType:'GIRL',teacherId}
+    await request(app).post('/api/students').set('Authorization',admin).send({...student,division:'A'}).expect(400)
+    const enrolled = await request(app).post('/api/students').set('Authorization',admin)
+      .send({...student,division:'B'}).expect(201)
+    const {studentCode,student:{id}} = enrolled.body.data
+    await request(app).post('/api/auth/student/pin-login').send({pin:studentCode}).expect(200)
+    await request(app).patch('/api/students/'+id).set('Authorization',admin).send({fullName:'Updated Learner'}).expect(200)
+    const roster = await request(app).get('/api/students?search=Updated&division=B&grade=4').set('Authorization',auth).expect(200)
+    expect(roster.body.data.students).toMatchObject([{id}])
+    await request(app).post('/api/students').set('Authorization',admin)
+      .send({...student,teacherId:undefined,division:'A',rollNumber:'78'}).expect(201)
+    const options = await request(app).get('/api/teacher/assignments/options').set('Authorization',auth).expect(200)
+    expect(options.body.data.students).toMatchObject([{value:id}])
+    const path = '/api/teachers/'+teacherId
+    await request(app).patch(path).set('Authorization',auth).send({status:'active'}).expect(403)
+    await request(app).patch(path).set('Authorization',admin).send({assignedClasses:[{classId:other.id}]}).expect(200)
+    const changed = await request(app).get('/api/students').set('Authorization',auth).expect(200)
+    expect(changed.body.data.students).toHaveLength(0)
+    await request(app).patch(path).set('Authorization',admin).send({status:'suspended'}).expect(200)
+    await request(app).get('/api/students').set('Authorization',auth).expect(401)
+    await request(app).post('/api/auth/teacher/login').send(credentials).expect(401)
+    await request(app).patch(path).set('Authorization',admin).send({status:'active'}).expect(200)
+    await request(app).get('/api/students').set('Authorization',auth).expect(401)
+    await request(app).post('/api/auth/teacher/login').send(credentials).expect(200)
+  })
+
   it('automatically assigns new KG-A students and embeds a single credential-free notification', async () => {
     const school = await seedSchool()
     const teacher = await createTeacher({

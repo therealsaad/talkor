@@ -32,7 +32,7 @@ export const AuthService = {
     const valid = await comparePassword(password, teacher.passwordHash)
     if (!valid) throw ApiError.unauthorized('Invalid email or password')
 
-    const token = signToken({ sub: teacher._id.toString(), role: 'TEACHER', schoolId: teacher.schoolId.toString() })
+    const token = signToken({ sub: teacher._id.toString(), role: 'TEACHER', schoolId: teacher.schoolId.toString(), sv: teacher.authVersion || 0 })
     return {
       token,
       teacher: {

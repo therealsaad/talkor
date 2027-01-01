@@ -9,10 +9,11 @@ import { curriculumService, type CurriculumClass } from '@/services/curriculum-s
 import './teachers.css'
 
 type Teacher = TeacherListItem
+type Assignment = { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
 
 type StatusFilter = 'all' | Teacher['status']
 
-const initialForm = { name: '', email: '', contactNumber: '', password: '' }
+const initialForm = { name: '', email: '', contactNumber: '' }
 
 export default function TeachersPage() {
   const { role } = useAuth()
@@ -24,13 +25,17 @@ export default function TeachersPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [deliveryError, setDeliveryError] = useState('')
   const [form, setForm] = useState(initialForm)
   const [classes, setClasses] = useState<CurriculumClass[]>([])
   const [classesLoading, setClassesLoading] = useState(true)
   const [classesError, setClassesError] = useState('')
   const [editingAssignment, setEditingAssignment] = useState<Teacher | null>(null)
-  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([])
-  const [editClassIds, setEditClassIds] = useState<string[]>([])
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [formError, setFormError] = useState('')
+  const original = items.find(item => item.id === editingAssignment?.id)
+  const accessChanged = editingAssignment && editingAssignment.status !== 'pending' && original?.status !== editingAssignment.status
+  const editBlocked = saving || (!assignments.length && (!accessChanged || !!original?.assignedClasses?.length))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -52,7 +57,7 @@ export default function TeachersPage() {
     setClassesLoading(true)
     curriculumService.getClasses()
       .then((items) => {
-        if (active) setClasses([...items].sort((a, b) => a.grade - b.grade))
+        if (active) setClasses(items.filter(item => item.grade > 0).sort((a, b) => a.grade - b.grade))
       })
       .catch((reason) => {
         console.error('Failed to load classes', reason)
@@ -67,27 +72,28 @@ export default function TeachersPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    if (!selectedClassIds.length) {
-      setError('Choose at least one class or grade for this teacher.')
+    if (!assignments.length || form.name.trim().length < 2 || !form.contactNumber.trim()) {
+      setFormError('Enter a name, contact number and at least one class.')
       return
     }
+    setFormError('')
     setSaving(true)
     setError('')
     setMessage('')
     try {
-      await schoolService.createTeacher({
+      await schoolService.inviteTeacher({
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
         contactNumber: form.contactNumber.trim(),
-        assignedClasses: selectedClassIds.map((classId) => ({ classId })),
-        password: form.password,
+        assignedClasses: assignments,
       })
       setOpen(false)
       setForm(initialForm)
-      setSelectedClassIds([])
+      setMessage('Invitation sent. The teacher has 24 hours to set a password.')
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "We couldn't add this teacher.")
+      setFormError(reason instanceof Error ? reason.message : 'Invitation failed. Please try again.')
+      await load()
     } finally {
       setSaving(false)
     }
@@ -112,23 +118,49 @@ export default function TeachersPage() {
     setStatusFilter('all')
   }
 
-  function toggleSelectedClass(classId: string) {
-    setSelectedClassIds((current) => current.includes(classId)
-      ? current.filter((id) => id !== classId)
-      : [...current, classId])
+  function classPicker() {
+    return <fieldset className="school-teacher-modal-field" disabled={saving}>
+      <legend>Classes and divisions</legend>
+      <small>Leave divisions empty for the whole class. Manage KG separately.</small>
+      {classesLoading ? <small>Loading classes...</small> : null}
+      {classesError || (!classesLoading && !classes.length) ? <small role="alert">{classesError || 'No active classes available.'}</small> : null}
+      <div className="school-teachers__class-picker">
+        {classes.map(({ id, grade }) => {
+          const selected = assignments.filter(a => a.classId === id)
+          const others = assignments.filter(a => a.classId !== id)
+          return <div key={id}>
+            <label className={'school-teachers__class-option' + (selected.length ? ' is-selected' : '')}>
+              <input type="checkbox" checked={!!selected.length}
+                onChange={() => setAssignments(selected.length ? others : [...others, { classId: id }])}/>
+              Class {grade}
+            </label>
+            {selected.map((a, i) => <div key={i} className="school-teachers__divisions">
+              {a.sectionName && <span>Section {a.sectionName}</span>}
+              <select aria-label={'Class ' + grade + ' division ' + (i + 1)} value={a.division || ''}
+                onChange={e => setAssignments(assignments.map(row => row === a
+                  ? { ...row, division: (e.target.value || undefined) as Assignment['division'] } : row))}>
+                <option value="" disabled={selected.length > 1}>All divisions</option>
+                {['A','B','C','D'].map(d => <option key={d} value={d}
+                  disabled={selected.some(row => row !== a && row.division === d)}>Division {d}</option>)}
+              </select>
+              {selected.length > 1 && <button type="button" onClick={() => setAssignments(assignments.filter(row => row !== a))}>Remove</button>}
+            </div>)}
+            {selected.length > 0 && selected.length < 4 && selected.every(a => a.division && !a.sectionName) &&
+              <button className="school-teachers__edit-assignment" type="button" onClick={() => {
+                const division = (['A','B','C','D'] as const).find(d => !selected.some(a => a.division === d))
+                if (division) setAssignments([...assignments, { classId: id, division }])
+              }}>Add division</button>}
+          </div>
+        })}
+      </div>
+    </fieldset>
   }
 
-  function toggleEditClass(classId: string) {
-    setEditClassIds((current) => current.includes(classId)
-      ? current.filter((id) => id !== classId)
-      : [...current, classId])
-  }
-
-  function assignmentLabel(assignment: { grade?: number; className?: string; sectionName?: string }) {
+  function assignmentLabel(assignment: { grade?: number; className?: string; sectionName?: string; division?: string }) {
     const grade = assignment.grade === 0 ? 'KG' : assignment.grade !== undefined ? `Class ${assignment.grade}` : ''
     const section = assignment.sectionName ? ` — Section ${assignment.sectionName}` : ''
     const name = assignment.className && assignment.className !== grade ? ` · ${assignment.className}` : ''
-    return `${grade}${name}${section}`
+    return grade + name + section + (assignment.division ? ' / ' + assignment.division : '')
   }
 
   return (
@@ -147,7 +179,8 @@ export default function TeachersPage() {
             <button
               className="school-teachers__add-button"
               type="button"
-              onClick={() => { setError(''); setOpen(true) }}
+              disabled={saving}
+              onClick={() => { setFormError(''); setForm(initialForm); setDeliveryError(''); setAssignments([]); setMessage(''); setOpen(true) }}
             >
               <Plus size={17} aria-hidden="true" />
               Invite teacher
@@ -162,6 +195,7 @@ export default function TeachersPage() {
           <Stat icon={<ShieldCheck size={18} />} label="Suspended" value={suspendedCount} tone="suspended" />
         </section>
 
+        {deliveryError && <p role="alert" className="school-teachers__error">{deliveryError}</p>}
         {message ? <section role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534' }}>{message}</section> : null}
         {error ? (
           <section className="school-teachers__error" role="alert">
@@ -268,20 +302,39 @@ export default function TeachersPage() {
                       </span>
                     ) : <strong>Not assigned</strong>}
                   </span>
-                  {canAddTeacher ? (
+                  {canAddTeacher && teacher.teacherScope !== 'KG_A' ? (
                     <button
                       type="button"
                       className="school-teachers__edit-assignment"
+                      disabled={saving}
                       onClick={() => {
-                        setError('')
+                        setFormError('')
+                        setMessage('')
                         setEditingAssignment(teacher)
-                        setEditClassIds((teacher.assignedClasses?.map((assignment) => assignment.classId).filter((id): id is string => Boolean(id))
-                          ?? (teacher.assignedClassId ? [teacher.assignedClassId] : [])))
+                        setAssignments(teacher.assignedClasses?.length
+                          ? teacher.assignedClasses.flatMap(({classId, division, sectionName}) => classId ? [{classId, division, sectionName}] : [])
+                          : teacher.assignedClassId ? [{classId:teacher.assignedClassId}] : [])
                       }}
                     >
-                      Edit class
+                      Edit access
                     </button>
                   ) : null}
+                  {canAddTeacher && teacher.status === 'pending' && teacher.teacherScope !== 'KG_A' && (
+                    <button type="button" className="school-teachers__edit-assignment" disabled={saving}
+                      onClick={async () => {
+                        setMessage('')
+                        setDeliveryError('')
+                        setSaving(true)
+                        try {
+                          await schoolService.resendTeacherInvitation(teacher)
+                          setMessage('A new one-time invitation was sent. The previous link has expired.')
+                        } catch (reason) {
+                          setDeliveryError(reason instanceof Error ? reason.message : 'Could not resend the invitation.')
+                        } finally {
+                          setSaving(false)
+                        }
+                      }}>Resend invitation</button>
+                  )}
                   {teacher.createdAt ? (
                     <time className="school-teachers__added" dateTime={teacher.createdAt}>
                       Added {new Date(teacher.createdAt).toLocaleDateString()}
@@ -356,6 +409,7 @@ export default function TeachersPage() {
               <span>Email address</span>
               <input
                 required
+                maxLength={254}
                 type="email"
                 autoComplete="email"
                 value={form.email}
@@ -366,6 +420,7 @@ export default function TeachersPage() {
               <span>Contact number</span>
               <input
                 required
+                maxLength={30}
                 type="tel"
                 autoComplete="tel"
                 value={form.contactNumber}
@@ -373,54 +428,13 @@ export default function TeachersPage() {
                 placeholder="e.g. +91 98765 43210"
               />
             </label>
-            <label className="school-teacher-modal-field">
-              <span>Assigned class / grade</span>
-              {classesLoading ? <small>Loading available classes…</small> : null}
-              <div className="school-teachers__class-picker" role="group" aria-label="Assigned classes">
-                {classes.map((classRecord) => (
-                  <label key={classRecord.id} className={`school-teachers__class-option${selectedClassIds.includes(classRecord.id) ? ' is-selected' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={selectedClassIds.includes(classRecord.id)}
-                      onChange={() => toggleSelectedClass(classRecord.id)}
-                    />
-                    <span>{classRecord.grade === 0 ? 'KG' : `Class ${classRecord.grade}`} — {classRecord.name}</span>
-                  </label>
-                ))}
-              </div>
-              {selectedClassIds.length ? (
-                <div className="school-teachers__selected-classes" aria-label="Selected assigned classes">
-                  {selectedClassIds.map((classId) => {
-                    const classRecord = classes.find((item) => item.id === classId)
-                    if (!classRecord) return null
-                    return (
-                      <button type="button" key={classId} onClick={() => toggleSelectedClass(classId)} aria-label={`Remove ${classRecord.name}`}>
-                        {classRecord.grade === 0 ? 'KG' : `Class ${classRecord.grade}`} — {classRecord.name}<X size={13} aria-hidden="true" />
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : null}
-              {classesError ? <small className="school-teachers__class-error">{classesError}</small> : null}
-            </label>
-            <label className="school-teacher-modal-field">
-              <span>Password</span>
-              <input
-                required
-                minLength={8}
-                type="password"
-                autoComplete="new-password"
-                value={form.password}
-                onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
-              />
-              <small>Use at least 8 characters.</small>
-            </label>
-
+            {classPicker()}
+            {formError && <p role="alert" className="school-teachers__error">{formError}</p>}
             <div className="school-teacher-modal-actions">
               <button className="school-teacher-modal-cancel" type="button" disabled={saving} onClick={() => setOpen(false)}>
                 Cancel
               </button>
-              <button className="school-teacher-modal-submit" type="submit" disabled={saving}>
+              <button className="school-teacher-modal-submit" type="submit" disabled={saving || !assignments.length || classesLoading || !!classesError}>
                 {saving ? 'Sending…' : 'Send invitation'}
               </button>
             </div>
@@ -441,18 +455,21 @@ export default function TeachersPage() {
             aria-labelledby="school-teacher-edit-heading"
             onSubmit={async (event) => {
               event.preventDefault()
-              if (saving || !editClassIds.length) return
+              if (editBlocked) return
+              setFormError('')
               setSaving(true)
               setError('')
               try {
                 await schoolService.updateTeacher(editingAssignment.id, {
                   contactNumber: editingAssignment.contactNumber,
-                  assignedClasses: editClassIds.map((classId) => ({ classId })),
+                  ...(assignments.length ? { assignedClasses: assignments } : {}),
+                  ...(accessChanged && editingAssignment.status !== 'pending' ? { status: editingAssignment.status } : {}),
                 })
                 setEditingAssignment(null)
+                setMessage('Teacher access updated.')
                 await load()
               } catch (reason) {
-                setError(reason instanceof Error ? reason.message : 'The class assignment could not be changed.')
+                setFormError(reason instanceof Error ? reason.message : 'The class assignment could not be changed.')
               } finally {
                 setSaving(false)
               }
@@ -462,7 +479,7 @@ export default function TeachersPage() {
               <div>
                 <span className="school-teachers__eyebrow">CLASS ASSIGNMENT</span>
                 <h2 id="school-teacher-edit-heading">Edit {editingAssignment.name}</h2>
-                <p>Choose the class this teacher is assigned to.</p>
+                <p>Review access and class assignments.</p>
               </div>
               <button
                 className="school-teacher-modal-close"
@@ -477,6 +494,7 @@ export default function TeachersPage() {
             <label className="school-teacher-modal-field">
               <span>Contact number</span>
               <input
+                maxLength={30}
                 type="tel"
                 autoComplete="tel"
                 value={editingAssignment.contactNumber || ''}
@@ -486,37 +504,16 @@ export default function TeachersPage() {
                 } : current)}
               />
             </label>
-            <label className="school-teacher-modal-field">
-              <span>Assigned class / grade</span>
-              <div className="school-teachers__class-picker" role="group" aria-label="Assigned classes">
-                {classes.map((classRecord) => (
-                  <label key={classRecord.id} className={`school-teachers__class-option${editClassIds.includes(classRecord.id) ? ' is-selected' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={editClassIds.includes(classRecord.id)}
-                      onChange={() => toggleEditClass(classRecord.id)}
-                    />
-                    <span>{classRecord.grade === 0 ? 'KG' : `Class ${classRecord.grade}`} — {classRecord.name}</span>
-                  </label>
-                ))}
-              </div>
-              {editClassIds.length ? (
-                <div className="school-teachers__selected-classes" aria-label="Selected assigned classes">
-                  {editClassIds.map((classId) => {
-                    const classRecord = classes.find((item) => item.id === classId)
-                    if (!classRecord) return null
-                    return (
-                      <button type="button" key={classId} onClick={() => toggleEditClass(classId)} aria-label={`Remove ${classRecord.name}`}>
-                        {classRecord.grade === 0 ? 'KG' : `Class ${classRecord.grade}`} — {classRecord.name}<X size={13} aria-hidden="true" />
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : null}
-            </label>
+            {editingAssignment.status !== 'pending' && <label className="school-teacher-modal-field">Account access
+              <select value={editingAssignment.status} onChange={e => setEditingAssignment({...editingAssignment, status:e.target.value as Teacher['status']})}>
+                <option value="active">Active</option><option value="suspended">Suspended</option>
+              </select>
+            </label>}
+            {classPicker()}
+            {formError && <p role="alert" className="school-teachers__error">{formError}</p>}
             <div className="school-teacher-modal-actions">
               <button className="school-teacher-modal-cancel" type="button" disabled={saving} onClick={() => setEditingAssignment(null)}>Cancel</button>
-              <button className="school-teacher-modal-submit" type="submit" disabled={saving || !editClassIds.length}>
+              <button className="school-teacher-modal-submit" type="submit" disabled={editBlocked}>
                 {saving ? 'Saving…' : 'Save assignment'}
               </button>
             </div>
