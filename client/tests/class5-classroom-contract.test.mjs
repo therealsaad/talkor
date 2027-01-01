@@ -35,3 +35,30 @@ test('one capture, real audio feedback before server saved cursor, and no visibl
   assert.match(dock, /const isAssessment = independent \|\| sentenceMode === 'assessment'/)
   assert.doesNotMatch(dock, /extractBlankFills/)
 })
+
+test('missing feedback cannot be acknowledged, and mystery answers are hidden', () => {
+  const result = classroom.slice(classroom.indexOf('const handleTurnResult'), classroom.indexOf('const beginListening ='))
+  assert.ok(result.indexOf('if (!res.audioBase64') < result.indexOf('pendingAckRef.current = res'))
+  assert.ok(result.indexOf('if (!res.audioBase64') < result.indexOf('apiClient<{ cursor: number; total: number }>'))
+  assert.match(classroom, /independent=\{session.acceptance.independent \|\| session.order === 11\}/)
+  assert.match(classroom, /completedIds.length.*data.sessions.length.*practised/)
+  const route = fs.readFileSync(path.join(client, '../backend/src/routes/spoken-v2-describing-people.routes.ts'), 'utf8')
+  const accessible = route.slice(route.indexOf("router.post('/accessible-turn'"))
+  assert.ok(accessible.indexOf('await azure(evaluation.feedbackMessage') < accessible.indexOf('describingPeoplePractice.receipt'))
+  assert.doesNotMatch(accessible, /await azure[^\n]+\.catch/)
+  assert.match(route, /!isDescribingPeopleAnswerHidden\(session\) && hintLevel > 0/)
+})
+test('all five Class 5 scene landscapes are distinct and versioned', () => {
+  const curriculum = JSON.parse(fs.readFileSync(path.join(client, '../backend/src/curriculum/spoken-v2/describing-people.json'), 'utf8'))
+  const assets = JSON.parse(read('assets.json'))
+  const landscapes = Object.values(curriculum.scenes).map(scene => scene.landscape)
+  assert.equal(new Set(landscapes).size, 5)
+  for (const asset of landscapes) {
+    const entry = assets.images.find(image => image.path === asset)
+    assert.ok(entry, asset)
+    const buffer = fs.readFileSync(path.join(client, 'public', asset))
+    assert.equal(buffer.toString('ascii', 0, 4), 'RIFF')
+    assert.equal(buffer.toString('ascii', 8, 12), 'WEBP')
+    assert.ok(buffer.length <= 400 * 1024, asset)
+  }
+})

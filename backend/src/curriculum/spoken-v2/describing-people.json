@@ -474,9 +474,9 @@
   "scenes": {
     "campus-courtyard": {
       "label": "Friendship Campus Courtyard",
-      "landscape": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
+      "landscape": "/lessons/class-05/level-01/campus-courtyard-landscape.webp",
       "portrait": "/lessons/class-05/level-01/campus-courtyard-portrait.webp",
-      "assetNote": "Landscape shares generated Discovery Garden; dedicated courtyard landscape pending quota."
+      "assetNote": "Original dedicated landscape and portrait artwork."
     },
     "discovery-garden": {
       "label": "Character Discovery Garden",
@@ -492,15 +492,15 @@
     },
     "pronunciation-studio": {
       "label": "Pronunciation Sound Studio",
-      "landscape": "/lessons/class-05/level-01/teamwork-library-landscape.webp",
-      "portrait": "/lessons/class-05/level-01/teamwork-library-landscape.webp",
-      "assetNote": "Themed studio lighting over generated library art; dedicated studio bg pending quota."
+      "landscape": "/lessons/class-05/level-01/pronunciation-studio-landscape.webp",
+      "portrait": "/lessons/class-05/level-01/pronunciation-studio-landscape.webp",
+      "assetNote": "Original dedicated generated campus artwork; portrait uses the matching scene crop."
     },
     "assessment-stage": {
       "label": "Amphitheatre & Celebration Stage",
-      "landscape": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
-      "portrait": "/lessons/class-05/level-01/discovery-garden-landscape.webp",
-      "assetNote": "Festive stage lighting over generated garden art; dedicated amphitheatre bg pending quota."
+      "landscape": "/lessons/class-05/level-01/assessment-stage-landscape.webp",
+      "portrait": "/lessons/class-05/level-01/assessment-stage-landscape.webp",
+      "assetNote": "Original dedicated generated campus artwork; portrait uses the matching scene crop."
     }
   },
   "pronunciationLab": {

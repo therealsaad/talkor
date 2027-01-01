@@ -339,6 +339,16 @@ export function DescribingPeopleClassroom({
     if (res.evaluation) setLastEvaluation(res.evaluation)
     resources.current.teacherContext = res.teacherContext ?? null
 
+    // Never acknowledge an accepted turn whose feedback is missing. A retry
+    // fetches a fresh turn rather than persisting unplayed feedback.
+    if (!res.audioBase64 || (res.advance && audience === 'student' && !res.ackTicket)) {
+      pendingAckRef.current = null
+      busyRef.current = false
+      setRunning(false)
+      setMicState('error')
+      setServiceNotice('Feedback is temporarily unavailable. Tap the mic to try again.')
+      return
+    }
     if (res.advance) {
       setRunning(true)
       setMicState('accepted')
@@ -639,6 +649,7 @@ export function DescribingPeopleClassroom({
       if (prompt.listenAfter && !muted) {
         await beginListening(gen)
       } else {
+        setRunning(false)
         setMicState('paused')
       }
     } catch {
@@ -775,7 +786,7 @@ export function DescribingPeopleClassroom({
         <div className={styles.hudCenter}>
           <span className={styles.weekBadge}>{WEEK_LABELS[session.week - 1]}</span>
           <span className={styles.progressPill}>
-            <span>{sessionIndex + 1} / {data.sessions.length}</span>
+            <span>{completedIds.length} / {data.sessions.length} practised</span>
             <span className={styles.progressTrack} aria-hidden="true">
               <span className={styles.progressFill} style={{ width: `${progressPercent}%` }} />
             </span>
@@ -984,7 +995,7 @@ export function DescribingPeopleClassroom({
         sentenceMode={session.sentenceMode as SentenceMode}
         sentenceTemplate={session.sentenceTemplate}
         demoSentence={session.demoSentence}
-        independent={session.acceptance.independent}
+        independent={session.acceptance.independent || session.order === 11}
         hintLevel={hintLevel}
         hints={session.hints}
         partialTranscript={partialTranscript}
