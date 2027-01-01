@@ -1,7 +1,7 @@
 import { FilterQuery, Types, type ClientSession } from 'mongoose'
 import { Student, IStudent } from '../models/Student'
 import { hashPassword, comparePassword } from '../utils/password'
-import { newUniquePin, pinLookup as lookupPin, pinLookupCandidates, pinLookupKeyVersion } from '../utils/student-pin'
+import { newUniquePin, pinLookup as lookupPin, pinLookupCandidates, pinLookupKeyVersion, studentPinHealth, PIN_LOOKUP_FORMAT } from '../utils/student-pin'
 import { ApiError } from '../utils/ApiError'
 import { logger } from '../utils/logger'
 import { Progress } from '../models/Progress'
@@ -484,6 +484,33 @@ export const StudentService = {
       : await resetStudentCode({ schoolId })
     logger.info('Student PIN reset', { schoolId, studentId: id, actorId: teacherId || schoolId, actorRole: teacherId ? 'TEACHER' : 'SCHOOL_ADMIN' })
     return result
+  },
+
+  /** Read-only credential metadata; never expose the actual lookup or password hash. */
+  async pinHealth(schoolId: string, id: string) {
+    if (!Types.ObjectId.isValid(id)) throw ApiError.notFound('Student not found')
+    const student = await Student.findOne({ _id: id, schoolId })
+      .select('status fullName rollNumber grade +pinLookup +pinLookupKeyVersion').lean()
+    if (!student) throw ApiError.notFound('Student not found')
+    return { status: studentPinHealth(student), student: { id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber, grade: student.grade } }
+  },
+
+  /** Paginated active students whose lookup is missing or malformed, within this school only. */
+  async pinRecoveryQueue(schoolId: string, page: number) {
+    const limit = 50
+    const filter: FilterQuery<IStudent> = { schoolId, status: 'active', pinLookup: { $not: PIN_LOOKUP_FORMAT } }
+    const [students, total] = await Promise.all([
+      Student.find(filter).select('fullName rollNumber grade className status +pinLookup +pinLookupKeyVersion')
+        .sort({ fullName: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+      Student.countDocuments(filter),
+    ])
+    return {
+      page, limit, total,
+      students: students.map(student => ({
+        id: student._id.toString(), fullName: student.fullName, rollNumber: student.rollNumber,
+        grade: student.grade, className: student.className, status: studentPinHealth(student),
+      })),
+    }
   },
 
   /** School-admin only: a known PIN can regain its lookup without a reset. */
