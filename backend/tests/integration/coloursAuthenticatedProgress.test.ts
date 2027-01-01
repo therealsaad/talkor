@@ -526,7 +526,8 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  expect((await request(app).get(insight).set(header(teacherToken)).expect(200)).body.data.units).toHaveLength(0)
  process.env.TALKORA_GUIDED_DASHBOARD_ENABLED='NO'
  await Teacher.updateOne({_id:teacher._id},{$set:{status:'suspended'}})
- await request(app).get(insight).set(header(teacherToken)).expect(403)
+ // Suspension now ends the session before the insights handler checks classroom access.
+ await request(app).get(insight).set(header(teacherToken)).expect(401)
  await GuidedStudentConsent.updateOne({studentId:a._id,revision},{$set:{status:'REVOKED'}})
  await availability(fresh).expect(403)
  // The extra synthetic repeat request exhausts this fixture's 18-request
