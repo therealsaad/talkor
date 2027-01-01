@@ -14,11 +14,13 @@ import guidedLearningMemory from './guided-learning-memory.routes'
 import guidedColours from './spoken-v2-colours-guided.routes'
 import { createDescribingPeopleRouter } from './spoken-v2-describing-people.routes'
 import { createHealthDoctorRouter } from './spoken-v2-health-doctor.routes'
+import { createShoppingBargainingRouter } from './spoken-v2-shopping-bargaining.routes'
 const router=Router()
 router.use(authenticate,requireRole('STUDENT'))
 router.use(voiceLimiter)
 router.use('/describing-people',createDescribingPeopleRouter('student'))
 router.use('/health-and-doctor',createHealthDoctorRouter('student'))
+router.use('/shopping-and-bargaining',createShoppingBargainingRouter('student'))
 for (const [name, practice] of Object.entries({directions:directionsPractice,market:marketPractice,retelling:retellingPractice, likes:likesPractice, home:homePractice, toys:toysPractice})) {
   router.get('/'+name,catchAsync(async(req,res)=>{
     res.setHeader('Cache-Control','no-store')

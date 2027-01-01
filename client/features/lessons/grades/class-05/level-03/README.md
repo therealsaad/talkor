@@ -1,21 +1,13 @@
-# Class 5 / Level 03 — Past Experiences
+# Class 5 · Level 3 — Shopping and Bargaining (`spoken-v2-g05-l03`)
 
-**Code:** `g05-l03` · **Design:** Coral Lagoon · **Status:** draft
+Production-ready CEFR A2 spoken English classroom for Class 5 learners (Maharashtra English Speaking Syllabus, 16 multi-turn sessions, 4 weeks, 10–12 min/session).
 
-- `LevelExperience.tsx` — staff-only visual design prototype. Never directly route students here.
-- `config.ts` — grade-specific objectives, theme, animation mood, audio policy, and resume behavior.
-- `activities.ts` — real approved activities (empty until authored); ideas do not count as activities.
-- `interactions.ts` — available voice/touch/corrective-feedback modes.
-- `assets.json` — references to approved media; never add dead placeholder URLs.
-- `index.ts` — exports used by the lazy-loaded 110-level registry.
+## Architecture
+- **Multi-turn Curriculum & Evaluator:** `backend/src/curriculum/spoken-v2/shopping-and-bargaining.json` & `shopping-and-bargaining.ts` (all 10 required words + 46 structured interactions across 16 sessions)
+- **Progress & Sequential Unlocking (L1 → L2 → L3 → L4):** `backend/src/services/shopping-bargaining-practice.ts` + `backend/src/models/Progress.ts` (`shoppingBargainingPractice`, `shoppingBargainingReview`)
+- **Voice & Dynamic Role-Play AI Routes:** `backend/src/routes/spoken-v2-shopping-bargaining.routes.ts` mounted at `/spoken-v2-staff-voice/shopping-and-bargaining` and `/spoken-v2-student/shopping-and-bargaining`
+- **Classroom UI:** `ShoppingBargainingClassroom.tsx`, `ShoppingSceneStage.tsx`, `shopping-bargaining.module.css` (animated Miss Julie WebMs without `fullBody`, PR #323-hardened `SmartMicDock`, multi-turn progress pills, V/W pronunciation studio, fictional play-coin product chips)
+- **Publisher Script:** `backend/src/scripts/publish-shopping-bargaining.ts` (dry-run default, `--publish`, `--rollback`)
 
-## Authoring workflow
-
-1. Verify the official syllabus and update `config.syllabus` with school-approved outcomes; set `syllabusVerified` only after review.
-2. Build real prompts, answer rubrics, and follow-up hints in `activities.ts` using the shared activity engine. Keep activities empty until end-to-end tests exist.
-3. Store optimized per-level art/media in `client/public/lessons/class-05/level-03/`; register real paths in `assets.json`.
-4. Use the existing Azure/Groq/STT backend providers; static clips may use S3, while spontaneous corrections are uncached.
-5. Preview via `/school/curriculum-studio/5/3`; test microphone, playback, reduced motion, student resume, and permission boundaries.
-6. Publish only using authorized existing DB publication workflow after approval. Do not set `studentPlayable: true` merely to make the preview look complete.
-
-This is an intentionally blank level workspace. The student route must not expose it until approved.
+## Honest Asset Status
+13 WebP environment files (6 unique 3D Bazaar Square environments in landscape + portrait + `level-thumbnail.webp`) and 3 reused Class 5 cutouts are verified on disk. Remaining quota-blocked assets are explicitly enumerated in `assets.json` (zero fake silhouettes or broken image URLs).

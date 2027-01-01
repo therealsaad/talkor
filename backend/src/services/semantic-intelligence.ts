@@ -98,6 +98,16 @@ const glossary:Readonly<Record<string,Record<HelpLocale,string>>>={
  hospital:{en:'A hospital is a place where doctors and nurses care for people.',hi:'Hospital का मतलब अस्पताल होता है।',mr:'Hospital म्हणजे रुग्णालय.'},
  thermometer:{en:'A thermometer is a tool that measures body temperature.',hi:'Thermometer तापमान नापने का उपकरण है।',mr:'Thermometer म्हणजे ताप मोजण्याचे साधन.'},
  stethoscope:{en:'A stethoscope is a tool doctors use to listen to heartbeat and breathing.',hi:'Stethoscope से डॉक्टर दिल की धड़कन और साँस सुनते हैं।',mr:'Stethoscope वापरून डॉक्टर हृदयाचे ठोके ऐकतात.'},
+ offer:{en:'An offer is a special deal or lower price suggested by a shop.',hi:'Offer का मतलब विशेष छूट या प्रस्ताव होता है।',mr:'Offer म्हणजे सवलतीची योजना किंवा ऑफर.'},
+ bill:{en:'A bill shows how much you need to pay for items.',hi:'Bill का मतलब ख़रीदे गए सामान की क़ीमत का काग़ज़ है।',mr:'Bill म्हणजे रकमेची यादी.'},
+ receipt:{en:'A receipt is a printed proof you keep after paying.',hi:'Receipt यानी भुगतान के बाद मिलने वाली रसीद।',mr:'Receipt म्हणजे पैसे दिल्याची पावती.'},
+ expensive:{en:'Expensive means costing a lot of money.',hi:'Expensive का मतलब महँगा होता है।',mr:'Expensive म्हणजे महाग.'},
+ cheaper:{en:'Cheaper means costing less money than another item.',hi:'Cheaper का मतलब दूसरी चीज़ से सस्ता होता है।',mr:'Cheaper म्हणजे दुसऱ्या वस्तूपेक्षा स्वस्त.'},
+ quality:{en:'Quality means how well-made, fresh, or strong an item is.',hi:'Quality का मतलब सामान की गुणवत्ता या मजबूती है।',mr:'Quality म्हणजे दर्जा किंवा गुणवत्ता.'},
+ exchange:{en:'Exchange means trading an item for another size or colour at the shop.',hi:'Exchange का मतलब सामान बदलना होता है।',mr:'Exchange म्हणजे वस्तू बदलून घेणे.'},
+ size:{en:'Size describes how big or small clothes or shoes are.',hi:'Size का मतलब कपड़ों या जूतों का माप है।',mr:'Size म्हणजे आकार किंवा माप.'},
+ discount:{en:'A discount is a smaller amount taken off the normal price.',hi:'Discount का मतलब क़ीमत में छूट होता है।',mr:'Discount म्हणजे किमतीतील सूट.'},
+ customer:{en:'A customer is a person who buys or looks at items in a shop.',hi:'Customer का मतलब ग्राहक होता है।',mr:'Customer म्हणजे ग्राहक.'},
 }
 /** Bounded factual questions are handled locally with the current reviewed
  * curriculum. Unknown terms never receive invented definitions, or get sent

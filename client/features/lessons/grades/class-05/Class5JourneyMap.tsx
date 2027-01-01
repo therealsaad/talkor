@@ -30,7 +30,7 @@ type MapStop = {
 const CLASS5_STOPS: readonly MapStop[] = [
   { number: 1, title: 'Describing People', theme: 'Friendship Campus', x: 11, y: 74, accent: '#0ea5e9', thumbnail: '/lessons/class-05/level-01/level-thumbnail.webp' },
   { number: 2, title: 'Health and the Doctor', theme: 'Wellness Clinic', x: 24, y: 48, accent: '#10b981', thumbnail: '/lessons/class-05/level-02/level-thumbnail.webp' },
-  { number: 3, title: 'Shopping and Bargaining', theme: 'Bazaar Square', x: 38, y: 72, accent: '#f97316' },
+  { number: 3, title: 'Shopping and Bargaining', theme: 'Bazaar Square', x: 38, y: 72, accent: '#f97316', thumbnail: '/lessons/class-05/level-03/level-thumbnail.webp' },
   { number: 4, title: 'Hobbies and Free Time', theme: 'Creativity Club', x: 52, y: 44, accent: '#ec4899' },
   { number: 5, title: 'My Town', theme: 'City Outlook', x: 66, y: 70, accent: '#8b5cf6' },
   { number: 6, title: 'Jobs and Work', theme: 'Career Plaza', x: 78, y: 42, accent: '#eab308' },
@@ -83,6 +83,10 @@ export function Class5JourneyMap({
     }
     if (stop.number === 2) {
       router.push(replay ? '/student/health-and-doctor?mode=replay' : '/student/health-and-doctor')
+      return
+    }
+    if (stop.number === 3) {
+      router.push(replay ? '/student/shopping-and-bargaining?mode=replay' : '/student/shopping-and-bargaining')
       return
     }
     const unit = unitFor(stop.number)

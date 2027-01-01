@@ -40,6 +40,8 @@ import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESC
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { hasCompletedHealthDoctor, publishedHealthDoctorForStudent, HEALTH_DOCTOR_RELEASE } from './health-doctor-practice'
 import { HEALTH_DOCTOR_LEVEL_ID } from '../curriculum/spoken-v2/health-and-doctor'
+import { hasCompletedShoppingBargaining, publishedShoppingBargainingForStudent, SHOPPING_BARGAINING_RELEASE } from './shopping-bargaining-practice'
+import { SHOPPING_BARGAINING_LEVEL_ID } from '../curriculum/spoken-v2/shopping-and-bargaining'
 
 type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
 
@@ -211,6 +213,17 @@ export const StudentLessonFastService = {
             studentRoute: '/student/health-and-doctor',
           }
         }
+        const shopping = await publishedShoppingBargainingForStudent(studentId, String(student.schoolId))
+        if (shopping && !hasCompletedShoppingBargaining(progress, shopping)) {
+          return {
+            grade: 5,
+            lessonId: String(shopping.lessonId),
+            unitTitle: 'Shopping and Bargaining',
+            activityId: null,
+            complete: false,
+            studentRoute: '/student/shopping-and-bargaining',
+          }
+        }
       }
     }
     let previousId:Types.ObjectId|undefined
@@ -340,6 +353,28 @@ export const StudentLessonFastService = {
         experienceId: HEALTH_DOCTOR_LEVEL_ID,
         studentRoute: '/student/health-and-doctor',
         spokenV2Release: HEALTH_DOCTOR_RELEASE,
+        curriculumClass: {
+          id: curriculumClass._id.toString(),
+          grade: student.grade,
+          name: curriculumClass.name,
+          order: curriculumClass.order,
+        },
+        level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+        lesson: { ...requested.lesson, id: requested.lesson._id.toString(), levelId: level._id.toString() },
+        activities: [],
+        completedActivityIds: [],
+      }
+    }
+    if (student.grade === 5 && level.number === 3) {
+      const release = await publishedShoppingBargainingForStudent(studentId, student.schoolId.toString())
+      if (!release || String(requested.lesson._id) !== String(release.lessonId)) {
+        throw ApiError.forbidden('Complete Class 5 Level 2 — Health and the Doctor to unlock Level 3')
+      }
+      return {
+        grade: student.grade,
+        experienceId: SHOPPING_BARGAINING_LEVEL_ID,
+        studentRoute: '/student/shopping-and-bargaining',
+        spokenV2Release: SHOPPING_BARGAINING_RELEASE,
         curriculumClass: {
           id: curriculumClass._id.toString(),
           grade: student.grade,

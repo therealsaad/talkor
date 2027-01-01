@@ -876,7 +876,6 @@ export function HealthDoctorClassroom({
         sentenceMode={session.sentenceMode as SentenceMode}
         sentenceTemplate={session.sentenceTemplate}
         demoSentence={session.demoSentence}
-        coreWords={session.coreWords}
         hintLevel={hintLevel}
         hints={session.hints}
         partialTranscript={partialTranscript}
@@ -884,6 +883,12 @@ export function HealthDoctorClassroom({
         feedbackMessage={feedbackMessage}
         muted={muted}
         canManualFinish={canManualFinish}
+        canType={Boolean(resources.current.ticket && getStoredToken())}
+        independent={session.acceptance.independent}
+        onOpenTyping={() => {
+          if (canManualFinish) resources.current.manualStopFn?.()
+          setMicState('paused')
+        }}
         onMicClick={() => {
           setPreviewOverride(null)
           if (canManualFinish) {
@@ -913,8 +918,6 @@ export function HealthDoctorClassroom({
           })
         }}
         onAccessibleSubmit={text => void handleAccessibleSubmit(text)}
-        onPreviewState={s => setPreviewOverride(s)}
-        showStatePreview={audience === 'staff'}
       />
     </main>
   )
