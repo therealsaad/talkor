@@ -22,6 +22,7 @@ export default function HealthDoctorStudentPage() {
   const router = useRouter()
   const [state, setState] = useState<StudentState | null>(null)
   const [error, setError] = useState('')
+  const [visit, setVisit] = useState(0)
   const [runMode, setRunMode] = useState<'learning' | 'replay'>('learning')
 
   useEffect(() => {
@@ -93,17 +94,18 @@ export default function HealthDoctorStudentPage() {
 
   return (
     <HealthDoctorClassroom
-      key={`${runMode}:${state.cursor}`}
+      key={`${runMode}:${state.cursor}:${visit}`}
       audience="student"
       initialCursor={state.cursor}
       runMode={runMode}
       onReplay={() => {
         setError('')
         void apiClient<StudentState>(`${ENDPOINT}/replay/start`, { method: 'POST' })
-          .then(next => { setRunMode('replay'); setState(next) })
+          .then(next => { setRunMode('replay'); setState(next); setVisit(value => value+1) })
           .catch(() => setError('Replay is temporarily unavailable. Please return to your journey map.'))
       }}
       onCompletedAll={() => {
+        if (runMode === 'replay') return
         void apiClient<StudentState>(`${ENDPOINT}/`, { method: 'GET' })
           .then(next => setState(next))
           .catch(() => { /* Saved state remains safe on server. */ })

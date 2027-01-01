@@ -12,6 +12,25 @@ import {
 
 import { healthPracticeStep, healthCheckPractice, HEALTH_TOTAL_STAGES } from '../../src/curriculum/spoken-v2/health-and-doctor-practice-steps'
 
+const answers = [
+['Nurse Kavya', 'patient', 'Dr Arjun is a doctor.', 'A doctor helps a patient.'],
+['cough','headache','Riya has a headache and Kabir has a cough.','I have a headache and a cough.'],
+['feelings','Kabir feels tired','Hello doctor, I feel tired.', 'Hello doctor, I feel unwell.'],
+['have','Riya has a headache.','I have a cough.','I have a fever.'],
+['do you','Where is the pain?','Do you have a cough?','Do you have a fever?'],
+['yesterday','The cough started yesterday.','Yes, I have a fever.','I have a cough since yesterday and I have a fever.'],
+['should','trusted adult','You should tell a trusted adult.','You should tell a trusted adult.'],
+['wash hands','because','I wash my hands because clean hands matter.','I wash my hands and cover my cough because hygiene matters.'],
+['patient pain','prescription please','Please help the patient.','Please help the patient read the prescription.'],
+['take rest','cough clinic','The doctor works at the clinic.','The doctor works at the clinic and the patient answers questions.'],
+['headache','patient hospital','I have a cough so I told an adult.','I have a headache, so I told a trusted adult.'],
+['hello','I have a cough.','It started yesterday.','Hello doctor, I have a cough. Do you have any questions?'],
+['cough headache','Meera has a cough and a headache.','Meera has a cough so she told an adult.','Meera has a cough and a headache. She told an adult because she needed help.'],
+['doctor','Can I speak to the doctor please?','Thank you doctor.','Hello doctor. I have a headache. Can I ask a question? Thank you doctor.'],
+['headache','Hello doctor can I ask a question?','I am a patient so I visit the clinic.','Hello doctor, I am a patient at the hospital. I have a headache and a cough. You should tell a trusted adult. Thank you for listening.'],
+['patient hospital','you should','Thank you doctor.','Hello doctor, I am a patient at the hospital. I have a headache, a fever and a cough. You should tell a trusted adult. Thank you for listening to me.']
+]
+
 describe('Class 5 Level 2 — Health and the Doctor curriculum & evaluator', () => {
   test('every session has three localized guided turns and one independent response', () => {
     expect(HEALTH_TOTAL_STAGES).toBe(4)
@@ -31,6 +50,18 @@ describe('Class 5 Level 2 — Health and the Doctor curriculum & evaluator', () 
     expect(healthCheckPractice(first,1,'patient')).toBe(true)
     expect(healthCheckPractice(first,2,'Dr Arjun is a doctor.')).toBe(true)
     expect(healthCheckPractice(first,2,'doctor arjun patient')).toBe(false)
+  })
+
+  test('all 64 reviewed teaching turns have reachable correct English evidence', () => {
+    for (const [index,session] of HEALTH_DOCTOR_DATA.sessions.entries()) {
+      for(let stage=0;stage<3;stage++) {
+        expect(healthCheckPractice(session,stage,answers[index][stage])).toBe(true)
+      }
+      const final=evaluateHealthDoctorDeterministic(session,answers[index][3])
+      expect(final.accepted).toBe(true)
+      expect(final.rubric.fluency.score).toBeNull()
+      expect(final.rubric.pronunciation.score).toBeNull()
+    }
   })
 
   test('rejects unrelated and list-only final answers', () => {

@@ -192,7 +192,7 @@ export function createHealthDoctorRouter(audience:'staff'|'student'='staff'){
     checkProvider()
     const provider=getSpeechProvider()
     if(provider.name!=='sarvam')throw ApiError.serviceUnavailable('Sarvam STT is required')
-    const stt=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,detectLanguage:true,storyRetell:stage===HEALTH_ASSESSMENT_STAGE&&['multi-sentence','assessment'].includes(session.turnProfile)})
+    const stt=await provider.transcribe({audioBase64:file.buffer.toString('base64'),mimeType:file.mimetype,durationMs,signal:abort.signal,detectLanguage:true})
     if(res.destroyed||abort.signal.aborted)return
     if(!stt.available)throw ApiError.provider('Speech recognition unavailable')
     const transcript=(stt.transcript||'').trim().slice(0,1200)
