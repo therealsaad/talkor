@@ -356,7 +356,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   }
 
   async function handleResetCode(id: string, name: string) {
-    if (resetInFlight.current || !confirm(`Replace ${name}'s PIN? The old PIN and active sessions will stop working. Try repairing a known PIN in the student profile first.`)) return
+    if (resetInFlight.current || !confirm(`Replace ${name}'s PIN? The old PIN and active sessions will stop working. Ask a school administrator to recover a known PIN in Account settings first.`)) return
     resetInFlight.current = true
     setResetting(true)
     setCreatedCredential(null)
