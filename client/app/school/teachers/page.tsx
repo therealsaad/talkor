@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { Mail, Phone, Plus, Search, ShieldCheck, UserRoundCheck, Users, X } from 'lucide-react'
 import { SchoolShell } from '@/components/school/school-shell'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -31,6 +32,7 @@ export default function TeachersPage() {
   const [classesLoading, setClassesLoading] = useState(true)
   const [classesError, setClassesError] = useState('')
   const [editingAssignment, setEditingAssignment] = useState<Teacher | null>(null)
+  const [kg, setKg] = useState(false)
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [formError, setFormError] = useState('')
   const original = items.find(item => item.id === editingAssignment?.id)
@@ -72,7 +74,7 @@ export default function TeachersPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    if (!assignments.length || form.name.trim().length < 2 || !form.contactNumber.trim()) {
+    if ((!kg && !assignments.length) || form.name.trim().length < 2 || !form.contactNumber.trim()) {
       setFormError('Enter a name, contact number and at least one class.')
       return
     }
@@ -81,15 +83,18 @@ export default function TeachersPage() {
     setError('')
     setMessage('')
     try {
-      await schoolService.inviteTeacher({
+      const contact = {
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
         contactNumber: form.contactNumber.trim(),
-        assignedClasses: assignments,
-      })
+      }
+      if (kg) await schoolService.inviteKGTeacher(contact)
+      else await schoolService.inviteTeacher({ ...contact, assignedClasses: assignments })
+      clearFilters()
       setOpen(false)
       setForm(initialForm)
-      setMessage('Invitation sent. The teacher has 24 hours to set a password.')
+      setMessage(kg ? 'Invitation accepted by the mail server. After activation, confirm the primary teacher in KG management.' :
+        'Invitation accepted by the mail server. The setup link expires in 24 hours.')
       await load()
     } catch (reason) {
       setFormError(reason instanceof Error ? reason.message : 'Invitation failed. Please try again.')
@@ -121,20 +126,33 @@ export default function TeachersPage() {
   function classPicker() {
     return <fieldset className="school-teacher-modal-field" disabled={saving}>
       <legend>Classes and divisions</legend>
-      <small>Leave divisions empty for the whole class. Manage KG separately.</small>
+      <small>Leave divisions empty for the whole class. KG-A requires a dedicated teacher.</small>
       {classesLoading ? <small>Loading classes...</small> : null}
-      {classesError || (!classesLoading && !classes.length) ? <small role="alert">{classesError || 'No active classes available.'}</small> : null}
+      {classesError && <small role="alert">{classesError}</small>}
       <div className="school-teachers__class-picker">
-        {classes.map(({ id, grade }) => {
-          const selected = assignments.filter(a => a.classId === id)
-          const others = assignments.filter(a => a.classId !== id)
-          return <div key={id}>
-            <label className={'school-teachers__class-option' + (selected.length ? ' is-selected' : '')}>
-              <input type="checkbox" checked={!!selected.length}
-                onChange={() => setAssignments(selected.length ? others : [...others, { classId: id }])}/>
-              Class {grade}
-            </label>
-            {selected.map((a, i) => <div key={i} className="school-teachers__divisions">
+        {!editingAssignment && <label className={'school-teachers__class-option' + (kg ? ' is-selected' : '')}>
+          <input type="checkbox" checked={kg} disabled={!!assignments.length} onChange={e => setKg(e.target.checked)}/>
+          KG-A
+        </label>}
+        {Array.from({length:10}, (_, index) => {
+          const grade = index + 1
+          const id = classes.find(item => item.grade === grade)?.id
+          const checked = assignments.some(a => a.classId === id)
+          return <label key={grade} className={'school-teachers__class-option' + (checked ? ' is-selected' : '')}>
+            <input type="checkbox" checked={checked} disabled={!id || kg}
+              onChange={() => id && setAssignments(checked ? assignments.filter(a => a.classId !== id) : [...assignments, {classId:id}])}/>
+            Class {grade}
+          </label>
+        })}
+      </div>
+      {!classesLoading && classes.length < 10 && !kg && <small>Dimmed numbered classes have no active curriculum record.</small>}
+      {kg && <small>After activation, confirm this teacher in KG management before enrolling learners.</small>}
+      {classes.map(({ id, grade }) => {
+        const selected = assignments.filter(a => a.classId === id)
+        if (!selected.length) return null
+        return <div key={id} className="school-teachers__division-row">
+          <span>Class {grade}</span>
+          {selected.map((a, i) => <div key={i} className="school-teachers__divisions">
               {a.sectionName && <span>Section {a.sectionName}</span>}
               <select aria-label={'Class ' + grade + ' division ' + (i + 1)} value={a.division || ''}
                 onChange={e => setAssignments(assignments.map(row => row === a
@@ -151,43 +169,21 @@ export default function TeachersPage() {
                 if (division) setAssignments([...assignments, { classId: id, division }])
               }}>Add division</button>}
           </div>
-        })}
-      </div>
+      })}
     </fieldset>
   }
 
   function assignmentLabel(assignment: { grade?: number; className?: string; sectionName?: string; division?: string }) {
     const grade = assignment.grade === 0 ? 'KG' : assignment.grade !== undefined ? `Class ${assignment.grade}` : ''
     const section = assignment.sectionName ? ` — Section ${assignment.sectionName}` : ''
-    const name = assignment.className && assignment.className !== grade ? ` · ${assignment.className}` : ''
+    const name = assignment.grade !== 0 && assignment.className && assignment.className.toLowerCase() !== grade.toLowerCase() ? ` · ${assignment.className}` : ''
+    if (assignment.grade === 0) return 'KG-A'
     return grade + name + section + (assignment.division ? ' / ' + assignment.division : '')
   }
 
   return (
     <SchoolShell title="Teachers" subtitle="Manage the teacher accounts connected to your school.">
       <main className="school-teachers" aria-label="Teacher management">
-        <section className="school-teachers__intro" aria-labelledby="school-teachers-heading">
-          <div className="school-teachers__intro-icon" aria-hidden="true">
-            <Users size={24} strokeWidth={1.8} />
-          </div>
-          <div className="school-teachers__intro-copy">
-            <span className="school-teachers__eyebrow">SCHOOL TEAM</span>
-            <h2 id="school-teachers-heading">Teacher directory</h2>
-            <p>Find staff accounts and review their current access status.</p>
-          </div>
-          {canAddTeacher ? (
-            <button
-              className="school-teachers__add-button"
-              type="button"
-              disabled={saving}
-              onClick={() => { setFormError(''); setForm(initialForm); setDeliveryError(''); setAssignments([]); setMessage(''); setOpen(true) }}
-            >
-              <Plus size={17} aria-hidden="true" />
-              Invite teacher
-            </button>
-          ) : null}
-        </section>
-
         <section className="school-teachers__stats" aria-label="Teacher account summary">
           <Stat icon={<Users size={18} />} label="Total teachers" value={items.length} />
           <Stat icon={<UserRoundCheck size={18} />} label="Active" value={activeCount} tone="active" />
@@ -211,7 +207,7 @@ export default function TeachersPage() {
         <section className="school-teachers__panel" aria-labelledby="school-teachers-list-heading">
           <header className="school-teachers__panel-header">
             <div className="school-teachers__panel-title">
-              <h2 id="school-teachers-list-heading">All teachers</h2>
+              <h2 id="school-teachers-list-heading">Teacher directory</h2>
               {!loading && !error ? (
                 <span className="school-teachers__result-count">
                   {filtered.length} of {items.length}
@@ -219,6 +215,17 @@ export default function TeachersPage() {
               ) : null}
             </div>
 
+            {canAddTeacher ? (
+              <button
+                className="school-teachers__add-button"
+                type="button"
+                disabled={saving}
+                onClick={() => { setFormError(''); setForm(initialForm); setKg(false); setDeliveryError(''); setAssignments([]); setMessage(''); setOpen(true) }}
+              >
+                <Plus size={17} aria-hidden="true" />
+                Invite teacher
+              </button>
+            ) : null}
             <div className="school-teachers__filters" aria-label="Filter teachers">
               <label className="school-teachers__search">
                 <Search size={17} aria-hidden="true" />
@@ -269,10 +276,10 @@ export default function TeachersPage() {
               {filtered.map((teacher) => (
                 <li className="school-teachers__row" key={teacher.id}>
                   <span className="school-teachers__avatar" aria-hidden="true">
-                    {teacher.name.trim().slice(0, 1).toLocaleUpperCase() || <Users size={18} />}
+                    {teacher.name?.trim().slice(0, 1).toLocaleUpperCase() || <Users size={18} />}
                   </span>
                   <div className="school-teachers__identity">
-                    <strong>{teacher.name}</strong>
+                    <strong>{teacher.name?.trim() || 'Name unavailable'}</strong>
                     <span className="school-teachers__email">
                       <Mail size={13} aria-hidden="true" />
                       {teacher.email}
@@ -302,6 +309,8 @@ export default function TeachersPage() {
                       </span>
                     ) : <strong>Not assigned</strong>}
                   </span>
+                  <div className="school-teachers__actions">
+                  {canAddTeacher && teacher.teacherScope === 'KG_A' && <Link className="school-teachers__edit-assignment" href="/school/kg-management">Manage KG-A</Link>}
                   {canAddTeacher && teacher.teacherScope !== 'KG_A' ? (
                     <button
                       type="button"
@@ -319,15 +328,16 @@ export default function TeachersPage() {
                       Edit access
                     </button>
                   ) : null}
-                  {canAddTeacher && teacher.status === 'pending' && teacher.teacherScope !== 'KG_A' && (
+                  {canAddTeacher && teacher.status === 'pending' && (
                     <button type="button" className="school-teachers__edit-assignment" disabled={saving}
                       onClick={async () => {
                         setMessage('')
                         setDeliveryError('')
                         setSaving(true)
                         try {
-                          await schoolService.resendTeacherInvitation(teacher)
-                          setMessage('A new one-time invitation was sent. The previous link has expired.')
+                          if (teacher.teacherScope === 'KG_A') await schoolService.inviteKGTeacher({name:teacher.name,email:teacher.email})
+                          else await schoolService.resendTeacherInvitation(teacher)
+                          setMessage('Mail server accepted a new invitation. The previous link has expired.')
                         } catch (reason) {
                           setDeliveryError(reason instanceof Error ? reason.message : 'Could not resend the invitation.')
                         } finally {
@@ -335,11 +345,7 @@ export default function TeachersPage() {
                         }
                       }}>Resend invitation</button>
                   )}
-                  {teacher.createdAt ? (
-                    <time className="school-teachers__added" dateTime={teacher.createdAt}>
-                      Added {new Date(teacher.createdAt).toLocaleDateString()}
-                    </time>
-                  ) : null}
+                  </div>
                   <span className={`school-teachers__status school-teachers__status--${teacher.status}`}>
                     <span aria-hidden="true" />
                     {teacher.status}
@@ -399,6 +405,7 @@ export default function TeachersPage() {
               <span>Full name</span>
               <input
                 required
+                maxLength={100}
                 type="text"
                 autoComplete="name"
                 value={form.name}
@@ -434,8 +441,8 @@ export default function TeachersPage() {
               <button className="school-teacher-modal-cancel" type="button" disabled={saving} onClick={() => setOpen(false)}>
                 Cancel
               </button>
-              <button className="school-teacher-modal-submit" type="submit" disabled={saving || !assignments.length || classesLoading || !!classesError}>
-                {saving ? 'Sending…' : 'Send invitation'}
+              <button className="school-teacher-modal-submit" type="submit" disabled={saving || (!kg && (!assignments.length || classesLoading || !!classesError))}>
+                {saving ? 'Sending…' : 'Send Invite'}
               </button>
             </div>
           </form>

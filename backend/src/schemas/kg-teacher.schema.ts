@@ -4,11 +4,11 @@ export const kgTeacherInvitationSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).max(100),
     email: z.string().trim().email().max(254),
+    contactNumber: z.string().trim().min(1).max(30).optional(),
   }),
 })
 export const teacherInvitationSchema = z.object({
   body: kgTeacherInvitationSchema.shape.body.extend({
-    contactNumber: z.string().trim().min(1).max(30).optional(),
     assignedClasses: z.array(z.object({
       classId: z.string().regex(/^[a-f0-9]{24}$/),
       division: z.enum(['A','B','C','D']).optional(),

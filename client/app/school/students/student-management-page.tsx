@@ -64,6 +64,8 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
   const resetInFlight = useRef(false)
   const [resetting, setResetting] = useState(false)
   const [createdCredential, setCreatedCredential] = useState<{ name: string; code: string } | null>(null)
+  const [kgPrimary, setKgPrimary] = useState<TeacherListItem | 'checking' | 'missing' | 'error'>('checking')
+  const [kgRefresh, setKgRefresh] = useState(0)
   const [kgCurriculumCheck, setKgCurriculumCheck] = useState<KgCurriculumCheck>({ state: 'idle' })
 
   // Edit student state
@@ -105,6 +107,19 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
     setTeacherId('')
     setPage(1)
   }, [initialGradeFilter, initialDivisionFilter])
+
+  useEffect(() => {
+    if (!isAddOpen || grade !== 0 || role !== 'SCHOOL_ADMIN') {
+      setKgPrimary('checking')
+      return
+    }
+    let active = true
+    setKgPrimary('checking')
+    void schoolService.listTeachers({grade:0}).then(list => {
+      if (active) setKgPrimary(list.find(t => t.teacherScope === 'KG_A' && t.status === 'active') || 'missing')
+    }).catch(() => { if (active) setKgPrimary('error') })
+    return () => { active = false }
+  }, [grade, isAddOpen, role, kgRefresh])
 
   useEffect(() => {
     if (!isAddOpen || grade !== 0) {
@@ -241,7 +256,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
 
   async function handleAddStudent(e: FormEvent) {
     e.preventDefault()
-    if (submitting) return
+    if (submitting || (grade === 0 && typeof kgPrimary === 'string')) return
     setAddError('')
     setSubmitting(true)
 
@@ -251,7 +266,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
         rollNumber,
         grade: initialGradeFilter ?? grade,
         kgAlphabetPilotEnabled: (initialGradeFilter ?? grade) === 0 && kgAlphabetPilotEnabled,
-        className,
+        className: grade === 0 ? 'KG-A' : className.trim(),
         division: (initialGradeFilter ?? grade) > 0 ? division || undefined : undefined,
         teacherId: role === 'SCHOOL_ADMIN' && (initialGradeFilter ?? grade) !== 0 ? teacherId || undefined : undefined,
         avatarType,
@@ -791,7 +806,8 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                 <label className="school-student-enrollment-field">
                   Section / Class Label
                   <input
-                    value={className}
+                    readOnly={grade === 0}
+                    value={grade === 0 ? 'KG-A' : className}
                     onChange={(e) => setClassName(e.target.value)}
                     placeholder="e.g. 4A"
                   />
@@ -807,7 +823,13 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
                   <span><strong>Enable ABCD Level 1 pilot for this KG student</strong><small>School-admin approval only. The student can then enter their 5-digit PIN to test the real voice lesson. This does not publish the older KG curriculum.</small></span>
                 </label> : null}
                 {grade === 0 && role === 'SCHOOL_ADMIN' ? <p className="school-student-enrollment-full-row school-student-enrollment-note" role="status">
-                  This KG-A student will be assigned automatically to the active official KG-A teacher. Manage or migrate KG-A assignments in <Link href="/school/kg-management">KG-A Teacher management</Link>.
+                  {typeof kgPrimary !== 'string' ? <>Assigned automatically to {kgPrimary.name} (KG-A).</>
+                    : kgPrimary === 'checking' ? 'Checking the KG-A primary teacher...'
+                    : <>
+                      {kgPrimary === 'missing' ? 'Confirm an active KG-A primary teacher before enrollment.' : 'Could not check the KG-A teacher.'}
+                      {' '}<Link href="/school/kg-management" target="_blank" rel="noopener">Open KG management</Link>
+                      {' '}<button type="button" onClick={() => setKgRefresh(n => n+1)}>Check again</button>
+                    </>}
                 </p> : null}
                 {role === 'SCHOOL_ADMIN' && grade !== 0 ? <label className="school-student-enrollment-field school-student-enrollment-full-row">
                   Assigned teacher
@@ -829,7 +851,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
               </button>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (grade === 0 && typeof kgPrimary === 'string')}
               >
                 {submitting ? 'Creating...' : 'Create Student Profile'}
               </button>

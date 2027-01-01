@@ -16,6 +16,7 @@ function publicTeacher(teacher: { _id: Types.ObjectId; name: string; email: stri
 }
 
 async function issueInvitation(teacher: InstanceType<typeof Teacher>) {
+  TeacherInvitationEmailService.assertConfigured()
   const token = randomBytes(32).toString('hex')
   const updated = await Teacher.findOneAndUpdate(
     { _id: teacher._id, schoolId: teacher.schoolId, teacherScope: teacher.teacherScope, status: 'pending' },
@@ -48,12 +49,13 @@ export const KGTeacherAccountService = {
     teacherScope: 'SCHOOL' | 'KG_A' = 'KG_A',
     assignedClasses?: ITeacher['assignedClasses'],
   ) {
+    TeacherInvitationEmailService.assertConfigured()
     const email = input.email.trim().toLowerCase()
     const primary = assignedClasses?.[0]
     const details = primary ? {
       assignedClasses, assignedClassId: primary.classId, assignedGrade: primary.grade,
       assignedClassName: primary.className, contactNumber: input.contactNumber,
-    } : {}
+    } : input.contactNumber ? { contactNumber: input.contactNumber } : {}
     let teacher = await Teacher.findOne({ schoolId, email })
     if (teacher) {
       if (teacher.teacherScope !== teacherScope || teacher.status !== 'pending') {

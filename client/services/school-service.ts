@@ -413,7 +413,7 @@ export const schoolService = {
     })
     return apiClient<KGARosterMigrationPreview>(`/schools/kg-a-class/roster-migration/preview?${query}`)
   },
-  async inviteKGTeacher(data: { name: string; email: string }): Promise<{ teacher: { id: string; name: string; email: string; status: string }; invitationSent: boolean }> {
+  async inviteKGTeacher(data: { name: string; email: string; contactNumber?: string }): Promise<{ teacher: { id: string; name: string; email: string; status: string } }> {
     return apiClient('/teachers/kg-invitations', { method: 'POST', body: JSON.stringify(data) })
   },
   async getKGTeacherDashboard(): Promise<KGTeacherDashboard> {
