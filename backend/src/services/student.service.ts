@@ -270,11 +270,22 @@ export const StudentService = {
             if (assignment.activeMigration) {
               throw ApiError.conflict('KG-A roster migration is pending. Retry registration after it completes.')
             }
-            const primaryTeacher = assignment.primaryTeacherId
+            let primaryTeacher = assignment.primaryTeacherId
               ? await Teacher.findOne({
                 _id: assignment.primaryTeacherId, schoolId, teacherScope: 'KG_A', status: 'active',
               }).select('_id').session(session).lean()
               : null
+            if (!primaryTeacher) {
+              const eligible = await Teacher.find({
+                schoolId, teacherScope: 'KG_A', status: 'active',
+              }).select('_id').session(session).lean()
+              if (eligible.length === 1) {
+                primaryTeacher = eligible[0]
+                assignment.primaryTeacherId = primaryTeacher._id
+                assignment.assignmentRevision = (assignment.assignmentRevision || 0) + 1
+                await assignment.save({ session })
+              }
+            }
             const teacherId = primaryTeacher?._id.toString()
             if (!teacherId) throw ApiError.conflict('Assign an active KG-A teacher before creating Kindergarten students')
             if (input.teacherId && input.teacherId !== teacherId) {

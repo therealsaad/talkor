@@ -50,7 +50,6 @@ export async function resolveAssignments(schoolId: string, input: unknown, legac
 
   const records = await CurriculumClass.find({
     _id: { $in: uniqueIds },
-    status: 'active',
   }).lean()
   if (records.length !== uniqueIds.length) {
     throw ApiError.badRequest('One or more selected classes are unavailable')
@@ -211,8 +210,7 @@ export const TeacherController = {
     if (!teacher) throw ApiError.notFound('Teacher not found in this school')
 
     if (req.body.status !== undefined) {
-      if (teacher.teacherScope === 'KG_A' || teacher.status === 'pending' ||
-          !['active', 'suspended'].includes(req.body.status)) {
+      if (teacher.status === 'pending' || !['active', 'suspended'].includes(req.body.status)) {
         throw ApiError.badRequest('Only activated school teachers can be suspended or restored')
       }
       if (teacher.status !== req.body.status) {
@@ -222,6 +220,18 @@ export const TeacherController = {
     }
     if (Object.prototype.hasOwnProperty.call(req.body, 'contactNumber')) {
       teacher.contactNumber = typeof req.body.contactNumber === 'string' ? req.body.contactNumber.trim() : undefined
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'name')) {
+      if (typeof req.body.name !== 'string' || req.body.name.trim().length < 2) {
+        throw ApiError.badRequest('Teacher name must be at least 2 characters')
+      }
+      teacher.name = req.body.name.trim()
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'email')) {
+      if (typeof req.body.email !== 'string' || !req.body.email.trim()) {
+        throw ApiError.badRequest('A valid teacher email is required')
+      }
+      teacher.email = req.body.email.trim().toLowerCase()
     }
     if (Object.prototype.hasOwnProperty.call(req.body, 'assignedClasses') ||
         Object.prototype.hasOwnProperty.call(req.body, 'assignedClassId')) {

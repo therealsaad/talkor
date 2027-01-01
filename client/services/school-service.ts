@@ -363,6 +363,8 @@ export const schoolService = {
   async updateTeacher(
     id: string,
     data: {
+      name?: string
+      email?: string
       status?: 'active' | 'suspended'
       contactNumber?: string
       assignedClasses?: Array<{ classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }>
