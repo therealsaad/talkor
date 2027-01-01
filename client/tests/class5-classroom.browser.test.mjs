@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { readFile } from 'node:fs/promises'
+import { readFile, mkdir } from 'node:fs/promises'
 import puppeteer from 'puppeteer-core'
 
 const require = createRequire(import.meta.url)
@@ -35,10 +35,10 @@ before(async()=>{
 })
 after(async()=>{await browser?.close();server?.kill('SIGTERM')})
 
-async function fixture(role){
+async function fixture(role, assignedGrade=5){
   const context=await browser.createBrowserContext()
   const page=await context.newPage()
-  const errors=[], acknowledgements=[]
+  const errors=[], acknowledgements=[], calls=[]
   let signedIn=false,cursor=0,stage=0,finalAt=0
   const token='fixture.'+Buffer.from(JSON.stringify({role,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.fixture'
   const saved=()=>({levelId:data.levelId,cursor,total:16,complete:false,replayMode:false,replayCount:0,sessionId:data.sessions[cursor].id})
@@ -60,10 +60,11 @@ async function fixture(role){
       }
       const headers={'Access-Control-Allow-Origin':base,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}
       if(request.method()==='OPTIONS')return await request.respond({status:204,headers})
+      calls.push(p)
       const json=(payload,status=200)=>request.respond({status,headers,contentType:'application/json',body:JSON.stringify(status<400?{success:true,data:payload}:{success:false,error:{code:'CLASS5_FIXTURE',message:payload}})})
       if(p==='/api/auth/student/pin-login'||p==='/api/auth/teacher/login'){signedIn=true;return await json({token,student,teacher,school})}
       if(p==='/api/auth/me')return await json(signedIn?{role,student,teacher,school}:'Sign in required',signedIn?200:401)
-      if(p==='/api/teacher/classroom-studio/classrooms')return await json([{classId:'class-5',grade:5,className:'Class 5',division:'A',sectionOptions:[]}])
+      if(p==='/api/teacher/classroom-studio/classrooms')return await json([{classId:'class-'+assignedGrade,grade:assignedGrade,className:'Class '+assignedGrade,division:'A',sectionOptions:[]}])
       if(p==='/api/students/me/progress')return await json({xp:0,stars:0,streak:0})
       if(p==='/api/students/me/learning-time')return await json({receipt:'fixture',credited:false})
       if(p==='/api/students/me/next-lesson')return await json({grade:5,lessonId:null,activityId:null,complete:false})
@@ -103,19 +104,22 @@ async function fixture(role){
       return await json([])
     }catch(e){errors.push(e.message);if(!request.isInterceptResolutionHandled()) await request.abort().catch(()=>{})}
   })
-  const login=async()=>{
+  const login=async({expectClassroom=true}={})=>{
     await page.goto(base+'/login/'+(role==='STUDENT'?'student':'teacher'),{waitUntil:'networkidle0'})
     if(role==='STUDENT')await page.type('input[inputmode="numeric"]','12345')
     else{await page.type('#teacher-school-code',school.code);await page.type('input[type="email"]',teacher.email);await page.type('input[type="password"]','fixture-only-password')}
     await page.click('form button[type="submit"]')
     await page.waitForFunction(()=>location.pathname.startsWith('/student/')||location.pathname.startsWith('/school/'))
     await page.goto(base+(role==='STUDENT'?'/student/describing-people':'/school/spoken-v2/story/spoken-v2-g05-l01'),{waitUntil:'networkidle0'})
-    await page.waitForSelector('[data-lesson-id="spoken-v2-g05-l01"]')
+    if(expectClassroom) {
+      try { await page.waitForSelector('[data-lesson-id="spoken-v2-g05-l01"]',{timeout:12000}) }
+      catch(error){console.error('Class 5 fixture context:',JSON.stringify({url:page.url(),body:await page.$eval('body',el=>el.innerText.slice(0,1000)),errors,calls:calls.slice(-12)}));throw error}
+    }
   }
   return {page,context,login,errors,acknowledgements}
 }
 const waitText=(page,text)=>page.waitForFunction(text=>document.body.innerText.includes(text),{},text)
-async function assertLayout(page,width,height){
+async function assertLayout(page,width,height,role){
   await page.setViewport({width,height})
   await page.waitForFunction(()=>[...document.querySelectorAll('[data-lesson-id] img')].filter(i=>i.getClientRects().length&&i.getBoundingClientRect().width>0).every(i=>i.complete&&i.naturalWidth>0))
   const result=await page.evaluate(()=>{
@@ -132,15 +136,19 @@ async function assertLayout(page,width,height){
   assert.ok(result.micHeight<height*.5,JSON.stringify(result))
   assert.equal(result.actorCount,2);assert.ok(result.micButtonVisible)
   assert.ok(result.dialogTop>=0)
+  if(role){
+    await mkdir('class5-browser-evidence',{recursive:true})
+    await page.screenshot({path:'class5-browser-evidence/'+role+'-'+width+'x'+height+'.png'})
+  }
 }
 test('student classroom fits desktop, portrait and landscape, and saves only after all three typed stages and real playback',async()=>{
   const f=await fixture('STUDENT')
   try{
     await f.login()
     await waitText(f.page,'Explore 1/3')
-    await assertLayout(f.page,1366,768)
-    await assertLayout(f.page,390,844)
-    await assertLayout(f.page,844,390)
+    await assertLayout(f.page,1366,768,'student')
+    await assertLayout(f.page,390,844,'student')
+    await assertLayout(f.page,844,390,'student')
     await f.page.setViewport({width:1366,height:768})
     assert.equal(await f.page.$('[aria-label="Jump to session"]'),null)
     await f.page.click('button[data-mic-state="paused"]')
@@ -166,10 +174,20 @@ test('assigned teacher sees the same classroom artwork, dialogue and mic control
   try{
     await f.login()
     await waitText(f.page,'Explore 1/3')
-    await assertLayout(f.page,1366,768)
-    await assertLayout(f.page,390,844)
+    await assertLayout(f.page,1366,768,'teacher')
+    await assertLayout(f.page,390,844,'teacher')
     assert.ok(await f.page.$('[aria-label="Jump to session"]'))
     assert.deepEqual(f.acknowledgements,[])
     assert.deepEqual(f.errors,[])
+  }finally{await f.context.close()}
+})
+
+test('a teacher without a Class 5 assignment remains denied',async()=>{
+  const f=await fixture('TEACHER',4)
+  try{
+    await f.login({expectClassroom:false})
+    await waitText(f.page,'This class preview is not assigned to your account')
+    assert.equal(await f.page.$('[data-lesson-id="spoken-v2-g05-l01"]'),null)
+    assert.deepEqual(f.acknowledgements,[])
   }finally{await f.context.close()}
 })
