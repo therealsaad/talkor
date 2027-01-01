@@ -52,7 +52,9 @@ const modes: Record<StoryVoicePhase, Mode> = {
 }
 
 type Position = {index:number;part:number}
-const pictures = [[0],[1],[2],[3,4,4],[5],[6],[7],[8,9],[0,10,11],[7],[0],[0,6],[0,4]]
+// Scenes 0-11 are on the original sheet. 12-20 depict actions without showing answers.
+const pictures = [[0],[1],[2],[3,4,17],[12],[20],[13],[8,9],[0,10,11],[14],[15],[15,16],[15,17],
+  [12,20,13],[15],[2,3,18,20,19,15]]
 export function StudentFilm({finish,source=movie,duration=90,mapHref}:{finish:()=>Promise<void>;source?:string;duration?:number;mapHref?:string}) {
   const ref=useRef<HTMLVideoElement>(null)
   const playedThrough=useRef(0)
@@ -154,11 +156,14 @@ export function Classroom({student=false,position,watched=false,finishFilm,repla
         setPart(0)
       }
     }
-    const timer = window.setTimeout(advance, 1250)
+    const timer = window.setTimeout(advance, 420)
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', advance) }
   }, [available, correct, voice.skipped, intro, last, part, turns.length, locale, id])
 
-  const picture=guided?pictures[state.index]?.[part]:undefined
+  const picture=pictures[state.index][part]
+  const extra=picture>=12
+  const cell=extra?picture-12:picture
+  const columns=extra?3:4
   if(student&&replay&&last&&correct)return <main className={s.page}>
     <h1>Replay complete</h1>
     <p>Your original Class 2 progress and rewards are unchanged.</p>
@@ -184,8 +189,8 @@ export function Classroom({student=false,position,watched=false,finishFilm,repla
       </div>
       <div className={s.card}>
         <div className={s.visual}>
-        {picture!==undefined&&<div key={id} className={s.picture} role="img" aria-label={turn.question}
-          style={{backgroundPosition:(picture%4)*100/3+'% '+Math.floor(picture/4)*50+'%'}}/>}
+          <div key={id} className={s.picture} data-action={extra} role="img" aria-label={turn.question}
+            style={{backgroundPosition:(cell%columns)*100/(columns-1)+'% '+Math.floor(cell/columns)*50+'%'}}/>
         </div>
         <small>CLASS 2　/　LEVEL 1　 ·　{draft.standard}</small>
         <h1>{plan.title[locale]}</h1>
@@ -196,14 +201,10 @@ export function Classroom({student=false,position,watched=false,finishFilm,repla
         </label>}
         <section key={id} className={s.lesson} data-phase={phase}>
           <small>MISS JULIE · {part+1}/{turns.length}</small>
-          {lesson && <strong className={s.target} lang="en">{turn.model}</strong>}
           {lesson && <p className={s.teach}>{lesson.teach[locale]}</p>}
           <h2 lang="en">{turn.question}</h2>
           {locale!=='en' && <p lang={locale}>{turn[locale]}</p>}
-          {lesson && <ol className={s.answers} lang="en">
-            {lesson.options.map((answer,i) =>
-              <li key={answer}><span aria-hidden>{i+1}</span>{answer}</li>)}
-          </ol>}
+          {lesson && <strong className={s.target} lang="en">{turn.model}</strong>}
           <div className={s.dock} role="status">
             <strong>{providerMissing?providerNotice[locale]:availabilityFailed?text[11]:!available?text[1]:text[label]}</strong>
             {voice.messageKind==='feedback' && phase!=='error' && <div lang={voice.messageLocale}>{voice.message} <span lang="en">{voice.englishReturn}</span></div>}
@@ -212,17 +213,17 @@ export function Classroom({student=false,position,watched=false,finishFilm,repla
               {voice.levels.map((level,i)=><i key={i} style={{height:4+level*30}} />)}
             </div>}
           </div>
-          <button className={s.mic} disabled={!availabilityFailed && (!available || (correct&&!last))}
+          {!correct && <button className={s.mic} disabled={!availabilityFailed && !available}
             onClick={() => {
               if (availabilityFailed) voice.recheck()
               else if (busy) voice.stop()
               else void voice.start('practice',false)
             }}>
-            <Mic size={23} aria-hidden />{availabilityFailed?text[13]:busy?text[7]:text[0]}
-          </button>
+            <Mic size={23} aria-hidden />{availabilityFailed?text[13]:busy?text[7]:retry?text[6]:text[0]}
+          </button>}
           <ReviewVoiceControls locale={locale} voice={voice}/>
-          {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'??????':locale==='mr'?'????':'Skip'}</button>}
-          {retry&&available&&<button className={s.retry} onClick={()=>void voice.start('practice',false)}>{text[6]}</button>}
+          {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'\u0906\u0917\u0947':locale==='mr'?'\u092a\u0941\u0922\u0947':'Next'}</button>}
+
         </section>
         {!student&&<button className={s.back} onClick={() => open(-1)}>↶ Introduction</button>}
       </div>

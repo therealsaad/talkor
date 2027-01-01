@@ -71,7 +71,7 @@ export function Storybook({division,intro,studentCursor,teachingOnly=false}:{tea
   },[available,phase,playing,garden,voice])
   useEffect(()=>{
     if(phase!=='feedback'||last)return
-    const timer=window.setTimeout(()=>setIndex(i=>i+1),1000)
+    const timer=window.setTimeout(()=>setIndex(i=>i+1),420)
     return ()=>window.clearTimeout(timer)
   },[phase,index,last])
 

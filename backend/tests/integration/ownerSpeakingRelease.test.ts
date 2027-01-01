@@ -94,6 +94,12 @@ it.each([4,6] as const)('preserves grade %i legacy records and verifies scoped P
     const url='/api/spoken-v2-student/'
     const prompt=await request(app).post(url+'prompt').set('Authorization',token).send({sessionId,locale:'en'}).expect(200)
     expect(azure).toHaveBeenCalled()
+    const calls=azure.mock.calls.length
+    await request(app).post(url+'prompt').send({sessionId,locale:'en'}).expect(401)
+    const repeat=await request(app).post(url+'prompt').set('Authorization',token).send({sessionId,locale:'en'}).expect(200)
+    expect(repeat.body.data.audioBase64).toEqual(expect.any(String))
+    expect(repeat.body.data.audioBase64).toBe(prompt.body.data.audioBase64)
+    expect(azure).toHaveBeenCalledTimes(calls)
     const response=await request(app).post(url+'turn').set('Authorization',token)
       .field('sessionId',sessionId).field('locale','en').field('ticket',prompt.body.data.ticket)
       .field('turnAttemptId',crypto.randomUUID()).field('durationMs','500').attach('audio',audio,{filename:'fixture.wav',contentType:'audio/wav'}).expect(200)

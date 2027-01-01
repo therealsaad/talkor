@@ -52,7 +52,7 @@ test('completion offers a server-resolved next lesson and colours choreography r
  assert.match(player,/!hidePictureLabels&&pictureWords\.length===1\?presentation\.wordAccent\?\.\(pictureWords\[0\]\):undefined/)
  assert.match(actor,/data-julie-theme/)
  assert.match(actor,/celebratingPose/)
- assert.match(actor,/coloursChoreography&&phase==='feedback'\?celebratingPose/)
+ assert.match(actor,/\(coloursChoreography\|\|campusChoreography\)&&phase==='feedback'\?celebratingPose/)
  assert.match(css,/prefers-reduced-motion:reduce/)
  assert.match(css,/\.activeColourHalo\{display:none\}/)
  assert.match(studentView,/initialGuidedState=\{initialGuidedState\}/)

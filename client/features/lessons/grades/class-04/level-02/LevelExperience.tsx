@@ -65,7 +65,7 @@ export function Market({division,intro,studentCursor}:{studentCursor?:number;div
   },[available,phase,playing,voice])
   useEffect(()=>{
     if(phase!=='feedback'||last)return
-    const timer=window.setTimeout(()=>setIndex(i=>i+1),1000)
+    const timer=window.setTimeout(()=>setIndex(i=>i+1),420)
     return ()=>window.clearTimeout(timer)
   },[phase,index,last])
 

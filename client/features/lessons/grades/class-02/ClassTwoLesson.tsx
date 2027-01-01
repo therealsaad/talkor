@@ -122,7 +122,7 @@ export function ClassTwoLesson({lesson,student=false,cursor=0,replay=false}:{les
       {movie ? <button onClick={()=>{voice.stop();setFilm(true)}}>Introduction</button>
         : <span data-pending="true">{pending[locale]}</span>}
       <select aria-label={t.scene} value={index} onChange={e => {
-        autoplay.current = false
+        autoplay.current = true
         voice.stop()
         setIndex(Number(e.target.value))
       }}>
@@ -157,15 +157,15 @@ export function ClassTwoLesson({lesson,student=false,cursor=0,replay=false}:{les
             {status}
           </div>
           <ReviewVoiceControls locale={locale} voice={voice}/>
-          {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'??????':locale==='mr'?'????':'Skip'}</button>}
-          <button disabled={!availabilityFailed && (!available || phase === 'feedback')}
+          {voice.canSkip&&<button onClick={()=>void voice.skipPractice()}>{locale==='hi'?'\u0906\u0917\u0947':locale==='mr'?'\u092a\u0941\u0922\u0947':'Next'}</button>}
+          {phase !== 'feedback' && <button disabled={!availabilityFailed && !available}
             onClick={() => {
               if (availabilityFailed) { autoplay.current = true; voice.recheck() }
               else if (busy) voice.stop()
               else void voice.start('practice', false)
             }}>
             <Icon size={23} aria-hidden="true"/>{label}
-          </button>
+          </button>}
         </div>
       </section>
     </div>

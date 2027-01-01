@@ -165,7 +165,7 @@ export function HomeScene({scene, plural, independent}:{scene:string;plural:bool
       <path d="M0 0h97l221 294H143L0 106" opacity=".19" fill="#fffbd8"/>
       <ellipse cx="253" cy="316" rx="159" ry="31" fill="#f58b72" stroke="#fff2cd" strokeWidth="6"/>
     </>}
-    <Furniture scene={scene} plural={plural}/>
+    {!independent && <Furniture scene={scene} plural={plural}/>}
     <Child high={['house','fan','light','window','garden'].includes(scene)}/>
   </svg>
 }

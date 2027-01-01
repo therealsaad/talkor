@@ -95,6 +95,28 @@ export async function azure(text:string,language:string,signal:AbortSignal,engli
  if(!hasExpectedAudioHeader(bytes,stream.contentType))throw ApiError.provider('Invalid synthesized audio bytes')
  return {audioBase64:bytes.toString('base64'),contentType:stream.contentType,provider:stream.provider}
 }
+// Only fixed curriculum narration enters this bounded cache. Never store feedback,
+// transcripts, credentials or signed tickets. Authorization runs before each lookup.
+const authoredAudio=new Map<string,Awaited<ReturnType<typeof azure>>>()
+let cachedBytes=0
+async function classroomPrompt(text:string,language:string,signal:AbortSignal,englishReturn?:string){
+ const key=JSON.stringify([language,text,englishReturn])
+ const cached=authoredAudio.get(key)
+ if(cached)return cached
+ const audio=await azure(text,language,signal,englishReturn)
+ if(audio.audioBase64.length<=8*1024*1024&&!signal.aborted&&!authoredAudio.has(key)){
+  while(cachedBytes+audio.audioBase64.length>8*1024*1024){
+   const oldest=authoredAudio.keys().next().value
+   if(oldest===undefined)break
+   cachedBytes-=authoredAudio.get(oldest)!.audioBase64.length
+   authoredAudio.delete(oldest)
+  }
+  authoredAudio.set(key,audio)
+  cachedBytes+=audio.audioBase64.length
+ }
+ return audio
+}
+
 router.get('/availability',catchAsync(async(req,res)=>{
  if((req.query.lesson==='directions'||req.query.lesson==='retelling'||req.query.lesson==='market'||req.query.lesson==='likes'||req.query.lesson==='greetings'||req.query.lesson==='home'||req.query.lesson==='toys')&&!providerConfigured()){
   res.setHeader('Cache-Control','no-store');ok(res,{available:false,providerMissing:true});return
@@ -138,7 +160,7 @@ router.post('/prompt',voiceMediaLimiter,catchAsync(async(req,res)=>{
    ? {text:locale==='en'?greeting.text:greeting[locale],englishReturn:locale==='en'?'':greeting.text}
    : session.unit.levelId===directionsId || session.unit.levelId===retellingId ? retellingNarration(session.prompt,locale)
    : market ? marketNarration(market,locale) : homeNarration(session.prompt,locale)
-  const audio=await azure(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
+  const audio=await classroomPrompt(text,spokenLanguage(locale),abort.signal,englishReturn||undefined)
   const scope={activity:session.unit.levelId,step:sessionId,authorization:req.headers.authorization||'',promptTicket:locale}
   const ticket=issueTeacherContext(scope,{kind:'practice',topic:sessionId,attempts:0},[sessionId])
   if(!ticket)throw ApiError.forbidden()
