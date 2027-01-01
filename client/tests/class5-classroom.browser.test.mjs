@@ -65,6 +65,12 @@ async function fixture(role, assignedGrade=5){
       if(p==='/api/auth/student/pin-login'||p==='/api/auth/teacher/login'){signedIn=true;return await json({token,student,teacher,school})}
       if(p==='/api/auth/me')return await json(signedIn?{role,student,teacher,school}:'Sign in required',signedIn?200:401)
       if(p==='/api/teacher/classroom-studio/classrooms')return await json([{classId:'class-'+assignedGrade,grade:assignedGrade,className:'Class '+assignedGrade,division:'A',sectionOptions:[]}])
+      if(p==='/api/teacher/teaching-planner/calendar')return await json({range:{from:'2027-01-01',to:'2027-01-15',periodId:null},classrooms:[],plans:[],events:[],milestones:[],periods:[]})
+      if(p==='/api/teacher/resource-library')return await json({items:[],total:0,page:1,limit:4})
+      if(p==='/api/teacher/classroom-studio/sessions')return await json([])
+      if(p==='/api/students')return await json({students:[],total:0,page:1,limit:100})
+      if(p==='/api/schools/overview')return await json({newlyAddedStudentCount:0})
+      if(p==='/api/analytics/overview')return await json({classBreakdown:[],measuredLearningTime:{seconds:0}})
       if(p==='/api/students/me/progress')return await json({xp:0,stars:0,streak:0})
       if(p==='/api/students/me/learning-time')return await json({receipt:'fixture',credited:false})
       if(p==='/api/students/me/next-lesson')return await json({grade:5,lessonId:null,activityId:null,complete:false})
