@@ -134,14 +134,17 @@ async function assertLayout(page,width,height,role){
     const actors=[...room.querySelectorAll('[data-character]')]
     const dialog=room.querySelector('[aria-live="polite"]')
     const rect=mic.getBoundingClientRect()
+    const names = [...room.querySelectorAll('[class*="julieNameplate"],[class*="charNameBadge"]')]
+    const namesVisible = names.length===3 && names.every(name=>{const bounds=name.getBoundingClientRect();return bounds.bottom<=rect.top+2 && bounds.top>=0 && bounds.height>0})
     return {overflow:room.scrollWidth-room.clientWidth,micHeight:rect.height,micBottom:rect.bottom,viewport:innerHeight,
-      dialogTop:dialog.getBoundingClientRect().top,actorCount:actors.length,micButtonVisible:!!mic.querySelector('button[data-mic-state]')?.getClientRects().length}
+      dialogTop:dialog.getBoundingClientRect().top,namesVisible,actorCount:actors.length,micButtonVisible:!!mic.querySelector('button[data-mic-state]')?.getClientRects().length}
   })
   assert.ok(result.overflow<=2,JSON.stringify(result))
   assert.ok(result.micBottom<=height+2,JSON.stringify(result))
   assert.ok(result.micHeight<height*.5,JSON.stringify(result))
   assert.equal(result.actorCount,2);assert.ok(result.micButtonVisible)
   assert.ok(result.dialogTop>=0)
+  assert.ok(result.namesVisible,'All three cast nameplates must be visible above the microphone: '+JSON.stringify(result))
   if(role){
     await mkdir('class5-browser-evidence',{recursive:true})
     await page.screenshot({path:'class5-browser-evidence/'+role+'-'+width+'x'+height+'.png'})

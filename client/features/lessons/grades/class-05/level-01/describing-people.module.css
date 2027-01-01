@@ -1503,3 +1503,16 @@
   position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
   width: auto; height: 95%; max-width: none; object-fit: contain;
 }
+
+/* Compact landscape: actors and their labels remain above the mic dock. */
+@media (max-height: 540px) and (orientation: landscape) {
+  .micDock { display: grid; grid-template-columns: minmax(0,1fr) minmax(160px,34%); align-items: center; gap: 6px 14px; padding: 6px 12px max(6px,env(safe-area-inset-bottom)); }
+  .micRow { grid-column: 1; justify-self: center; width: 100%; }
+  .micStatusLine { grid-column: 2; text-align: left; align-items: flex-start; }
+  .sentenceArea, .accessibleForm { grid-column: 1 / -1; justify-self: center; }
+  .mainStage { gap: 6px; }
+  .speechBubble { padding: 6px 12px 8px; }
+  .speechHeader { margin-bottom: 3px; }
+  .julieColumn, .lessonColumn { padding-bottom: 4px; }
+  .julieNameplate, .charNameBadge { min-height: 22px; padding: 2px 8px; font-size: .75rem; }
+}
