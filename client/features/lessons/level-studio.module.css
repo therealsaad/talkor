@@ -4,6 +4,7 @@
 .stage{position:relative;display:grid;grid-template-columns:minmax(230px,.9fr) minmax(270px,1.1fr);gap:30px;align-items:center;min-height:490px;padding:clamp(20px,4vw,52px);overflow:hidden;background:linear-gradient(150deg,var(--studio-bg),var(--studio-bg-deep))}
 .stage[data-layout="dialogue-stage"]{grid-template-columns:1fr 1fr}.stage[data-layout="explorer-trail"]{background:linear-gradient(33deg,var(--studio-bg-deep),var(--studio-bg))}
 .stage[data-layout="card-carousel"]{background:linear-gradient(170deg,var(--studio-bg-deep),var(--studio-bg) 60%)}
+.background{z-index:0;object-fit:cover;opacity:.5}
 .scenery{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.15;color:var(--studio-primary)}
 .scenery span{position:absolute;font-size:clamp(140px,20vw,360px);line-height:1}.scenery span:first-child{top:-15%;right:-5%;transform:rotate(-18deg)}.scenery span:nth-child(2){bottom:-25%;left:-7%;transform:rotate(21deg)}
 .hero,.board{position:relative;z-index:1}.eyebrow{color:var(--studio-primary);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:900}

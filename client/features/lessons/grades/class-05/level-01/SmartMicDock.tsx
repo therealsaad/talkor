@@ -10,13 +10,13 @@ import {
   MicOff,
   RotateCcw,
   Send,
-  Square,
   Volume2,
   Waves,
 } from 'lucide-react'
 import styles from './describing-people.module.css'
 
 export type Class5MicState =
+  | 'preparing'
   | 'teaching'
   | 'listening'
   | 'detecting'
@@ -39,22 +39,29 @@ type Props = {
   hints: readonly string[]
   partialTranscript: string
   finalTranscript: string
-  feedbackMessage: string
   muted: boolean
   canManualFinish: boolean
   onMicClick: () => void
-  onManualFinish: () => void
   onToggleMute: () => void
   onAccessibleSubmit: (text: string) => void
   canType: boolean
   onOpenTyping: () => void
   independent?: boolean
+  playingTeacher: boolean
+  needsStartTap: boolean
+  stage: number
+  typingPreferred: boolean
 }
 
 const STATE_META: Record<
   Class5MicState,
   { color: string; label: Record<'en' | 'hi' | 'mr', string>; sub: Record<'en' | 'hi' | 'mr', string> }
 > = {
+  preparing: {
+    color: 'thinking',
+    label: { en: 'Getting the classroom ready…', hi: 'कक्षा तैयार हो रही है…', mr: 'वर्ग तयार होत आहे…' },
+    sub: { en: 'Please wait', hi: 'कृपया प्रतीक्षा करें', mr: 'कृपया थांबा' },
+  },
   teaching: {
     color: 'teaching',
     label: { en: 'Miss Julie is speaking', hi: 'मिस जूली बोल रही हैं', mr: 'मिस ज्युली बोलत आहेत' },
@@ -78,7 +85,7 @@ const STATE_META: Record<
   retry: {
     color: 'retry',
     label: { en: 'Let’s try once more!', hi: 'एक बार फिर कोशिश करें!', mr: 'एकदा पुन्हा प्रयत्न करूया!' },
-    sub: { en: 'Use the hint below — mic opens automatically', hi: 'नीचे दिया संकेत देखो — माइक अपने-आप खुलेगा', mr: 'खालील मदत पहा — माइक आपोआप उघडेल' },
+    sub: { en: 'Try again when the mic opens', hi: 'नीचे दिया संकेत देखो — माइक अपने-आप खुलेगा', mr: 'खालील मदत पहा — माइक आपोआप उघडेल' },
   },
   accepted: {
     color: 'accepted',
@@ -105,6 +112,7 @@ function StateIcon({ state }: { state: Class5MicState }) {
       return <Mic className={styles.micGlyph} aria-hidden="true" />
     case 'detecting':
       return <Waves className={styles.micGlyph} aria-hidden="true" />
+    case 'preparing':
     case 'thinking':
       return <Loader2 className={`${styles.micGlyph} ${styles.spin}`} aria-hidden="true" />
     case 'retry':
@@ -141,18 +149,17 @@ export function SmartMicDock({
   hints,
   partialTranscript,
   finalTranscript,
-  feedbackMessage,
   muted,
   canManualFinish,
   onMicClick,
-  onManualFinish,
   onToggleMute,
   onAccessibleSubmit,
   canType,
   onOpenTyping,
   independent = false,
+  playingTeacher, needsStartTap, stage, typingPreferred,
 }: Props) {
-  const [showKeyboard, setShowKeyboard] = useState(false)
+  const [showKeyboard, setShowKeyboard] = useState(typingPreferred)
   const [typedText, setTypedText] = useState('')
   const meta = STATE_META[micState]
   const safeAmp = micState === 'detecting' ? Math.max(0.08, Math.min(1, amplitude)) : micState === 'listening' ? Math.max(0, Math.min(0.35, amplitude)) : 0
@@ -164,153 +171,78 @@ export function SmartMicDock({
     if (!clean || !canType) return
     onAccessibleSubmit(clean)
     setTypedText('')
-    setShowKeyboard(false)
   }
 
   const isAssessment = independent || sentenceMode === 'assessment'
-  const showStarter = !isAssessment && (sentenceMode === 'guided' || (sentenceMode === 'independent' && hintLevel >= 1))
-  const showDemo = !isAssessment && sentenceMode === 'demo' && demoSentence
+  const showStarter = stage === 2 && !isAssessment && hintLevel >= 1 && sentenceMode !== 'demo'
+  const showDemo = stage === 2 && !isAssessment && hintLevel >= 2 && sentenceMode === 'demo' && demoSentence
+  const busy = ['preparing', 'teaching', 'thinking'].includes(micState) || playingTeacher
+  const status = muted ? { en: 'Microphone muted', hi: 'माइक बंद है', mr: 'माइक बंद आहे' }[locale]
+    : showKeyboard && micState === 'paused' ? { en: 'Type your answer', hi: 'अपना उत्तर लिखो', mr: 'उत्तर लिही' }[locale]
+    : playingTeacher ? STATE_META.teaching.label[locale]
+    : needsStartTap && micState === 'paused' ? { en: 'Start class', hi: 'कक्षा शुरू करें', mr: 'वर्ग सुरू करा' }[locale]
+    : meta.label[locale]
+  const canUseMic = !muted && !busy
+  const showSentence = Boolean(partialTranscript || (finalTranscript && ['accepted','retry','thinking'].includes(micState)) || showDemo || (showStarter && sentenceTemplate))
 
   return (
-    <section className={styles.micDock} aria-label="Speaking microphone and live sentence builder">
-      <div className={styles.micRow}>
-        <button
-          type="button"
-          className={styles.sideControlBtn}
-          onClick={onToggleMute}
-          aria-pressed={muted}
-          aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
-        >
-          {muted ? <MicOff size={18} /> : <Mic size={18} />}
-          <span>{muted ? 'Mic Muted' : 'Auto Mic ON'}</span>
-        </button>
-
-        <div className={styles.micWrapper} data-mic-state={meta.color}>
-          <span
-            className={styles.micOuterRing}
-            aria-hidden="true"
-            style={{ transform: `scale(${ringScale})` }}
-          />
-          <span className={styles.micPulseRing} aria-hidden="true" />
-          <button
-            type="button"
-            className={styles.micButton}
-            onClick={onMicClick}
-            data-mic-state={meta.color}
-            aria-label={meta.label[locale]}
-            aria-live="polite"
-          >
-            <StateIcon state={micState} />
-          </button>
-          {(micState === 'listening' || micState === 'detecting') && (
-            <div className={styles.ampBars} aria-hidden="true">
-              {[0.55, 0.9, 1, 0.85, 0.6].map((weight, i) => (
-                <i
-                  key={i}
-                  style={{
-                    height: `${Math.max(6, Math.round(6 + safeAmp * weight * 28))}px`,
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className={styles.rightControls}>
-          {canManualFinish ? (
-            <button
-              type="button"
-              className={`${styles.sideControlBtn} ${styles.finishBtn}`}
-              onClick={onManualFinish}
-              aria-label="Finish speaking turn"
-            >
-              <Square size={16} />
-              <span>Done</span>
-            </button>
+    <section className={styles.micDock} aria-label="Speaking controls">
+      {showSentence && (
+        <div className={styles.sentenceArea} data-mic-state={meta.color} data-mode={sentenceMode}>
+          {partialTranscript ? (
+            <p className={styles.liveTranscript}>{partialTranscript}</p>
+          ) : finalTranscript && ['accepted', 'retry', 'thinking'].includes(micState) ? (
+            <p className={styles.liveTranscript}><span className={styles.transcriptBadgeFinal}>You said</span> {finalTranscript}</p>
+          ) : showDemo ? (
+            <p className={styles.sentenceStarter}>{demoSentence}</p>
+          ) : showStarter && sentenceTemplate ? (
+            <p className={styles.sentenceStarter}>{renderTemplateWithBlanks(sentenceTemplate)}</p>
           ) : null}
-          <button
-            type="button"
-            className={styles.sideControlBtn}
-            disabled={!canType}
+          {showStarter && hintLevel >= 2 && hints[Math.min(hintLevel - 1, hints.length - 1)] &&
+            <p className={styles.hintStrip}>{hints[Math.min(hintLevel - 1, hints.length - 1)]}</p>}
+        </div>
+      )}
+      <div className={styles.micRow}>
+        <button type="button" className={styles.sideControlBtn} onClick={onToggleMute}
+          aria-pressed={muted} aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}>
+          {muted ? <MicOff size={19}/> : <Mic size={19}/>}
+          <span>{muted ? 'Unmute' : 'Mute'}</span>
+        </button>
+        <div className={styles.micWrapper} data-mic-state={meta.color}>
+          <span className={styles.micOuterRing} aria-hidden="true" style={{ transform: `scale(${ringScale})` }} />
+          <span className={styles.micPulseRing} aria-hidden="true" />
+          <button type="button" className={styles.micButton} data-mic-state={meta.color}
+            disabled={!canUseMic} onClick={() => { setShowKeyboard(false); onMicClick() }}
+            aria-label={canManualFinish ? 'Finish speaking' : status}>
+            <StateIcon state={playingTeacher ? 'teaching' : micState} />
+          </button>
+          {(micState === 'listening' || micState === 'detecting') &&
+            <div className={styles.ampBars} aria-hidden="true">
+              {[0.55,0.9,1,0.85,0.6].map((weight,i) => <i key={i} style={{height: Math.max(4,Math.round(4+safeAmp*weight*18))}} />)}
+            </div>}
+        </div>
+        <div className={styles.rightControls}>
+          <button type="button" className={styles.sideControlBtn} disabled={!canType}
             onClick={() => { if (!showKeyboard) onOpenTyping(); setShowKeyboard(prev => !prev) }}
-            aria-expanded={showKeyboard}
-            aria-label="Type answer for accessibility"
-          >
-            <Keyboard size={18} />
-            <span>Type</span>
+            aria-expanded={showKeyboard} aria-label="Type answer for accessibility">
+            <Keyboard size={19}/><span>Type</span>
           </button>
         </div>
       </div>
-
-      <div className={styles.micStatusLine} data-mic-state={meta.color} role="status" aria-live="polite">
-        <strong>{meta.label[locale]}</strong>
-        <span>{meta.sub[locale]}</span>
+      <div className={styles.micStatusLine} role="status" aria-live="polite">
+        <strong>{status}</strong>
+        {!muted && !showKeyboard && (micState === 'paused' || micState === 'error') &&
+          <span>{micState === 'paused' ? 'Tap to begin or resume.' : 'Tap to retry, or type.'}</span>}
       </div>
-
-      <div className={styles.sentenceArea} data-mic-state={meta.color} data-mode={sentenceMode}>
-        {partialTranscript ? (
-          <p className={styles.liveTranscript}>
-            <span className={styles.transcriptBadge}>Hearing…</span>{' '}
-            <em className={styles.provisionalText}>{partialTranscript}</em>
-            <span className={styles.cursor} aria-hidden="true" />
-          </p>
-        ) : finalTranscript && (micState === 'accepted' || micState === 'retry' || micState === 'thinking') ? (
-          <div className={styles.finalTranscriptBlock}>
-            <p className={styles.liveTranscript}>
-              <span className={styles.transcriptBadgeFinal}>You said</span>{' '}
-              <span>{finalTranscript}</span>
-            </p>
-            {feedbackMessage && <p className={styles.inlineFeedback}>{feedbackMessage}</p>}
-          </div>
-        ) : showDemo ? (
-          <p className={styles.sentenceStarter}>
-            <span className={styles.sentenceTag}>Say together</span>{' '}
-            <span>{demoSentence}</span>
-            <span className={styles.cursor} aria-hidden="true" />
-          </p>
-        ) : showStarter && sentenceTemplate ? (
-          <p className={styles.sentenceStarter}>
-            {renderTemplateWithBlanks(sentenceTemplate)}
-            <span className={styles.cursor} aria-hidden="true" />
-          </p>
-        ) : isAssessment ? (
-          <p className={styles.sentencePromptOnly}>
-            Use your own English sentences. No model answer is shown.
-          </p>
-        ) : (
-          <p className={styles.sentencePromptOnly}>
-            {hints[Math.min(hintLevel, Math.max(0, hints.length - 1))] || 'Speak naturally in complete English sentences.'}
-            <span className={styles.cursor} aria-hidden="true" />
-          </p>
-        )}
-
-        {showStarter && hintLevel >= 2 && hints[Math.min(hintLevel - 1, hints.length - 1)] && (
-          <p className={styles.hintStrip}>💡 {hints[Math.min(hintLevel - 1, hints.length - 1)]}</p>
-        )}
-      </div>
-
-      {showKeyboard && (
-        <form className={styles.accessibleForm} onSubmit={handleSubmit}>
-          <label htmlFor="c5-accessible-input" className={styles.srOnly}>
-            Accessible text answer (does not count as pronunciation score)
-          </label>
-          <input
-            id="c5-accessible-input"
-            type="text"
-            value={typedText}
-            onChange={e => setTypedText(e.target.value)}
-            placeholder="Type your answer in English…"
-            disabled={!canType}
-            maxLength={600}
-            className={styles.accessibleInput}
-          />
-          <button type="submit" disabled={!canType || !typedText.trim()} className={styles.accessibleSend} aria-label="Submit typed answer">
-            <Send size={16} />
-            <span>Check</span>
-          </button>
-        </form>
-      )}
-
+      {showKeyboard && <form className={styles.accessibleForm} onSubmit={handleSubmit}>
+        <label htmlFor="c5-accessible-input" className={styles.srOnly}>Accessible text answer (not pronunciation evidence)</label>
+        <input id="c5-accessible-input" type="text" value={typedText}
+          onChange={e=>setTypedText(e.target.value)} placeholder="Type your answer in English…"
+          disabled={!canType} maxLength={600} className={styles.accessibleInput}/>
+        <button type="submit" disabled={!canType || !typedText.trim()} className={styles.accessibleSend} aria-label="Submit typed answer">
+          <Send size={16}/><span>Send</span>
+        </button>
+      </form>}
     </section>
   )
 }

@@ -44,20 +44,25 @@ jobs:
       - name: Verify Spoken V2 story navigation and independent practice boundaries
         run: node --test tests/ui/spoken-v2-story-state.test.mjs tests/colours-workshop.test.mjs tests/colours-live-rehearsal.test.mjs
         working-directory: client
+      - name: Verify Grade 3 classroom source contracts
+        run: node --test tests/ui/class3-level1.test.mjs tests/ui/class3-level2.test.mjs
+        working-directory: client
       - name: Verify Class 5 shared classroom and saved-cursor contracts
         run: node --test tests/class5-classroom-contract.test.mjs tests/class5-health-classroom-contract.test.mjs
         working-directory: client
-      - name: Verify the shared Class 5 Level 2 clinic in real Chromium with isolated fixtures
-        run: node --test tests/class5-health-classroom.browser.test.mjs
+      - name: Render Class 5 classroom and verify staged progress in isolated Chromium
+        run: node --test tests/class5-classroom.browser.test.mjs tests/class5-health-classroom.browser.test.mjs
         env:
           CHROME_PATH: /usr/bin/google-chrome
         working-directory: client
-      - name: Retain synthetic Class 5 clinic viewport evidence
+      - name: Retain synthetic Class 5 visual QA screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: class5-health-classroom-browser-evidence
-          path: client/class5-health-browser-evidence/
+          name: class5-browser-evidence
+          path: |
+            client/class5-browser-evidence/*.png
+            client/class5-health-browser-evidence/
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify educator dashboard duration and A4 print contracts
@@ -219,7 +224,10 @@ jobs:
         run: pnpm exec jest --runInBand tests/unit/spokenV2Curriculum.test.ts tests/unit/phase9Classroom.test.ts tests/unit/adaptiveLearning.test.ts tests/unit/guidedTurnAdmission.test.ts tests/unit/guidedRecognitionReceipts.test.ts tests/unit/realtimeSttProtocol.test.ts tests/unit/reviewVoiceTransport.test.ts tests/unit/spokenV2Localization.test.ts tests/unit/spokenV2HelloVoice.test.ts tests/unit/spokenV2Media.test.ts tests/unit/spokenV2TeachingRegistry.test.ts tests/unit/coloursAuthoring.test.ts tests/unit/teacherCurriculumAdapters.test.ts tests/unit/coloursGuidedProgress.test.ts tests/unit/coloursNarrationReview.test.ts tests/unit/coloursBrainEncouragement.test.ts tests/unit/voiceServiceOrigins.test.ts tests/unit/guidedClassroomReceipts.test.ts tests/unit/guidedClassroom.test.ts tests/unit/semanticAnswerEvaluator.test.ts tests/unit/universalSemanticAnswer.test.ts tests/unit/semanticIntelligence.test.ts tests/unit/qwenWarmup.test.ts tests/unit/class2Qwen.test.ts tests/unit/qwenFirstValidation.test.ts tests/unit/semanticExpandedAcceptance.test.ts tests/unit/semanticHelloLessonWide.test.ts tests/unit/semanticColoursLessonWide.test.ts tests/unit/reviewedCurriculumIntegration.test.ts tests/unit/universalDraftPractice.test.ts
         working-directory: backend
       - name: Verify Class 5 curriculum, rubric and isolated replay receipts
-        run: pnpm exec jest --runInBand tests/unit/describingPeople.test.ts tests/integration/describingPeopleProgress.test.ts tests/unit/healthAndDoctor.test.ts tests/integration/healthDoctorProgress.test.ts
+        run: pnpm exec jest --runInBand tests/unit/describingPeople.test.ts tests/unit/describingPeoplePracticeSteps.test.ts tests/integration/describingPeopleProgress.test.ts tests/unit/healthAndDoctor.test.ts tests/integration/healthDoctorProgress.test.ts tests/unit/shoppingAndBargaining.test.ts
+        working-directory: backend
+      - name: Verify Grade 3 lesson contracts and staff voice
+        run: pnpm exec jest --runInBand tests/unit/grade3AboutMeEvaluation.test.ts tests/unit/grade3FamilyHomeEvaluation.test.ts tests/unit/grade3StaffPreviewVoice.test.ts tests/unit/grade3StudentLessonContract.test.ts tests/unit/grade3TeachingResponse.test.ts tests/integration/grade3StudentDashboard.test.ts
         working-directory: backend
       - name: Verify authenticated Colours progress with isolated real Mongo
         run: pnpm exec jest --runInBand tests/integration/coloursAuthenticatedProgress.test.ts tests/integration/helloGuidedBagResume.test.ts

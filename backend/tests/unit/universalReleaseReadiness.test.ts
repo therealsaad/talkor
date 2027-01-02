@@ -6,8 +6,8 @@ const flags: AddressFacts = {classes:1,levels:1,classroomStatus:'active',levelSt
 it('can inspect every non-KG address but never certifies or grants apply from inspection',()=>{
   const all=releaseInventory().filter(row=>row.grade>0).map(row=>evaluateAddressReadiness(row.id,flags))
   expect(all).toHaveLength(100)
-  expect(all.filter(row=>row.scope)).toHaveLength(9)
-  expect(all.filter(row=>!row.scope)).toHaveLength(91)
+  expect(all.filter(row=>row.scope)).toHaveLength(10)
+  expect(all.filter(row=>!row.scope)).toHaveLength(90)
   expect(all.every(row=>!row.studentReleaseCertified && !row.canApplyFromAddressInspection)).toBe(true)
   expect(all.every(row=>row.databasePublishedFlag)).toBe(true)
   expect(all.filter(row=>!row.scope).every(row=>row.blockers.includes('TRANSACTIONAL_RELEASE_ADAPTER_REQUIRED') ||

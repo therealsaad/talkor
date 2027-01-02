@@ -13,6 +13,7 @@ import { ActivityAttempt } from '../../src/models/ActivityAttempt'
 import { Conversation } from '../../src/models/Conversation'
 import { Progress } from '../../src/models/Progress'
 import { AzureVoiceProvider } from '../../src/providers/voice/AzureVoiceProvider'
+import * as SpeechProviders from '../../src/providers/speech'
 import * as AIProviders from '../../src/providers/ai'
 import type { MissJulieContext } from '../../src/providers/ai/AIProvider'
 import { signToken } from '../../src/utils/jwt'
@@ -21,7 +22,7 @@ import { FIRST_DAY_POEM_LINES, FIRST_DAY_POEM_STEPS } from '../../src/curriculum
 import { FIRST_DAY_TEACHING_SOURCE } from '../../src/curriculum/first-day-teaching-source'
 
 // Real HTTP/auth/intro/Mongo/conversation/voice receipt paths. Only the external
-// AI and Azure boundaries are synthetic; no real school or paid call is used.
+// AI, Sarvam and Azure boundaries are synthetic; no real school or paid call is used.
 const app = createApp()
 beforeAll(connectTestDatabase)
 afterAll(disconnectTestDatabase)
@@ -59,18 +60,49 @@ async function fixture(watch = true) {
     activityComplete: true, shouldRetry: false, xpAwarded: 999, memoryUpdates: [],
   }))
   jest.spyOn(AIProviders, 'getAIProvider').mockReturnValue({ name: 'synthetic-old-brain', generate })
+  // Unique fixture audio keys permit concurrent student turns without one test
+  // supplying recognition evidence for another student's request. Exercise the
+  // real authenticated transcribe route; only the external provider is mocked.
+  const clips = new Map<string,string>()
+  jest.spyOn(SpeechProviders,'getSpeechProvider').mockReturnValue({
+    name:'sarvam',
+    transcribe:jest.fn(async input=>{
+      const transcript=clips.get(input.audioBase64)
+      return {available:!!transcript,transcript:transcript??null,languageCode:'en-IN' as const}
+    }),
+  })
+  let clipId=0
   const headers = (index = 0) => ({ Authorization: 'Bearer ' + tokens[index] })
-  async function turn(message: string, options: { student?: number; activity?: number } = {}) {
+  async function turn(message: string, options: { student?: number; activity?: number; expectedStatus?: number; skipRecording?: boolean } = {}) {
     const index = options.student || 0
     const activity = activities[options.activity || 0]
     const started = await request(app).post('/api/voice/sessions').set(headers(index))
       .send({ lessonId: String(lesson._id), activityId: String(activity._id) }).expect(201)
-    const result = await request(app).post('/api/voice/sessions/' + started.body.data._id + '/transcript')
-      .set(headers(index)).send({ transcript: message, detectedLanguage: 'en-IN' }).expect(200)
+    const sessionId=started.body.data._id
+    const finale=activity.activityKey==='class1-l01-v4-poem-full'
+    const sections=finale?message.split('\n'):[message]
+    if(!options.skipRecording)for(const [sectionIndex,part] of sections.entries()){
+      const audioBase64=Buffer.from('synthetic-clip-'+String(++clipId)).toString('base64')
+      clips.set(audioBase64,part)
+      const res=await request(app).post('/api/voice/transcribe').set(headers(index)).send({
+        audioBase64,mimeType:'audio/wav',durationMs:1000,mode:'fast',sessionId,
+        ...(finale?{sectionIndex}:{}),
+      }).expect(200)
+      expect(res.body.data.transcript).toBe(part.trim().replace(/\s+/g,' '))
+    }
+    const result = await request(app).post('/api/voice/sessions/' + sessionId + '/transcript')
+      .set(headers(index)).send({ transcript: message, detectedLanguage: 'en-IN' }).expect(options.expectedStatus??200)
     return result.body.data
   }
   return { school, lesson, activities, students, headers, turn, generate }
 }
+
+test('a browser microphone transcript without authenticated recognition evidence cannot enter practice', async()=>{
+  const f=await fixture()
+  await f.turn('At at.',{skipRecording:true,expectedStatus:409})
+  expect(await Conversation.countDocuments()).toBe(0)
+  expect(await ActivityAttempt.countDocuments()).toBe(0)
+})
 
 test('three recorded at-at replies become small practice; refresh, partial replies and audio ACKs retain real progress gates', async () => {
   const f = await fixture()
@@ -209,7 +241,7 @@ test('same word repeated, questions, another student and client state injection 
 
 test('unclear finale speaks a bounded two-line Azure-ready prompt without a Qwen turn or progress', async () => {
   const f = await fixture()
-  const result = await f.turn('At at.', { activity: 2 })
+  const result = await f.turn(Array(5).fill('At at.').join('\n'), { activity: 2 })
   expect(result.aiResponse.activityComplete).toBe(false)
   expect(result.aiResponse.message).toContain('See me skip')
   expect(result.aiResponse.message).toContain('See me run')
@@ -273,7 +305,7 @@ test('five short remembered poem sections finish only with support, with progres
     .set(f.headers()).send({ feedbackReceipt: 'forged' }).expect(409)
   // Fresh student's independently recited full poem is still full mastery,
   // never conflated with the supported five-word participation record.
-  const mastered = await f.turn(FIRST_DAY_POEM_LINES.join(' '), { activity: 2, student: 1 })
+  const mastered = await f.turn(FIRST_DAY_POEM_STEPS.slice(0,5).map(step=>FIRST_DAY_POEM_LINES.slice(step.start,step.end).join(' ')).join('\n'), { activity: 2, student: 1 })
   expect(mastered.aiResponse.activityComplete).toBe(true)
   expect(mastered.aiResponse.conversation.masteryStatus).toBe('MASTERED')
   expect(await ActivityAttempt.countDocuments({ activityId: f.activities[2]._id })).toBe(0)
@@ -281,8 +313,8 @@ test('five short remembered poem sections finish only with support, with progres
 
 test('missing a finale section, questions, and a forged user grade stay uncompleted', async () => {
   const f = await fixture()
-  const partial = await f.turn('Skip\nschool\ngrin\njump', { activity: 2 })
-  expect(partial.aiResponse.activityComplete).toBe(false)
+  await f.turn('Skip\nschool\ngrin\njump', { activity: 2, expectedStatus:409 })
+  expect(await ActivityAttempt.countDocuments()).toBe(0)
   const forged = await request(app).post('/api/ai/conversation/turn').set(f.headers()).send({
     message: 'What is skip?', lessonId: String(f.lesson._id), activityId: String(f.activities[2]._id),
     activityComplete: true, masteryStatus: 'MASTERED',
@@ -293,8 +325,8 @@ test('missing a finale section, questions, and a forged user grade stay uncomple
 
 test('single merged word bank and misaligned clips never claim supported finale', async () => {
   const f = await fixture()
-  const singleClip = await f.turn('skip school grin jump hurray', { activity: 2 })
-  expect(singleClip.aiResponse.activityComplete).toBe(false)
+  await f.turn('skip school grin jump hurray', { activity: 2, expectedStatus:409 })
+  expect(await ActivityAttempt.countDocuments()).toBe(0)
   const misplaced = await f.turn('skip\nschool\njump\ngrin\nhurray', { activity: 2 })
   expect(misplaced.aiResponse.activityComplete).toBe(false)
   const repeated = await f.turn('skip\nskip\nskip\nskip\nskip', { activity: 2 })

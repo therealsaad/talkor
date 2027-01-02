@@ -40,6 +40,8 @@ import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESC
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { hasCompletedHealthDoctor, publishedHealthDoctorForStudent, HEALTH_DOCTOR_RELEASE } from './health-doctor-practice'
 import { HEALTH_DOCTOR_LEVEL_ID } from '../curriculum/spoken-v2/health-and-doctor'
+import { hasCompletedShoppingBargaining, publishedShoppingBargainingForStudent, SHOPPING_BARGAINING_RELEASE } from './shopping-bargaining-practice'
+import { SHOPPING_BARGAINING_LEVEL_ID } from '../curriculum/spoken-v2/shopping-and-bargaining'
 
 type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
 
@@ -69,6 +71,8 @@ async function availableClass2SpokenRoute(
     throw error
   }
 }
+
+import { resolveGrade3StudentExperience } from './grade3-student-lesson-contract'
 
 async function class2DraftRehearsedActivities(studentId: string, lessonId: string): Promise<string[]> {
   const ids = await VoiceSession.distinct('activityId', {
@@ -152,7 +156,7 @@ export const StudentLessonFastService = {
             ? { curriculumVersion: CLASS1_DEMO_VERSION, number: 1, status: 'draft', availability: 'UPCOMING' }
             : { status: 'active', availability: 'PUBLISHED' }),
       })
-        .select('_id number order title requiredLevelId curriculumVersion').sort('order').lean(),
+        .select('_id number order title requiredLevelId curriculumVersion status availability').sort('order').lean(),
     ])
 
     const gradeFour = student.grade===4 ? await publishedLikesForStudent(studentId,String(student.schoolId)) : null
@@ -213,6 +217,17 @@ export const StudentLessonFastService = {
             studentRoute: '/student/health-and-doctor',
           }
         }
+        const shopping = await publishedShoppingBargainingForStudent(studentId, String(student.schoolId))
+        if (shopping && !hasCompletedShoppingBargaining(progress, shopping)) {
+          return {
+            grade: 5,
+            lessonId: String(shopping.lessonId),
+            unitTitle: 'Shopping and Bargaining',
+            activityId: null,
+            complete: false,
+            studentRoute: '/student/shopping-and-bargaining',
+          }
+        }
       }
     }
     let previousId:Types.ObjectId|undefined
@@ -237,7 +252,7 @@ export const StudentLessonFastService = {
         levelId: unit._id,
         ...(isClass1Demo ? CLASS1_DEMO_LESSON_FILTER : { status: contentStatus }),
       })
-        .select('_id order settings').sort('order').lean()
+        .select('_id order settings status').sort('order').lean()
       // Historical v2 progress stays in MongoDB, but the next-lesson
       // resolver teaches ONLY the new syllabus once the v3 lesson is ready.
       const lessons = isClass1Demo || (student.grade === 1 && unit.number === 1)
@@ -262,17 +277,34 @@ export const StudentLessonFastService = {
       }
       for (const lesson of lessons) {
         if(spokenClassFour && !approvedClassFourActivity(lesson.settings))continue
+        const isGrade3LessonPackage = ['g03-l01', 'g03-l02'].includes(
+          String(lesson.settings?.experienceId || ''),
+        )
         const activities = await Activity.find({
           lessonId: lesson._id,
           ...(isClass1Demo ? CLASS1_DEMO_ACTIVITY_FILTER : { status: contentStatus }),
-          core: { $ne: false },
-          required: { $ne: false },
+          ...(!isGrade3LessonPackage
+            ? { core: { $ne: false }, required: { $ne: false } }
+            : {}),
           ...(isKGPilot ? { $nor: [{ type: 'PICTURE_CHOICE', 'content.pictureAsset.status': 'MISSING' }] } : {}),
         })
-          .select('_id order type content choices').sort('order').lean()
-        const playableActivities = isKGPilot
-          ? activities.filter((item) => !isMissingKGPilotPicture(item))
+          .select('_id order type content choices activityKey status stage core required voiceEnabled aiEnabled allowMic conversationGoal metadata')
+          .sort('order').lean()
+        resolveGrade3StudentExperience({
+          grade: student.grade,
+          levelNumber: unit.number,
+          levelStatus: unit.status,
+          levelAvailability: unit.availability,
+          lessonStatus: lesson.status,
+          lessonSettings: lesson.settings,
+          activities,
+        })
+        const studentActivities = isGrade3LessonPackage
+          ? activities.filter((item) => item.core !== false && item.required !== false)
           : activities
+        const playableActivities = isKGPilot
+          ? studentActivities.filter((item) => !isMissingKGPilotPicture(item))
+          : studentActivities
         if (playableActivities.length) hasPlayableActivity = true
         if (!unitIsAccessible || !unitProgress) continue
         const done = new Set(unitProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
@@ -343,6 +375,29 @@ export const StudentLessonFastService = {
         experienceId: HEALTH_DOCTOR_LEVEL_ID,
         studentRoute: '/student/health-and-doctor',
         spokenV2Release: HEALTH_DOCTOR_RELEASE,
+        curriculumClass: {
+          id: curriculumClass._id.toString(),
+          grade: student.grade,
+          name: curriculumClass.name,
+          order: curriculumClass.order,
+        },
+        level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+        lesson: { ...requested.lesson, id: requested.lesson._id.toString(), levelId: level._id.toString() },
+        activities: [],
+        completedActivityIds: [],
+      }
+    }
+    if (student.grade === 5 && level.number === 3 &&
+        (level.title === 'Shopping and Bargaining' || requested.lesson.settings?.experienceId === SHOPPING_BARGAINING_LEVEL_ID)) {
+      const release = await publishedShoppingBargainingForStudent(studentId, student.schoolId.toString())
+      if (!release || String(requested.lesson._id) !== String(release.lessonId)) {
+        throw ApiError.activityUnavailable('Complete the certified Class 5 Level 2 classroom before opening Level 3')
+      }
+      return {
+        grade: student.grade,
+        experienceId: SHOPPING_BARGAINING_LEVEL_ID,
+        studentRoute: '/student/shopping-and-bargaining',
+        spokenV2Release: SHOPPING_BARGAINING_RELEASE,
         curriculumClass: {
           id: curriculumClass._id.toString(),
           grade: student.grade,
@@ -491,10 +546,19 @@ export const StudentLessonFastService = {
       lessonSettings: lesson.settings,
       activityKeys: activities.map(item => item.activityKey ?? ''),
     })
+    const grade3ExperienceId = resolveGrade3StudentExperience({
+      grade: student.grade,
+      levelNumber: level.number,
+      levelStatus: level.status ?? '',
+      levelAvailability: level.availability ?? '',
+      lessonStatus: lesson.status ?? '',
+      lessonSettings: lesson.settings,
+      activities,
+    })
     const lessonProgress = levelProgress.lessons.find(item => item.lessonId.toString() === lesson._id.toString())
     return {
       grade: student.grade,
-      experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : undefined,
+      experienceId: class2Contract ? 'g02-l01' : (isClass1Demo || firstDay) ? CLASS1_DEMO_EXPERIENCE_ID : grade3ExperienceId,
       ...(previousLessonId ? {previousLessonId} : {}),
       ...(class2Contract ? { class2ChapterIntroduction: class2Contract.chapterIntroduction,
         class2Homework: class2Contract.homework } : {}),

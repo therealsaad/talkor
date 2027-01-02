@@ -27,6 +27,11 @@ import { buildClass2GroundedContext } from './class2-grounded-context'
 import { generateSharedSupport, supportResponse } from '../providers/ai/shared-grounded-coach'
 import { buildClass2DeterministicResponse, type Class2EvidenceKind } from './class2-deterministic-teaching'
 import { validateTeacherResponseForSynthesis } from './grade-teaching-profile'
+import { getGrade3AboutMeActivitySpec } from '../curriculum/grade3-about-me-contract'
+import { detectGrade3AboutMeSkills } from './grade3-about-me-evaluation'
+import { getGrade3FamilyHomeActivitySpec } from '../curriculum/grade3-family-home-contract'
+import { detectGrade3FamilyHomeSkills } from './grade3-family-home-evaluation'
+import { buildGrade3TeachingResponse } from './grade3-teaching-response'
 
 function detectedConcepts(message: string): string[] {
   const text = message.toLowerCase()
@@ -301,19 +306,35 @@ export const MissJulieService = {
 
     const priorGoals = existingConversation?.goalState || []
     const isFirstDayScene = activity?.metadata?.digitalType === 'FIRST_DAY_VOICE_SCENE'
-    const isGoldEpisode = Array.isArray(activity?.metadata?.masteryEvidence)
+    const grade3AboutMeActivity = getGrade3AboutMeActivitySpec(activity?.activityKey)
+    const grade3FamilyHomeActivity = getGrade3FamilyHomeActivitySpec(activity?.activityKey)
+    const grade3Activity = grade3AboutMeActivity || grade3FamilyHomeActivity
+    const isGrade3Activity = Boolean(grade3Activity)
+    const isGoldEpisode = isGrade3Activity || Array.isArray(activity?.metadata?.masteryEvidence)
+    const goal = grade3Activity?.conversationGoal || activity?.conversationGoal
+    const required = [...(goal?.requiredConcepts || [])]
+    const expectedGrade3Skill = required.find((skill) => !priorGoals.includes(skill))
+    const nextGrade3Skill = required.find((skill) =>
+      !priorGoals.includes(skill) && skill !== expectedGrade3Skill)
+    const grade3Skills = input.inputMode === 'MIC'
+      ? grade3AboutMeActivity
+        ? detectGrade3AboutMeSkills(activity?.activityKey, input.message)
+        : grade3FamilyHomeActivity
+          ? detectGrade3FamilyHomeSkills(activity?.activityKey, input.message)
+          : []
+      : []
     const turnSkills = isFirstDayScene
       ? firstDaySceneSkills(String(activity?.metadata?.sceneKey || ''), input.message)
-      : isGoldEpisode
-        ? detectStudentSkills(input.message)
-        : detectedConcepts(input.message)
+      : isGrade3Activity
+        ? (expectedGrade3Skill && grade3Skills.includes(expectedGrade3Skill) ? [expectedGrade3Skill] : [])
+        : isGoldEpisode
+          ? detectStudentSkills(input.message)
+          : detectedConcepts(input.message)
     const goalState = [...new Set([...priorGoals, ...turnSkills])]
     const nextTurn = (existingConversation?.turnCount || 0) + 1
 
     // Mastery is checked before deciding whether to keep the child in the same
     // conversation. This prevents the old "always five turns" loop.
-    const goal = activity?.conversationGoal
-    const required = goal?.requiredConcepts || []
     const priorRetry = existingConversation?.retryState?.waiting
       ? existingConversation.retryState
       : undefined
@@ -382,13 +403,15 @@ export const MissJulieService = {
       : isGoldEpisode
         ? required.every((skill) => skillEvidence.some((item) => item.skill === skill))
         : required.every((item) => goalState.includes(item))
-    const independentLessonTurn = Boolean(
-      (nextTurn >= minTurns && demonstratedRequiredSkills &&
-        // Help or silence on the current turn is never independent evidence.
-        (!isFirstDayScene || turnSkills.includes('first_day_english_attempt'))) ||
-      (nextTurn >= maxTurns && (!isFirstDayScene ||
-        (demonstratedRequiredSkills && turnSkills.includes('first_day_english_attempt')))),
-    )
+    const independentLessonTurn = isGrade3Activity
+      ? Boolean(nextTurn >= minTurns && demonstratedRequiredSkills)
+      : Boolean(
+        (nextTurn >= minTurns && demonstratedRequiredSkills &&
+          // Help or silence on the current turn is never independent evidence.
+          (!isFirstDayScene || turnSkills.includes('first_day_english_attempt'))) ||
+        (nextTurn >= maxTurns && (!isFirstDayScene ||
+          (demonstratedRequiredSkills && turnSkills.includes('first_day_english_attempt')))),
+      )
     const finalLessonTurn = isClass2Teaching
       ? Boolean(lessonConversation && (input.class2EvidenceKind || input.class2DraftPracticeOnly))
       : Boolean(lessonConversation && (independentLessonTurn || gentleSupportComplete))
@@ -423,7 +446,14 @@ export const MissJulieService = {
         openai: 'gpt-4o-mini' }), grade: studentContext.grade, levelId: studentContext.levelId })
     const aiTimer = createTurnTimer()
     let aiOutcome: 'success' | 'failure' = 'success'
-    if (isClass2Teaching && input.deterministicResponse) {
+    if (isGrade3Activity && expectedGrade3Skill) {
+      const verified = turnSkills.includes(expectedGrade3Skill)
+      response = buildGrade3TeachingResponse({
+        skill: expectedGrade3Skill,
+        verified,
+        nextSkill: verified ? nextGrade3Skill : undefined,
+      })
+    } else if (isClass2Teaching && input.deterministicResponse) {
       response = input.deterministicResponse
       // Correct/verified answers never wait for a model or get replaced with
       // a contradictory correction. Use adaptive language only for the first
@@ -499,7 +529,9 @@ export const MissJulieService = {
     const teacherContent = [response.message, response.followUpQuestion].filter(Boolean).join(' ')
 
     // Educational logic & Mastery determination
-    const bounded = finalTurn || (!lessonConversation && nextTurn >= maxTurns)
+    const bounded = finalTurn ||
+      (isGrade3Activity && nextTurn >= maxTurns) ||
+      (!lessonConversation && nextTurn >= maxTurns)
 
     const calculatedMasteryStatus = isGoldEpisode
       ? masteryFor(required, skillEvidence, bounded)
@@ -515,7 +547,7 @@ export const MissJulieService = {
       ? finalLessonTurn
         ? gentleSupportComplete ? 'COMPLETED_WITH_SUPPORT'
           : calculatedMasteryStatus === 'MASTERED' ? 'MASTERED' : 'COMPLETED_WITH_SUPPORT'
-        : 'IN_PROGRESS'
+        : isGrade3Activity && bounded ? calculatedMasteryStatus : 'IN_PROGRESS'
       : calculatedMasteryStatus
 
     const completed = masteryStatus === 'MASTERED' || masteryStatus === 'COMPLETED_WITH_SUPPORT'

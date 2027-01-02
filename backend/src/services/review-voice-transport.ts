@@ -1,4 +1,5 @@
 import { env } from '../config/env'
+import { realtimeSttReleaseAllowed } from './realtime-stt-protocol'
 import { ApiError } from '../utils/ApiError'
 import { checkReviewTurn } from './greetings-review'
 import { homePractice, toysPractice } from './my-home-practice'
@@ -25,10 +26,16 @@ export function reviewVoiceLevel(step:string):ReviewLevel|null{
 export function reviewVoiceRuntimeEnabled(){
  return process.env.TALKORA_REVIEW_VOICE_RUNTIME_ENABLED==='true'
 }
+export function reviewRealtimeAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
+ return config.TALKORA_REVIEW_VOICE_RUNTIME_ENABLED==='true'&&
+ config.TALKORA_REALTIME_STT_ENABLED==='true'&&
+ config.TALKORA_REVIEW_REALTIME_STT_ENABLED==='true'&&
+ realtimeSttReleaseAllowed(production,config)&&
+ config.SPEECH_PROVIDER==='sarvam'&&config.SARVAM_STT_MODEL==='saaras:v4'&&
+ Boolean(config.SARVAM_API_KEY?.trim())
+}
 export function reviewRealtimeEnabled(){
- return reviewVoiceRuntimeEnabled()&&!env.isProd&&process.env.TALKORA_REALTIME_STT_ENABLED==='true'&&
- process.env.TALKORA_REVIEW_REALTIME_STT_ENABLED==='true'&&env.speechProvider==='sarvam'&&
- env.sarvamSttModel==='saaras:v4'&&Boolean(env.sarvamApiKey.trim())
+ return reviewRealtimeAllowed(env.isProd)
 }
 export function reviewProgressiveEnabled(){
  return reviewVoiceRuntimeEnabled()&&!env.isProd&&process.env.TALKORA_REVIEW_PROGRESSIVE_ENABLED==='true'&&

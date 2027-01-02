@@ -1,4 +1,4 @@
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed } from '../../src/services/realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage, configuredAutoLanguage } from '../../src/services/realtime-stt-protocol'
 
 describe('Sarvam realtime STT protocol', () => {
   it('uses the same model with real PCM, manual boundaries and auto language', () => {
@@ -33,4 +33,40 @@ test('Class 1 realtime is separately opted in and never authorizes unrelated gra
   expect(realtimeActivityAllowed(2, 'class2-l01-v1-speaking', false)).toBe(true)
   expect(realtimeActivityAllowed(2, 'class1-l01-v4-poem-recite', true)).toBe(false)
   expect(realtimeActivityAllowed(0, 'class1-l01-v4-poem-recite', true)).toBe(false)
+})
+
+test('all production realtime STT paths require voice guard, capacity approval and single-replica affinity',()=>{
+ expect(realtimeSttReleaseAllowed(false,{})).toBe(true)
+ expect(realtimeSttReleaseAllowed(true,{})).toBe(false)
+ const common={
+  TALKORA_PRODUCTION_VOICE_GUARD:'true',
+  TALKORA_VOICE_CAPACITY_ENABLED:'true',
+  TALKORA_REALTIME_STT_PRODUCTION_APPROVED:'YES',
+  TALKORA_EXPECTED_BACKEND_REPLICAS:'1',
+ }
+ expect(realtimeSttReleaseAllowed(true,common)).toBe(true)
+ expect(realtimeSttReleaseAllowed(true,{...common,TALKORA_VOICE_CAPACITY_ENABLED:'false'})).toBe(false)
+ expect(realtimeSttReleaseAllowed(true,{...common,TALKORA_EXPECTED_BACKEND_REPLICAS:'2'})).toBe(false)
+ expect(guidedRealtimeReleaseAllowed(true,common)).toBe(false)
+ const guided={...common,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'YES'}
+ expect(guidedRealtimeReleaseAllowed(true,guided)).toBe(true)
+ expect(guidedRealtimeReleaseAllowed(true,{...guided,TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED:'NO'})).toBe(false)
+})
+
+test('auto language stays unknown when Sarvam omits its detected language; fixed lessons retain configured English default',()=>{
+ expect(canonicalDetectedLanguage('hi-IN',true)).toBe('hi-IN')
+ expect(canonicalDetectedLanguage('mr-IN',true)).toBe('mr-IN')
+ expect(canonicalDetectedLanguage('en-IN',true)).toBe('en-IN')
+ expect(canonicalDetectedLanguage(undefined,true)).toBeUndefined()
+ expect(canonicalDetectedLanguage('unknown',true)).toBeUndefined()
+ expect(canonicalDetectedLanguage(undefined,false)).toBe('en-IN')
+ expect(canonicalDetectedLanguage('unknown',false)).toBe('en-IN')
+ expect(canonicalDetectedLanguage(undefined,false,'hi-IN')).toBe('hi-IN')
+ expect(canonicalDetectedLanguage(undefined,false,'mr-IN')).toBe('mr-IN')
+ expect(canonicalDetectedLanguage(undefined,true,'mr-IN')).toBeUndefined()
+ expect(configuredAutoLanguage('unknown')).toBe(true)
+ expect(configuredAutoLanguage('auto')).toBe(true)
+ expect(configuredAutoLanguage('')).toBe(true)
+ expect(configuredAutoLanguage('en-IN')).toBe(false)
+ expect(configuredAutoLanguage('hi-IN')).toBe(false)
 })

@@ -52,7 +52,7 @@ export default function StudentLessonPage() {
     const load=async()=>{
       const data=await curriculumService.getLessonPackage(lessonId)
       if(!live)return
-      if(student.grade===5&&data.grade===5&&(data.studentRoute==='/student/describing-people'||data.studentRoute==='/student/health-and-doctor')){
+      if(student.grade===5&&data.grade===5&&(data.studentRoute==='/student/describing-people'||data.studentRoute==='/student/health-and-doctor'||data.studentRoute==='/student/shopping-and-bargaining')){
         router.replace(runMode==='replay'?`${data.studentRoute}?mode=replay`:data.studentRoute)
         return
       }

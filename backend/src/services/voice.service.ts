@@ -1,4 +1,5 @@
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
+import { createHmac } from 'node:crypto'
 import { VoiceSession, type IVoiceSession } from '../models/VoiceSession'
 import { validatedAudioHandoff } from './validated-audio-handoff'
 import { prepareProgressiveSupport, takeProgressiveSupport, cancelProgressiveSupport, progressiveSupportEnabled } from './progressive-support-handoff'
@@ -21,6 +22,7 @@ import { GroqVoiceProvider } from '../providers/voice/GroqVoiceProvider'
 import { AzureVoiceProvider } from '../providers/voice/AzureVoiceProvider'
 import { PythonVoiceProvider } from '../providers/voice/PythonVoiceProvider'
 import { S3Service } from './S3Service'
+import { canonicalDetectedLanguage, configuredAutoLanguage } from './realtime-stt-protocol'
 import { class1SupportFromSarvam } from '../providers/ai/class1-stt-language'
 import { CLASS2_L01_ACTIVITY_PREFIX, assertApprovedClass2VoiceActivity } from './class2-voice-authorization'
 import { class2ExplanationLanguage, validateTeacherResponseForSynthesis } from './grade-teaching-profile'
@@ -288,8 +290,43 @@ export const VoiceService = {
           !(class2DraftAcceptance ? ['sarvam', 'python-faster-whisper'] : ['sarvam']).includes(String(session.metadata?.recognitionProvider))) {
         throw ApiError.conflict('Record your answer in this voice session before submitting it')
       }
-      input.detectedLanguage = ['en-IN', 'hi-IN', 'mr-IN'].includes(String(session.metadata?.recognitionLanguage))
-        ? session.metadata?.recognitionLanguage as 'en-IN' | 'hi-IN' | 'mr-IN' : 'en-IN'
+      // Universal realtime sessions use Sarvam auto detection. A missing
+      // provider language stays unknown; never trust a browser-supplied guess.
+      input.detectedLanguage=canonicalDetectedLanguage(
+        session.metadata?.recognitionLanguage,
+        Boolean(session.metadata?.voiceTransport||session.metadata?.recognitionAutoLanguage),
+        env.sarvamSttLanguage)
+    }
+    const class1DemoTurn=activity?.activityKey?.startsWith('class1-l01-')===true
+    if(class1DemoTurn){
+      if(inputMode==='MIC'){
+        // Historical/incomplete sessions may not contain STT metadata. Fail closed
+        // before reading language or accepting any recording evidence.
+        if(!session.metadata) throw ApiError.conflict(activity?.activityKey==='class1-l01-v4-poem-full'
+          ? 'Record all five poem sections in order before submitting the finale.'
+          : 'Record your answer in this voice session before submitting it')
+        if(activity?.activityKey==='class1-l01-v4-poem-full'){
+          const submittedSections=input.transcript.split('\n').map(part=>part.replace(/\s+/g,' ').trim())
+          const storedSections=session.metadata?.poemSections as Array<{digest?:unknown;provider?:unknown}>|undefined
+          const exactEvidence=Array.isArray(storedSections)&&storedSections.length===5&&
+            submittedSections.length===5&&submittedSections.every((part,index)=>
+              typeof storedSections[index]?.digest==='string'&&
+              storedSections[index]?.provider==='sarvam'&&
+              storedSections[index].digest===createHmac('sha256',env.jwtSecret).update(part,'utf8').digest('hex'))
+          if(!exactEvidence)throw ApiError.conflict('Record all five poem sections in order before submitting the finale.')
+        }else if(session.metadata?.recognizedTranscript!==input.transcript.trim()||
+                 session.metadata.recognitionProvider!=='sarvam'){
+          throw ApiError.conflict('Record your answer in this voice session before submitting it')
+        }
+        // The language hint is read from authenticated server-side STT metadata,
+        // never from a browser-supplied field.
+        input.detectedLanguage=canonicalDetectedLanguage(
+          session.metadata.recognitionLanguage,
+          Boolean(session.metadata.voiceTransport||session.metadata.recognitionAutoLanguage),
+          env.sarvamSttLanguage)
+      }else{
+        input.detectedLanguage=undefined
+      }
     }
     // The code comes from Sarvam's single existing STT request. A missing or
     // ambiguous code leaves explicit spoken requests and conversation history
@@ -710,7 +747,7 @@ export const VoiceService = {
   },
 
   async transcribeAudio(
-    input: { audioBase64: string; mimeType?: string; durationMs?: number; mode?: 'fast' | 'accurate'; sessionId?: string },
+    input: { audioBase64: string; mimeType?: string; durationMs?: number; mode?: 'fast' | 'accurate'; sessionId?: string; sectionIndex?: number },
     studentId?: string,
   ) {
     if (studentId) {
@@ -719,20 +756,81 @@ export const VoiceService = {
     const session = input.sessionId && studentId
       ? await VoiceSession.findOne({ _id: input.sessionId, studentId, status: 'active' }) : null
     if (input.sessionId && !session) throw ApiError.conflict('This recording session is no longer active')
+    if (input.sectionIndex !== undefined &&
+        (!Number.isInteger(input.sectionIndex) || input.sectionIndex < 0 || input.sectionIndex > 4 || !session || !studentId)) {
+      throw ApiError.badRequest('Invalid Class 1 finale section request')
+    }
+    let activityKey: string | undefined
     if (session?.activityId) {
       const access = await CurriculumAccessService.assertActivity(studentId!, String(session.activityId))
-      if (session.metadata?.voiceTransport && !matchesVoiceTransport(session.metadata.voiceTransport, universalVoiceTransport(access))) throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
+      activityKey = access.activity?.activityKey
+      if (session.metadata?.voiceTransport && !matchesVoiceTransport(session.metadata.voiceTransport, universalVoiceTransport(access))) {
+        throw ApiError.conflict('Voice transport approval changed. Please start a new answer.')
+      }
+    }
+    const sectionIndex = input.sectionIndex
+    if (sectionIndex !== undefined && activityKey !== 'class1-l01-v4-poem-full') {
+      throw ApiError.forbidden('Finale section recognition is limited to its authenticated activity.')
     }
     const provider = getSpeechProvider()
-    const result = await provider.transcribe({...input,detectLanguage:Boolean(session?.metadata?.voiceTransport)})
-    if (session && result.available && result.transcript?.trim()) {
-      const language = (result as { languageCode?: string }).languageCode
-      const saved = await VoiceSession.updateOne({ _id: session._id, studentId, status: 'active' }, { $set: {
-        'metadata.recognizedTranscript': result.transcript.trim(), 'metadata.recognitionProvider': provider.name,
-        'metadata.recognitionLanguage': language || 'en-IN',
-      } })
-      if (!saved.matchedCount) throw ApiError.conflict('The recording was cancelled. Please record again.')
+    if (sectionIndex !== undefined && provider.name !== 'sarvam') {
+      throw ApiError.serviceUnavailable('Sarvam is required for the Class 1 finale.')
     }
-    return result
+    const autoLanguage=Boolean(session&&(session.metadata?.voiceTransport||configuredAutoLanguage(env.sarvamSttLanguage)))
+    const result = await provider.transcribe({...input,...(session?{detectLanguage:autoLanguage}:{})})
+    let responseResult=result
+    if (session && result.available && result.transcript?.trim()) {
+      const rawLanguage=(result as {languageCode?:string}).languageCode
+      const recognizedLanguage=canonicalDetectedLanguage(rawLanguage,autoLanguage,env.sarvamSttLanguage)
+      if (sectionIndex !== undefined) {
+        // The finale's five independent short clips remain attached to one
+        // authenticated voice session. Persist only opaque transcript evidence,
+        // no audio, and accept each index once in strict order.
+        const recognizedTranscript=result.transcript.trim().replace(/\s+/g,' ')
+        if (!recognizedTranscript || recognizedTranscript.length > 240) {
+          throw ApiError.badRequest('Please keep each poem section short and try again.')
+        }
+        responseResult={...result,transcript:recognizedTranscript}
+        const sectionOrderFilter=sectionIndex===0
+          ? {$or:[{'metadata.poemSections':{$exists:false}},{'metadata.poemSections':{$size:0}}]}
+          : {'metadata.poemSections':{$size:sectionIndex}}
+        const saved=await VoiceSession.updateOne({
+          _id:session._id,studentId,status:'active',
+          'metadata.recognizedTranscript':{$exists:false},
+          ...sectionOrderFilter,
+        },{
+          $push:{'metadata.poemSections':{
+            digest:createHmac('sha256',env.jwtSecret).update(recognizedTranscript,'utf8').digest('hex'),
+            length:recognizedTranscript.length,provider:provider.name,
+            ...(recognizedLanguage?{languageCode:recognizedLanguage}:{})
+          }},
+          $set:{
+            'metadata.recognitionProvider':provider.name,
+            ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
+            ...(recognizedLanguage?{'metadata.recognitionLanguage':recognizedLanguage}:{})
+          },
+          ...(!autoLanguage?{$unset:{'metadata.recognitionAutoLanguage':1}}:{}),
+          ...(autoLanguage&&!recognizedLanguage?{$unset:{'metadata.recognitionLanguage':1}}:{})
+        })
+        if(!saved.matchedCount)throw ApiError.conflict('This poem section was already recorded or is out of order. Please restart the finale.')
+      } else {
+        // Keep the authenticated STT evidence within the submit-transcript API's
+        // exact 2,000-character contract so the browser and session metadata match.
+        const recognizedTranscript=result.transcript.trim().slice(0,2000)
+        responseResult={...result,transcript:recognizedTranscript}
+        const saved=await VoiceSession.updateOne({_id:session._id,studentId,status:'active'},{
+          $set:{
+            'metadata.recognizedTranscript':recognizedTranscript,
+            'metadata.recognitionProvider':provider.name,
+            ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
+            ...(recognizedLanguage?{'metadata.recognitionLanguage':recognizedLanguage}:{})
+          },
+          ...(!autoLanguage?{$unset:{'metadata.recognitionAutoLanguage':1}}:{}),
+          ...(autoLanguage&&!recognizedLanguage?{$unset:{'metadata.recognitionLanguage':1}}:{})
+        })
+        if(!saved.matchedCount)throw ApiError.conflict('The recording was cancelled. Please record again.')
+      }
+    }
+    return responseResult
   },
 }

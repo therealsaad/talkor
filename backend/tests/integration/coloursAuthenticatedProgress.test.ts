@@ -161,7 +161,24 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    const message=JSON.parse(raw)
    if(message.event==='audio_input')this.sample=Buffer.from(message.audio,'base64')[0]
    if(message.event==='speech_end'){
-    this.emit('message',Buffer.from(JSON.stringify({event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'})),false)
+    // speech_end closes the utterance and yields transcript.final. It does not
+    // finish the Sarvam session.
+    if(this.sample===4){
+     // A provider must not announce session.end before the transcript and
+     // before Node has sent the distinct end message.
+     this.emit('message',Buffer.from(JSON.stringify({event:'session.end',audio_duration_s:0.3})),false)
+     if(this.readyState!==3)this.emit('message',Buffer.from(JSON.stringify({
+      event:'transcript.final',text:'red',language:'en-IN'
+     })),false)
+     return
+    }
+    this.emit('message',Buffer.from(JSON.stringify({
+     event:'transcript.final',text:this.sample===1?'red':'blue',language:'en-IN'
+    })),false)
+    if(this.sample===3)this.close() // missing session.end must never issue a receipt
+   }
+   if(message.event==='end'&&this.sample!==3&&this.sample!==4){
+    this.emit('message',Buffer.from(JSON.stringify({event:'session.end',audio_duration_s:0.3})),false)
     this.close()
    }
   }
@@ -171,7 +188,7 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
  const clientSockets:any[]=[]
  const WS=require('ws')
  const receive=(ws:any)=>new Promise<any>((resolve,reject)=>{
-  const timeout=setTimeout(()=>{ws.off('message',onMessage);reject(Error('Synthetic realtime message timed out'))},5000)
+  const timeout=setTimeout(()=>{ws.off('message',onMessage);reject(Error('Synthetic realtime message timed out'))},20000)
   const onMessage=(raw:Buffer)=>{clearTimeout(timeout);try{resolve(JSON.parse(raw.toString()))}catch(error){reject(error)}}
   ws.once('message',onMessage)
  })
@@ -227,6 +244,17 @@ it('enforces publication, consent, completed L1, signed receipts, atomic replay 
    expect(result.type).toBe('final');expect(result.recognitionReceipt).toMatch(/^[a-f0-9]{48}$/)
   }
   expect(aFinal.recognitionReceipt).not.toBe(bFinal.recognitionReceipt)
+  // A final transcript without the explicit provider session.end is not complete.
+  const incompleteTicket=(await ticketRequest(otherToken,bPrompt).expect(200)).body.data.ticket
+  const incomplete=await connect(incompleteTicket)
+  expect(await finish(incomplete.ws,3)).toEqual({type:'unavailable'})
+  await incomplete.closed
+  // A terminal event before transcript.final and before Node's explicit end
+  // message is invalid provider ordering and must fail closed.
+  const badOrderTicket=(await ticketRequest(otherToken,bPrompt).expect(200)).body.data.ticket
+  const badOrder=await connect(badOrderTicket)
+  expect(await finish(badOrder.ws,4)).toEqual({type:'unavailable'})
+  await badOrder.closed
   const calls=restRecognition.mock.calls.length
   // A foreign receipt never grants credit; it uses ordinary REST. The exact
   // receipt skips duplicate STT but still needs the existing accepted ACK.

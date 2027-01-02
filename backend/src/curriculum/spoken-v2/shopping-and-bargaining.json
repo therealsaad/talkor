@@ -1,0 +1,622 @@
+{
+  "levelId": "spoken-v2-g05-l03",
+  "address": "g05-l03",
+  "revision": "c5-l03-v1",
+  "grade": 5,
+  "level": 3,
+  "term": 1,
+  "cefr": "A2",
+  "marathiSupport": "low",
+  "recommendedMinutes": "10-12",
+  "sessionsPerWeek": 4,
+  "unitWeeks": 4,
+  "totalSessions": 16,
+  "safetyNote": "All shopping, pricing, discounts, bills, and exchanges are strictly fictional classroom English exercises. Never ask for real money, bank details, or personal addresses.",
+  "theme": {
+    "name": "Bazaar Square Adventure",
+    "world": "Bazaar Square",
+    "palette": {
+      "coral": "#F97316",
+      "sunshine": "#FACC15",
+      "turquoise": "#14B8A6",
+      "sky": "#0EA5E9",
+      "emerald": "#10B981",
+      "purple": "#8B5CF6",
+      "ink": "#0F172A"
+    }
+  },
+  "coreVocabulary": [
+    {
+      "word": "offer",
+      "syllables": ["OF", "fer"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun/verb",
+      "meaningEn": "A special deal or lower price suggested by a shop.",
+      "meaningMr": "सवलतीची योजना / ऑफर.",
+      "meaningHi": "विशेष छूट या प्रस्ताव (ऑफ़र).",
+      "example": "There is a festival offer on two colourful notebooks today.",
+      "misunderstandingHint": "Stress the first beat: OF-fer."
+    },
+    {
+      "word": "bill",
+      "syllables": ["bill"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "A paper showing how much you need to pay for items.",
+      "meaningMr": "बिल (रकमेची यादी).",
+      "meaningHi": "बिल (ख़रीदे गए सामान की क़ीमत का काग़ज़).",
+      "example": "Could you please check the bill for our fictional basket?",
+      "misunderstandingHint": "Ask politely: Could I have the bill, please?"
+    },
+    {
+      "word": "receipt",
+      "syllables": ["re", "CEIPT"],
+      "stressIndex": 1,
+      "partOfSpeech": "noun",
+      "meaningEn": "A printed proof you receive after paying.",
+      "meaningMr": "पावती (पैसे दिल्याचा पुरावा).",
+      "meaningHi": "रसीद (भुगतान के बाद मिलने वाली पर्ची).",
+      "example": "Please keep the receipt safely in case you need an exchange.",
+      "misunderstandingHint": "The letter 'p' is silent! Say 'ri-SEET'."
+    },
+    {
+      "word": "expensive",
+      "syllables": ["ex", "PEN", "sive"],
+      "stressIndex": 1,
+      "partOfSpeech": "adjective",
+      "meaningEn": "Costing a lot of money.",
+      "meaningMr": "महाग.",
+      "meaningHi": "महँगा.",
+      "example": "The winter jacket is more expensive than the cotton cap.",
+      "misunderstandingHint": "Use 'more expensive than' when comparing two items."
+    },
+    {
+      "word": "cheaper",
+      "syllables": ["CHEAP", "er"],
+      "stressIndex": 0,
+      "partOfSpeech": "adjective",
+      "meaningEn": "Costing less money than another item.",
+      "meaningMr": "स्वस्त / कमी किमतीचा.",
+      "meaningHi": "सस्ता / कम क़ीमत वाला.",
+      "example": "This notebook is cheaper than the large hardcover book.",
+      "misunderstandingHint": "Say 'cheaper than' when comparing prices."
+    },
+    {
+      "word": "quality",
+      "syllables": ["QUAL", "i", "ty"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "How well-made, fresh, or strong an item is.",
+      "meaningMr": "दर्जा / गुणवत्ता.",
+      "meaningHi": "गुणवत्ता (सामान की मजबूती या ताज़गी).",
+      "example": "The school bag has very good quality stitching.",
+      "misunderstandingHint": "Good quality often lasts longer even if slightly pricier."
+    },
+    {
+      "word": "exchange",
+      "syllables": ["ex", "CHANGE"],
+      "stressIndex": 1,
+      "partOfSpeech": "verb/noun",
+      "meaningEn": "To trade an item for a different size or colour at the shop.",
+      "meaningMr": "बदलून घेणे.",
+      "meaningHi": "बदलना (दूसरा साइज़ या रंग लेना).",
+      "example": "Could I please exchange this shirt for a medium size?",
+      "misunderstandingHint": "Always keep the receipt before asking for an exchange."
+    },
+    {
+      "word": "size",
+      "syllables": ["size"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "How big or small clothes or shoes are.",
+      "meaningMr": "आकार / माप (साइज़).",
+      "meaningHi": "माप / साइज़.",
+      "example": "Do you have these sneakers in size six, please?",
+      "misunderstandingHint": "Ask politely: What size do you need?"
+    },
+    {
+      "word": "discount",
+      "syllables": ["DIS", "count"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "A smaller amount taken off the normal price.",
+      "meaningMr": "सूट / डिस्काउंट.",
+      "meaningHi": "छूट / डिस्काउंट.",
+      "example": "May I politely ask if there is a student discount?",
+      "misunderstandingHint": "Negotiate kindly: Could you offer a small discount, please?"
+    },
+    {
+      "word": "customer",
+      "syllables": ["CUS", "to", "mer"],
+      "stressIndex": 0,
+      "partOfSpeech": "noun",
+      "meaningEn": "A person who buys or looks at items in a shop.",
+      "meaningMr": "ग्राहक.",
+      "meaningHi": "ग्राहक.",
+      "example": "A polite customer always greets the shopkeeper warmly.",
+      "misunderstandingHint": "Stress the first syllable: CUS-to-mer."
+    }
+  ],
+  "extendedVocabulary": [
+    { "word": "vendor", "syllables": ["VEN", "dor"], "stressIndex": 0, "meaningEn": "A friendly seller at a market stall.", "meaningMr": "विक्रेता.", "meaningHi": "विक्रेता." },
+    { "word": "wallet", "syllables": ["WAL", "let"], "stressIndex": 0, "meaningEn": "A small folded case for fictional notes.", "meaningMr": "पाकीट.", "meaningHi": "बटुआ." },
+    { "word": "value", "syllables": ["VAL", "ue"], "stressIndex": 0, "meaningEn": "How worth the price an item is.", "meaningMr": "मूल्य.", "meaningHi": "मूल्य." },
+    { "word": "fresh", "syllables": ["fresh"], "stressIndex": 0, "meaningEn": "Newly picked and crisp.", "meaningMr": "ताजे.", "meaningHi": "ताज़ा." },
+    { "word": "trolley", "syllables": ["TROL", "ley"], "stressIndex": 0, "meaningEn": "A wheeled cart inside a supermarket.", "meaningMr": "ट्रॉली.", "meaningHi": "ट्रॉली." },
+    { "word": "affordable", "syllables": ["af", "FORD", "a", "ble"], "stressIndex": 1, "meaningEn": "Reasonably priced and easy to buy.", "meaningMr": "परवडणारे.", "meaningHi": "किफ़ायती." },
+    { "word": "polite", "syllables": ["po", "LITE"], "stressIndex": 1, "meaningEn": "Speaking with kindness and respect.", "meaningMr": "नम्र.", "meaningHi": "विनम्र." },
+    { "word": "warranty", "syllables": ["WAR", "ran", "ty"], "stressIndex": 0, "meaningEn": "A promise to repair or replace an item.", "meaningMr": "हमी / वॉरंटी.", "meaningHi": "गारंटी / वॉरंटी." }
+  ],
+  "pronunciationLab": {
+    "vSounds": {
+      "symbol": "/v/",
+      "label": "Gentle V Sound (top teeth touch bottom lip)",
+      "tipEn": "Lightly touch your upper teeth to your lower lip and buzz: vendor, value, vegetable, vest, visit.",
+      "tipHi": "ऊपर के दाँत हल्के से नीचे होंठ पर रखो और हल्की गूँज निकालो: vendor, value, vegetable।",
+      "tipMr": "वरचे दात हलकेच खालच्या ओठावर ठेवा आणि स्पष्ट व आवाज काढा: vendor, value, vegetable.",
+      "words": ["vendor", "value", "vegetable", "visit", "very"]
+    },
+    "wSounds": {
+      "symbol": "/w/",
+      "label": "Round W Sound (round both lips like a kiss)",
+      "tipEn": "Round both lips forward smoothly without touching your teeth: wallet, watch, water, warm, window.",
+      "tipHi": "दोनों होंठ गोल करके आगे बढ़ाओ, दाँत मत छुओ: wallet, watch, water।",
+      "tipMr": "दोन्ही ओठ गोल करा आणि दात न लावता बोल: wallet, watch, water.",
+      "words": ["wallet", "watch", "water", "warm", "welcome"]
+    },
+    "minimalPairs": [
+      { "v": "vest", "w": "west" },
+      { "v": "vine", "w": "wine" },
+      { "v": "vet", "w": "wet" },
+      { "v": "very", "w": "weary" }
+    ]
+  },
+  "environments": {
+    "grand-marketplace": { "label": "Grand Marketplace Entrance", "landscape": "/lessons/class-05/level-03/bg-grand-marketplace-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-grand-marketplace-portrait.webp" },
+    "fruit-market": { "label": "Outdoor Fruit Market", "landscape": "/lessons/class-05/level-03/bg-fruit-market-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-fruit-market-portrait.webp" },
+    "vegetable-shop": { "label": "Vegetable Shop", "landscape": "/lessons/class-05/level-03/bg-vegetable-shop-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-vegetable-shop-portrait.webp" },
+    "clothing-showroom": { "label": "Clothing Showroom", "landscape": "/lessons/class-05/level-03/bg-clothing-showroom-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-clothing-showroom-portrait.webp" },
+    "footwear-store": { "label": "Footwear Store", "landscape": "/lessons/class-05/level-03/bg-footwear-store-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-footwear-store-portrait.webp" },
+    "stationery-shop": { "label": "Stationery Shop", "landscape": "/lessons/class-05/level-03/bg-stationery-shop-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-stationery-shop-portrait.webp" },
+    "supermarket": { "label": "Supermarket", "landscape": "/lessons/class-05/level-03/bg-supermarket-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-supermarket-portrait.webp" },
+    "toy-shop": { "label": "Toy Shop", "landscape": "/lessons/class-05/level-03/bg-toy-shop-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-toy-shop-portrait.webp" },
+    "shopping-mall": { "label": "Shopping Mall", "landscape": "/lessons/class-05/level-03/bg-shopping-mall-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-shopping-mall-portrait.webp" },
+    "billing-counter": { "label": "Billing Counter", "landscape": "/lessons/class-05/level-03/bg-billing-counter-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-billing-counter-portrait.webp" },
+    "pronunciation-studio": { "label": "Pronunciation Studio", "landscape": "/lessons/class-05/level-03/bg-pronunciation-studio-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-pronunciation-studio-portrait.webp" },
+    "celebration-stage": { "label": "Celebration Stage", "landscape": "/lessons/class-05/level-03/bg-celebration-stage-landscape.webp", "portrait": "/lessons/class-05/level-03/bg-celebration-stage-portrait.webp" }
+  },
+  "characters": [
+    { "id": "male-shopkeeper", "name": "Mr. Vikram", "role": "shopkeeper", "accentColor": "#F97316", "image": "/lessons/class-05/level-03/char-male-shopkeeper.webp", "bio": "Warm shopkeeper who encourages polite bargaining and honest quality checks." },
+    { "id": "female-shopkeeper", "name": "Mrs. Sunita", "role": "shopkeeper", "accentColor": "#14B8A6", "image": "/lessons/class-05/level-03/char-female-shopkeeper.webp", "bio": "Friendly boutique owner who explains sizes, discounts, and exchanges clearly." },
+    { "id": "cashier", "name": "Mr. Rohan", "role": "cashier", "accentColor": "#0EA5E9", "image": "/lessons/class-05/level-03/char-cashier.webp", "bio": "Careful cashier who prepares clear bills and printed receipts." },
+    { "id": "store-assistant", "name": "Priyanka", "role": "assistant", "accentColor": "#8B5CF6", "image": "/lessons/class-05/level-03/char-store-assistant.webp", "bio": "Helpful assistant who finds matching sizes and fresh stock." },
+    { "id": "fruit-vendor", "name": "Mr. Salim", "role": "vendor", "accentColor": "#10B981", "image": "/lessons/class-05/level-03/char-fruit-vendor.webp", "bio": "Cheerful fruit vendor selling fresh mangoes, apples, and bananas." },
+    { "id": "clothing-salesperson", "name": "Neha", "role": "salesperson", "accentColor": "#EC4899", "image": "/lessons/class-05/level-03/char-clothing-salesperson.webp", "bio": "Polite salesperson comparing fabric quality and seasonal offers." },
+    { "id": "riya", "name": "Riya", "role": "student", "accentColor": "#F97316", "image": "/lessons/class-05/level-01/char-riya.webp", "bio": "Loves polite shopping conversations and spotting fair offers." },
+    { "id": "kabir", "name": "Kabir", "role": "student", "accentColor": "#EAB308", "image": "/lessons/class-05/level-01/char-kabir.webp", "bio": "Always checks product quality and keeps his receipt safe." },
+    { "id": "aditya", "name": "Aditya", "role": "student", "accentColor": "#10B981", "image": "/lessons/class-05/level-01/char-aditya.webp", "bio": "Practises comparing cheaper and more expensive school supplies." },
+    { "id": "aarav", "name": "Aarav", "role": "student", "accentColor": "#3B82F6", "image": "/lessons/class-05/level-03/char-aarav.webp", "bio": "Enjoys asking clear questions about size and warranty." },
+    { "id": "meera", "name": "Meera", "role": "student", "accentColor": "#EC4899", "image": "/lessons/class-05/level-03/char-meera.webp", "bio": "Models respectful bargaining and warm thank-yous." },
+    { "id": "anaya", "name": "Anaya", "role": "student", "accentColor": "#8B5CF6", "image": "/lessons/class-05/level-03/char-anaya.webp", "bio": "Checks bills carefully and helps friends practise exchanges." }
+  ],
+  "objects": [
+    { "id": "apple", "category": "fruits", "label": "Apple", "fictionalPrice": 40, "quality": "crisp and fresh" },
+    { "id": "banana", "category": "fruits", "label": "Banana", "fictionalPrice": 30, "quality": "ripe and sweet" },
+    { "id": "mango", "category": "fruits", "label": "Mango", "fictionalPrice": 80, "quality": "juicy seasonal" },
+    { "id": "orange", "category": "fruits", "label": "Orange", "fictionalPrice": 50, "quality": "bright citrus" },
+    { "id": "grapes", "category": "fruits", "label": "Grapes", "fictionalPrice": 60, "quality": "seedless fresh" },
+    { "id": "tomato", "category": "vegetables", "label": "Tomato", "fictionalPrice": 25, "quality": "firm and red" },
+    { "id": "potato", "category": "vegetables", "label": "Potato", "fictionalPrice": 20, "quality": "clean farm" },
+    { "id": "carrot", "category": "vegetables", "label": "Carrot", "fictionalPrice": 35, "quality": "crunchy sweet" },
+    { "id": "onion", "category": "vegetables", "label": "Onion", "fictionalPrice": 30, "quality": "dry crisp" },
+    { "id": "cucumber", "category": "vegetables", "label": "Cucumber", "fictionalPrice": 22, "quality": "cool and fresh" },
+    { "id": "shirt", "category": "clothing", "label": "Cotton Shirt", "fictionalPrice": 350, "quality": "soft cotton" },
+    { "id": "trousers", "category": "clothing", "label": "Trousers", "fictionalPrice": 520, "quality": "durable stitching" },
+    { "id": "jacket", "category": "clothing", "label": "Jacket", "fictionalPrice": 850, "quality": "warm fleece" },
+    { "id": "dress", "category": "clothing", "label": "Summer Dress", "fictionalPrice": 600, "quality": "light breathable" },
+    { "id": "cap", "category": "clothing", "label": "Sun Cap", "fictionalPrice": 180, "quality": "adjustable strap" },
+    { "id": "sneakers", "category": "footwear", "label": "Sneakers", "fictionalPrice": 780, "quality": "cushioned sole" },
+    { "id": "sandals", "category": "footwear", "label": "Sandals", "fictionalPrice": 320, "quality": "flexible grip" },
+    { "id": "school-shoes", "category": "footwear", "label": "School Shoes", "fictionalPrice": 650, "quality": "sturdy polish" },
+    { "id": "slippers", "category": "footwear", "label": "Slippers", "fictionalPrice": 160, "quality": "light foam" },
+    { "id": "boots", "category": "footwear", "label": "Rain Boots", "fictionalPrice": 540, "quality": "waterproof rubber" },
+    { "id": "notebook", "category": "stationery", "label": "Notebook", "fictionalPrice": 45, "quality": "smooth thick pages" },
+    { "id": "pencil", "category": "stationery", "label": "Pencil Set", "fictionalPrice": 25, "quality": "easy-grip HB" },
+    { "id": "pen", "category": "stationery", "label": "Gel Pen", "fictionalPrice": 20, "quality": "smudge-free ink" },
+    { "id": "eraser", "category": "stationery", "label": "Eraser", "fictionalPrice": 10, "quality": "dust-free soft" },
+    { "id": "ruler", "category": "stationery", "label": "Ruler", "fictionalPrice": 15, "quality": "clear markings" },
+    { "id": "teddy-bear", "category": "toys", "label": "Teddy Bear", "fictionalPrice": 420, "quality": "soft plush" },
+    { "id": "toy-car", "category": "toys", "label": "Toy Car", "fictionalPrice": 150, "quality": "smooth wheels" },
+    { "id": "football", "category": "toys", "label": "Football", "fictionalPrice": 380, "quality": "stitched grip" },
+    { "id": "puzzle", "category": "toys", "label": "Puzzle Box", "fictionalPrice": 240, "quality": "sturdy pieces" },
+    { "id": "toy-train", "category": "toys", "label": "Toy Train", "fictionalPrice": 490, "quality": "colourful wooden" },
+    { "id": "basket", "category": "shopping", "label": "Shopping Basket", "fictionalPrice": 0, "quality": "woven reusable" },
+    { "id": "trolley", "category": "shopping", "label": "Trolley", "fictionalPrice": 0, "quality": "easy-roll wheels" },
+    { "id": "bag", "category": "shopping", "label": "Cloth Bag", "fictionalPrice": 35, "quality": "eco-friendly cotton" },
+    { "id": "wallet", "category": "shopping", "label": "Wallet", "fictionalPrice": 190, "quality": "compact zippered" },
+    { "id": "fictional-currency", "category": "shopping", "label": "Play Coins", "fictionalPrice": 0, "quality": "classroom tokens" },
+    { "id": "receipt", "category": "billing", "label": "Receipt", "fictionalPrice": 0, "quality": "printed proof" },
+    { "id": "price-tag", "category": "billing", "label": "Price Tag", "fictionalPrice": 0, "quality": "clear label" },
+    { "id": "barcode-scanner", "category": "billing", "label": "Scanner", "fictionalPrice": 0, "quality": "quick beep check" },
+    { "id": "calculator", "category": "billing", "label": "Calculator", "fictionalPrice": 0, "quality": "total helper" },
+    { "id": "cash-register", "category": "billing", "label": "Cash Register", "fictionalPrice": 0, "quality": "billing counter" }
+  ],
+  "assessmentRubric": {
+    "scale": "1-4",
+    "passThreshold": { "pronunciation": 3, "vocabulary": 3 },
+    "pronunciationEvidencePolicy": "unverified-without-acoustic-scorer",
+    "dimensions": [
+      { "id": "pronunciation", "label": "Pronunciation Clarity", "criteria": "Clear /v/ and /w/ sounds, word stress, and natural rhythm. Regional accents respected.", "requiresAudioScorer": true },
+      { "id": "fluency", "label": "Fluency", "criteria": "Smooth customer–shopkeeper turns without excessive restarts.", "requiresAudioScorer": false },
+      { "id": "vocabulary", "label": "Vocabulary Usage", "criteria": "Accurate use of offer, bill, receipt, expensive, cheaper, quality, exchange, size, discount, and customer.", "requiresAudioScorer": false },
+      { "id": "grammar", "label": "Grammar Accuracy", "criteria": "Polite requests, price questions, comparisons, and respectful negotiation.", "requiresAudioScorer": false }
+    ]
+  },
+  "sessions": [
+    {
+      "id": "spoken-v2-g05-l03-s01", "order": 1, "week": 1, "phase": "learn",
+      "title": "Welcome to the marketplace", "scene": "grand-marketplace", "mode": "conversation",
+      "turnProfile": "short-sentence", "characters": ["male-shopkeeper", "riya", "kabir"], "objects": ["basket", "bag", "apple"],
+      "coreWords": ["customer", "offer"], "extendedWords": ["vendor", "welcome"],
+      "grammarTarget": "Polite greetings as a customer", "pronunciationFocus": "Clear /w/ in welcome and /v/ in vendor",
+      "objective": "Greet a fictional shopkeeper warmly and name who buys and who sells in a market.",
+      "teacherPrompt": {
+        "en": "Hello dear student, welcome to vibrant Bazaar Square! Today we meet Mr. Vikram, our friendly shopkeeper. First, please greet him politely and tell me what we call a person who buys items in a shop.",
+        "hi": "नमस्ते प्यारे छात्र, बाज़ार स्क्वेयर में स्वागत है! पहले मि. विक्रम को विनम्रता से नमस्ते बोलो और बताओ कि दुकान से सामान ख़रीदने वाले व्यक्ति को क्या कहते हैं।",
+        "mr": "नमस्कार, बाजार स्क्वेअरमध्ये स्वागत! प्रथम मि. विक्रम यांना नम्रपणे अभिवादन करा आणि दुकानातून वस्तू खरेदी करणाऱ्या व्यक्तीला काय म्हणतात ते सांगा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "Good morning! I am a polite ___ looking at your shop.",
+      "demoSentence": "Good morning! I am a polite customer visiting your shop.",
+      "hints": ["Say hello or good morning politely.", "The word starts with C: customer.", "Say: Good morning! I am a polite customer.", "Listen: A customer buys things politely from a vendor."],
+      "interactions": [
+        { "id": "s01-t1", "stage": "warmup", "speaker": "Miss Julie", "prompt": "Say a warm greeting to Mr. Vikram using Good morning or Hello.", "template": "Good morning, Mr. Vikram! How are you today?", "minWords": 3, "requiredAny": ["hello", "morning", "hi", "vikram", "namaste"] },
+        { "id": "s01-t2", "stage": "guided", "speaker": "Miss Julie", "prompt": "What do we call a person who shops at Bazaar Square?", "template": "A person who buys items is called a ___.", "minWords": 4, "requiredAny": ["customer", "buyer", "shopper"] },
+        { "id": "s01-t3", "stage": "independent", "speaker": "Mr. Vikram (Role-play)", "prompt": "Welcome to Bazaar Square! What would you like to look at first today?", "template": "I would like to look at the ___, please.", "minWords": 4, "requiredAny": ["like", "look", "see", "please", "fruit", "apple", "shop", "offer"] }
+      ],
+      "acceptance": { "minWords": 4, "requiredAnyVocab": ["customer", "vendor", "shopkeeper", "hello", "morning", "offer", "please"], "preferredGrammar": ["am", "polite"], "independent": false, "maxSentencesHint": 2 },
+      "julieCue": "greeting"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s02", "order": 2, "week": 1, "phase": "learn",
+      "title": "Shops and everyday products", "scene": "fruit-market", "mode": "visual_vocabulary",
+      "turnProfile": "short-sentence", "characters": ["fruit-vendor", "aditya"], "objects": ["apple", "mango", "notebook", "shirt"],
+      "coreWords": ["customer", "quality"], "extendedWords": ["fresh", "vendor"],
+      "grammarTarget": "Naming shop types and everyday products", "pronunciationFocus": "Clear /v/ in vendor and /f/ in fresh",
+      "objective": "Match everyday products to the right shop and speak one clear sentence.",
+      "teacherPrompt": {
+        "en": "Wonderful! Now let us visit Mr. Salim at the Outdoor Fruit Market. Please choose two products you see on screen and kindly tell me which shop sells them.",
+        "hi": "बहुत बढ़िया! अब फल बाज़ार में कोई दो चीज़ें चुनो और बताओ कि वे किस दुकान में मिलती हैं।",
+        "mr": "छान! आता फळ बाजारातील कोणत्याही दोन वस्तू निवडा आणि त्या कोणत्या दुकानात मिळतात ते सांगा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "We can buy ___ and ___ at the ___.",
+      "demoSentence": "We can buy fresh mangoes and apples at the fruit market.",
+      "hints": ["Pick items like mangoes, apples, notebooks, or shirts.", "Name the shop: fruit market, stationery shop, or clothing store.", "Try: We can buy apples at the fruit market.", "Mention fresh quality!"],
+      "interactions": [
+        { "id": "s02-t1", "stage": "guided", "speaker": "Miss Julie", "prompt": "Tap a fruit and name it in a full sentence.", "template": "I can see fresh ___ at this stall.", "minWords": 3, "requiredAny": ["apple", "banana", "mango", "orange", "grapes", "fruit"] },
+        { "id": "s02-t2", "stage": "guided", "speaker": "Miss Julie", "prompt": "Where would we buy a notebook and pencil?", "template": "We buy notebooks and pencils at a ___ shop.", "minWords": 4, "requiredAny": ["stationery", "book", "notebook", "pencil", "shop"] },
+        { "id": "s02-t3", "stage": "independent", "speaker": "Mr. Salim (Role-play)", "prompt": "Tell me two things you enjoy shopping for in your town.", "template": "I like buying ___ and ___ because they are useful.", "minWords": 5, "requiredAny": ["buy", "buying", "fruit", "vegetable", "book", "shirt", "shoe", "toy", "like"] }
+      ],
+      "acceptance": { "minWords": 4, "requiredAnyVocab": ["apple", "mango", "banana", "orange", "grapes", "notebook", "shirt", "market", "shop", "fresh"], "preferredGrammar": ["buy"], "independent": false, "maxSentencesHint": 2 },
+      "julieCue": "pointing"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s03", "order": 3, "week": 1, "phase": "learn",
+      "title": "Asking about prices", "scene": "vegetable-shop", "mode": "conversation",
+      "turnProfile": "short-sentence", "characters": ["male-shopkeeper", "meera"], "objects": ["tomato", "potato", "carrot", "price-tag"],
+      "coreWords": ["customer", "expensive", "cheaper"], "extendedWords": ["vendor", "value"],
+      "grammarTarget": "How much is…? / How much are…?", "pronunciationFocus": "Gentle rising tone in polite price questions",
+      "objective": "Ask prices politely using singular 'How much is…' and plural 'How much are…'.",
+      "teacherPrompt": {
+        "en": "Asking prices politely makes shopping pleasant! Please pretend you are Meera at the Vegetable Shop. Kindly ask Mr. Vikram how much the tomatoes or carrots cost.",
+        "hi": "कीमत विनम्रता से पूछना बहुत अच्छा होता है! सब्ज़ी की दुकान पर पूछो कि टमाटर या गाजर कितने के हैं।",
+        "mr": "किंमत नम्रपणे विचारणे छान असते! भाजी दुकानात टोमॅटो किंवा गाजराची किंमत विचारा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "Excuse me, how much are the ___ please?",
+      "demoSentence": "Excuse me, how much are the fresh tomatoes, please?",
+      "hints": ["Use 'How much is' for one item and 'How much are' for many.", "Add 'Excuse me' and 'please'.", "Try: How much are the carrots, please?", "Remember plural 'tomatoes' takes 'are'."],
+      "interactions": [
+        { "id": "s03-t1", "stage": "demo", "speaker": "Miss Julie", "prompt": "Repeat this polite singular question: Excuse me, how much is this notebook?", "template": "Excuse me, how much is this notebook?", "minWords": 4, "requiredAny": ["how much", "much", "notebook", "excuse"] },
+        { "id": "s03-t2", "stage": "guided", "speaker": "Miss Julie", "prompt": "Now ask the price of plural vegetables (tomatoes, potatoes, or carrots).", "template": "How much are these fresh ___, please?", "minWords": 4, "requiredAny": ["are", "tomato", "tomatoes", "potato", "potatoes", "carrot", "carrots", "onion"] },
+        { "id": "s03-t3", "stage": "roleplay", "speaker": "Mr. Vikram (Role-play)", "prompt": "These fictional carrots are 35 play coins a kilo. How do you respond politely?", "template": "Thank you! Could I have ___ please?", "minWords": 4, "requiredAny": ["thank", "please", "okay", "great", "have", "expensive", "cheaper", "fair"] }
+      ],
+      "acceptance": { "minWords": 4, "requiredAnyVocab": ["how", "much", "price", "cost", "tomato", "potato", "carrot", "onion", "please"], "preferredGrammar": ["how much"], "independent": false, "maxSentencesHint": 2 },
+      "julieCue": "modeling"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s04", "order": 4, "week": 1, "phase": "learn",
+      "title": "Becoming a polite customer", "scene": "stationery-shop", "mode": "conversation",
+      "turnProfile": "conversational", "characters": ["female-shopkeeper", "anaya"], "objects": ["notebook", "pencil", "pen", "eraser", "ruler"],
+      "coreWords": ["customer", "quality"], "extendedWords": ["polite"],
+      "grammarTarget": "Could I please…? / May I see…?", "pronunciationFocus": "Clear, gentle polite intonation",
+      "objective": "Replace blunt commands with polite customer requests at the Stationery Shop.",
+      "teacherPrompt": {
+        "en": "Welcome to our cheerful Stationery Shop! Instead of saying 'Give me a pen', a polite customer says 'Could I please see a blue pen?' Please practise asking Mrs. Sunita politely for two stationery items.",
+        "hi": "'Give me a pen' के बजाय विनम्र ग्राहक कहता है 'Could I please see a pen?' मिसेस सुनीता से दो स्टेशनरी चीज़ें विनम्रता से माँगो।",
+        "mr": "'Give me a pen' ऐवजी नम्र ग्राहक 'Could I please see a pen?' असे विचारतो. दोन स्टेशनरी वस्तू नम्रपणे मागा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "Could I please see a ___ and a ___?",
+      "demoSentence": "Could I please see a smooth notebook and a gel pen?",
+      "hints": ["Start with 'Could I please…' or 'May I…'.", "Choose two items: notebook, pencil, pen, eraser, ruler.", "Always close with 'Thank you!'", "Polite English builds warm respect!"],
+      "interactions": [
+        { "id": "s04-t1", "stage": "guided", "speaker": "Miss Julie", "prompt": "Change 'Give me a ruler' into a polite customer request.", "template": "Could I please have a ___, please?", "minWords": 4, "requiredAny": ["could", "may", "would", "please", "ruler"] },
+        { "id": "s04-t2", "stage": "roleplay", "speaker": "Mrs. Sunita (Role-play)", "prompt": "Sure! Here are two notebooks. Would you like to check the page quality?", "template": "Yes, thank you! The quality looks very ___.", "minWords": 4, "requiredAny": ["yes", "thank", "quality", "nice", "good", "smooth", "thick", "please"] },
+        { "id": "s04-t3", "stage": "independent", "speaker": "Miss Julie", "prompt": "Share two polite words every respectful customer uses in a shop.", "template": "A polite customer says ___ and ___.", "minWords": 4, "requiredAny": ["please", "thank", "sorry", "excuse", "welcome", "polite"] }
+      ],
+      "acceptance": { "minWords": 4, "requiredAnyVocab": ["could", "may", "please", "thank", "customer", "notebook", "pencil", "pen", "eraser", "ruler"], "preferredGrammar": ["please", "could"], "independent": false, "maxSentencesHint": 2 },
+      "julieCue": "encouraging"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s05", "order": 5, "week": 2, "phase": "use",
+      "title": "Expensive and cheaper", "scene": "toy-shop", "mode": "conversation",
+      "turnProfile": "conversational", "characters": ["store-assistant", "kabir"], "objects": ["teddy-bear", "toy-car", "football", "puzzle", "toy-train"],
+      "coreWords": ["expensive", "cheaper"], "extendedWords": ["affordable", "value"],
+      "grammarTarget": "Comparatives: cheaper than / more expensive than", "pronunciationFocus": "Stress in ex-PEN-sive and CHEAP-er",
+      "objective": "Compare fictional prices accurately using 'cheaper than' and 'more expensive than'.",
+      "teacherPrompt": {
+        "en": "Let us compare prices in our Toy Shop! Remember, the toy train is 490 play coins while the toy car is 150 play coins. Please compare two toys using expensive or cheaper with than.",
+        "hi": "चलो टॉय शॉप में कीमतों की तुलना करें! कोई दो खिलौनों की तुलना 'expensive' या 'cheaper' और 'than' के साथ करो।",
+        "mr": "चला खेळणी दुकानात किमतींची तुलना करूया! दोन खेळण्यांची तुलना 'expensive' किंवा 'cheaper' आणि 'than' वापरून करा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "The ___ is more expensive than the ___, and the ___ is cheaper.",
+      "demoSentence": "The toy train is more expensive than the toy car.",
+      "hints": ["Say 'more expensive than' (never 'expensiver').", "Say 'cheaper than' for lower price.", "Compare: toy train (490), teddy bear (420), football (380), puzzle (240), toy car (150).", "Add 'than' between the two items!"],
+      "interactions": [
+        { "id": "s05-t1", "stage": "guided", "speaker": "Miss Julie", "prompt": "Which toy is cheaper: the toy car (150) or the football (380)?", "template": "The ___ is cheaper than the ___.", "minWords": 5, "requiredAny": ["cheaper", "car", "football", "than"] },
+        { "id": "s05-t2", "stage": "guided", "speaker": "Miss Julie", "prompt": "Now use 'more expensive than' to compare the toy train (490) and the puzzle (240).", "template": "The ___ is more expensive than the ___.", "minWords": 5, "requiredAny": ["expensive", "train", "puzzle", "than"] },
+        { "id": "s05-t3", "stage": "independent", "speaker": "Priyanka (Role-play)", "prompt": "If you have 300 fictional tokens, which toy is affordable for you and why?", "template": "I would choose the ___ because it is more affordable.", "minWords": 5, "requiredAny": ["choose", "buy", "cheaper", "affordable", "car", "puzzle", "because"] }
+      ],
+      "acceptance": { "minWords": 5, "requiredAnyVocab": ["expensive", "cheaper", "affordable", "than", "train", "car", "puzzle", "football", "teddy"], "preferredGrammar": ["than"], "independent": false, "maxSentencesHint": 3 },
+      "julieCue": "teaching"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s06", "order": 6, "week": 2, "phase": "use",
+      "title": "Comparing products and quality", "scene": "clothing-showroom", "mode": "conversation",
+      "turnProfile": "multi-sentence", "characters": ["clothing-salesperson", "riya"], "objects": ["shirt", "jacket", "dress", "cap"],
+      "coreWords": ["quality", "expensive", "cheaper"], "extendedWords": ["value", "affordable"],
+      "grammarTarget": "Balancing price and quality using 'but' and 'because'", "pronunciationFocus": "Clear /kw/ in QUAL-i-ty",
+      "objective": "Compare two fictional clothing items using both price and quality reasons.",
+      "teacherPrompt": {
+        "en": "Smart shoppers look at quality, not just price! Inside the Clothing Showroom, please compare two outfits using quality, expensive or cheaper, and explain which gives better value.",
+        "hi": "समझदार ग्राहक केवल कीमत नहीं, गुणवत्ता भी देखते हैं! दो कपड़ों की तुलना quality और कीमत के आधार पर करो।",
+        "mr": "हुशार ग्राहक फक्त किंमत नाही तर दर्जाही पाहतात! दोन कपड्यांची तुलना quality आणि किमतीनुसार करा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "The ___ is more expensive, but it has better ___ because ___.",
+      "demoSentence": "The jacket is more expensive than the cap, but it has better quality because the fabric is warm.",
+      "hints": ["Use 'but' to contrast price and quality.", "Use 'because' to explain why you prefer one.", "Say: soft cotton, durable stitching, warm fleece.", "Speak two smooth sentences if you like!"],
+      "interactions": [
+        { "id": "s06-t1", "stage": "guided", "speaker": "Miss Julie", "prompt": "Describe the quality of the cotton shirt in one sentence.", "template": "The shirt has good ___ because the fabric is soft.", "minWords": 4, "requiredAny": ["quality", "soft", "cotton", "good", "shirt"] },
+        { "id": "s06-t2", "stage": "guided", "speaker": "Miss Julie", "prompt": "Compare the jacket and the shirt using 'but'.", "template": "The jacket is ___, but the shirt is ___.", "minWords": 6, "requiredAny": ["but", "expensive", "cheaper", "quality", "warm", "light", "jacket", "shirt"] },
+        { "id": "s06-t3", "stage": "roleplay", "speaker": "Neha (Role-play)", "prompt": "Which item gives better value for summer, and why?", "template": "I prefer the ___ because it is light and good quality.", "minWords": 6, "requiredAny": ["prefer", "choose", "because", "summer", "shirt", "dress", "cap", "quality", "cheaper"] }
+      ],
+      "acceptance": { "minWords": 6, "requiredAnyVocab": ["quality", "expensive", "cheaper", "value", "better", "because", "but"], "preferredGrammar": ["but", "because"], "independent": false, "maxSentencesHint": 3 },
+      "julieCue": "speaking"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s07", "order": 7, "week": 2, "phase": "use",
+      "title": "Asking for discounts", "scene": "grand-marketplace", "mode": "roleplay",
+      "turnProfile": "conversational", "characters": ["male-shopkeeper", "kabir"], "objects": ["bag", "wallet", "price-tag"],
+      "coreWords": ["discount", "offer", "customer"], "extendedWords": ["polite", "affordable"],
+      "grammarTarget": "Respectful bargaining (Could you offer a small discount?)", "pronunciationFocus": "Stress in DIS-count",
+      "objective": "Negotiate politely and respectfully for a fictional discount without being rude.",
+      "teacherPrompt": {
+        "en": "Bargaining should always stay kind and smiling! Please imagine you are talking to Mr. Vikram about a cloth bag. Kindly ask him if he can offer a small discount.",
+        "hi": "मोल-भाव हमेशा विनम्रता और मुस्कान के साथ करना चाहिए! मि. विक्रम से विनम्रता से थोड़ा डिस्काउंट माँगो।",
+        "mr": "भाव कमी करण्याची विनंती नेहमी हसत आणि नम्रपणे करावी! मि. विक्रम यांना थोडा डिस्काउंट विचारा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "Excuse me, could you please give a small ___ on this?",
+      "demoSentence": "Excuse me, could you please give a small discount if I buy two bags?",
+      "hints": ["Never demand — use 'Could you please…?'", "Say: Is there any discount on this?", "Thank the shopkeeper whatever the answer is!", "Stress DIS-count on the first beat."],
+      "interactions": [
+        { "id": "s07-t1", "stage": "guided", "speaker": "Miss Julie", "prompt": "Ask politely if there is a discount today.", "template": "Is there any ___ on these items today, please?", "minWords": 4, "requiredAny": ["discount", "offer", "please", "any"] },
+        { "id": "s07-t2", "stage": "roleplay", "speaker": "Mr. Vikram (Role-play)", "prompt": "If you buy two items, I can offer a 10% fictional discount. What do you say?", "template": "Thank you so much! That sounds like a fair ___.", "minWords": 4, "requiredAny": ["thank", "fair", "great", "offer", "deal", "discount", "kind"] },
+        { "id": "s07-t3", "stage": "independent", "speaker": "Miss Julie", "prompt": "Why should we always stay respectful when bargaining?", "template": "We should be polite because shopkeepers work ___.", "minWords": 5, "requiredAny": ["polite", "respect", "kind", "because", "work", "hard", "fair", "friendly"] }
+      ],
+      "acceptance": { "minWords": 5, "requiredAnyVocab": ["discount", "offer", "please", "could", "fair", "thank"], "preferredGrammar": ["could"], "independent": false, "maxSentencesHint": 3 },
+      "julieCue": "encouraging"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s08", "order": 8, "week": 2, "phase": "use",
+      "title": "Understanding offers", "scene": "supermarket", "mode": "conversation",
+      "turnProfile": "multi-sentence", "characters": ["store-assistant", "meera", "aditya"], "objects": ["trolley", "basket", "price-tag", "calculator"],
+      "coreWords": ["offer", "discount", "cheaper"], "extendedWords": ["value", "affordable"],
+      "grammarTarget": "Explaining bundle offers clearly", "pronunciationFocus": "Clear stress in OF-fer and DIS-count",
+      "objective": "Understand a fictional supermarket bundle offer and explain whether it is good value.",
+      "teacherPrompt": {
+        "en": "Welcome to our bright Supermarket! Today's fictional board says: 'Buy two notebooks, get a small discount offer.' Please explain what the offer means and whether it is cheaper for students.",
+        "hi": "सुपरमार्केट में स्वागत है! आज का ऑफ़र है: 'दो नोटबुक ख़रीदने पर थोड़ी छूट।' बताओ इसका क्या मतलब है और क्या यह सस्ता है?",
+        "mr": "सुपरमार्केटमध्ये स्वागत! आजची ऑफर आहे: 'दोन वह्यांवर थोडी सूट.' याचा अर्थ आणि फायदा सांगा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "This ___ means if I buy two, each one is ___.",
+      "demoSentence": "This offer means if I buy two notebooks, I get a discount and it is cheaper.",
+      "hints": ["Explain what you get in the offer.", "Use words like offer, discount, cheaper, value.", "Mention whether you actually need two items!", "Smart customers only buy what they need."],
+      "interactions": [
+        { "id": "s08-t1", "stage": "guided", "speaker": "Miss Julie", "prompt": "What does 'buy one, get a discount on the second' mean?", "template": "It means the second item is ___.", "minWords": 4, "requiredAny": ["cheaper", "less", "discount", "offer", "second"] },
+        { "id": "s08-t2", "stage": "roleplay", "speaker": "Priyanka (Role-play)", "prompt": "Should a customer buy extra things just because there is an offer?", "template": "No, we should only buy items we really ___.", "minWords": 5, "requiredAny": ["need", "use", "only", "no", "careful", "smart", "because"] },
+        { "id": "s08-t3", "stage": "independent", "speaker": "Miss Julie", "prompt": "Explain one helpful offer you would give at a school stationery stall.", "template": "My offer is ___ because it helps students.", "minWords": 6, "requiredAny": ["offer", "discount", "free", "notebook", "pencil", "cheaper", "students"] }
+      ],
+      "acceptance": { "minWords": 6, "requiredAnyVocab": ["offer", "discount", "cheaper", "value", "buy", "need"], "preferredGrammar": ["if", "because"], "independent": false, "maxSentencesHint": 3 },
+      "julieCue": "pointing"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s09", "order": 9, "week": 3, "phase": "perform",
+      "title": "Bills and receipts", "scene": "billing-counter", "mode": "roleplay",
+      "turnProfile": "conversational", "characters": ["cashier", "anaya"], "objects": ["receipt", "barcode-scanner", "calculator", "cash-register", "fictional-currency"],
+      "coreWords": ["bill", "receipt", "customer"], "extendedWords": ["wallet"],
+      "grammarTarget": "May I have the bill / receipt, please?", "pronunciationFocus": "Silent 'p' in re-CEIPT (ri-SEET)",
+      "objective": "Politely request the fictional bill and receipt, and explain why keeping a receipt helps.",
+      "teacherPrompt": {
+        "en": "Here we are at the Billing Counter with Mr. Rohan! Remember, in receipt the letter P is silent — we say ri-SEET. Please politely ask for your fictional bill and receipt.",
+        "hi": "बिलिंग काउंटर पर मि. रोहन हैं! याद रखो receipt में P साइलेंट है ('ri-SEET')। विनम्रता से बिल और रसीद माँगो।",
+        "mr": "बिलिंग काउंटरवर मि. रोहन आहेत! receipt मध्ये P उच्चारत नाहीत ('ri-SEET'). नम्रपणे बिल आणि पावती मागा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "Could I please have the ___ and the ___?",
+      "demoSentence": "Could I please have the bill and the receipt? Thank you!",
+      "hints": ["Say 'ri-SEET' without pronouncing the P!", "Ask for both the bill and the receipt.", "Add why we keep it: to check total or exchange.", "Remember this is fictional play currency only!"],
+      "interactions": [
+        { "id": "s09-t1", "stage": "demo", "speaker": "Miss Julie", "prompt": "Say clearly with a silent P: Could I have the receipt, please?", "template": "Could I have the receipt, please?", "minWords": 4, "requiredAny": ["receipt", "please", "could"] },
+        { "id": "s09-t2", "stage": "roleplay", "speaker": "Mr. Rohan (Role-play)", "prompt": "Your fictional total is 90 play coins. Please check the bill and respond.", "template": "The ___ looks correct. Thank you for the ___!", "minWords": 4, "requiredAny": ["bill", "correct", "thank", "receipt", "total", "right", "check"] },
+        { "id": "s09-t3", "stage": "independent", "speaker": "Miss Julie", "prompt": "Why should a smart customer always keep their receipt safely?", "template": "We keep the receipt in case we need an ___.", "minWords": 5, "requiredAny": ["exchange", "check", "proof", "return", "warranty", "safe", "receipt"] }
+      ],
+      "acceptance": { "minWords": 4, "requiredAnyVocab": ["bill", "receipt", "check", "exchange", "thank", "please"], "preferredGrammar": ["have", "please"], "independent": false, "maxSentencesHint": 2 },
+      "julieCue": "modeling"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s10", "order": 10, "week": 3, "phase": "perform",
+      "title": "Sizes and exchanges", "scene": "footwear-store", "mode": "roleplay",
+      "turnProfile": "conversational", "characters": ["female-shopkeeper", "aarav"], "objects": ["sneakers", "school-shoes", "sandals", "slippers", "boots", "receipt"],
+      "coreWords": ["size", "exchange", "receipt"], "extendedWords": ["warranty", "polite"],
+      "grammarTarget": "Asking for another size & polite exchange requests", "pronunciationFocus": "Clear /ks/ and /ch/ in ex-CHANGE",
+      "objective": "Politely ask for the right shoe size and request an exchange using the receipt.",
+      "teacherPrompt": {
+        "en": "Welcome to our Footwear Store! Sometimes an item is too big or too small. Please politely ask Mrs. Sunita to exchange these fictional sneakers for a different size, mentioning your receipt.",
+        "hi": "फुटवियर स्टोर में स्वागत है! रसीद का ज़िक्र करते हुए मिसेस सुनीता से अलग साइज़ में एक्सचेंज का विनम्र अनुरोध करो।",
+        "mr": "फुटवेअर स्टोअरमध्ये स्वागत! पावती दाखवून मिसेस सुनीता यांना दुसऱ्या साइझसाठी नम्रपणे एक्सचेंज विचारा."
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "Excuse me, could I ___ these for ___ six? I have the ___.",
+      "demoSentence": "Excuse me, could I exchange these sneakers for size six? I have the receipt.",
+      "hints": ["Say: too small / too big.", "Use the words exchange, size, and receipt.", "Keep your voice calm and polite.", "Try: Do you have a larger size?"],
+      "interactions": [
+        { "id": "s10-t1", "stage": "guided", "speaker": "Miss Julie", "prompt": "Ask politely if the store has school shoes in your size.", "template": "Do you have these school shoes in ___ five, please?", "minWords": 4, "requiredAny": ["size", "shoes", "sneakers", "have", "please"] },
+        { "id": "s10-t2", "stage": "roleplay", "speaker": "Mrs. Sunita (Role-play)", "prompt": "Oh, these are too tight! How would you politely ask for an exchange?", "template": "Excuse me, could I please ___ these for a bigger ___?", "minWords": 5, "requiredAny": ["exchange", "change", "size", "bigger", "smaller", "receipt", "please"] },
+        { "id": "s10-t3", "stage": "independent", "speaker": "Miss Julie", "prompt": "What two things help an exchange happen smoothly?", "template": "We should bring the ___ and keep the item clean.", "minWords": 5, "requiredAny": ["receipt", "bill", "clean", "unused", "tag", "polite", "exchange"] }
+      ],
+      "acceptance": { "minWords": 5, "requiredAnyVocab": ["size", "exchange", "receipt", "bigger", "smaller", "shoes", "sneakers"], "preferredGrammar": ["could", "exchange"], "independent": false, "maxSentencesHint": 3 },
+      "julieCue": "teaching"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s11", "order": 11, "week": 3, "phase": "perform",
+      "title": "V and W pronunciation", "scene": "pronunciation-studio", "mode": "listen_repeat",
+      "turnProfile": "short-sentence", "characters": ["fruit-vendor", "meera"], "objects": ["wallet", "carrot", "cucumber"],
+      "coreWords": ["customer", "quality"], "extendedWords": ["vendor", "value", "wallet"],
+      "grammarTarget": "Distinguishing /v/ (teeth on lip) and /w/ (rounded lips)", "pronunciationFocus": "Minimal pairs: vest/west, vet/wet, vendor/wallet",
+      "objective": "Hear and practise crisp /v/ and /w/ sounds in shopping sentences.",
+      "teacherPrompt": {
+        "en": "Welcome to our Pronunciation Studio! Let us practise two friendly cousins: V (top teeth softly touch bottom lip) and W (round lips smoothly). Please say: The warm vendor checks the value of my wallet!",
+        "hi": "प्रननसिएशन स्टूडियो में स्वागत है! V (दाँत होंठ से छुओ) और W (गोल होंठ) का अभ्यास करो: The warm vendor checks the value of my wallet!",
+        "mr": "उच्चार स्टुडिओमध्ये स्वागत! V आणि W चा सराव करूया: The warm vendor checks the value of my wallet!"
+      },
+      "sentenceMode": "demo", "sentenceTemplate": "The warm vendor checks the value of my wallet.",
+      "demoSentence": "The warm vendor checks the value of my wallet.",
+      "hints": ["Touch upper teeth lightly to lower lip for V.", "Round both lips forward for W — no teeth!", "Try slowly: ven-dor, val-ue, wal-let, warm.", "Your natural regional accent is always respected!"],
+      "interactions": [
+        { "id": "s11-t1", "stage": "demo", "speaker": "Miss Julie", "prompt": "Say three /v/ shopping words: vendor, value, vegetable.", "template": "vendor, value, vegetable", "minWords": 2, "requiredAny": ["vendor", "value", "vegetable", "visit", "very"] },
+        { "id": "s11-t2", "stage": "demo", "speaker": "Miss Julie", "prompt": "Say three /w/ words with rounded lips: wallet, water, welcome.", "template": "wallet, water, welcome", "minWords": 2, "requiredAny": ["wallet", "water", "welcome", "watch", "warm"] },
+        { "id": "s11-t3", "stage": "guided", "speaker": "Miss Julie", "prompt": "Now read the combined sentence smoothly: The warm vendor welcomes visitors with great value.", "template": "The warm vendor welcomes visitors with great value.", "minWords": 5, "requiredAny": ["warm", "vendor", "wallet", "value", "welcome", "visitors"] }
+      ],
+      "acceptance": { "minWords": 3, "requiredAnyVocab": ["vendor", "value", "wallet", "warm", "welcome", "vegetable", "water"], "preferredGrammar": [], "independent": false, "maxSentencesHint": 2 },
+      "julieCue": "modeling"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s12", "order": 12, "week": 3, "phase": "perform",
+      "title": "Sentence rhythm", "scene": "pronunciation-studio", "mode": "listen_repeat",
+      "turnProfile": "conversational", "characters": ["clothing-salesperson", "aditya"], "objects": ["shirt", "price-tag", "receipt"],
+      "coreWords": ["expensive", "cheaper", "discount", "receipt"], "extendedWords": ["polite"],
+      "grammarTarget": "Word stress, pauses, and friendly shopping rhythm", "pronunciationFocus": "Sentence beat: This SHIRT is ex-PEN-sive, so may I ASK for a DIS-count?",
+      "objective": "Speak longer shopping sentences with natural stress and pleasant pauses.",
+      "teacherPrompt": {
+        "en": "Great voice work! English sentences flow like music with strong beats and calm pauses. Please say with gentle rhythm: This SHIRT is ex-PEN-sive, so may I ask for a small DIS-count?",
+        "hi": "शानदार! ताल और विराम के साथ बोलो: This SHIRT is ex-PEN-sive, so may I ask for a small DIS-count?",
+        "mr": "छान! नैसर्गिक तालात बोल: This SHIRT is ex-PEN-sive, so may I ask for a small DIS-count?"
+      },
+      "sentenceMode": "demo", "sentenceTemplate": "This SHIRT is ex-PEN-sive, so may I ask for a DIS-count?",
+      "demoSentence": "This shirt is expensive, so may I ask for a discount?",
+      "hints": ["Pause lightly right after the comma.", "Stress SHIRT, ex-PEN-sive, and DIS-count.", "Focus on smooth clarity rather than speed.", "Keep your voice warm and respectful."],
+      "interactions": [
+        { "id": "s12-t1", "stage": "demo", "speaker": "Miss Julie", "prompt": "Tap the beat and say: CUS-to-mer, ex-PEN-sive, pre-SCRIP? No — re-CEIPT!", "template": "customer, expensive, receipt", "minWords": 2, "requiredAny": ["customer", "expensive", "receipt"] },
+        { "id": "s12-t2", "stage": "demo", "speaker": "Miss Julie", "prompt": "Say smoothly: The QUALITY is great, and the OFFER is cheaper.", "template": "The quality is great, and the offer is cheaper.", "minWords": 5, "requiredAny": ["quality", "offer", "cheaper", "great"] },
+        { "id": "s12-t3", "stage": "independent", "speaker": "Miss Julie", "prompt": "Make your own smooth sentence with a pause after a comma using 'expensive' or 'discount'.", "template": "That item is ___, so I politely asked for a ___.", "minWords": 6, "requiredAny": ["expensive", "cheaper", "discount", "offer", "bill", "receipt"] }
+      ],
+      "acceptance": { "minWords": 5, "requiredAnyVocab": ["expensive", "cheaper", "discount", "quality", "offer", "receipt"], "preferredGrammar": ["so", "and"], "independent": false, "maxSentencesHint": 2 },
+      "julieCue": "teaching"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s13", "order": 13, "week": 4, "phase": "review",
+      "title": "Guided customer–shopkeeper conversation", "scene": "shopping-mall", "mode": "roleplay",
+      "turnProfile": "multi-sentence", "characters": ["female-shopkeeper", "riya", "kabir"], "objects": ["shirt", "sneakers", "bag", "price-tag", "receipt"],
+      "coreWords": ["customer", "size", "quality", "bill", "receipt"], "extendedWords": ["polite", "value"],
+      "grammarTarget": "Multi-turn shopping dialogue (greet → ask → compare → close)", "pronunciationFocus": "Clear /v/, /w/ and polite question tone",
+      "objective": "Hold a natural multi-turn customer–shopkeeper conversation inside the Shopping Mall.",
+      "teacherPrompt": {
+        "en": "Welcome to the sunny Shopping Mall! Let us practise a full friendly dialogue. I will be Mrs. Sunita, the shopkeeper: 'Hello! Welcome in. How may I help you find the right item today?'",
+        "hi": "शॉपिंग मॉल में स्वागत है! चलो पूरा ग्राहक-दुकानदार संवाद करें। मिसेस सुनीता से बात शुरू करो!",
+        "mr": "शॉपिंग मॉलमध्ये स्वागत! चला पूर्ण ग्राहक-दुकानदार संवाद करूया. मिसेस सुनीता यांच्याशी बोलायला सुरुवात करा!"
+      },
+      "sentenceMode": "guided", "sentenceTemplate": "Hello! Could I see a ___ in size ___? How much is it?",
+      "demoSentence": "Hello! Could I see that cotton shirt in size medium? How much is it, please?",
+      "hints": ["Step 1: Greet warmly.", "Step 2: Ask for an item and size.", "Step 3: Ask price or check quality.", "Step 4: Ask for the bill and receipt."],
+      "interactions": [
+        { "id": "s13-t1", "stage": "roleplay", "speaker": "Mrs. Sunita (Role-play)", "prompt": "Welcome! What item and size are you looking for today?", "template": "I am looking for a ___ in size ___, please.", "minWords": 5, "requiredAny": ["shirt", "shoes", "sneakers", "dress", "jacket", "cap", "size", "looking", "please"] },
+        { "id": "s13-t2", "stage": "roleplay", "speaker": "Mrs. Sunita (Role-play)", "prompt": "Here are two options: one cheaper, one stronger quality. Which do you prefer and why?", "template": "I prefer this one because the ___ is better.", "minWords": 5, "requiredAny": ["prefer", "like", "cheaper", "expensive", "quality", "because", "better"] },
+        { "id": "s13-t3", "stage": "roleplay", "speaker": "Mr. Rohan (Role-play)", "prompt": "Ready at the billing counter? Please ask politely for your bill and receipt.", "template": "Could I please have the ___ and the ___? Thank you!", "minWords": 5, "requiredAny": ["bill", "receipt", "please", "thank"] }
+      ],
+      "acceptance": { "minWords": 6, "requiredAnyVocab": ["size", "quality", "bill", "receipt", "cheaper", "expensive", "please", "shirt", "shoes"], "preferredGrammar": ["could", "because"], "independent": false, "maxSentencesHint": 4 },
+      "julieCue": "listening"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s14", "order": 14, "week": 4, "phase": "review",
+      "title": "Bargaining role-play", "scene": "grand-marketplace", "mode": "roleplay",
+      "turnProfile": "multi-sentence", "characters": ["male-shopkeeper", "fruit-vendor", "aarav"], "objects": ["mango", "apple", "basket", "fictional-currency", "receipt"],
+      "coreWords": ["offer", "discount", "expensive", "cheaper", "quality", "customer"], "extendedWords": ["vendor", "value", "affordable"],
+      "grammarTarget": "Polite negotiation with reasons & counter-offers", "pronunciationFocus": "Calm respectful bargaining tone & V/W clarity",
+      "objective": "Negotiate a fictional price respectfully with Mr. Vikram using comparisons and offers.",
+      "teacherPrompt": {
+        "en": "It is bargaining role-play time! Mr. Vikram shows you a basket of mangoes for 200 fictional tokens. That feels slightly expensive! Negotiate politely and respectfully for a fairer offer.",
+        "hi": "अब मोल-भाव रोल-प्ले का समय है! 200 टोकन थोड़ा महँगा लग रहा है — विनम्रता से बेहतर ऑफ़र या डिस्काउंट माँगो।",
+        "mr": "आता नम्र मोलभावाचा रोल-प्ले! 200 टोकन थोडे महाग वाटतात — आदराने डिस्काउंट किंवा ऑफर विचारा."
+      },
+      "sentenceMode": "independent", "sentenceTemplate": "The quality looks great, but could you offer a small ___?",
+      "demoSentence": "The mangoes look fresh, but 200 tokens is a little expensive. Could you offer a small discount if I buy two baskets?",
+      "hints": ["First praise the quality politely.", "Explain gently that the price feels a bit expensive.", "Ask respectfully for a small discount or bundle offer.", "Thank the vendor warmly when you agree!"],
+      "interactions": [
+        { "id": "s14-t1", "stage": "roleplay", "speaker": "Mr. Vikram (Role-play)", "prompt": "Fresh seasonal mangoes! Only 200 play tokens a box. What do you think?", "template": "They look great, but could you give a small ___?", "minWords": 6, "requiredAny": ["expensive", "discount", "offer", "cheaper", "could", "please", "quality", "fresh"] },
+        { "id": "s14-t2", "stage": "roleplay", "speaker": "Mr. Vikram (Role-play)", "prompt": "I can offer 170 play tokens if you bring a reusable cloth bag! Fair deal?", "template": "Yes, that is a very fair ___! Thank you so much.", "minWords": 5, "requiredAny": ["yes", "fair", "deal", "offer", "thank", "bag", "agree", "great"] },
+        { "id": "s14-t3", "stage": "roleplay", "speaker": "Mr. Vikram (Role-play)", "prompt": "Don't forget your closing question before leaving the stall!", "template": "Could I please have my ___ and ___? Have a nice day!", "minWords": 5, "requiredAny": ["bill", "receipt", "thank", "day", "please"] }
+      ],
+      "acceptance": { "minWords": 8, "requiredAnyVocab": ["discount", "offer", "expensive", "cheaper", "quality", "fair", "please", "thank"], "preferredGrammar": ["but", "could"], "independent": false, "maxSentencesHint": 5 },
+      "julieCue": "encouraging"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s15", "order": 15, "week": 4, "phase": "review",
+      "title": "Independent shopping conversation", "scene": "shopping-mall", "mode": "conversation",
+      "turnProfile": "assessment", "characters": ["clothing-salesperson", "cashier", "meera"], "objects": ["jacket", "sneakers", "notebook", "receipt", "bag"],
+      "coreWords": ["offer", "bill", "receipt", "expensive", "cheaper", "quality", "exchange", "size", "discount", "customer"],
+      "extendedWords": ["vendor", "value", "wallet", "affordable", "polite"],
+      "grammarTarget": "Independent multi-sentence shopping scenario", "pronunciationFocus": "Natural V/W clarity and polite fluency",
+      "objective": "Conduct a complete independent fictional shopping scenario with minimal hints.",
+      "teacherPrompt": {
+        "en": "Your independent shopping challenge! Please act out visiting a shop from start to finish: greet politely, ask a price, compare quality or cost, mention size or discount, and request the bill and receipt.",
+        "hi": "स्वतंत्र शॉपिंग चुनौती! अभिवादन से लेकर बिल और रसीद माँगने तक पूरा काल्पनिक संवाद अपने शब्दों में बोलो।",
+        "mr": "स्वतंत्र शॉपिंग आव्हान! अभिवादनापासून बिल आणि पावती मागण्यापर्यंत पूर्ण काल्पनिक संवाद स्वतःच्या शब्दांत बोला."
+      },
+      "sentenceMode": "independent", "sentenceTemplate": "", "demoSentence": null,
+      "hints": ["Greet and say what item you need.", "Ask the price and compare two items.", "Mention size, quality, or a respectful discount.", "Close with bill, receipt, and thank you!"],
+      "interactions": [
+        { "id": "s15-t1", "stage": "independent", "speaker": "Miss Julie", "prompt": "Start your shopping story: greet the shopkeeper and ask for two items with prices.", "template": "", "minWords": 8, "requiredAny": ["hello", "morning", "please", "how much", "price", "shirt", "shoes", "bag", "notebook"] },
+        { "id": "s15-t2", "stage": "independent", "speaker": "Neha (Role-play)", "prompt": "Compare two options by quality and price, then ask about a discount or offer.", "template": "", "minWords": 8, "requiredAny": ["expensive", "cheaper", "quality", "discount", "offer", "size", "better"] },
+        { "id": "s15-t3", "stage": "independent", "speaker": "Mr. Rohan (Role-play)", "prompt": "Wrap up at the billing counter mentioning bill, receipt, and exchange policy.", "template": "", "minWords": 6, "requiredAny": ["bill", "receipt", "exchange", "thank"] }
+      ],
+      "acceptance": { "minWords": 14, "requiredAnyVocab": ["offer", "bill", "receipt", "expensive", "cheaper", "quality", "exchange", "size", "discount", "customer"], "preferredGrammar": ["please", "than"], "independent": true, "maxSentencesHint": 6 },
+      "julieCue": "listening"
+    },
+    {
+      "id": "spoken-v2-g05-l03-s16", "order": 16, "week": 4, "phase": "review",
+      "title": "Final assessment and celebration", "scene": "celebration-stage", "mode": "assessment",
+      "turnProfile": "assessment", "characters": ["male-shopkeeper", "female-shopkeeper", "cashier", "riya", "kabir", "anaya"], "objects": ["basket", "bag", "price-tag", "receipt", "fictional-currency"],
+      "coreWords": ["offer", "bill", "receipt", "expensive", "cheaper", "quality", "exchange", "size", "discount", "customer"],
+      "extendedWords": ["vendor", "value", "wallet", "affordable", "polite"],
+      "grammarTarget": "Complete A2 shopping & bargaining rubric (6+ sentences, 5+ core words)", "pronunciationFocus": "Clear V/W sounds & natural rhythm (audio scorer required for verified score)",
+      "objective": "Complete the final Shopping and Bargaining assessment using at least five mandatory words in polite connected sentences.",
+      "teacherPrompt": {
+        "en": "Heartiest congratulations on reaching the Bazaar Square Celebration Stage! Please complete your final fictional shopping conversation using at least five words you learned — such as offer, bill, receipt, expensive, cheaper, quality, exchange, size, discount, and customer.",
+        "hi": "बधाई हो! अंतिम उत्सव मंच पर कम से कम पाँच सीखे हुए शब्द (offer, bill, receipt, expensive, cheaper, quality, exchange, size, discount, customer) बोलकर अपना संवाद पूरा करो।",
+        "mr": "अभिनंदन! अंतिम उत्सव मंचावर किमान पाच शिकलेले शब्द वापरून तुमचा पूर्ण शॉपिंग आणि मोलभाव संवाद सादर करा."
+      },
+      "sentenceMode": "assessment", "sentenceTemplate": "", "demoSentence": null, "hints": [],
+      "interactions": [
+        { "id": "s16-t1", "stage": "assessment", "speaker": "Miss Julie", "prompt": "Say five shopping words you mastered, then begin your complete polite shopping conversation.", "template": "", "minWords": 18, "requiredAny": ["offer", "bill", "receipt", "expensive", "cheaper", "quality", "exchange", "size", "discount", "customer"] }
+      ],
+      "acceptance": { "minWords": 18, "requiredAnyVocab": ["offer", "bill", "receipt", "expensive", "cheaper", "quality", "exchange", "size", "discount", "customer"], "preferredGrammar": ["please", "than"], "independent": true, "maxSentencesHint": 6 },
+      "julieCue": "celebrating"
+    }
+  ]
+}

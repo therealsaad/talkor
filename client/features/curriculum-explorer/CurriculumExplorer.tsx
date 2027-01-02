@@ -46,6 +46,10 @@ import { CoverageView } from './CoverageView'
 import { TeachingPreview } from './TeachingPreview'
 import { StudentProgressView } from './StudentProgressView'
 import styles from './explorer.module.css'
+import dynamic from 'next/dynamic'
+
+const Grade3Level1Preview = dynamic(() => import('../lessons/grades/class-03/level-01/LevelExperience'))
+const Grade3Level2Preview = dynamic(() => import('../lessons/grades/class-03/level-02/LevelExperience'))
 
 export interface ExplorerProps {
   visualStyle?: 'default' | 'premium'
@@ -110,6 +114,15 @@ export function CurriculumExplorerPage(props: ExplorerProps) {
       active = false
     }
   }, [props.classId, allowed, scope, retry])
+  const fullscreenGrade3Preview =
+    props.initialGrade === 3 &&
+    (props.initialLevel === 1 || props.initialLevel === 2) &&
+    props.initialView === 'teaching'
+  if (fullscreenGrade3Preview && allowed) {
+    return props.initialLevel === 1
+      ? <Grade3Level1Preview />
+      : <Grade3Level2Preview />
+  }
   if (!allowed) return <div role="status">Opening educator curriculum…</div>
   if (props.classId && resolved?.id !== props.classId)
     return (

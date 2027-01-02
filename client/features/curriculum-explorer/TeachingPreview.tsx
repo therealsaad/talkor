@@ -21,6 +21,8 @@ import styles from './explorer.module.css'
 import dynamic from 'next/dynamic'
 
 const Class2StaffPreview = dynamic(() => import('@/features/lessons/grades/class-02/level-01/ImmersiveClass2Preview'))
+const Class3Level1StaffPreview = dynamic(() => import('@/features/lessons/grades/class-03/level-01/LevelExperience'))
+const Class3Level2StaffPreview = dynamic(() => import('@/features/lessons/grades/class-03/level-02/LevelExperience'))
 const KGLevel6StaffPreview = dynamic(() => import('@/features/lessons/grades/kg/level-06/LevelExperience').then(module => module.Level6StaffPreview))
 const KGLevel7StaffPreview = dynamic(() => import('@/features/lessons/grades/kg/level-07/LevelExperience'))
 
@@ -36,6 +38,8 @@ export function TeachingPreview(props: { plan: ExplorerPlan; initialSample?: str
     return <KGLevel7StaffPreview />
   }
   if (props.plan.config.id === 'g02-l01') return <Class2StaffPreview />
+  if (props.plan.config.id === 'g03-l01') return <Class3Level1StaffPreview />
+  if (props.plan.config.id === 'g03-l02') return <Class3Level2StaffPreview />
   return <GenericTeachingPreview {...props} />
 }
 

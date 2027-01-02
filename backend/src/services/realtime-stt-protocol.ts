@@ -2,6 +2,22 @@ export const MAX_PCM_BYTES = 320_000 // 10 seconds, mono 16kHz signed 16-bit
 export const MAX_FRAME_BYTES = 6_400
 export const MIN_PCM_BYTES = 8_000
 
+/** Process-local tickets and active socket state require one replica until
+ * a shared, affinity-aware realtime session service has been implemented. */
+export function realtimeSttReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
+  if(!production)return true
+  return config.TALKORA_PRODUCTION_VOICE_GUARD==='true'&&
+    config.TALKORA_VOICE_CAPACITY_ENABLED==='true'&&
+    config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED==='YES'&&
+    config.TALKORA_EXPECTED_BACKEND_REPLICAS==='1'
+}
+/** The guided school pilot has one additional explicit approval gate. */
+export function guidedRealtimeReleaseAllowed(production:boolean,config:Record<string,string|undefined>=process.env){
+  if(!production)return true
+  return realtimeSttReleaseAllowed(true,config)&&
+    config.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED==='YES'
+}
+
 export function sarvamRealtimeUrl(language: string, mode: string): string {
   const lang = ['unknown', '', 'auto'].includes(language) ? 'auto' : language
   if (!['auto', 'en-IN', 'hi-IN', 'mr-IN'].includes(lang) ||
@@ -15,6 +31,19 @@ export function sarvamRealtimeUrl(language: string, mode: string): string {
 export function validPcmFrame(bytes: number, total: number): boolean {
   return Number.isInteger(bytes) && bytes > 0 && bytes % 2 === 0 &&
     bytes <= MAX_FRAME_BYTES && total + bytes <= MAX_PCM_BYTES
+}
+
+/** Sarvam auto mode is selected for "unknown"/"auto" language settings. */
+export function configuredAutoLanguage(language:string):boolean{
+  return ['unknown','','auto'].includes(language.trim().toLowerCase())
+}
+
+/** Preserve the absence of Sarvam auto-language metadata. Fixed-language
+ * lesson sessions may retain their configured English default. */
+export function canonicalDetectedLanguage(value:unknown,autoLanguage:boolean,fixedLanguage:unknown='en-IN'):'en-IN'|'hi-IN'|'mr-IN'|undefined{
+  if(value==='en-IN'||value==='hi-IN'||value==='mr-IN')return value
+  if(autoLanguage)return undefined
+  return fixedLanguage==='en-IN'||fixedLanguage==='hi-IN'||fixedLanguage==='mr-IN'?fixedLanguage:'en-IN'
 }
 
 export function finalTranscript(event: { event?: unknown; text?: unknown; language?: unknown }) {

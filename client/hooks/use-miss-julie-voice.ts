@@ -13,15 +13,22 @@ export function useMissJulieVoice() {
     setError(message || '')
   }, [])
 
-  const speak = useCallback(async (text: string, turnId?: string, priority?: VoicePriority, activityId?: string, language?: 'en-IN' | 'hi-IN' | 'mr-IN', teacherSessionId?: string, onPlaybackState?: (state: VoicePlaybackState) => void, timingId?: string): Promise<VoicePlaybackResult> => {
+  const speak = useCallback(async (text: string, turnId?: string, priority?: VoicePriority, activityId?: string, language?: 'en-IN' | 'hi-IN' | 'mr-IN', teacherSessionId?: string, onPlaybackState?: (state: VoicePlaybackState) => void, timingId?: string, staffPreviewExperience?: 'g03-l01' | 'g03-l02'): Promise<VoicePlaybackResult> => {
     lastTextRef.current = text
+    if (staffPreviewExperience) {
+      return voiceService.speakStaffPreview(text, (nextState, message) => {
+        onState(nextState, message)
+        onPlaybackState?.(nextState)
+      }, turnId, staffPreviewExperience)
+    }
     return voiceService.speak(text, (nextState, message) => {
       onState(nextState, message)
       onPlaybackState?.(nextState)
     }, turnId, priority, activityId, language, teacherSessionId, timingId)
   }, [onState])
 
-  const replay = useCallback(async (): Promise<VoicePlaybackResult> => {
+  const replay = useCallback(async (staffPreviewExperience?: 'g03-l01' | 'g03-l02'): Promise<VoicePlaybackResult> => {
+    if (staffPreviewExperience) return voiceService.replay(onState, staffPreviewExperience)
     return voiceService.replay(onState)
   }, [onState])
 

@@ -44,7 +44,7 @@ test('Class 1 Level 1 staff syllabus follows the ten published-ready First Day s
   assert.match(draftSeed, /savedAttemptsPreserved: true/)
   assert.match(backendFastRoute, /CLASS1_DEMO_ACTIVITY_FILTER/)
   assert.match(backendDemoAccess, /activityKey: \/\^class1-l01-\//)
-  assert.match(backendFastRoute, /experienceId: class2Contract \? 'g02-l01' : \(isClass1Demo \|\| firstDay\) \? CLASS1_DEMO_EXPERIENCE_ID : undefined/)
+  assert.match(backendFastRoute, /experienceId: class2Contract \? 'g02-l01' : \(isClass1Demo \|\| firstDay\) \? CLASS1_DEMO_EXPERIENCE_ID : grade3ExperienceId/)
 })
 
 test('first visit plays the complete bundled story and advances on end without a Play button', () => {
@@ -112,8 +112,13 @@ test('lesson narration prefers authorized S3 audio and Qwen turns remain dynamic
 test('the completion scene exposes replayable spoken homework', () => {
   assert.match(studentRoute, /Homework: say/)
   assert.match(homework, /useAudioRecorder\(\{ maxDurationMs: 12000/)
-  assert.match(homework, /voiceService\.transcribeAudio/)
+  assert.match(homework, /voiceService\.transcribeAudioDetailed/)
   assert.match(homework, /voiceService\.startSession\(\{ lessonId, activityId \}\)/)
+  assert.match(homework, /activeVoiceSessionId/,
+    'STT metadata and the optional coaching reply must reuse one authenticated session')
+  assert.match(homework, /activeVoiceSessionId,\s*\)/)
+  assert.match(homework, /spokenWords = recognition\.transcript\.trim\(\)/)
+  assert.match(homework, /spokenWords\.slice\(0, 850\)/)
   assert.match(homework, /saveHomePractice\([\s\S]*'class1-first-day'/)
   assert.doesNotMatch(homework, /activityComplete|xpAwarded|completeLocalActivity|submitAttempt/)
   assert.match(lessonEngine, /Hear homework/)

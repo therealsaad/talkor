@@ -1,4 +1,4 @@
-import { voiceTiming, voiceTimingId, withVoiceTiming } from '../../src/services/voice-latency-context'
+import { voiceTiming, voiceTimingId, withVoiceTiming, recordVoiceTiming } from '../../src/services/voice-latency-context'
 import { logger } from '../../src/utils/logger'
 
 const a = '12345678-1234-4abc-8def-123456789abc'
@@ -30,4 +30,19 @@ test('cancelled or unsuccessful delivery is not marked successful', async () => 
   const info=jest.spyOn(logger,'info').mockImplementation(()=>undefined)
   await withVoiceTiming(a,'audioRequest',async()=>undefined,()=>false)
   expect(info).toHaveBeenCalledWith('Voice latency timing',expect.objectContaining({timingId:a,stage:'audioRequest',success:false}))
+})
+
+test('realtime audio duration is retained as bounded numeric telemetry without transcript content',()=>{
+ process.env.TALKORA_VOICE_LATENCY_ENABLED='true'
+ const info=jest.spyOn(logger,'info').mockImplementation(()=>undefined)
+ recordVoiceTiming(a,'sarvamRealtime',{audioMs:425,success:true,transcript:'private learner speech'})
+ expect(info).toHaveBeenCalledWith('Voice latency timing',{
+  timingId:a,stage:'sarvamRealtime',audioMs:425,success:true
+ })
+ expect(JSON.stringify(info.mock.calls)).not.toContain('private learner speech')
+ recordVoiceTiming(a,'sarvamRealtime',{audioMs:120001,success:true})
+ expect(info).toHaveBeenCalledTimes(2)
+ expect(info).toHaveBeenLastCalledWith('Voice latency timing',{
+  timingId:a,stage:'sarvamRealtime',success:true
+ })
 })
