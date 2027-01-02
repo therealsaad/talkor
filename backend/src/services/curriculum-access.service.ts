@@ -1,3 +1,4 @@
+import { HEALTH_CLASSROOM_TITLE,isHealthDoctorStudentPublication } from '../config/student-classroom-publication'
 // TALKORA_CLASS1_STUDENT_DEMO_ROUTE_V1
 import mongoose from 'mongoose'
 import {
@@ -279,6 +280,9 @@ export const CurriculumAccessService = {
         lesson.levelId.toString(),
       )
 
+    if(access.student.grade===5&&level.number===2&&level.title===HEALTH_CLASSROOM_TITLE&&!isHealthDoctorStudentPublication(lesson.settings))
+      throw ApiError.activityUnavailable('Open the published Health and the Doctor speaking classroom')
+
     if (access.isClass1Demo && !isClass1DemoLesson(lesson)) {
       throw ApiError.activityUnavailable('This lesson is not part of the approved Class 1 demo')
     }
@@ -340,6 +344,7 @@ export const CurriculumAccessService = {
         activity.lessonId.toString(),
       )
 
+    if(access.student.grade===5&&level.number===2&&level.title===HEALTH_CLASSROOM_TITLE)throw ApiError.activityUnavailable('Open the Health and the Doctor speaking classroom')
     if(access.student.grade===1&&level.number===1&&await publishedHelloForStudent(studentId))throw ApiError.activityUnavailable('Open the published Hello and Me speaking classroom')
     if(access.student.grade===1&&level.number===2&&await publishedHelloForStudent(studentId))throw ApiError.activityUnavailable('Open the approved Colours speaking classroom')
     await assertFirstDayIntro({ studentId, schoolId: String(access.student.schoolId),
@@ -359,3 +364,4 @@ export const CurriculumAccessService = {
     }
   },
 }
+

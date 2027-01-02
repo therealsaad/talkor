@@ -206,7 +206,7 @@ export const StudentLessonFastService = {
         }
         const healthDoctor = await publishedHealthDoctorForStudent(studentId, String(student.schoolId))
         if (!healthDoctor) return { grade:5, lessonId:null, activityId:null, unitTitle:null, complete:false, blocked:true,
-          blockedMessage:'The next classroom is being reviewed. Your Describing People progress is saved.' }
+          blockedMessage:'The next classroom is not published yet. Your Describing People progress is saved.' }
         if (!hasCompletedHealthDoctor(progress, healthDoctor)) {
           return {
             grade: 5,
@@ -368,7 +368,7 @@ export const StudentLessonFastService = {
         (level.title === 'Health and the Doctor' || requested.lesson.settings?.experienceId === HEALTH_DOCTOR_LEVEL_ID)) {
       const release = await publishedHealthDoctorForStudent(studentId, student.schoolId.toString())
       if (!release || String(requested.lesson._id) !== String(release.lessonId)) {
-        throw ApiError.activityUnavailable('The certified Health and the Doctor classroom is not yet available to this student')
+        throw ApiError.activityUnavailable('The published Health and the Doctor classroom is not available to this student yet')
       }
       return {
         grade: student.grade,
@@ -391,7 +391,7 @@ export const StudentLessonFastService = {
         (level.title === 'Shopping and Bargaining' || requested.lesson.settings?.experienceId === SHOPPING_BARGAINING_LEVEL_ID)) {
       const release = await publishedShoppingBargainingForStudent(studentId, student.schoolId.toString())
       if (!release || String(requested.lesson._id) !== String(release.lessonId)) {
-        throw ApiError.activityUnavailable('Complete the certified Class 5 Level 2 classroom before opening Level 3')
+        throw ApiError.activityUnavailable('Complete Class 5 Level 2 before opening Level 3')
       }
       return {
         grade: student.grade,
@@ -579,3 +579,4 @@ export const StudentLessonFastService = {
     }
   },
 }
+

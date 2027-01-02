@@ -22,7 +22,7 @@ test('feedback playback gates saving; server enforces staged attempts and signed
   assert.match(result,/res.stage !== 3/)
   assert.match(route,/verifyStages\(scope,sessionId,ticket,teacherContext\)/)
   assert.match(route,/evaluation.accepted\?await healthDoctorPractice.receipt/)
-  assert.match(service,/'settings.healthDoctorCertification': 'approved-v2'/)
+  assert.match(service,/healthDoctorStudentPublicationFilter/)
   assert.match(service,/requiredLevelId: level1Release.levelId/)
   assert.match(service,/hasCompletedDescribingPeople/)
 })
@@ -51,5 +51,7 @@ test('barge-in is local-only, permission-gated, and clarification cannot grant p
   const help=route.slice(route.indexOf('if(help)'),route.indexOf('if(stage<HEALTH_ASSESSMENT_STAGE)',route.indexOf('if(help)')))
   assert.match(help,/advance:false/)
   assert.doesNotMatch(help,/receipt\(/)
-  assert.match(service,/clinicRuntimeCertification/)
+  assert.doesNotMatch(service,/clinicRuntimeCertification/)
+  assert.match(read('../../backend/src/config/student-classroom-publication.ts'),/STUDENT_PUBLICATION_AUTHORITY/)
 })
+

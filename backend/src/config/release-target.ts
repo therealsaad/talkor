@@ -9,6 +9,16 @@ export type ReleaseTarget = {
 }
 export const CANONICAL_RELEASE_DATABASE = 'talkor'
 
+/** The existing live database can be used during a separately authorized migration
+ * interval. Default is still the canonical target; never discover or select an
+ * alternate database from a URI, list of databases or connection error. */
+export function configuredReleaseDatabase(env:NodeJS.ProcessEnv):string {
+  const database=env.TALKORA_RELEASE_DATABASE||CANONICAL_RELEASE_DATABASE
+  if(database===CANONICAL_RELEASE_DATABASE)return database
+  if(database==='test'&&env.TALKORA_RELEASE_ALLOW_LEGACY_LIVE_DB==='true')return database
+  throw Error('Release database is not explicitly authorized')
+}
+
 /** Only allow an explicit Atlas SRV database; never infer "test" or read a local .env. */
 export function mongoReleaseTarget(uri: string): { clusterHost: string; database: string } {
   let url: URL
@@ -45,3 +55,4 @@ export function assertCanonicalDatabase(uri: string, database: string, expected:
   if (target.database !== expected || database !== expected || !clusterHost ||
       target.clusterHost !== clusterHost.toLowerCase()) throw new Error('Canonical database mismatch')
 }
+

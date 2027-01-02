@@ -53,21 +53,44 @@ audio and recognized Sarvam speech in English/Hindi/Marathi. It never contacts
 student endpoints or claims physical-device acceptance. Keep credentials and
 recordings out of Git and evidence.
 
-## C. Delegated release
-The adapter `class5-health-doctor-r1` is registered in the protected workflow.
-The committed `health-doctor-release-evidence.json` starts pending. After
-genuine acceptance, submit a new reviewed PR recording the exact package
-digest, independent educator and device/voice evidence, following the schema
-in class5-health-release-evidence.ts. The adapter binds the reviewed source
-and asset bytes and evidence digest to the existing canonical Level 2 and
-checks that the exact Level 1 release is already active. It refuses legacy
-active lessons, ambiguous levels, missing review or wrong database/commit.
-It may activate a uniquely identified draft or create one canonical lesson
-only when no competing active content exists, atomically with the level link
-and release audit. It never edits students, progress or Level 1.
+## C. Student publication and independent quality review
 
-Via protected GitHub Actions on main, inspect the exact scope, review the
-snapshot, then apply only after maintainer approval and production attestation.
-A database flag alone cannot bypass the committed evidence. The adapter
-uses the existing canonical database policy; do not alter the production
-database target, credentials, or live student access to bypass it.
+The protected `class5-health-doctor-r1` publication workflow is the only
+recommended write path. Pending educator, device and provider-review evidence is
+reported as a quality warning, not a runtime classroom lock. A genuine
+`approved-v2` review remains distinct from `pending-v2`. No test or maintainer
+authorization fabricates a quality result. Confirm the exact technical package,
+scoped lesson, and reviewed database snapshot before applying publication.
+
+The adapter recognizes the exact historical draft Level 2 title
+“All About My Partner,” renames its existing level in place, and preserves its
+historical lesson and activity IDs without rewriting student progress. Unrelated
+legacy or conflicting rows are blockers. Eligible students complete Level 1 to
+open the canonical classroom; the legacy lesson is not an alternate playable
+route. Previously published authentic Level 2 rows remain accessible if quality
+evidence later changes.
+
+### Production target and audit infrastructure
+
+- Default target: `talkor`. Never create an empty database or move student data.
+- For the already-served historical `test` database **only**, a release
+  administrator may explicitly set `RELEASE_DATABASE=test` and
+  `RELEASE_ALLOW_LEGACY_LIVE_DB=true` in both protected GitHub environments,
+  and matching `TALKORA_RELEASE_DATABASE=test`,
+  `TALKORA_RELEASE_ALLOW_LEGACY_LIVE_DB=true`, and
+  `TALKORA_RELEASE_CLUSTER_HOST` on the existing production backend. The release
+  URI must still explicitly identify the attested database; no inferred target.
+  The authenticated deployment attestation must match cluster, database,
+  service, environment and exact deployed commit. This is not a database cutover.
+- Configure the existing release attestation key, read/write-scoped release
+  credentials and protected environment review. Do not store credentials in Git.
+- Run `bootstrap-audit` from main in the protected production environment if the
+  audit collection is missing. This installs only the named release audit
+  collection in an existing curriculum database; it does not write lessons,
+  students or progress. A reviewed evidence URL and protected write authorization
+  are required.
+- Run `inspect` for `class5-health-doctor-r1`, review the exact snapshot and the
+  quality warnings, then run `apply` with that snapshot and the approval evidence
+  URL. The audit record and curriculum update are one transaction.
+- Verify the student map/next-lesson route from an eligible test account. Pending
+  quality checks remain tracked above; publication does not certify them.

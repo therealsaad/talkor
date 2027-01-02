@@ -1,4 +1,4 @@
-import { mongoReleaseTarget, assertCanonicalDatabase, sameTarget, validSnapshot, validReleaseToken, isReleaseMaintainer } from '../../src/config/release-target'
+import { configuredReleaseDatabase,mongoReleaseTarget, assertCanonicalDatabase, sameTarget, validSnapshot, validReleaseToken, isReleaseMaintainer } from '../../src/config/release-target'
 import { releaseInventory, isDelegatedScope } from '../../src/config/release-scopes'
 import { assertStandalonePublicationAllowed } from '../../src/config/standalone-publication'
 import { releaseAttestation } from '../../src/services/release-attestation'
@@ -55,3 +55,31 @@ it('blocks legacy standalone publication only when delegation is required',()=>{
   expect(()=>assertStandalonePublicationAllowed(true,{})).not.toThrow()
 })
 
+
+
+it('requires matching explicit legacy-live authorization, never changes the canonical default',()=>{
+ const legacy={...env,TALKORA_CANONICAL_DB:'',TALKORA_RELEASE_DATABASE:'test',
+   TALKORA_RELEASE_ALLOW_LEGACY_LIVE_DB:'true',TALKORA_RELEASE_CLUSTER_HOST:target.clusterHost,
+   MONGODB_URI:uri.replace('/talkor?','/?')}
+ expect(configuredReleaseDatabase({})).toBe('talkor')
+ expect(()=>configuredReleaseDatabase({TALKORA_RELEASE_DATABASE:'test'})).toThrow()
+ expect(()=>configuredReleaseDatabase({TALKORA_RELEASE_DATABASE:'talkora',TALKORA_RELEASE_ALLOW_LEGACY_LIVE_DB:'true'})).toThrow()
+ expect(releaseAttestation(legacy,'test',true,key)).toEqual({...target,database:'test'})
+ expect(releaseAttestation({...legacy,TALKORA_RELEASE_ALLOW_LEGACY_LIVE_DB:''},'test',true,key)).toBeNull()
+ expect(releaseAttestation(legacy,'talkora',true,key)).toBeNull()
+ expect(releaseAttestation({...legacy,TALKORA_RELEASE_CLUSTER_HOST:'wrong.mongodb.net'},'test',true,key)).toBeNull()
+ expect(()=>mongoReleaseTarget(legacy.MONGODB_URI)).toThrow()
+})
+
+it('separates authorized student publication from certification and rejects arbitrary flags',()=>{
+ const policy=require('../../src/config/student-classroom-publication') as typeof import('../../src/config/student-classroom-publication')
+ const base={experienceId:policy.HEALTH_CLASSROOM_ID,spokenV2Release:policy.HEALTH_CLASSROOM_RELEASE,studentPlayable:true,
+  clinicPackageDigest:'a'.repeat(64),clinicEvidenceDigest:'b'.repeat(64)}
+ expect(policy.isHealthDoctorStudentPublication(base)).toBe(false)
+ const pending={...base,studentPublicationAuthority:policy.STUDENT_PUBLICATION_AUTHORITY,healthDoctorCertification:'pending-v2'}
+ expect(policy.isHealthDoctorStudentPublication(pending)).toBe(true)
+ expect(policy.isHealthDoctorStudentPublication({...pending,studentPlayable:false})).toBe(false)
+ expect(policy.isHealthDoctorStudentPublication({...pending,clinicPackageDigest:''})).toBe(false)
+ expect(policy.isHealthDoctorStudentPublication({...pending,experienceId:'spoken-v2-g05-l03'})).toBe(false)
+ expect(policy.isHealthDoctorStudentPublication({...base,healthDoctorCertification:'approved-v2'})).toBe(true)
+})

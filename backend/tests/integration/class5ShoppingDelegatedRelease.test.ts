@@ -16,7 +16,7 @@ async function fixture(staged=true){
   const first=await Level.create({classId:parent._id,number:1,order:1,unitNumber:1,title:'Describing People',place:'Campus',status:'active',availability:'PUBLISHED'})
   await Lesson.create({levelId:first._id,title:'Describing People',order:1,status:'active',settings:{experienceId:'spoken-v2-g05-l01',spokenV2Release:'spoken-v2-g05-l01-r1',studentPlayable:true}})
   const second=await Level.create({classId:parent._id,number:2,order:2,unitNumber:2,title:'Health and the Doctor',place:'Clinic',status:'active',availability:'PUBLISHED',requiredLevelId:first._id})
-  const clinic=await Lesson.create({levelId:second._id,title:'Health and the Doctor',order:1,status:'active',settings:{experienceId:'spoken-v2-g05-l02',spokenV2Release:'spoken-v2-g05-l02-r1',studentPlayable:true,healthDoctorCertification:'approved-v2',clinicPackageDigest:clinicDigest,clinicEvidenceDigest:clinicReviewDigest}})
+  const clinic=await Lesson.create({levelId:second._id,title:'Health and the Doctor',order:1,status:'active',settings:{experienceId:'spoken-v2-g05-l02',spokenV2Release:'spoken-v2-g05-l02-r1',studentPlayable:true,studentPublicationAuthority:'delegated-maintainer-v1',healthDoctorCertification:'pending-v2',clinicPackageDigest:clinicDigest,clinicEvidenceDigest:clinicReviewDigest}})
   const third=await Level.create({classId:parent._id,number:3,order:3,unitNumber:3,title:'Shopping and Bargaining',place:'Bazaar Square',status:'draft',availability:'UPCOMING'})
   const next=await Level.create({classId:parent._id,number:4,order:4,unitNumber:4,title:'Level 4',place:'School',status:'draft',availability:'UPCOMING'})
   const draft=staged?await Lesson.create({levelId:third._id,title:'Shopping and Bargaining',order:1,status:'draft',xpReward:77,settings:{experienceId:'spoken-v2-g05-l03',spokenV2Release:'spoken-v2-g05-l03-r1',studentPlayable:false,preservedNote:'fixture'}}):null
@@ -72,7 +72,7 @@ it('synthetic approved transaction preserves exact IDs, XP, prerequisite, unrela
 },90000)
 it('never creates replacement lessons, refuses competing legacy rows or missing certified prerequisite',async()=>{
   mockReviewedFixture()
-  const {third}=await fixture(false)
+  const {third,clinic}=await fixture(false)
   const legacy=await Lesson.create({levelId:third._id,title:'Legacy lesson',order:1,status:'active',xpReward:55})
   const prior=await Lesson.findById(legacy._id).lean()
   const report=await class5ShoppingRelease(false,{})
@@ -80,6 +80,7 @@ it('never creates replacement lessons, refuses competing legacy rows or missing 
   await expect(class5ShoppingRelease(true,{TALKORA_CLASS5_OWNER_APPROVAL:class5ShoppingScope+':'+report.snapshot},async()=>{})).rejects.toThrow('blocked')
   expect(await Lesson.findById(legacy._id).lean()).toEqual(prior)
   expect(await Lesson.countDocuments({levelId:third._id})).toBe(1)
-  jest.spyOn(clinicEvidence,'clinicRuntimeCertification').mockReturnValue(null)
-  expect((await class5ShoppingRelease(false,{})).blockers).toContain('Exactly one evidence-certified Health and Doctor prerequisite required')
+  await Lesson.updateOne({_id:clinic._id},{$set:{'settings.studentPlayable':false}})
+  expect((await class5ShoppingRelease(false,{})).blockers).toContain('Exactly one published Health and the Doctor prerequisite required')
 },90000)
+

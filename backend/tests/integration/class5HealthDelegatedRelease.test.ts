@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import { CurriculumClass } from '../../src/models/CurriculumClass'
 import { Level } from '../../src/models/Level'
+import { STUDENT_PUBLICATION_AUTHORITY } from '../../src/config/student-classroom-publication'
 import { Lesson } from '../../src/models/Lesson'
 import { class5HealthRelease,class5HealthScope } from '../../src/scripts/class5-health-delegated-release'
 import * as evidence from '../../src/scripts/class5-health-release-evidence'
@@ -23,14 +24,35 @@ function mockReviewed(){
   jest.spyOn(evidence,'clinicPackageDigest').mockReturnValue(digest)
   jest.spyOn(evidence,'clinicReviewedEvidence').mockReturnValue(fixtureEvidence(digest))
 }
-it('blocks absent genuine evidence and never mutates production-shaped records',async()=>{
+it('publishes the known legacy draft in place with review pending, preserving history and requiring audit',async()=>{
+  jest.spyOn(evidence,'clinicPackageDigest').mockReturnValue('b'.repeat(64))
   jest.spyOn(evidence,'clinicReviewedEvidence').mockReturnValue({status:'pending'})
   const {second}=await fixture()
+  await Level.updateOne({_id:second._id},{$set:{title:'All About My Partner'}})
+  const legacy=await Lesson.create({levelId:second._id,title:'All About My Partner',order:1,status:'active'})
+  const old=await Lesson.findById(legacy._id).lean()
+  const activities=mongoose.connection.db!.collection('activities')
+  const history=mongoose.connection.db!.collection('progresses')
+  const act=await activities.insertOne({lessonId:legacy._id,status:'active',required:true,core:true})
+  const priorProgress=await history.insertOne({classId:second.classId,studentId:new mongoose.Types.ObjectId(),levels:[{levelId:second._id,status:'locked'}],xp:42})
+  const beforeActivity=await activities.findOne({_id:act.insertedId})
+  const beforeProgress=await history.findOne({_id:priorProgress.insertedId})
   const preview=await class5HealthRelease(false,{})
-  expect(preview.blockers.length).toBeGreaterThan(0)
-  await expect(class5HealthRelease(true,{TALKORA_CLASS5_OWNER_APPROVAL:class5HealthScope+':'+preview.snapshot})).rejects.toThrow('blocked')
-  expect((await Level.findById(second._id))?.status).toBe('draft')
-  expect(await Lesson.countDocuments({levelId:second._id})).toBe(0)
+  expect(preview.blockers).toEqual([])
+  expect(preview.qualityWarnings.length).toBeGreaterThan(0)
+  expect(preview.plan[0].action).toBe('create')
+  const approval={TALKORA_CLASS5_OWNER_APPROVAL:class5HealthScope+':'+preview.snapshot}
+  await expect(class5HealthRelease(true,approval)).rejects.toThrow('audit')
+  const applied=await class5HealthRelease(true,approval,async()=>{})
+  expect(applied.plan[0].action).toBe('retain')
+  expect((await Level.findById(second._id))?.title).toBe('Health and the Doctor')
+  expect((await Level.findById(second._id))?.availability).toBe('PUBLISHED')
+  const canonical=await Lesson.findOne({levelId:second._id,'settings.experienceId':'spoken-v2-g05-l02'})
+  expect(canonical?.order).toBe(2)
+  expect(canonical?.settings).toMatchObject({studentPlayable:true,studentPublicationAuthority:STUDENT_PUBLICATION_AUTHORITY,healthDoctorCertification:'pending-v2',reviewStatus:'pending'})
+  expect(await Lesson.findById(legacy._id).lean()).toEqual(old)
+  expect(await activities.findOne({_id:act.insertedId})).toEqual(beforeActivity)
+  expect(await history.findOne({_id:priorProgress.insertedId})).toEqual(beforeProgress)
 },90000)
 it('activates exact Level 2 only with fixture review, atomic audit and linked prerequisite',async()=>{
   mockReviewed()
@@ -56,7 +78,7 @@ it('activates exact Level 2 only with fixture review, atomic audit and linked pr
     expect(await Lesson.findById(original._id).lean()).toEqual(l1Before)
     expect(await Level.findById(next._id).lean()).toEqual(nextBefore)
     expect(await audit.countDocuments()).toBe(1)
-    await expect(class5HealthRelease(true,approval)).rejects.toThrow('blocked')
+    await expect(class5HealthRelease(true,approval,async()=>{})).rejects.toThrow('blocked')
   }finally{await audit.drop()}
 },90000)
 it('refuses competing active legacy content and does not rewrite it',async()=>{
@@ -66,6 +88,7 @@ it('refuses competing active legacy content and does not rewrite it',async()=>{
   const before=await Lesson.findById(legacy._id).lean()
   const report=await class5HealthRelease(false,{})
   expect(report.blockers).toContain('Competing Level 2 lessons require independent reconciliation')
-  await expect(class5HealthRelease(true,{TALKORA_CLASS5_OWNER_APPROVAL:class5HealthScope+':'+report.snapshot})).rejects.toThrow('blocked')
+  await expect(class5HealthRelease(true,{TALKORA_CLASS5_OWNER_APPROVAL:class5HealthScope+':'+report.snapshot},async()=>{})).rejects.toThrow('blocked')
   expect(await Lesson.findById(legacy._id).lean()).toEqual(before)
 },90000)
+

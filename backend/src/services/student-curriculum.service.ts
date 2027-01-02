@@ -181,14 +181,18 @@ export const StudentCurriculumService = {
       ? preferClass1FirstDayLesson(lessonCandidates)
       : story ? lessonCandidates.filter(l=>story.lessonId.equals(l._id) || directions?.lessonId.equals(l._id))
       : likes ? lessonCandidates.filter(lesson=>likes.lessonId.equals(lesson._id) || (!likes.levelId.equals(lesson.levelId) && approvedClassFourActivity(lesson.settings)))
-      : lessonCandidates.filter(lesson=>
-          lesson.settings?.experienceId===COLOURS_LEVEL
+      : lessonCandidates.filter(lesson=>{
+          // Keep historical lesson records, but expose only the published
+          // specialized classroom on this student map stone.
+          if(healthDoctorPublished&&String(lesson.levelId)===String(healthDoctorPublished.levelId))
+            return String(lesson._id)===String(healthDoctorPublished.lessonId)
+          return lesson.settings?.experienceId===COLOURS_LEVEL
             ? String(lesson._id)===colours?.lessonId
             : !lesson.settings?.spokenV2Release
               || (hello&&String(lesson._id)===String(hello.lessonId))
               || (healthDoctorPublished&&String(lesson._id)===String(healthDoctorPublished.lessonId))
               || (shoppingPublished&&String(lesson._id)===String(shoppingPublished.lessonId))
-        )
+        })
 
     /* =====================================================
        ACTIVITIES
@@ -1082,3 +1086,4 @@ export const StudentCurriculumService = {
     }
   },
 }
+
