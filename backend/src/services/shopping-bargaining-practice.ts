@@ -1,3 +1,4 @@
+import { shoppingRuntimeCertification } from '../scripts/class5-shopping-release-evidence'
 import { randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { env } from '../config/env'
@@ -21,19 +22,24 @@ import {
 
 export const SHOPPING_BARGAINING_RELEASE = `${SHOPPING_BARGAINING_LEVEL_ID}-r1`
 export const SHOPPING_BARGAINING_TOTAL_SESSIONS = SHOPPING_BARGAINING_DATA.sessions.length
-// No approved physical-device or educator evidence is committed. Never enable via an environment flag.
-export const SHOPPING_BARGAINING_RELEASE_REVIEWED: boolean = false
+// No environment bypass. The exact reviewed classroom manifest drives certification.
+export const SHOPPING_BARGAINING_RELEASE_REVIEWED: boolean = shoppingRuntimeCertification() !== null
 
 type Actor = { id: string; schoolId?: string; role: string } | undefined
 
 /** Check if Level 3 itself is published in DB (independent of a specific student's progress). */
 export async function isShoppingBargainingPublishedInDb(classId: Types.ObjectId | string) {
-  if (!SHOPPING_BARGAINING_RELEASE_REVIEWED) return null
+  const certification = shoppingRuntimeCertification()
+  if (!certification) return null
+  const prerequisite = await isHealthDoctorPublishedInDb(classId)
+  if (!prerequisite) return null
   const level = await Level.findOne({
     classId,
     number: 3,
+    title: 'Shopping and Bargaining',
     status: 'active',
     availability: 'PUBLISHED',
+    requiredLevelId: prerequisite.levelId,
   })
     .select('_id')
     .lean()
@@ -44,6 +50,9 @@ export async function isShoppingBargainingPublishedInDb(classId: Types.ObjectId 
     'settings.studentPlayable': true,
     'settings.experienceId': SHOPPING_BARGAINING_LEVEL_ID,
     'settings.spokenV2Release': SHOPPING_BARGAINING_RELEASE,
+    'settings.shoppingCertification': 'approved-v1',
+    'settings.shoppingPackageDigest': certification.packageDigest,
+    'settings.shoppingEvidenceDigest': certification.evidenceDigest,
   })
     .select('_id').limit(2)
     .lean()
@@ -51,7 +60,8 @@ export async function isShoppingBargainingPublishedInDb(classId: Types.ObjectId 
 }
 
 async function scope(actor: Actor) {
-  if (!SHOPPING_BARGAINING_RELEASE_REVIEWED) throw ApiError.forbidden('Class 5 Level 3 is awaiting classroom release review')
+  const certification = shoppingRuntimeCertification()
+  if (!certification) throw ApiError.forbidden('Class 5 Level 3 is awaiting classroom release review')
   if (
     actor?.role !== 'STUDENT' ||
     !actor.schoolId ||
@@ -85,6 +95,7 @@ async function scope(actor: Actor) {
   const level = await Level.findOne({
     classId: grade._id,
     number: 3,
+    title: 'Shopping and Bargaining',
     status: 'active',
     availability: 'PUBLISHED',
     requiredLevelId: level2Published.levelId,
@@ -101,6 +112,9 @@ async function scope(actor: Actor) {
     'settings.studentPlayable': true,
     'settings.experienceId': SHOPPING_BARGAINING_LEVEL_ID,
     'settings.spokenV2Release': SHOPPING_BARGAINING_RELEASE,
+    'settings.shoppingCertification': 'approved-v1',
+    'settings.shoppingPackageDigest': certification.packageDigest,
+    'settings.shoppingEvidenceDigest': certification.evidenceDigest,
   })
     .select('_id xpReward')
     .limit(2)
@@ -109,10 +123,15 @@ async function scope(actor: Actor) {
     throw ApiError.forbidden('Class 5 Level 3 lesson release is unavailable')
   }
 
+  if (!existingProgress.levels.some(item => item.levelId.equals(level._id) && ['unlocked','in-progress','completed'].includes(item.status))) {
+    throw ApiError.forbidden('Class 5 Level 3 is not unlocked for this student')
+  }
+
   return {
     filter: {
       studentId: actor.id,
       classId: grade._id,
+      levels: { $elemMatch: { levelId: level._id, status: { $in: ['unlocked', 'in-progress', 'completed'] } } },
     },
     lessonId: releases[0]._id,
     levelId: level._id,
@@ -177,9 +196,7 @@ async function readState(
   action: 'read' | 'start' | 'replay' = 'read',
 ) {
   const { filter, lessonId, levelId, classId, xpReward } = await scope(actor)
-  await ProgressService.getForStudent(filter.studentId, classId)
-
-  const doc = await Progress.findOne({ studentId: filter.studentId, classId: filter.classId })
+  const doc = await Progress.findOne(filter)
     .select('shoppingBargainingPractice shoppingBargainingReview levels')
     .lean()
   if (!doc) throw ApiError.forbidden('Student progress record unavailable')
@@ -207,7 +224,7 @@ async function readState(
         completedInteractionIds: [],
       }
       await Progress.updateOne(
-        { studentId: filter.studentId, classId: filter.classId },
+        filter,
         { $set: { shoppingBargainingReview: reviewState } },
       )
       return toPublicState(reviewState, true, true)
@@ -218,7 +235,8 @@ async function readState(
     return toPublicState(doc.shoppingBargainingPractice, true, false)
   }
 
-  if (action === 'start' && !doc.shoppingBargainingPractice?.lessonId?.equals(lessonId)) {
+  if (doc.shoppingBargainingPractice?.lessonId && !doc.shoppingBargainingPractice.lessonId.equals(lessonId)) throw ApiError.conflict('Existing Level 3 checkpoint requires reviewed reconciliation; no progress was reset.')
+  if (action === 'start' && !doc.shoppingBargainingPractice?.lessonId) {
     const fresh = {
       lessonId,
       started: new Date(),
@@ -229,10 +247,11 @@ async function readState(
       completedSessionIds: [],
       completedInteractionIds: [],
     }
-    await Progress.updateOne(
-      { studentId: filter.studentId, classId: filter.classId, 'shoppingBargainingPractice.lessonId': { $ne: lessonId } },
+    const created = await Progress.updateOne(
+      { ...filter, 'shoppingBargainingPractice.lessonId': { $exists: false } },
       { $set: { shoppingBargainingPractice: fresh } },
     )
+    if (!created.matchedCount) throw ApiError.conflict('Classroom checkpoint changed; resume the saved lesson.')
     return readState(actor, 'read')
   }
 
@@ -280,7 +299,7 @@ export const shoppingBargainingPractice = {
     if (Object.keys(inc).length) update.$inc = inc
     if (!Object.keys(update).length) return
     await Progress.updateOne(
-      { studentId: filter.studentId, classId: filter.classId, 'shoppingBargainingPractice.lessonId': lessonId },
+      { ...filter, 'shoppingBargainingPractice.lessonId': lessonId },
       update,
     )
   },
@@ -304,7 +323,7 @@ export const shoppingBargainingPractice = {
     if (!actor) throw ApiError.forbidden()
     const { filter, lessonId, levelId, classId, xpReward } = await scope(actor)
     const field = mode === 'replay' ? 'shoppingBargainingReview' : 'shoppingBargainingPractice'
-    const doc = await Progress.findOne({ studentId: filter.studentId, classId: filter.classId })
+    const doc = await Progress.findOne(filter)
       .select('shoppingBargainingPractice shoppingBargainingReview levels').lean()
     const saved = doc?.[field]
     if (!saved?.lessonId?.equals(lessonId) || !saved.attempt) throw ApiError.conflict('Resume the classroom first.')
@@ -351,8 +370,7 @@ export const shoppingBargainingPractice = {
 
     const result = await Progress.updateOne(
       {
-        studentId: filter.studentId,
-        classId: filter.classId,
+        ...filter,
         [`${field}.lessonId`]: lessonId,
         [`${field}.attempt`]: turn.attempt,
         [`${field}.cursor`]: turn.cursor,
@@ -364,7 +382,7 @@ export const shoppingBargainingPractice = {
       },
     )
     if (!result.modifiedCount) {
-      const current = await Progress.findOne({ studentId: filter.studentId, classId: filter.classId }).select(field).lean()
+      const current = await Progress.findOne(filter).select(field).lean()
       const next = current?.[field]
       if (!next || next.attempt !== turn.attempt || next.cursor !== turn.cursor + 1) throw ApiError.conflict('Session changed; please refresh.')
       if (!turn.replay && next.cursor === SHOPPING_BARGAINING_TOTAL_SESSIONS) {
@@ -378,7 +396,7 @@ export const shoppingBargainingPractice = {
       await ProgressService.completeSpeakingLevel(actor.id, classId, levelId.toString(), xpReward)
     }
 
-    const current = await Progress.findOne({ studentId: filter.studentId, classId: filter.classId }).select(field).lean()
+    const current = await Progress.findOne(filter).select(field).lean()
     return toPublicState(current?.[field], turn.replay || nextCursor === SHOPPING_BARGAINING_TOTAL_SESSIONS, turn.replay)
   },
 }

@@ -17,7 +17,7 @@ on:
         description: Registered, release-specific adapter
         type: choice
         required: true
-        options: [class2-sequence-r1, class4-parallel-r1, class5-describing-people-r1, class5-health-doctor-r1, class6-teaching-only-r1, class6-directions-teaching-only-r1]
+        options: [class2-sequence-r1, class4-parallel-r1, class5-describing-people-r1, class5-health-doctor-r1, class5-shopping-bargaining-r1, class6-teaching-only-r1, class6-directions-teaching-only-r1]
       address:
         description: Non-KG address for inspect-address (example g03-l01)
         type: string
@@ -56,7 +56,7 @@ jobs:
       - run: pnpm build
         working-directory: backend
       - name: Validate policy and existing transactional publishers
-        run: pnpm exec jest --runInBand tests/unit/delegatedReleasePolicy.test.ts tests/unit/directions.test.ts tests/unit/universalReleaseReadiness.test.ts tests/integration/ownerSpeakingRelease.test.ts tests/integration/class5DelegatedRelease.test.ts tests/integration/class5HealthDelegatedRelease.test.ts tests/unit/class5HealthReleaseEvidence.test.ts tests/integration/sequential110Levels.test.ts
+        run: pnpm exec jest --runInBand tests/unit/delegatedReleasePolicy.test.ts tests/unit/directions.test.ts tests/unit/universalReleaseReadiness.test.ts tests/integration/ownerSpeakingRelease.test.ts tests/integration/class5DelegatedRelease.test.ts tests/integration/class5HealthDelegatedRelease.test.ts tests/unit/class5HealthReleaseEvidence.test.ts tests/unit/class5ShoppingReleaseEvidence.test.ts tests/integration/class5ShoppingDelegatedRelease.test.ts tests/integration/sequential110Levels.test.ts
         working-directory: backend
         env:
           NODE_ENV: test

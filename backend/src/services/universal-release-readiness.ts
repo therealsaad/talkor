@@ -1,4 +1,6 @@
 /** Universal inspection is not a generic publish switch. Each write adapter remains explicit. */
+import { shoppingRuntimeCertification } from '../scripts/class5-shopping-release-evidence'
+import { clinicRuntimeCertification } from '../scripts/class5-health-release-evidence'
 import { releaseInventory } from '../config/release-scopes'
 import { roadmapForGrade } from '../curriculum/roadmap'
 import { draftPracticeUnit } from '../curriculum/spoken-v2/universal-draft-practice'
@@ -29,7 +31,7 @@ export type AddressFacts = {
   incompleteScan?: boolean
 }
 
-const specialized = new Set(['g01-l01','g01-l02','g05-l01','g05-l02'])
+const specialized = new Set(['g01-l01','g01-l02','g03-l01','g03-l02','g05-l01','g05-l02','g05-l03'])
 export function evaluateAddressReadiness(address: string, facts: AddressFacts) {
   const row = inspectionAddress(address)
   const plan = roadmapForGrade(row.grade)![row.level - 1]
@@ -42,6 +44,8 @@ export function evaluateAddressReadiness(address: string, facts: AddressFacts) {
   if (facts.placeholders) blockers.push('PLACEHOLDER_CONTENT_PRESENT')
   if (facts.duplicateLessonOrders) blockers.push('LESSON_ORDER_REQUIRES_REVIEW')
   if (facts.incompleteScan) blockers.push('INSPECTION_LIMIT_EXCEEDED')
+  if (address==='g05-l02'&&!clinicRuntimeCertification()) blockers.push('CLASSROOM_RELEASE_EVIDENCE_PENDING')
+  if (address==='g05-l03'&&!shoppingRuntimeCertification()) blockers.push('CLASSROOM_RELEASE_EVIDENCE_PENDING')
   if (!row.delegatedScope) blockers.push(specialized.has(address)
     ? 'SPECIALIZED_RELEASE_ADAPTER_REQUIRED' : 'TRANSACTIONAL_RELEASE_ADAPTER_REQUIRED')
   if (!unit && !specialized.has(address) && rehearsalSteps) blockers.push('STAFF_REHEARSAL_IS_NOT_STUDENT_CURRICULUM')

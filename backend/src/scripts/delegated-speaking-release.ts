@@ -4,6 +4,7 @@ import { CANONICAL_RELEASE_DATABASE, mongoReleaseTarget, sameTarget, validCommit
   type ReleaseTarget } from '../config/release-target'
 import { DELEGATED_SCOPES, isDelegatedScope, releaseInventory } from '../config/release-scopes'
 import { ownerRelease, directionsScope } from './owner-speaking-release'
+import { class5ShoppingRelease, class5ShoppingScope } from './class5-shopping-delegated-release'
 import { class5HealthRelease, class5HealthScope } from './class5-health-delegated-release'
 import { class5Release, class5Scope } from './class5-delegated-release'
 import type { ReleaseAuditHook } from './inspect-class2-release'
@@ -50,8 +51,9 @@ async function attest(expected: ReleaseTarget) {
     throw new ReleasePolicyError('Running backend does not attest the exact production database and reviewed commit')
 }
 // Public repository workflow logs must not expose internal MongoDB IDs or infrastructure metadata.
-type PublisherReport = Awaited<ReturnType<typeof ownerRelease>> | Awaited<ReturnType<typeof class5Release>> | Awaited<ReturnType<typeof class5HealthRelease>>
+type PublisherReport = Awaited<ReturnType<typeof ownerRelease>> | Awaited<ReturnType<typeof class5Release>> | Awaited<ReturnType<typeof class5HealthRelease>> | Awaited<ReturnType<typeof class5ShoppingRelease>>
 function runAdapter(scope: import('../config/release-scopes').DelegatedScope,apply:boolean,approvals:NodeJS.ProcessEnv,audit?:ReleaseAuditHook) {
+  if(scope===class5ShoppingScope) return class5ShoppingRelease(apply,approvals,audit)
   if(scope===class5HealthScope) return class5HealthRelease(apply,approvals,audit)
   if(scope===class5Scope) return class5Release(apply,approvals,audit)
   return ownerRelease(DELEGATED_SCOPES[scope].grade,apply,approvals,audit,scope===directionsScope)
