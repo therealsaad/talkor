@@ -116,7 +116,7 @@
 .school-teachers__assignment strong { color: #203149; font-size: 12px; }
 .school-teachers__assignment-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .school-teachers__assignment-chips strong { border-radius: 999px; padding: 5px 8px; background: #edf3fd; color: #315c9e; font-size: 11px; }
-.school-teachers__class-picker { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:4px; border: 1px solid #cfd9e5; border-radius: 12px; padding: 8px; }
+.school-teachers__class-picker { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; border: 1px solid #cfd9e5; border-radius: 12px; padding: 8px; }
 .school-teachers__class-option { display: flex !important; align-items: center; gap: 9px; min-height: 36px; border-radius: 9px; padding: 4px 6px; background: #fff; cursor: pointer; }
 .school-teachers__class-option:has(:disabled) { color:#64748b; background:#f2f4f7; cursor:not-allowed; }
 .school-teachers__division-row { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
@@ -155,7 +155,7 @@
   background: rgb(19 31 50 / 65%);
 }
 
-.school-teacher-modal-form { display: grid; gap: 12px; width: min(580px, 100%); min-width: 0; grid-template-columns: minmax(0,1fr); overscroll-behavior: contain; box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 23px; padding: 20px; background: #fff; color: #203149; box-shadow: 0 24px 65px rgb(0 0 0 / 20%); }
+.school-teacher-modal-form { display: grid; gap: 12px; width: min(680px, 100%); min-width: 0; grid-template-columns: minmax(0,1fr); overscroll-behavior: contain; box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 23px; padding: 22px; background: #fff; color: #203149; box-shadow: 0 24px 65px rgb(0 0 0 / 20%); }
 .school-teacher-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 4px; }
 .school-teacher-modal-header h2 { font-size: 24px; }
 .school-teacher-modal-close { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border: 0; border-radius: 10px; background: #eef3f9; color: #526580; }
@@ -166,6 +166,11 @@
 .school-teachers__class-error { color: #991b1b !important; }
 .school-teachers__divisions { display:flex; gap:8px; align-items:center; margin:5px 0; flex-wrap:wrap; }
 .school-teachers__divisions select { flex:1; min-width:120px; }
+.school-teachers__division-buttons { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.school-teachers__division-buttons button,
+.school-teachers__remove-division { min-width:38px; min-height:36px; border:1px solid #cfd9e5; border-radius:9px; background:#fff; color:#315eab; font-size:12px; font-weight:800; }
+.school-teachers__division-buttons button.is-selected { border-color:#2256a5; background:#2256a5; color:#fff; }
+.school-teachers__division-buttons button:disabled { cursor:not-allowed; opacity:.45; }
 .school-teacher-modal-field input, .school-teacher-modal-field select { box-sizing:border-box; min-width:0; }
 .school-teacher-modal-actions { position:sticky; bottom:-16px; background:white; border-top:1px solid #e2e8f0; padding-bottom:12px; display: flex; justify-content: flex-end; gap: 10px; padding-top: 5px; }
 .school-teacher-modal-cancel { min-height: 44px; border: 1px solid #cfd9e5; border-radius: 12px; padding: 10px 17px; background: #fff; color: #203149; font-weight: 700; }
@@ -175,6 +180,7 @@
 @media (max-width: 740px) {
   .school-teacher-modal-overlay { padding: 8px; }
   .school-teacher-modal-form { padding: 16px; max-height: calc(100dvh - 16px); gap: 12px; }
+  .school-teachers__class-picker { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .school-teacher-modal-actions button { padding-inline: 10px; font-size: 13px; }
   .school-teachers__filters { flex-wrap: wrap; }
 
@@ -207,7 +213,7 @@
 }
 @media (min-width: 600px) {
   .school-teacher-modal-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .school-teacher-modal-form > :not(label), .school-teacher-modal-form > label:has(input[type=text]) { grid-column:1/-1; }
+  .school-teacher-modal-form > :not(label) { grid-column:1/-1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .school-teachers__spinner { animation: none; }

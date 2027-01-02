@@ -492,6 +492,43 @@ describe('KG teacher access and account setup', () => {
     await request(app).post('/api/auth/teacher/login').send(credentials).expect(200)
   })
 
+  it('creates two isolated KG students with unique PINs, real logins and KG dashboard visibility', async () => {
+    const school = await seedSchool()
+    const teacher = await createTeacher({
+      schoolId: school._id, name: 'QA KG teacher', email: 'qa-kg@school.test', status: 'active', teacherScope: 'KG_A',
+    })
+    await KGClassAssignment.create({ schoolId: school._id, grade: 0, className: 'KG-A', primaryTeacherId: teacher._id })
+    const adminToken = signToken({ sub: school._id.toString(), role: 'SCHOOL_ADMIN', schoolId: school._id.toString() })
+
+    const created = await Promise.all([
+      request(app).post('/api/students').set('Authorization', `Bearer ${adminToken}`)
+        .send({ fullName: 'QA KG Learner A', rollNumber: 'QA-A', grade: 0, className: 'KG-A', avatarType: 'GIRL', kgAlphabetPilotEnabled: true }).expect(201),
+      request(app).post('/api/students').set('Authorization', `Bearer ${adminToken}`)
+        .send({ fullName: 'QA KG Learner B', rollNumber: 'QA-B', grade: 0, className: 'KG-A', avatarType: 'BOY', kgAlphabetPilotEnabled: true }).expect(201),
+    ])
+    const pins = created.map((response) => response.body.data.studentCode as string)
+    expect(new Set(pins).size).toBe(2)
+    for (const pin of pins) expect(pin).toMatch(/^\d{5}$/)
+
+    const ids = created.map((response) => response.body.data.student.id as string)
+    for (let index = 0; index < ids.length; index++) {
+      const saved = await Student.findById(ids[index])
+      expect(saved?.teacherId?.toString()).toBe(teacher._id.toString())
+      expect(saved?.className).toBe('KG-A')
+      const login = await request(app).post('/api/auth/student/pin-login').send({ pin: pins[index] }).expect(200)
+      await request(app).get('/api/kg-alphabet/state')
+        .set('Authorization', `Bearer ${login.body.data.token}`).expect(200)
+    }
+
+    const allStudents = await request(app).get('/api/students?grade=0&className=KG-A')
+      .set('Authorization', `Bearer ${adminToken}`).expect(200)
+    expect(allStudents.body.data.students.map((student: { id: string }) => student.id).sort()).toEqual(ids.sort())
+    const teacherToken = signToken({ sub: teacher._id.toString(), role: 'TEACHER', schoolId: school._id.toString() })
+    const dashboard = await request(app).get('/api/kg-teacher/dashboard')
+      .set('Authorization', `Bearer ${teacherToken}`).expect(200)
+    expect(dashboard.body.data.students.map((student: { id: string }) => student.id).sort()).toEqual(ids.sort())
+  })
+
   it('automatically assigns new KG-A students and embeds a single credential-free notification', async () => {
     const school = await seedSchool()
     const teacher = await createTeacher({

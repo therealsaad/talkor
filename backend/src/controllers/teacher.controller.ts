@@ -9,7 +9,7 @@ import { ApiError } from '../utils/ApiError'
 import { Types } from 'mongoose'
 import { isClassDivision } from '../constants/class-division'
 
-type AssignmentInput = { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
+type AssignmentInput = { classId: string; grade?: number; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
 
 export async function resolveAssignments(schoolId: string, input: unknown, legacyClassId?: unknown) {
   let values: AssignmentInput[]
@@ -23,6 +23,7 @@ export async function resolveAssignments(schoolId: string, input: unknown, legac
       }
       return {
         classId: String(assignment.classId || ''),
+        grade: typeof assignment.grade === 'number' ? assignment.grade : undefined,
         sectionName: typeof assignment.sectionName === 'string' ? assignment.sectionName : undefined,
         division: isClassDivision(assignment.division) ? assignment.division : undefined,
       }
@@ -35,30 +36,49 @@ export async function resolveAssignments(schoolId: string, input: unknown, legac
 
   if (!values.length) throw ApiError.badRequest('At least one assigned class is required')
 
+  const gradeValues = values.map((value) => value.grade).filter((grade): grade is number =>
+    typeof grade === 'number' && Number.isInteger(grade) && grade >= 1 && grade <= 10)
   const uniqueIds = [...new Set(values.map((value) => value.classId.trim()).filter(Boolean))]
+  const uniqueGrades = [...new Set(gradeValues)]
   const uniqueAssignments = new Set(values.map((value) =>
-    `${value.classId.trim()}::${value.sectionName?.trim() || ''}::${value.division || ''}`,
+    `${value.classId.trim() || `grade:${value.grade}`}::${value.sectionName?.trim() || ''}::${value.division || ''}`,
   ))
   if (uniqueAssignments.size !== values.length) throw ApiError.badRequest('Duplicate class assignments are not allowed')
   if (values.some(a => !a.division && values.some(b => b !== a &&
     b.classId === a.classId && (!a.sectionName || a.sectionName === b.sectionName)))) {
     throw ApiError.badRequest('Choose either the whole class or individual divisions')
   }
-  if (uniqueIds.some((id) => !Types.ObjectId.isValid(id))) {
+  if (values.some((value) => value.classId && !Types.ObjectId.isValid(value.classId))) {
+    throw ApiError.badRequest('Choose available active classes or grades')
+  }
+  if (values.some((value) => !value.classId && !uniqueGrades.includes(value.grade || 0))) {
     throw ApiError.badRequest('Choose available active classes or grades')
   }
 
   const records = await CurriculumClass.find({
-    _id: { $in: uniqueIds },
-    status: 'active',
+    $or: [
+      ...(uniqueIds.length ? [{ _id: { $in: uniqueIds } }] : []),
+      ...(uniqueGrades.length ? [{ grade: { $in: uniqueGrades } }] : []),
+    ],
   }).lean()
-  if (records.length !== uniqueIds.length) {
+  for (const grade of uniqueGrades) {
+    if (!records.some((record) => record.grade === grade)) {
+      const record = await CurriculumClass.findOneAndUpdate(
+        { grade },
+        { $setOnInsert: { grade, name: `Class ${grade}`, order: grade, status: 'active' } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      ).lean()
+      if (record) records.push(record)
+    }
+  }
+  if (!uniqueIds.every((id) => records.some((record) => record._id.toString() === id))) {
     throw ApiError.badRequest('One or more selected classes are unavailable')
   }
 
   const recordById = new Map(records.map((record) => [record._id.toString(), record]))
+  const recordByGrade = new Map(records.map((record) => [record.grade, record]))
   return values.map((value) => {
-    const record = recordById.get(value.classId)
+    const record = value.classId ? recordById.get(value.classId) : recordByGrade.get(value.grade!)
     if (!record) throw ApiError.badRequest('One or more selected classes are unavailable')
     return {
       classId: record._id,
@@ -211,8 +231,7 @@ export const TeacherController = {
     if (!teacher) throw ApiError.notFound('Teacher not found in this school')
 
     if (req.body.status !== undefined) {
-      if (teacher.teacherScope === 'KG_A' || teacher.status === 'pending' ||
-          !['active', 'suspended'].includes(req.body.status)) {
+      if (teacher.status === 'pending' || !['active', 'suspended'].includes(req.body.status)) {
         throw ApiError.badRequest('Only activated school teachers can be suspended or restored')
       }
       if (teacher.status !== req.body.status) {
@@ -222,6 +241,18 @@ export const TeacherController = {
     }
     if (Object.prototype.hasOwnProperty.call(req.body, 'contactNumber')) {
       teacher.contactNumber = typeof req.body.contactNumber === 'string' ? req.body.contactNumber.trim() : undefined
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'name')) {
+      if (typeof req.body.name !== 'string' || req.body.name.trim().length < 2) {
+        throw ApiError.badRequest('Teacher name must be at least 2 characters')
+      }
+      teacher.name = req.body.name.trim()
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'email')) {
+      if (typeof req.body.email !== 'string' || !req.body.email.trim()) {
+        throw ApiError.badRequest('A valid teacher email is required')
+      }
+      teacher.email = req.body.email.trim().toLowerCase()
     }
     if (Object.prototype.hasOwnProperty.call(req.body, 'assignedClasses') ||
         Object.prototype.hasOwnProperty.call(req.body, 'assignedClassId')) {

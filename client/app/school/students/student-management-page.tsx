@@ -115,7 +115,7 @@ export function StudentManagementPage({ initialAddOpen = false, initialEditStude
     }
     let active = true
     setKgPrimary('checking')
-    void schoolService.listTeachers({grade:0}).then(list => {
+    void schoolService.listTeachers().then(list => {
       if (active) setKgPrimary(list.find(t => t.teacherScope === 'KG_A' && t.status === 'active') || 'missing')
     }).catch(() => { if (active) setKgPrimary('error') })
     return () => { active = false }

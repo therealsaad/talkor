@@ -10,7 +10,7 @@ import { curriculumService, type CurriculumClass } from '@/services/curriculum-s
 import './teachers.css'
 
 type Teacher = TeacherListItem
-type Assignment = { classId: string; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
+type Assignment = { classId: string; grade?: number; sectionName?: string; division?: 'A' | 'B' | 'C' | 'D' }
 
 type StatusFilter = 'all' | Teacher['status']
 
@@ -59,7 +59,7 @@ export default function TeachersPage() {
     setClassesLoading(true)
     curriculumService.getClasses()
       .then((items) => {
-        if (active) setClasses(items.filter(item => item.grade > 0).sort((a, b) => a.grade - b.grade))
+      if (active) setClasses(items.sort((a, b) => a.grade - b.grade))
       })
       .catch((reason) => {
         console.error('Failed to load classes', reason)
@@ -137,36 +137,55 @@ export default function TeachersPage() {
         {Array.from({length:10}, (_, index) => {
           const grade = index + 1
           const id = classes.find(item => item.grade === grade)?.id
-          const checked = assignments.some(a => a.classId === id)
+          const checked = assignments.some(a => a.classId === id || (!id && a.classId === '' && a.grade === grade))
           return <label key={grade} className={'school-teachers__class-option' + (checked ? ' is-selected' : '')}>
-            <input type="checkbox" checked={checked} disabled={!id || kg}
-              onChange={() => id && setAssignments(checked ? assignments.filter(a => a.classId !== id) : [...assignments, {classId:id}])}/>
+            <input type="checkbox" checked={checked} disabled={kg}
+              onChange={() => setAssignments(checked
+                ? assignments.filter(a => id ? a.classId !== id : a.grade !== grade)
+                : [...assignments, id ? {classId:id} : {classId:'', grade} as Assignment])}/>
             Class {grade}
           </label>
         })}
       </div>
-      {!classesLoading && classes.length < 10 && !kg && <small>Dimmed numbered classes have no active curriculum record.</small>}
+      {!classesLoading && !kg && <small>All classes can be assigned; curriculum publication does not affect enrollment access.</small>}
       {kg && <small>After activation, confirm this teacher in KG management before enrolling learners.</small>}
-      {classes.map(({ id, grade }) => {
-        const selected = assignments.filter(a => a.classId === id)
+      {kg && <div className="school-teachers__division-row">
+        <span>KG</span>
+        <div className="school-teachers__divisions">
+          <div className="school-teachers__division-buttons" role="group" aria-label="KG-A division">
+            <button type="button" className="is-selected">KG-A</button>
+          </div>
+        </div>
+      </div>}
+      {Array.from({length:10}, (_, index) => {
+        const grade = index + 1
+        return { id: classes.find(item => item.grade === grade)?.id || '', grade }
+      }).map(({ id, grade }) => {
+        const selected = assignments.filter(a => id ? a.classId === id : a.grade === grade)
         if (!selected.length) return null
         return <div key={id} className="school-teachers__division-row">
           <span>Class {grade}</span>
           {selected.map((a, i) => <div key={i} className="school-teachers__divisions">
               {a.sectionName && <span>Section {a.sectionName}</span>}
-              <select aria-label={'Class ' + grade + ' division ' + (i + 1)} value={a.division || ''}
-                onChange={e => setAssignments(assignments.map(row => row === a
-                  ? { ...row, division: (e.target.value || undefined) as Assignment['division'] } : row))}>
-                <option value="" disabled={selected.length > 1}>All divisions</option>
-                {['A','B','C','D'].map(d => <option key={d} value={d}
-                  disabled={selected.some(row => row !== a && row.division === d)}>Division {d}</option>)}
-              </select>
-              {selected.length > 1 && <button type="button" onClick={() => setAssignments(assignments.filter(row => row !== a))}>Remove</button>}
+              <div className="school-teachers__division-buttons" role="group" aria-label={'Class ' + grade + ' division'}>
+                <button type="button" className={!a.division ? 'is-selected' : ''} onClick={() =>
+                  setAssignments(assignments.map(row => row === a ? { ...row, division: undefined } : row))}>All</button>
+                {(['A','B','C','D'] as const).map(d => (
+                  <button
+                    type="button"
+                    key={d}
+                    className={a.division === d ? 'is-selected' : ''}
+                    disabled={selected.some(row => row !== a && row.division === d)}
+                    onClick={() => setAssignments(assignments.map(row => row === a ? { ...row, division: d } : row))}
+                  >{d}</button>
+                ))}
+              </div>
+              {selected.length > 1 && <button type="button" className="school-teachers__remove-division" onClick={() => setAssignments(assignments.filter(row => row !== a))}>Remove</button>}
             </div>)}
             {selected.length > 0 && selected.length < 4 && selected.every(a => a.division && !a.sectionName) &&
               <button className="school-teachers__edit-assignment" type="button" onClick={() => {
                 const division = (['A','B','C','D'] as const).find(d => !selected.some(a => a.division === d))
-                if (division) setAssignments([...assignments, { classId: id, division }])
+                if (division) setAssignments([...assignments, id ? { classId: id, division } : { classId: '', grade, division }])
               }}>Add division</button>}
           </div>
       })}
@@ -468,6 +487,8 @@ export default function TeachersPage() {
               setError('')
               try {
                 await schoolService.updateTeacher(editingAssignment.id, {
+                  name: editingAssignment.name,
+                  email: editingAssignment.email,
                   contactNumber: editingAssignment.contactNumber,
                   ...(assignments.length ? { assignedClasses: assignments } : {}),
                   ...(accessChanged && editingAssignment.status !== 'pending' ? { status: editingAssignment.status } : {}),
@@ -509,6 +530,26 @@ export default function TeachersPage() {
                   ...current,
                   contactNumber: event.target.value,
                 } : current)}
+              />
+            </label>
+            <label className="school-teacher-modal-field">
+              <span>Full name</span>
+              <input
+                required
+                maxLength={100}
+                type="text"
+                value={editingAssignment.name}
+                onChange={(event) => setEditingAssignment((current) => current ? {...current, name:event.target.value} : current)}
+              />
+            </label>
+            <label className="school-teacher-modal-field">
+              <span>Email address</span>
+              <input
+                required
+                maxLength={254}
+                type="email"
+                value={editingAssignment.email}
+                onChange={(event) => setEditingAssignment((current) => current ? {...current, email:event.target.value} : current)}
               />
             </label>
             {editingAssignment.status !== 'pending' && <label className="school-teacher-modal-field">Account access
