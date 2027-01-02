@@ -6,7 +6,6 @@ import {
   SHOPPING_BARGAINING_DATA,
   SHOPPING_BARGAINING_LEVEL_ID,
   SHOPPING_BARGAINING_REVISION,
-  buildShoppingAudioKey,
   evaluateShoppingDeterministic,
   getShoppingListeningBudget,
   getShoppingSession,
@@ -14,8 +13,6 @@ import {
   type ShoppingTurnProfile,
 } from '../curriculum/spoken-v2/shopping-and-bargaining'
 import { shoppingBargainingPractice } from '../services/shopping-bargaining-practice'
-import { S3Service } from '../services/S3Service'
-import { hasExpectedAudioHeader } from '../services/voice-audio-format'
 import { scopedMeaningQuestion } from '../services/semantic-intelligence'
 import { issueTeacherContext, readTeacherContext } from '../services/teacher-turn-context'
 import { checkProvider, azure } from './spoken-v2-voice-handlers'
@@ -197,7 +194,7 @@ export function createShoppingBargainingRouter(audience: 'staff' | 'student' = '
 
   router.get('/availability', catchAsync(async (req, res) => {
     if (isStudent) await shoppingBargainingPractice.readState(req.auth, 'read')
-    const voiceReady = Boolean(env.sarvamApiKey?.trim() && process.env.AZURE_SPEECH_KEY?.trim())
+    const voiceReady = Boolean(env.speechProvider === 'sarvam' && env.sarvamSttModel === 'saaras:v4' && env.sarvamApiKey?.trim() && process.env.AZURE_SPEECH_KEY?.trim())
     const qwenConfigured = Boolean(
       (env.aiProvider === 'qwen' && (env.qwenApiKey || env.qwenApiBase)) ||
       (env.aiProvider === 'groq' && env.groqApiKey) ||
@@ -223,7 +220,7 @@ export function createShoppingBargainingRouter(audience: 'staff' | 'student' = '
     if (!session) throw ApiError.notFound()
     if (isStudent) await shoppingBargainingPractice.checkTurn(req.auth, sessionId, mode)
     if (session.acceptance.independent) throw ApiError.forbidden()
-    const words = [...session.coreWords, ...session.extendedWords, ...SHOPPING_BARGAINING_DATA.pronunciationLab.vSounds.words, ...SHOPPING_BARGAINING_DATA.pronunciationLab.wSounds.words, ...SHOPPING_BARGAINING_DATA.characters.filter(c => session.characters.includes(c.id)).map(c => c.name)]
+    const words = [...session.coreWords, ...session.extendedWords, ...SHOPPING_BARGAINING_DATA.pronunciationLab.vSounds.words, ...SHOPPING_BARGAINING_DATA.pronunciationLab.wSounds.words, ...SHOPPING_BARGAINING_DATA.objects.filter(item => session.objects.includes(item.id)).map(item => item.label), ...SHOPPING_BARGAINING_DATA.characters.filter(c => session.characters.includes(c.id)).map(c => c.name)]
     const canonical = words.find(w => w.toLowerCase() === word.toLowerCase())
     if (!canonical) throw ApiError.badRequest('Word is not in the reviewed session')
     const abort = new AbortController()
@@ -235,7 +232,7 @@ export function createShoppingBargainingRouter(audience: 'staff' | 'student' = '
   router.post('/prompt', voiceMediaLimiter, catchAsync(async (req, res) => {
     const parsed = promptSchema.safeParse(req.body)
     if (!parsed.success) throw ApiError.badRequest('Invalid Class 5 L3 prompt request')
-    const { sessionId, interactionId, locale, hintLevel = 0, mode = 'learning', stagePermit } = parsed.data
+    const { sessionId, interactionId, locale, mode = 'learning', stagePermit } = parsed.data
     const session = getShoppingSession(sessionId)
     if (!session) throw ApiError.notFound()
     const turn = isStudent ? await shoppingBargainingPractice.checkTurn(req.auth, sessionId, mode) : null
@@ -250,34 +247,6 @@ export function createShoppingBargainingRouter(audience: 'staff' | 'student' = '
     const listeningBudget = getShoppingListeningBudget(session.turnProfile as ShoppingTurnProfile)
     const abort = new AbortController()
     res.once('close', () => { if (!res.writableEnded) abort.abort() })
-
-    if (locale === 'en' && !interaction && hintLevel === 0 && (process.env.AWS_S3_BUCKET?.trim() || process.env.S3_BUCKET?.trim())) {
-      try {
-        const { s3Key } = buildShoppingAudioKey(session.id, text)
-        const cached = await S3Service.getAudio(s3Key)
-        if (cached && cached.length <= 4 * 1024 * 1024 && hasExpectedAudioHeader(cached, 'audio/wav')) {
-          if (!res.destroyed && !abort.signal.aborted) {
-            ok(res, {
-              audioBase64: cached.toString('base64'),
-              contentType: 'audio/wav',
-              provider: 'priya-v7-s3',
-              text,
-              ticket,
-              listenAfter: true,
-              listeningBudget,
-              sentenceMode: session.sentenceMode,
-              sentenceTemplate: session.sentenceTemplate,
-            })
-          }
-          return
-        }
-      } catch (error) {
-        logger.debug('Shopping S3 Priya prompt miss, falling back to Azure', {
-          sessionId,
-          reason: error instanceof Error ? error.message : 'unknown',
-        })
-      }
-    }
 
     if (process.env.AZURE_SPEECH_KEY?.trim()) {
       try {

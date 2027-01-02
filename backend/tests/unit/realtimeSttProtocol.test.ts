@@ -70,4 +70,3 @@ test('auto language stays unknown when Sarvam omits its detected language; fixed
  expect(configuredAutoLanguage('en-IN')).toBe(false)
  expect(configuredAutoLanguage('hi-IN')).toBe(false)
 })
-

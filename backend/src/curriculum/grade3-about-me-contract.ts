@@ -289,4 +289,3 @@ export function isGrade3AboutMeUnitCheck(activityKey?: string): boolean {
 export function validateGrade3AboutMeContract(input: unknown) {
   return grade3AboutMeContractSchema.parse(input)
 }
-

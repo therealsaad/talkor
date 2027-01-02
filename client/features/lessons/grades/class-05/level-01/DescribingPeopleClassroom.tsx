@@ -821,7 +821,7 @@ export function DescribingPeopleClassroom({
         </div>
 
         <div className={styles.hudCenter}>
-          
+
           <span className={styles.progressPill}>
             <span>{completedIds.length} / {data.sessions.length} practised</span>
             <span className={styles.progressTrack} aria-hidden="true">
