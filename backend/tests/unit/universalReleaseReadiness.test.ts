@@ -6,8 +6,8 @@ const flags: AddressFacts = {classes:1,levels:1,classroomStatus:'active',levelSt
 it('can inspect every non-KG address but never certifies or grants apply from inspection',()=>{
   const all=releaseInventory().filter(row=>row.grade>0).map(row=>evaluateAddressReadiness(row.id,flags))
   expect(all).toHaveLength(100)
-  expect(all.filter(row=>row.scope)).toHaveLength(8)
-  expect(all.filter(row=>!row.scope)).toHaveLength(92)
+  expect(all.filter(row=>row.scope)).toHaveLength(9)
+  expect(all.filter(row=>!row.scope)).toHaveLength(91)
   expect(all.every(row=>!row.studentReleaseCertified && !row.canApplyFromAddressInspection)).toBe(true)
   expect(all.every(row=>row.databasePublishedFlag)).toBe(true)
   expect(all.filter(row=>!row.scope).every(row=>row.blockers.includes('TRANSACTIONAL_RELEASE_ADAPTER_REQUIRED') ||
@@ -27,6 +27,7 @@ it('surfaces missing and conflicting records even when an adapter is registered'
  expect(conflict.databasePublishedFlag).toBe(false)
 })
 it('does not claim a specialized classroom or a rehearsal is a publishable generic lesson',()=>{
- expect(evaluateAddressReadiness('g05-l02',flags).blockers).toContain('SPECIALIZED_RELEASE_ADAPTER_REQUIRED')
+ expect(evaluateAddressReadiness('g05-l02',flags)).toMatchObject({scope:'class5-health-doctor-r1',studentReleaseCertified:false,canApplyFromAddressInspection:false})
+ expect(evaluateAddressReadiness('g01-l02',flags).blockers).toContain('SPECIALIZED_RELEASE_ADAPTER_REQUIRED')
  expect(evaluateAddressReadiness('g10-l10',flags).blockers).toContain('STAFF_REHEARSAL_IS_NOT_STUDENT_CURRICULUM')
 })

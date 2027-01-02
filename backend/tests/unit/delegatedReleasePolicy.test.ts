@@ -30,10 +30,11 @@ it('protects KG and refuses unsupported packages and non-maintainer approvals', 
   const rows = releaseInventory()
   expect(rows).toHaveLength(110)
   expect(rows.filter(row => row.status === 'KG_PROTECTED')).toHaveLength(10)
-  expect(rows.filter(row => row.status === 'ADAPTER_REGISTERED')).toHaveLength(8)
-  expect(rows.filter(row => row.status === 'ADAPTER_REQUIRED')).toHaveLength(92)
+  expect(rows.filter(row => row.status === 'ADAPTER_REGISTERED')).toHaveLength(9)
+  expect(rows.filter(row => row.status === 'ADAPTER_REQUIRED')).toHaveLength(91)
   expect(isDelegatedScope('class4-parallel-r1')).toBe(true)
   expect(isDelegatedScope('class5-describing-people-r1')).toBe(true)
+  expect(isDelegatedScope('class5-health-doctor-r1')).toBe(true)
   for (const bad of ['__proto__', 'constructor', 'kg', 'all', 'g05-l01']) expect(isDelegatedScope(bad)).toBe(false)
   expect(isReleaseMaintainer('maintain')).toBe(true)
   expect(isReleaseMaintainer('admin')).toBe(true)
@@ -52,3 +53,4 @@ it('blocks legacy standalone publication only when delegation is required',()=>{
   expect(()=>assertStandalonePublicationAllowed(false,delegated)).not.toThrow()
   expect(()=>assertStandalonePublicationAllowed(true,{})).not.toThrow()
 })
+

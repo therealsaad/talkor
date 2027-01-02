@@ -37,3 +37,19 @@ test('all 16 sessions contain reviewed guided stages and distinct landscape scen
     assert.ok(session.teacherPrompt.en)
   }
 })
+
+test('barge-in is local-only, permission-gated, and clarification cannot grant progress',()=>{
+  const monitor=read(root+'clinic-barge-in.ts')
+  assert.match(monitor,/state!=='granted'/)
+  assert.match(monitor,/echoCancellation===true/)
+  assert.match(monitor,/stop\(\)\s+onInterrupt\(\)/)
+  assert.doesNotMatch(monitor,/new MediaRecorder|fetch\(|apiClient/)
+  assert.match(classroom,/!res.advance && res.retry && !muted/)
+  assert.match(classroom,/audio.pause\(\)\s+done\(undefined, true\)/)
+  assert.match(classroom,/form.append\('intent', clarifyOnly.current \? 'clarify' : 'answer'\)/)
+  assert.match(route,/intent==='clarify'\?healthInterruptionHelp/)
+  const help=route.slice(route.indexOf('if(help)'),route.indexOf('if(stage<HEALTH_ASSESSMENT_STAGE)',route.indexOf('if(help)')))
+  assert.match(help,/advance:false/)
+  assert.doesNotMatch(help,/receipt\(/)
+  assert.match(service,/clinicRuntimeCertification/)
+})

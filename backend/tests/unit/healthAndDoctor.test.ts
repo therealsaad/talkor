@@ -10,7 +10,7 @@ import {
   getHealthDoctorSession,
 } from '../../src/curriculum/spoken-v2/health-and-doctor'
 
-import { healthPracticeStep, healthCheckPractice, healthClarification, healthPracticeMessage, HEALTH_TOTAL_STAGES } from '../../src/curriculum/spoken-v2/health-and-doctor-practice-steps'
+import { healthPracticeStep, healthCheckPractice, healthClarification, healthInterruptionHelp, healthPracticeMessage, HEALTH_TOTAL_STAGES } from '../../src/curriculum/spoken-v2/health-and-doctor-practice-steps'
 
 const answers = [
 ['Nurse Kavya', 'patient', 'Dr Arjun is a doctor.', 'A doctor helps a patient.'],
@@ -72,6 +72,12 @@ describe('Class 5 Level 2 — Health and the Doctor curriculum & evaluator', () 
     expect(healthClarification(session,3,'What does patient mean?','en')).toBeNull()
     expect(healthClarification(session,0,'What does prescription mean?','en')).toBeNull()
     expect(healthClarification(session,0,'What medicine should I take?','en')).toBeNull()
+    expect(healthClarification(session,0,'Miss Julie, could you explain the meaning of patient in Marathi please?','en')?.locale).toBe('mr')
+    expect(healthClarification(session,0,'Could you pronounce patient for me?','en')?.message).toContain('patient')
+    expect(healthClarification(session,2,'I do not understand the grammar','en')?.message).toContain(session.grammarTarget)
+    expect(healthInterruptionHelp(session,0,'A doctor helps a patient','en').message).toContain('Listen to the whole question')
+    expect(healthInterruptionHelp(session,3,'What does patient mean?','en').message).toContain(session.teacherPrompt.en)
+    expect(healthInterruptionHelp(session,0,'What medicine should I take?','en').message).toContain('trusted adult')
     expect(healthPracticeMessage(session,2,false,'en','doctor')).toContain('You used doctor')
   })
 

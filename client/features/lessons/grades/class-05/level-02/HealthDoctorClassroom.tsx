@@ -25,6 +25,7 @@ import { useClassroomDisplay } from '../../../use-classroom-display'
 import type { StoryVoicePhase } from '../../../use-story-voice'
 import { SmartMicDock, type Class5MicState, type SentenceMode } from './SmartMicDock'
 import { HealthSceneStage } from './HealthSceneStage'
+import { watchClinicBargeIn } from './clinic-barge-in'
 import styles from './health-doctor.module.css'
 
 type Locale = 'en' | 'hi' | 'mr'
@@ -151,6 +152,9 @@ export function HealthDoctorClassroom({
     data.sessions.slice(0, Math.min(data.sessions.length, initialCursor)).map(s => s.id),
   )
   const [playingTeacher, setPlayingTeacher] = useState(false)
+  const [bargeListening, setBargeListening] = useState(false)
+  const [clarificationMode, setClarificationMode] = useState(false)
+  const clarifyOnly = useRef(false)
 
   const session = data.sessions[sessionIndex]
   const sceneMeta = data.scenes[session.scene as keyof typeof data.scenes] ?? data.scenes['health-entrance']
@@ -207,6 +211,7 @@ export function HealthDoctorClassroom({
     r.cancelAudio?.()
     r.cancelAudio = null
     setPlayingTeacher(false)
+    setBargeListening(false)
     r.abort?.abort()
     r.abort = null
     r.watchStop?.()
@@ -247,6 +252,8 @@ export function HealthDoctorClassroom({
 
   useEffect(() => {
     setStage(0)
+    clarifyOnly.current = false
+    setClarificationMode(false)
     setTeacherLine(firstPracticePrompt(session.order, locale))
     setPartialTranscript('')
     setFinalTranscript('')
@@ -277,8 +284,8 @@ export function HealthDoctorClassroom({
     }
   }, [cleanup])
 
-  const playBase64Audio = useCallback(async (base64: string, contentType: string, gen: number) => {
-    if (!base64 || resources.current.generation !== gen) return
+  const playBase64Audio = useCallback(async (base64: string, contentType: string, gen: number, mayInterrupt = false): Promise<boolean> => {
+    if (!base64 || resources.current.generation !== gen) throw new Error('Playback unavailable')
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
     const url = URL.createObjectURL(new Blob([bytes], { type: contentType || 'audio/mpeg' }))
     const audio = resources.current.audio ?? new Audio()
@@ -286,21 +293,34 @@ export function HealthDoctorClassroom({
     if (resources.current.audioUrl) URL.revokeObjectURL(resources.current.audioUrl)
     resources.current.audioUrl = url
     audio.src = url
-    await new Promise<void>((resolve, reject) => {
+    return await new Promise<boolean>((resolve, reject) => {
       let settled = false
-      const done = (err?: Error) => {
+      let stopInterruption: (() => void) | undefined
+      const done = (err?: Error, interrupted = false) => {
         if (settled) return
         settled = true
+        stopInterruption?.()
         resources.current.cancelAudio = null
         audio.onended = null
         audio.onplaying = null
         audio.onerror = null
         if (resources.current.generation === gen) setPlayingTeacher(false)
         if (err) reject(err)
-        else resolve()
+        else resolve(!interrupted)
       }
       resources.current.cancelAudio = () => done(new Error('Playback cancelled'))
-      audio.onplaying = () => { if (resources.current.generation === gen) setPlayingTeacher(true) }
+      audio.onplaying = () => {
+        if (resources.current.generation !== gen || settled) return
+        setPlayingTeacher(true)
+        const signal = resources.current.abort?.signal
+        if (mayInterrupt && signal && !stopInterruption && !typingPreferenceRef.current) {
+          stopInterruption = watchClinicBargeIn(signal, () => {
+            if (settled || resources.current.generation !== gen) return
+            audio.pause()
+            done(undefined, true)
+          }, active => { if (resources.current.generation === gen) setBargeListening(active) })
+        }
+      }
       audio.onended = () => done()
       audio.onerror = () => done(new Error('Audio playback failed'))
       void audio.play().catch(err => done(err instanceof Error ? err : new Error('Playback blocked')))
@@ -369,9 +389,10 @@ export function HealthDoctorClassroom({
 
     // An accepted answer is not a saved session until feedback playback finishes
     // and the authoritative student acknowledgement succeeds.
+    let feedbackCompleted = true
     if (res.audioBase64) {
       try {
-        await playBase64Audio(res.audioBase64, res.contentType || 'audio/mpeg', gen)
+        feedbackCompleted = await playBase64Audio(res.audioBase64, res.contentType || 'audio/mpeg', gen, !res.advance && res.retry && !muted && !typingPreferenceRef.current)
       } catch {
         if (resources.current.generation !== gen) return
         setMicState('error')
@@ -388,6 +409,8 @@ export function HealthDoctorClassroom({
       }
     }
     if (resources.current.generation !== gen) return
+    clarifyOnly.current = !feedbackCompleted
+    setClarificationMode(!feedbackCompleted)
     if (res.ticket) resources.current.ticket = res.ticket
     if (res.listeningBudget) resources.current.listeningBudget = res.listeningBudget
     resources.current.teacherContext = res.teacherContext ?? null
@@ -399,6 +422,15 @@ export function HealthDoctorClassroom({
       }
     }
 
+    if (!feedbackCompleted) {
+      // The interrupted question is not heard in full. A fresh clarification-only
+      // turn cannot advance, grant XP, or obtain a final receipt.
+      busyRef.current = false
+      setRunning(true)
+      setTeacherLine({en:'Miss Julie paused. Ask your question now.',hi:'मिस जूली रुक गई हैं। अपना सवाल पूछो।',mr:'मिस ज्युली थांबल्या. आता प्रश्न विचार.'}[locale])
+      await beginListeningRef.current?.(gen)
+      return
+    }
     if (res.advance) {
       let nextCursor = sessionIndex + 1
       if (audience === 'student') {
@@ -562,6 +594,7 @@ export function HealthDoctorClassroom({
       form.append('sessionId', session.id)
       form.append('locale', locale)
       form.append('mode', runMode)
+      form.append('intent', clarifyOnly.current ? 'clarify' : 'answer')
       form.append('ticket', resources.current.ticket)
       if (resources.current.teacherContext) form.append('teacherContext', resources.current.teacherContext)
 
@@ -627,6 +660,8 @@ export function HealthDoctorClassroom({
     cleanup()
     autoStartedRef.current = `${session.id}:${locale}`
     resources.current.ticket = null
+    clarifyOnly.current = false
+    setClarificationMode(false)
     setServiceNotice(null)
     setNeedsStartTap(false)
     setRunning(true)
@@ -660,9 +695,10 @@ export function HealthDoctorClassroom({
       setTeacherLine(prompt.text)
       setMicState('teaching')
 
+      let promptCompleted = true
       if (prompt.audioBase64) {
         try {
-          await playBase64Audio(prompt.audioBase64, prompt.contentType, gen)
+          promptCompleted = await playBase64Audio(prompt.audioBase64, prompt.contentType, gen, !muted && !typingPreferenceRef.current)
         } catch {
           if (resources.current.generation !== gen) return
           busyRef.current = false
@@ -682,6 +718,9 @@ export function HealthDoctorClassroom({
 
       if (resources.current.generation !== gen) return
       resources.current.ticket = prompt.ticket
+      clarifyOnly.current = !promptCompleted
+      setClarificationMode(!promptCompleted)
+      if (!promptCompleted) setTeacherLine({en:'Miss Julie paused. Ask your question now.',hi:'मिस जूली रुक गई हैं। अपना सवाल पूछो।',mr:'मिस ज्युली थांबल्या. आता प्रश्न विचार.'}[locale])
       busyRef.current = false
       if (prompt.listenAfter && !muted && !typingPreferenceRef.current) {
         await beginListening(gen)
@@ -758,6 +797,7 @@ export function HealthDoctorClassroom({
           teacherContext: resources.current.teacherContext ?? undefined,
           mode: runMode,
           inputMode: 'text-accessible',
+          intent: clarifyOnly.current ? 'clarify' : 'answer',
         }),
       })
       await handleTurnResult(reply, gen)
@@ -989,6 +1029,8 @@ export function HealthDoctorClassroom({
         key={session.id}
         micState={effectiveMicState}
         playingTeacher={playingTeacher}
+        bargeListening={bargeListening}
+        clarificationMode={clarificationMode}
         needsStartTap={needsStartTap}
         stage={stage}
         typingPreferred={typingPreferenceRef.current}
@@ -1014,7 +1056,7 @@ export function HealthDoctorClassroom({
             busyRef.current = true
             void handleTurnResult(pendingAckRef.current, resources.current.generation)
           } else if (!busyRef.current && !pendingAckRef.current) {
-            if (resources.current.ticket && resources.current.teacherContext) {
+            if (resources.current.ticket && (resources.current.teacherContext || clarifyOnly.current)) {
               resources.current.abort = new AbortController()
               setRunning(true)
               void beginListening(resources.current.generation)

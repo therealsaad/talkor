@@ -1,5 +1,7 @@
 /** Disposable synthetic database only. Never connect to a hosted school. */
 import mongoose from 'mongoose'
+import * as releaseEvidence from '../../src/scripts/class5-health-release-evidence'
+import {fixtureEvidence} from '../class5-health-evidence-fixture'
 import { randomUUID } from 'node:crypto'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { School } from '../../src/models/School'
@@ -24,10 +26,14 @@ afterAll(async()=>{
     await mongoose.connection.dropDatabase()
     await mongoose.disconnect()
   }
+  jest.restoreAllMocks()
   await memory?.stop()
 },90000)
 
 it('requires Level 1 and unique certified Level 2; isolates signed progress, retry and replay',async()=>{
+  const reviewed=fixtureEvidence('a'.repeat(64))
+  const certification=releaseEvidence.clinicRuntimeCertification(reviewed)!
+  jest.spyOn(releaseEvidence,'clinicRuntimeCertification').mockReturnValue(certification)
   const school=await School.create({name:'Clinic Test School',code:'C5CLINIC',passwordHash:'fixture',status:'active'})
   const cls=await CurriculumClass.create({grade:5,name:'Class 5',order:5,status:'active'})
   const l1=await Level.create({classId:cls._id,number:1,unitNumber:1,order:1,title:'Describing People',place:'Campus',status:'active',availability:'PUBLISHED'})
@@ -50,7 +56,7 @@ it('requires Level 1 and unique certified Level 2; isolates signed progress, ret
   }
   await expect(clinic.readState(actor,'start')).rejects.toThrow()
   // Approval is seeded solely inside the disposable test DB.
-  await Lesson.updateOne({_id:lesson._id},{$set:{'settings.healthDoctorCertification':'approved-v2'}})
+  await Lesson.updateOne({_id:lesson._id},{$set:{'settings.healthDoctorCertification':'approved-v2','settings.clinicPackageDigest':certification.packageDigest,'settings.clinicEvidenceDigest':certification.evidenceDigest}})
   expect((await clinic.readState(actor,'start')).cursor).toBe(0)
   expect((await clinic.readState(other,'start')).cursor).toBe(0)
   const sessions=HEALTH_DOCTOR_DATA.sessions

@@ -20,6 +20,9 @@ const budget = {silenceAfterSpeechMs:1800,noSpeechTimeoutMs:9000,maxDurationMs:1
 const wav = Buffer.alloc(44+16000)
 wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(16000,40)
 const audio={audioBase64:wav.toString('base64'),contentType:'audio/wav',provider:'isolated-fixture'}
+const longWav=Buffer.alloc(44+80000)
+wav.copy(longWav,0,0,44);longWav.writeUInt32LE(longWav.length-8,4);longWav.writeUInt32LE(longWav.length-44,40)
+const longAudio={...audio,audioBase64:longWav.toString('base64')}
 let browser, server
 before(async()=>{
   server=spawn(process.execPath,[require.resolve('next/dist/bin/next'),'start','--hostname','127.0.0.1','-p','3126'],{stdio:'pipe'})
@@ -35,20 +38,36 @@ before(async()=>{
 })
 after(async()=>{await browser?.close();server?.kill('SIGTERM')})
 
-async function fixture(role, assignedGrade=5){
+async function fixture(role, assignedGrade=5, barge=false){
   const context=await browser.createBrowserContext()
   const page=await context.newPage()
-  const errors=[], acknowledgements=[], calls=[]
+  const errors=[], acknowledgements=[], calls=[],clarifications=[]
   let signedIn=true,cursor=0,stage=0,finalAt=0
   const token='fixture.'+Buffer.from(JSON.stringify({role,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.fixture'
   const saved=()=>({levelId:data.levelId,cursor,total:16,complete:false,replayMode:false,replayCount:0,sessionId:data.sessions[cursor].id})
   page.on('pageerror',e=>errors.push(e.message))
   await page.setViewport({width:1366,height:768})
-  await page.evaluateOnNewDocument(()=>{
+  await page.evaluateOnNewDocument(barge=>{
     const query=navigator.permissions.query.bind(navigator.permissions)
-    navigator.permissions.query=descriptor=>descriptor.name==='microphone'?Promise.resolve({state:'prompt'}):query(descriptor)
-    navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Synthetic mic denied','NotAllowedError')}
-  })
+    navigator.permissions.query=descriptor=>descriptor.name==='microphone'?Promise.resolve({state:barge?'granted':'prompt'}):query(descriptor)
+    let requests=0
+    navigator.mediaDevices.getUserMedia=async()=>{
+      if(barge&&requests++===0){
+        // Synthetic interruption onset. Not real-device or speech certification.
+        const audio=new AudioContext();await audio.resume()
+        const oscillator=audio.createOscillator(),gain=audio.createGain(),destination=audio.createMediaStreamDestination()
+        gain.gain.value=0.3;oscillator.connect(gain);gain.connect(destination);oscillator.start()
+        const track=destination.stream.getAudioTracks()[0]
+        const original=track.getSettings.bind(track)
+        track.getSettings=()=>({...original(),echoCancellation:true})
+        const stop=track.stop.bind(track)
+        let stopped=false
+        track.stop=()=>{if(stopped)return;stopped=true;stop();oscillator.stop();void audio.close()}
+        return destination.stream
+      }
+      throw new DOMException('Synthetic mic denied','NotAllowedError')
+    }
+  },barge)
   await page.setRequestInterception(true)
   page.on('request',async request=>{
     try{
@@ -75,13 +94,17 @@ async function fixture(role, assignedGrade=5){
           stage=0
           const req=JSON.parse(request.postData())
           assert.equal(req.sessionId,data.sessions[cursor].id)
-          return await json({...audio,text:practice[String(cursor+1)][0].prompt[req.locale],stage:0,ticket:'fixture-initial-'+cursor,listenAfter:true,listeningBudget:budget})
+          return await json({...(barge?longAudio:audio),text:practice[String(cursor+1)][0].prompt[req.locale],stage:0,ticket:'fixture-initial-'+cursor,listenAfter:true,listeningBudget:budget})
         }
         if(p.endsWith('/accessible-turn')){
           const req=JSON.parse(request.postData())
           assert.equal(req.sessionId,data.sessions[cursor].id)
           assert.equal(req.ticket,'fixture-initial-'+cursor)
           if(stage>0)assert.equal(req.teacherContext,'fixture-stage-'+stage)
+          if(req.intent==='clarify'){
+            clarifications.push({stage,transcript:req.transcript})
+            return await json({...audio,message:practice[String(cursor+1)][stage].prompt.en,stage,transcript:req.transcript,heard:true,retry:true,advance:false,verdict:'clarification',teacherContext:'fixture-stage-'+stage,failedAttempts:0,inputMode:'text-accessible',listeningBudget:budget})
+          }
           if(stage<3){
             stage++
             return await json({...audio,message:stage<3?practice[String(cursor+1)][stage].prompt.en:data.sessions[cursor].teacherPrompt.en,
@@ -115,7 +138,7 @@ async function fixture(role, assignedGrade=5){
       catch(error){console.error('Class 5 fixture context:',JSON.stringify({url:page.url(),body:await page.$eval('body',el=>el.innerText.slice(0,1000)),errors,calls:calls.slice(-12)}));throw error}
     }
   }
-  return {page,context,login,errors,acknowledgements}
+  return {page,context,login,errors,acknowledgements,clarifications}
 }
 const waitText=(page,text)=>page.waitForFunction(text=>document.body.innerText.includes(text),{},text)
 async function assertLayout(page,width,height,role){
@@ -188,5 +211,24 @@ test('a teacher without a Class 5 assignment remains denied',async()=>{
     await waitText(f.page,'This class preview is not assigned to your account')
     assert.equal(await f.page.$('[data-lesson-id="spoken-v2-g05-l02"]'),null)
     assert.deepEqual(f.acknowledgements,[])
+  }finally{await f.context.close()}
+})
+
+test('synthetic barge-in pauses narration; clarification does not advance or acknowledge',async()=>{
+  const f=await fixture('STUDENT',5,true)
+  try{
+    await f.login()
+    await waitText(f.page,'Miss Julie paused. Ask your question now.')
+    await f.page.waitForSelector('button[aria-label="Type answer for accessibility"]:not([disabled])')
+    await f.page.click('button[aria-label="Type answer for accessibility"]')
+    await f.page.waitForSelector('#c5-l2-accessible-input:not([disabled])')
+    await f.page.type('#c5-l2-accessible-input','What does patient mean?')
+    await f.page.click('button[aria-label="Submit typed answer"]')
+    await f.page.waitForFunction(()=>!document.body.innerText.includes('Miss Julie paused. Ask your question now.'))
+    assert.equal(f.clarifications.length,1)
+    assert.equal(f.clarifications[0].stage,0)
+    await waitText(f.page,'Observe 1/4')
+    assert.deepEqual(f.acknowledgements,[])
+    assert.deepEqual(f.errors,[])
   }finally{await f.context.close()}
 })
