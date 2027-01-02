@@ -45,7 +45,7 @@ jobs:
         run: node --test tests/ui/spoken-v2-story-state.test.mjs tests/colours-workshop.test.mjs tests/colours-live-rehearsal.test.mjs
         working-directory: client
       - name: Verify Class 5 shared classroom and saved-cursor contracts
-        run: node --test tests/class5-classroom-contract.test.mjs
+        run: node --test tests/class5-classroom-contract.test.mjs tests/class5-health-classroom-contract.test.mjs
         working-directory: client
       - name: Render Class 5 classroom and verify staged progress in isolated Chromium
         run: node --test tests/class5-classroom.browser.test.mjs
@@ -404,5 +404,6 @@ jobs:
       - name: Verify local Priya voice preflight and model/hardware readiness
         run: pnpm exec jest --runInBand tests/priya-tts-health.test.ts
         working-directory: backend
+
 
 

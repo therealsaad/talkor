@@ -5,6 +5,7 @@ import { createApp } from '../../src/app'
 import { env } from '../../src/config/env'
 import { School } from '../../src/models/School'
 import { Student } from '../../src/models/Student'
+import { Progress } from '../../src/models/Progress'
 import { VoiceWarmupService } from '../../src/services/voice-warmup.service'
 import { hashPassword, comparePassword } from '../../src/utils/password'
 import { pinLookup, pinLookupCandidates } from '../../src/utils/student-pin'
@@ -121,6 +122,8 @@ it('repairs a missing lookup only with verified existing PIN and correct school 
   const app = createApp()
   const endpoint = '/api/students/' + student.id + '/repair-pin'
   const before = await credentials(student._id)
+  const progress = await Progress.create({ studentId: student._id, classId: new mongoose.Types.ObjectId(), xp: 42, stars: 3, streak: 2 })
+  const progressBefore = await Progress.findById(progress._id).lean()
   await login(app, pin).expect(401)
   const stranger = new mongoose.Types.ObjectId().toString()
   const foreignToken = signToken({ sub: stranger, schoolId: stranger, role: 'SCHOOL_ADMIN' })
@@ -135,6 +138,8 @@ it('repairs a missing lookup only with verified existing PIN and correct school 
   const after = await credentials(student._id)
   expect(after?.passwordHash).toBe(before?.passwordHash)
   expect(after?.authVersion).toBe(before?.authVersion)
+  expect(after?._id).toEqual(before?._id)
+  expect(await Progress.findById(progress._id).lean()).toEqual(progressBefore)
   expect(after?.pinCredentialAudit?.[0]).toMatchObject({ action: 'repair', actorId: school._id, actorRole: 'SCHOOL_ADMIN', at: expect.any(Date) })
   await login(createApp(), pin).expect(200)
   const repeat = await request(app).post(endpoint).set('Authorization', 'Bearer ' + token).send({ pin }).expect(200)
@@ -159,4 +164,65 @@ it('blocks production, remote Atlas and canonical database demo seed targets bef
   expect(() => assertDemoSeedTarget('mongodb://localhost:27017/test', 'development')).toThrow()
   expect(() => assertDemoSeedTarget('mongodb://localhost:27017/talkora', 'development')).toThrow()
   expect(() => assertDemoSeedTarget('mongodb://127.0.0.1:27017/talkora-test', 'test')).not.toThrow()
+})
+
+it('reports read-only school-scoped credential health and removes successfully recovered accounts from the queue', async () => {
+  const pin = '00132'
+  const { school, student, token } = await fixture(pin, true)
+  const app = createApp()
+  const auth = 'Bearer ' + token
+  const health = '/api/students/' + student.id + '/pin-health'
+  const queue = '/api/students/pin-recovery'
+  const repair = '/api/students/' + student.id + '/repair-pin'
+  const before = await credentials(student._id)
+  const otherSchool = await School.create({ name: 'Other QA school', code: 'PINQA2', status: 'active', passwordHash: 'synthetic' })
+  const otherToken = signToken({ sub: otherSchool.id, schoolId: otherSchool.id, role: 'SCHOOL_ADMIN' })
+  const staff = await Teacher.create({ schoolId: school._id, name: 'QA Teacher', email: 'pin-health@school.test', passwordHash: 'fixture' })
+  const teacherToken = signToken({ sub: staff.id, schoolId: school.id, role: 'TEACHER' })
+  await request(app).get(health).expect(401)
+  await request(app).get(queue).set('Authorization', 'Bearer ' + teacherToken).expect(403)
+  await request(app).get(health).set('Authorization', 'Bearer ' + teacherToken).expect(403)
+  await request(app).get(health).set('Authorization', 'Bearer ' + otherToken).expect(404)
+  const foreignQueue = await request(app).get(queue).set('Authorization', 'Bearer ' + otherToken).expect(200)
+  expect(foreignQueue.body.data.total).toBe(0)
+  const first = await request(app).get(health).set('Authorization', auth).expect(200)
+  expect(first.headers['cache-control']).toBe('private, no-store')
+  expect(first.body.data).toEqual({ status: 'missing_lookup', student: { id: student.id, fullName: student.fullName, rollNumber: student.rollNumber, grade: student.grade } })
+  const pending = await request(app).get(queue).set('Authorization', auth).expect(200)
+  expect(pending.body.data).toMatchObject({ total: 1, page: 1, limit: 50, students: [{ id: student.id, status: 'missing_lookup' }] })
+  expect(pending.body.data.students[0]).not.toHaveProperty('pinLookup')
+  expect(pending.body.data.students[0]).not.toHaveProperty('passwordHash')
+  expect(pending.body.data.students[0]).not.toHaveProperty('studentCode')
+  expect(pending.body.data.students[0]).not.toHaveProperty('pinCredentialAudit')
+  expect(await credentials(student._id)).toEqual(before)
+  await request(app).get(queue + '?page=0').set('Authorization', auth).expect(400)
+  setKey('PIN_LOOKUP_SECRET', primaryKey)
+  await request(app).post(repair).set('Authorization', auth).send({ pin }).expect(200)
+  const current = await request(app).get(health).set('Authorization', auth).expect(200)
+  expect(current.body.data.status).toBe('current_lookup')
+  const cleared = await request(app).get(queue).set('Authorization', auth).expect(200)
+  expect(cleared.body.data.total).toBe(0)
+  expect(cleared.body.data.students).toEqual([])
+})
+
+it('distinguishes legacy, malformed and inactive lookup health without writing credentials', async () => {
+  const pin = '00133'
+  const { student, token } = await fixture(pin)
+  setKey('PIN_LOOKUP_SECRET', primaryKey)
+  const app = createApp()
+  const auth = 'Bearer ' + token
+  const health = '/api/students/' + student.id + '/pin-health'
+  const queue = '/api/students/pin-recovery'
+  const getHealth = async () => (await request(app).get(health).set('Authorization', auth).expect(200)).body.data.status
+  const getQueue = async () => (await request(app).get(queue).set('Authorization', auth).expect(200)).body.data
+  expect(await getHealth()).toBe('legacy_unverified')
+  expect((await getQueue()).total).toBe(0)
+  await login(app, pin).expect(200)
+  expect(await getHealth()).toBe('current_lookup')
+  await Student.updateOne({ _id: student._id }, { $set: { pinLookup: 'malformed' } })
+  expect(await getHealth()).toBe('invalid_lookup')
+  expect((await getQueue()).students[0].status).toBe('invalid_lookup')
+  await Student.updateOne({ _id: student._id }, { $set: { status: 'inactive' } })
+  expect(await getHealth()).toBe('inactive')
+  expect((await getQueue()).total).toBe(0)
 })

@@ -14,6 +14,18 @@ export interface MeasuredLearningTime {
   lastMeasuredAt: string | null
 }
 
+export type StudentPinHealth = 'inactive' | 'missing_lookup' | 'invalid_lookup' | 'legacy_unverified' | 'current_lookup'
+export interface StudentPinHealthDetail {
+  status: StudentPinHealth
+  student: { id: string; fullName: string; rollNumber: string; grade: number }
+}
+export interface StudentPinRecoveryQueue {
+  page: number
+  limit: number
+  total: number
+  students: Array<{ id: string; fullName: string; rollNumber: string; grade: number; className?: string; status: StudentPinHealth }>
+}
+
 export interface StudentListItem {
   id: string
   teacherId?: string
@@ -606,6 +618,14 @@ export const schoolService = {
       method: 'POST',
       body: JSON.stringify({ confirmed: true }),
     })
+  },
+
+  async getPinHealth(id: string): Promise<StudentPinHealthDetail> {
+    return apiClient(`/students/${encodeURIComponent(id)}/pin-health`)
+  },
+
+  async getPinRecoveryQueue(page = 1): Promise<StudentPinRecoveryQueue> {
+    return apiClient(`/students/pin-recovery?page=${page}`)
   },
 
   async repairPin(id: string, pin: string): Promise<{ repaired: boolean }> {

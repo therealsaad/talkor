@@ -1,16 +1,33 @@
 {
-  "levelId": "g05-l02",
-  "status": "authored-assets-pending",
-  "assetsRoot": "/lessons/class-05/level-02/",
-  "introVideo": null,
-  "images": [],
-  "animations": [],
-  "audio": [],
-  "music": null,
-  "recommended": {
-    "julieAnimations": "/miss-julie-animations",
-    "dynamicFeedback": "azure-uncached",
-    "preauthoredTTS": "S3 CDN"
-  },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "levelId": "spoken-v2-g05-l02",
+  "revision": "c5-l02-v2",
+  "assetDirectory": "client/public/lessons/class-05/level-02",
+  "generatedBackgrounds": [
+    "bg-health-entrance-landscape.webp",
+    "bg-health-entrance-portrait.webp",
+    "bg-reception-landscape.webp",
+    "bg-reception-portrait.webp",
+    "bg-consultation-landscape.webp",
+    "bg-consultation-portrait.webp",
+    "bg-health-classroom-landscape.webp",
+    "bg-health-classroom-portrait.webp",
+    "level-thumbnail.webp",
+    "bg-pronunciation-studio-landscape.webp",
+    "bg-pronunciation-studio-portrait.webp",
+    "bg-celebration-landscape.webp",
+    "bg-celebration-portrait.webp"
+  ],
+  "generatedCharacters": [
+    "char-dr-arjun.webp",
+    "char-nurse-kavya.webp",
+    "nurse-kavya-welcome.gif"
+  ],
+  "reusedClass5Characters": [
+    "/lessons/class-05/level-01/char-riya.webp",
+    "/lessons/class-05/level-01/char-kabir.webp",
+    "/lessons/class-05/level-01/char-aditya.webp",
+    "/lessons/class-05/level-01/char-aarav.webp",
+    "/lessons/class-05/level-01/char-meera.webp",
+    "/lessons/class-05/level-01/char-anaya.webp"
+  ]
 }

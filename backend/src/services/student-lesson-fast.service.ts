@@ -38,6 +38,8 @@ import { homePractice, toysPractice } from './my-home-practice'
 import { hasCompletedLikes, approvedClassFourActivity, publishedLikesForStudent, requiresClass4LikesRelease } from './likes-practice'
 import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESCRIBING_PEOPLE_RELEASE } from './describing-people-practice'
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
+import { hasCompletedHealthDoctor, publishedHealthDoctorForStudent, HEALTH_DOCTOR_RELEASE } from './health-doctor-practice'
+import { HEALTH_DOCTOR_LEVEL_ID } from '../curriculum/spoken-v2/health-and-doctor'
 
 type Class2StudentRoute = '/student/greetings' | '/student/my-home' | '/student/toys-and-play'
 
@@ -198,6 +200,19 @@ export const StudentLessonFastService = {
             studentRoute: '/student/describing-people',
           }
         }
+        const healthDoctor = await publishedHealthDoctorForStudent(studentId, String(student.schoolId))
+        if (!healthDoctor) return { grade:5, lessonId:null, activityId:null, unitTitle:null, complete:false, blocked:true,
+          blockedMessage:'The next classroom is being reviewed. Your Describing People progress is saved.' }
+        if (!hasCompletedHealthDoctor(progress, healthDoctor)) {
+          return {
+            grade: 5,
+            lessonId: String(healthDoctor.lessonId),
+            unitTitle: 'Health and the Doctor',
+            activityId: null,
+            complete: false,
+            studentRoute: '/student/health-and-doctor',
+          }
+        }
       }
     }
     let previousId:Types.ObjectId|undefined
@@ -315,6 +330,29 @@ export const StudentLessonFastService = {
           activities: [],
           completedActivityIds: [],
         }
+      }
+    }
+    if (student.grade === 5 && level.number === 2 &&
+        (level.title === 'Health and the Doctor' || requested.lesson.settings?.experienceId === HEALTH_DOCTOR_LEVEL_ID)) {
+      const release = await publishedHealthDoctorForStudent(studentId, student.schoolId.toString())
+      if (!release || String(requested.lesson._id) !== String(release.lessonId)) {
+        throw ApiError.activityUnavailable('The certified Health and the Doctor classroom is not yet available to this student')
+      }
+      return {
+        grade: student.grade,
+        experienceId: HEALTH_DOCTOR_LEVEL_ID,
+        studentRoute: '/student/health-and-doctor',
+        spokenV2Release: HEALTH_DOCTOR_RELEASE,
+        curriculumClass: {
+          id: curriculumClass._id.toString(),
+          grade: student.grade,
+          name: curriculumClass.name,
+          order: curriculumClass.order,
+        },
+        level: { ...level, id: level._id.toString(), classId: level.classId.toString() },
+        lesson: { ...requested.lesson, id: requested.lesson._id.toString(), levelId: level._id.toString() },
+        activities: [],
+        completedActivityIds: [],
       }
     }
     const directions = student.grade===6 && level.number===2 &&

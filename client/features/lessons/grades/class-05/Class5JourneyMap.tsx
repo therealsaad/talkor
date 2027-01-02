@@ -29,7 +29,7 @@ type MapStop = {
 
 const CLASS5_STOPS: readonly MapStop[] = [
   { number: 1, title: 'Describing People', theme: 'Friendship Campus', x: 11, y: 74, accent: '#0ea5e9', thumbnail: '/lessons/class-05/level-01/level-thumbnail.webp' },
-  { number: 2, title: 'Health and the Doctor', theme: 'Wellness Clinic', x: 24, y: 48, accent: '#10b981' },
+  { number: 2, title: 'Health and the Doctor', theme: 'Wellness Clinic', x: 24, y: 48, accent: '#10b981', thumbnail: '/lessons/class-05/level-02/level-thumbnail.webp' },
   { number: 3, title: 'Shopping and Bargaining', theme: 'Bazaar Square', x: 38, y: 72, accent: '#f97316' },
   { number: 4, title: 'Hobbies and Free Time', theme: 'Creativity Club', x: 52, y: 44, accent: '#ec4899' },
   { number: 5, title: 'My Town', theme: 'City Outlook', x: 66, y: 70, accent: '#8b5cf6' },
@@ -79,6 +79,10 @@ export function Class5JourneyMap({
     setSelectedStop(null)
     if (stop.number === 1) {
       router.push(replay ? '/student/describing-people?mode=replay' : '/student/describing-people')
+      return
+    }
+    if (stop.number === 2) {
+      router.push(replay ? '/student/health-and-doctor?mode=replay' : '/student/health-and-doctor')
       return
     }
     const unit = unitFor(stop.number)
@@ -220,7 +224,7 @@ export function Class5JourneyMap({
                     <span>{isCompleted ? 'Replay' : `${pct}%`}</span>
                   </div>
                 ) : (
-                  <span className={styles.soonChip}>Coming Soon</span>
+                  <span className={styles.soonChip}>{st === 'LOCKED' ? 'Locked' : 'Coming Soon'}</span>
                 )}
               </div>
             </button>
@@ -253,8 +257,10 @@ export function Class5JourneyMap({
                     {isCompleted
                       ? 'You completed this level! Replay anytime — your permanent progress and achievements stay safely saved.'
                       : pct > 0
-                        ? `You are ${pct}% through this 16-session Friendship Campus adventure. Ready to continue?`
-                        : 'Meet Miss Julie, Aarav, Riya, Meera, Kabir, Anaya, and Aditya across 16 interactive speaking sessions!'}
+                        ? `You are ${pct}% through this 16-session ${selectedStop.theme} adventure. Ready to continue?`
+                        : selectedStop.number === 2
+                          ? 'Meet Dr. Arjun, Nurse Kavya, and your Class 5 friends across 16 interactive Wellness Clinic speaking sessions!'
+                          : 'Meet Miss Julie, Aarav, Riya, Meera, Kabir, Anaya, and Aditya across 16 interactive speaking sessions!'}
                   </p>
                   <div className={styles.modalProgressBar}>
                     <span style={{ width: `${pct}%` }} />
@@ -275,7 +281,9 @@ export function Class5JourneyMap({
                 </>
               ) : (
                 <p className={styles.modalText}>
-                  Miss Julie is preparing <strong>{selectedStop.title}</strong>. Complete Level 1 first — this level unlocks once reviewed and published for your class!
+                  {st === 'LOCKED'
+                    ? <>Complete <strong>Level {selectedStop.number - 1}</strong> to automatically unlock <strong>{selectedStop.title}</strong>!</>
+                    : <>Miss Julie is preparing <strong>{selectedStop.title}</strong>. Complete the previous levels first — this level unlocks once reviewed and published for your class!</>}
                 </p>
               )}
             </div>

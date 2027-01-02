@@ -15,6 +15,18 @@ export const pinLookupCandidates = (pin: string) => [...new Set([
   digest(pin, legacyLookupKey()),
 ])]
 
+export const PIN_LOOKUP_FORMAT = /^[a-f0-9]{64}$/
+
+// This is index health, not proof that a student's PIN is correct.
+export type PinHealth = 'inactive' | 'missing_lookup' | 'invalid_lookup' | 'legacy_unverified' | 'current_lookup'
+export function studentPinHealth(student: { status: string; pinLookup?: unknown; pinLookupKeyVersion?: unknown }): PinHealth {
+  if (student.status !== 'active') return 'inactive'
+  if (student.pinLookup == null || student.pinLookup === '') return 'missing_lookup'
+  if (typeof student.pinLookup !== 'string' || !PIN_LOOKUP_FORMAT.test(student.pinLookup)) return 'invalid_lookup'
+  if (pinLookupKeyVersion() === 'primary' && student.pinLookupKeyVersion === 'primary') return 'current_lookup'
+  return 'legacy_unverified'
+}
+
 export async function newUniquePin(): Promise<{ pin: string; digest: string }> {
   for (let attempt = 0; attempt < 100; attempt++) {
     const pin = String(randomInt(0, 100000)).padStart(5, '0')

@@ -120,6 +120,22 @@ export const StudentController = {
     ok(res, { student, studentCode })
   }),
 
+  pinHealth: catchAsync(async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store')
+    if (req.auth?.role !== 'SCHOOL_ADMIN' || req.auth.id !== req.auth.schoolId) throw ApiError.forbidden()
+    if (!(await School.exists({ _id: req.auth.schoolId, status: 'active' }))) throw ApiError.forbidden()
+    ok(res, await StudentService.pinHealth(req.auth.schoolId, req.params.id))
+  }),
+
+  pinRecoveryQueue: catchAsync(async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store')
+    if (req.auth?.role !== 'SCHOOL_ADMIN' || req.auth.id !== req.auth.schoolId) throw ApiError.forbidden()
+    if (!(await School.exists({ _id: req.auth.schoolId, status: 'active' }))) throw ApiError.forbidden()
+    const page = Number(req.query.page ?? 1)
+    if (!Number.isSafeInteger(page) || page < 1 || page > 10000) throw ApiError.badRequest('Invalid page')
+    ok(res, await StudentService.pinRecoveryQueue(req.auth.schoolId, page))
+  }),
+
   repairPin: catchAsync(async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store')
     if (req.auth?.role !== 'SCHOOL_ADMIN' || req.auth.id !== req.auth.schoolId) throw ApiError.forbidden()
