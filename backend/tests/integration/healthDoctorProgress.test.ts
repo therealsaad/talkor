@@ -1,7 +1,9 @@
 /** Disposable synthetic database only. Never connect to a hosted school. */
 import mongoose from 'mongoose'
-import * as releaseEvidence from '../../src/scripts/class5-health-release-evidence'
-import {fixtureEvidence} from '../class5-health-evidence-fixture'
+import {STUDENT_PUBLICATION_AUTHORITY} from '../../src/config/student-classroom-publication'
+import {StudentCurriculumService} from '../../src/services/student-curriculum.service'
+import {StudentLessonFastService} from '../../src/services/student-lesson-fast.service'
+import {CurriculumAccessService} from '../../src/services/curriculum-access.service'
 import { randomUUID } from 'node:crypto'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { School } from '../../src/models/School'
@@ -30,16 +32,14 @@ afterAll(async()=>{
   await memory?.stop()
 },90000)
 
-it('requires Level 1 and unique certified Level 2; isolates signed progress, retry and replay',async()=>{
-  const reviewed=fixtureEvidence('a'.repeat(64))
-  const certification=releaseEvidence.clinicRuntimeCertification(reviewed)!
-  jest.spyOn(releaseEvidence,'clinicRuntimeCertification').mockReturnValue(certification)
+it('requires Level 1 and unique published Level 2 (review pending); isolates signed progress, retry and replay',async()=>{
   const school=await School.create({name:'Clinic Test School',code:'C5CLINIC',passwordHash:'fixture',status:'active'})
   const cls=await CurriculumClass.create({grade:5,name:'Class 5',order:5,status:'active'})
   const l1=await Level.create({classId:cls._id,number:1,unitNumber:1,order:1,title:'Describing People',place:'Campus',status:'active',availability:'PUBLISHED'})
   await Lesson.create({levelId:l1._id,order:1,title:'Describing People',status:'active',settings:{experienceId:DESCRIBING_PEOPLE_LEVEL_ID,spokenV2Release:DESCRIBING_PEOPLE_RELEASE,studentPlayable:true}})
   const l2=await Level.create({classId:cls._id,number:2,unitNumber:2,order:2,title:'Health and the Doctor',place:'Clinic',status:'active',availability:'PUBLISHED',requiredLevelId:l1._id})
   const lesson=await Lesson.create({levelId:l2._id,order:1,title:'Health and the Doctor',status:'active',settings:{experienceId:HEALTH_DOCTOR_LEVEL_ID,spokenV2Release:HEALTH_DOCTOR_RELEASE,studentPlayable:true}})
+  const legacy=await Lesson.create({levelId:l2._id,order:2,title:'All About My Partner',status:'active'})
   const first=await Student.create({schoolId:school._id,grade:5,fullName:'Synthetic First',rollNumber:'1',passwordHash:'fixture',status:'active'})
   const second=await Student.create({schoolId:school._id,grade:5,fullName:'Synthetic Second',rollNumber:'2',passwordHash:'fixture',status:'active'})
   const actor={role:'STUDENT',id:first._id.toString(),schoolId:school._id.toString()}
@@ -55,8 +55,16 @@ it('requires Level 1 and unique certified Level 2; isolates signed progress, ret
     }
   }
   await expect(clinic.readState(actor,'start')).rejects.toThrow()
-  // Approval is seeded solely inside the disposable test DB.
-  await Lesson.updateOne({_id:lesson._id},{$set:{'settings.healthDoctorCertification':'approved-v2','settings.clinicPackageDigest':certification.packageDigest,'settings.clinicEvidenceDigest':certification.evidenceDigest}})
+  // A delegated publication with pending device/educator evidence is playable.
+  await Lesson.updateOne({_id:lesson._id},{$set:{'settings.studentPublicationAuthority':STUDENT_PUBLICATION_AUTHORITY,'settings.healthDoctorCertification':'pending-v2','settings.clinicPackageDigest':'a'.repeat(64),'settings.clinicEvidenceDigest':'b'.repeat(64)}})
+  const map=await StudentCurriculumService.get(actor.id)
+  const unit=map.units.find(u=>u.unitNumber===2)
+  expect(unit?.status).toBe('CURRENT')
+  expect(unit?.lessons.map(l=>l.id)).toEqual([String(lesson._id)])
+  expect(await StudentLessonFastService.next(actor.id)).toMatchObject({studentRoute:'/student/health-and-doctor',lessonId:String(lesson._id)})
+  await expect(CurriculumAccessService.assertLesson(actor.id,String(legacy._id))).rejects.toThrow()
+  expect(await StudentLessonFastService.lesson(actor.id,String(lesson._id))).toMatchObject({studentRoute:'/student/health-and-doctor'})
+
   expect((await clinic.readState(actor,'start')).cursor).toBe(0)
   expect((await clinic.readState(other,'start')).cursor).toBe(0)
   const sessions=HEALTH_DOCTOR_DATA.sessions
@@ -84,3 +92,4 @@ it('requires Level 1 and unique certified Level 2; isolates signed progress, ret
   expect(after?.healthDoctorPractice?.cursor).toBe(16)
   expect(after?.healthDoctorReview?.cursor).toBe(1)
 },90000)
+

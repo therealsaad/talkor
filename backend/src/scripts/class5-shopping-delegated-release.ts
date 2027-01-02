@@ -9,9 +9,7 @@ import { SHOPPING_BARGAINING_DATA as data, SHOPPING_BARGAINING_LEVEL_ID as exper
 import { SHOPPING_BARGAINING_RELEASE as release } from '../services/shopping-bargaining-practice'
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { DESCRIBING_PEOPLE_RELEASE } from '../services/describing-people-practice'
-import { HEALTH_DOCTOR_LEVEL_ID } from '../curriculum/spoken-v2/health-and-doctor'
-import { HEALTH_DOCTOR_RELEASE } from '../services/health-doctor-practice'
-import { clinicRuntimeCertification } from './class5-health-release-evidence'
+import { isHealthDoctorStudentPublication } from '../config/student-classroom-publication'
 import { shoppingPackageDigest,shoppingReviewedEvidence,shoppingEvidenceBlockers } from './class5-shopping-release-evidence'
 import { guardedRelease,type ReleaseAuditHook } from './inspect-class2-release'
 import { speakingSnapshot,speakingTarget } from './speaking-snapshot'
@@ -25,7 +23,6 @@ export async function class5ShoppingRelease(apply:boolean,approvals:NodeJS.Proce
   try{digest=shoppingPackageDigest()}catch{/* Missing package is a blocker. */}
   const evidence=shoppingReviewedEvidence()
   const evidenceDigest=createHash('sha256').update(JSON.stringify(evidence)).digest('hex')
-  const clinic=clinicRuntimeCertification()
   const settings={experienceId,spokenV2Release:release,narrationRevision:revision,studentPlayable:true,
     shoppingCertification:'approved-v1',reviewStatus:'approved',practiceOnly:false,delivery:'specialized-classroom',
     shoppingPackageDigest:digest,shoppingEvidenceDigest:evidenceDigest}
@@ -47,8 +44,8 @@ export async function class5ShoppingRelease(apply:boolean,approvals:NodeJS.Proce
     if(lessons.length>100)blockers.push('Class 5 lesson inventory exceeds review limit')
     const describingReleases=lessons.filter(l=>first?._id.equals(l.levelId)&&l.status==='active'&&l.settings?.experienceId===DESCRIBING_PEOPLE_LEVEL_ID&&l.settings?.spokenV2Release===DESCRIBING_PEOPLE_RELEASE&&l.settings?.studentPlayable===true)
     if(describingReleases.length!==1)blockers.push('Exactly one published Describing People prerequisite required')
-    const clinicReleases=lessons.filter(l=>second?._id.equals(l.levelId)&&l.status==='active'&&l.settings?.experienceId===HEALTH_DOCTOR_LEVEL_ID&&l.settings?.spokenV2Release===HEALTH_DOCTOR_RELEASE&&l.settings?.studentPlayable===true&&l.settings?.healthDoctorCertification==='approved-v2'&&clinic&&l.settings?.clinicPackageDigest===clinic.packageDigest&&l.settings?.clinicEvidenceDigest===clinic.evidenceDigest)
-    if(!clinic||clinicReleases.length!==1)blockers.push('Exactly one evidence-certified Health and Doctor prerequisite required')
+    const clinicReleases=lessons.filter(l=>second?._id.equals(l.levelId)&&l.status==='active'&&isHealthDoctorStudentPublication(l.settings))
+    if(clinicReleases.length!==1)blockers.push('Exactly one published Health and the Doctor prerequisite required')
     const levelLessons=lessons.filter(l=>third?._id.equals(l.levelId))
     const candidates=levelLessons.filter(l=>l.settings?.experienceId===experienceId||l.settings?.spokenV2Release===release)
     const selected=candidates[0],others=levelLessons.filter(l=>!candidates.some(c=>c._id.equals(l._id)))
@@ -75,3 +72,4 @@ export async function class5ShoppingRelease(apply:boolean,approvals:NodeJS.Proce
     if(levelResult.matchedCount!==1)throw Error('Shopping level changed')
   },class5ShoppingScope,audit)
 }
+

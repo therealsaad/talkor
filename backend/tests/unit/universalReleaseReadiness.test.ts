@@ -1,3 +1,4 @@
+import * as evidence from '../../src/scripts/class5-health-release-evidence'
 import { releaseInventory } from '../../src/config/release-scopes'
 import { evaluateAddressReadiness, inspectionAddress, type AddressFacts } from '../../src/services/universal-release-readiness'
 
@@ -30,4 +31,14 @@ it('does not claim a specialized classroom or a rehearsal is a publishable gener
  expect(evaluateAddressReadiness('g05-l02',flags)).toMatchObject({scope:'class5-health-doctor-r1',studentReleaseCertified:false,canApplyFromAddressInspection:false})
  expect(evaluateAddressReadiness('g01-l02',flags).blockers).toContain('SPECIALIZED_RELEASE_ADAPTER_REQUIRED')
  expect(evaluateAddressReadiness('g10-l10',flags).blockers).toContain('STAFF_REHEARSAL_IS_NOT_STUDENT_CURRICULUM')
+})
+
+
+it('keeps missing quality review visible instead of blocking an authorized Level 2 publication',()=>{
+ const spy=jest.spyOn(evidence,'clinicRuntimeCertification').mockReturnValue(null)
+ try{
+  const row=evaluateAddressReadiness('g05-l02',flags)
+  expect(row.blockers).not.toContain('CLASSROOM_RELEASE_EVIDENCE_PENDING')
+  expect(row.qualityWarnings).toContain('CLASSROOM_RELEASE_EVIDENCE_PENDING')
+ }finally{spy.mockRestore()}
 })

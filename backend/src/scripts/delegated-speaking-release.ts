@@ -1,6 +1,6 @@
 /** Production-only delegation. No local fallback, no student or KG writes. */
 import mongoose from 'mongoose'
-import { CANONICAL_RELEASE_DATABASE, mongoReleaseTarget, sameTarget, validCommit, validSnapshot, isReleaseMaintainer,
+import { configuredReleaseDatabase, mongoReleaseTarget, sameTarget, validCommit, validSnapshot, isReleaseMaintainer,
   type ReleaseTarget } from '../config/release-target'
 import { DELEGATED_SCOPES, isDelegatedScope, releaseInventory } from '../config/release-scopes'
 import { ownerRelease, directionsScope } from './owner-speaking-release'
@@ -34,7 +34,7 @@ async function verifyMaintainers() {
 }
 function expectedTarget(): ReleaseTarget {
   const target = { clusterHost: required('TALKORA_RELEASE_CLUSTER_HOST').toLowerCase(),
-    database: CANONICAL_RELEASE_DATABASE, serviceId: required('TALKORA_RELEASE_SERVICE_ID'),
+    database: configuredReleaseDatabase(process.env), serviceId: required('TALKORA_RELEASE_SERVICE_ID'),
     environmentId: required('TALKORA_RELEASE_ENVIRONMENT_ID'), commit: required('GITHUB_SHA') }
   if (!validCommit(target.commit)) throw new ReleasePolicyError('Invalid deployment commit')
   return target
@@ -59,10 +59,10 @@ function runAdapter(scope: import('../config/release-scopes').DelegatedScope,app
   return ownerRelease(DELEGATED_SCOPES[scope].grade,apply,approvals,audit,scope===directionsScope)
 }
 function publicReport(report: PublisherReport) {
-  const base = {snapshot:report.snapshot,blockers:report.blockers,pending:report.pending}
+  const base = {snapshot:report.snapshot,blockers:report.blockers,pending:report.pending,...('qualityWarnings' in report?{qualityWarnings:report.qualityWarnings}:{})}
   if ('plan' in report) return {...base,plan:report.plan.map(row=>({
     number:row.number,title:row.title,action:row.action,experienceId:row.settings.experienceId,
-    release:row.settings.spokenV2Release,delivery:row.settings.delivery,contentHash:row.contentHash,mediaHash:row.mediaHash,
+    release:row.settings.spokenV2Release,delivery:row.settings.delivery,...('studentPublicationAuthority' in row.settings?{publicationAuthority:row.settings.studentPublicationAuthority,reviewStatus:row.settings.reviewStatus}:{}),contentHash:row.contentHash,mediaHash:row.mediaHash,
   }))}
   return {...base,classStatus:report.classStatus,rows:report.rows.map(row=>({
     number:row.number,release:row.release,action:row.action,status:row.status,availability:row.availability,
@@ -78,12 +78,13 @@ async function main() {
   if (mode === 'inspect-address') {
     if (!scope || rest.length) throw new ReleasePolicyError('Provide exactly one non-KG curriculum address')
     try { inspectionAddress(scope) } catch { throw new ReleasePolicyError('Invalid non-KG curriculum address') }
-  } else if (mode === 'inspect-all') {
-    if (scope || rest.length) throw new ReleasePolicyError('inspect-all takes no scope')
+  } else if (mode === 'inspect-all' || mode === 'bootstrap-audit') {
+    if (scope || rest.length) throw new ReleasePolicyError(mode+' takes no scope')
   } else if (!['inspect','apply'].includes(mode) || !scope || !isDelegatedScope(scope) || rest.length)
-    throw new ReleasePolicyError('Use inventory, inspect-address <address>, inspect-all, inspect <registered scope>, or apply <registered scope>')
+    throw new ReleasePolicyError('Use inventory, inspect-address <address>, inspect-all, bootstrap-audit, inspect <registered scope>, or apply <registered scope>')
   await verifyMaintainers()
   const apply = mode === 'apply'
+  const bootstrapAudit=mode==='bootstrap-audit'
   const target = expectedTarget()
   const uri = required('MONGODB_URI')
   const actual = mongoReleaseTarget(uri)
@@ -91,13 +92,32 @@ async function main() {
     throw new ReleasePolicyError('Release credentials point at the wrong database')
   const reviewedSnapshot = process.env.TALKORA_REVIEWED_SNAPSHOT ?? ''
   const evidence = process.env.TALKORA_RELEASE_EVIDENCE ?? ''
-  if (apply && (process.env.TALKORA_RELEASE_WRITE_ENABLED !== 'true' || !validSnapshot(reviewedSnapshot) ||
+  if ((apply||bootstrapAudit) && (process.env.TALKORA_RELEASE_WRITE_ENABLED !== 'true' || (apply&&!validSnapshot(reviewedSnapshot)) ||
       !/^https:\/\/github\.com\/therealsaad\/talkor\/(?:issues|pull)\/[1-9][0-9]*$/.test(evidence)))
     throw new ReleasePolicyError('Protected write authorization, exact reviewed snapshot, and review evidence are required')
   await attest(target)
   await mongoose.connect(uri, {autoCreate:false,autoIndex:false,serverSelectionTimeoutMS:10000})
   try {
     if (mongoose.connection.name !== target.database) throw new ReleasePolicyError('Effective database mismatch')
+    if(bootstrapAudit){
+      // Only a protected, attested production invocation may install the single
+      // audit namespace. Refuse an empty or wrong-schema DB, even if configured.
+      const db=mongoose.connection.db!
+      for(const name of ['curriculumclasses','levels','lessons']){
+        if(!(await db.listCollections({name},{nameOnly:true}).hasNext()))
+          throw new ReleasePolicyError('Existing curriculum database required for audit installation')
+      }
+      const name='curriculumreleaseaudits'
+      if(!(await db.listCollections({name},{nameOnly:true}).hasNext())){
+        try{await db.createCollection(name)}catch(error){
+          if((error as {code?:number}).code!==48)throw error
+        }
+      }
+      if(!(await db.listCollections({name},{nameOnly:true}).hasNext()))
+        throw new ReleasePolicyError('Audit collection installation failed')
+      console.log(JSON.stringify({mode:'bootstrap-audit',installed:true,target:{database:target.database,commit:target.commit,verified:true},studentWrites:false}))
+      return
+    }
     if (addressInspection) {
       const rows = await inspectReleaseAddresses(mode === 'inspect-address' ? scope : undefined)
       console.log(JSON.stringify({mode, target:{database:target.database,commit:target.commit,verified:true},
@@ -139,4 +159,5 @@ if (require.main === module) main().catch((error: unknown) => {
     'Delegated release failed. Check package integrity, database access and transaction/postflight output.')
   process.exitCode=1
 })
+
 

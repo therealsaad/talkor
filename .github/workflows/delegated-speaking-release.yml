@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Inventory, read-only address/scope inspection, or explicitly reviewed apply
+        description: Inventory, read-only inspection, audited infrastructure bootstrap, or explicitly reviewed apply
         type: choice
         required: true
-        options: [inventory, inspect-address, inspect-all, inspect, apply]
+        options: [inventory, inspect-address, inspect-all, bootstrap-audit, inspect, apply]
       scope:
         description: Registered, release-specific adapter
         type: choice
@@ -67,7 +67,7 @@ jobs:
     timeout-minutes: 20
     # Configure both environments before enabling this workflow. Production requires
     # independent maintainer review, main-only deployment, and a scoped write credential.
-    environment: ${{ inputs.mode == 'apply' && 'talkora-release-production' || 'talkora-release-inspect' }}
+    environment: ${{ (inputs.mode == 'apply' || inputs.mode == 'bootstrap-audit') && 'talkora-release-production' || 'talkora-release-inspect' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,6 +96,10 @@ jobs:
           TALKORA_RELEASE_WRITE_ENABLED: ${{ secrets.RELEASE_WRITE_ENABLED }}
           TALKORA_RELEASE_API_ORIGIN: ${{ vars.RELEASE_API_ORIGIN }}
           TALKORA_RELEASE_CLUSTER_HOST: ${{ vars.RELEASE_CLUSTER_HOST }}
+          # Defaults to talkor. The legacy live test DB requires explicit matching
+          # authorization in the protected environment AND deployed backend.
+          TALKORA_RELEASE_DATABASE: ${{ vars.RELEASE_DATABASE }}
+          TALKORA_RELEASE_ALLOW_LEGACY_LIVE_DB: ${{ vars.RELEASE_ALLOW_LEGACY_LIVE_DB }}
           TALKORA_RELEASE_SERVICE_ID: ${{ vars.RELEASE_SERVICE_ID }}
           TALKORA_RELEASE_ENVIRONMENT_ID: ${{ vars.RELEASE_ENVIRONMENT_ID }}
           TALKORA_RELEASE_MAINTAINERS: ${{ vars.RELEASE_MAINTAINERS }}
@@ -112,9 +116,10 @@ jobs:
             node dist/scripts/delegated-speaking-release.js inventory
           elif [ "$RELEASE_MODE" = inspect-address ]; then
             node dist/scripts/delegated-speaking-release.js inspect-address "$RELEASE_ADDRESS"
-          elif [ "$RELEASE_MODE" = inspect-all ]; then
-            node dist/scripts/delegated-speaking-release.js inspect-all
+          elif [ "$RELEASE_MODE" = inspect-all ] || [ "$RELEASE_MODE" = bootstrap-audit ]; then
+            node dist/scripts/delegated-speaking-release.js "$RELEASE_MODE"
           else
             node dist/scripts/delegated-speaking-release.js "$RELEASE_MODE" "$RELEASE_SCOPE"
           fi
+
 

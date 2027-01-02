@@ -38,13 +38,14 @@ export function evaluateAddressReadiness(address: string, facts: AddressFacts) {
   const unit = spokenTeachingRegistry.getUnit('spoken-v2-' + address)
   const rehearsalSteps = draftPracticeUnit(address).length
   const blockers: string[] = []
+  const qualityWarnings:string[]=[]
   if (facts.classes !== 1) blockers.push(facts.classes === 0 ? 'MISSING_CLASS' : 'DUPLICATE_CLASS')
   if (facts.classes === 1 && facts.levels !== 1) blockers.push(facts.levels === 0 ? 'MISSING_LEVEL' : 'DUPLICATE_LEVEL')
   if (!facts.lessons && facts.levels === 1) blockers.push('NO_LESSON_ROWS')
   if (facts.placeholders) blockers.push('PLACEHOLDER_CONTENT_PRESENT')
   if (facts.duplicateLessonOrders) blockers.push('LESSON_ORDER_REQUIRES_REVIEW')
   if (facts.incompleteScan) blockers.push('INSPECTION_LIMIT_EXCEEDED')
-  if (address==='g05-l02'&&!clinicRuntimeCertification()) blockers.push('CLASSROOM_RELEASE_EVIDENCE_PENDING')
+  if (address==='g05-l02'&&!clinicRuntimeCertification()) qualityWarnings.push('CLASSROOM_RELEASE_EVIDENCE_PENDING')
   if (address==='g05-l03'&&!shoppingRuntimeCertification()) blockers.push('CLASSROOM_RELEASE_EVIDENCE_PENDING')
   if (!row.delegatedScope) blockers.push(specialized.has(address)
     ? 'SPECIALIZED_RELEASE_ADAPTER_REQUIRED' : 'TRANSACTIONAL_RELEASE_ADAPTER_REQUIRED')
@@ -58,7 +59,7 @@ export function evaluateAddressReadiness(address: string, facts: AddressFacts) {
     rehearsalSteps, registeredTeachingSteps: unit?.prompts.length ?? 0,
     facts, databasePublishedFlag: facts.classes === 1 && facts.levels === 1 &&
       facts.classroomStatus === 'active' && facts.levelStatus === 'active' && facts.availability === 'PUBLISHED',
-    blockers,
+    blockers,qualityWarnings,
     nextAction: row.delegatedScope ? 'INSPECT_EXACT_REGISTERED_SCOPE' : 'REVIEW_AND_REGISTER_RELEASE_PACKAGE',
     studentReleaseCertified: false as const, canApplyFromAddressInspection: false as const,
     note: 'Database flags, active lessons and rehearsals are not release certification. Verify the exact adapter, media, school scope, device acceptance and independent review.',
@@ -120,3 +121,4 @@ export async function inspectReleaseAddresses(address?: string) {
   for (let grade=1;grade<=10;grade++) rows.push(...await inspectGrade(grade))
   return rows
 }
+
