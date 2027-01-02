@@ -1,23 +1,24 @@
 import type { LevelDesignConfig } from '../../../types'
 
-/** Distinct, editable theme and pedagogy for g03-l02. Authoring is NOT publishing. */
+/** Authored learning design for g03-l02; student access still requires publication. */
 export const config = {
   "id": "g03-l02",
   "grade": 3,
   "level": 2,
   "gradeLabel": "Class 3",
-  "title": "My Daily Routine",
+  "title": "My Family and Home",
   "editorialStatus": "draft",
   "studentPlayable": false,
-  "description": "My Daily Routine — a distinct treasure cove adventure for Class 3 learners.",
+  "description": "A beginner speaking unit about family relationships and familiar parts of an imaginary home.",
   "syllabus": {
     "objectives": [
-      "Understand, practise, and communicate confidently about my daily routine."
+      "Recognise and speak family-member and familiar-home vocabulary.",
+      "Use five simple sentence patterns to talk about family and rooms.",
+      "Take part in a short, privacy-safe role-play about an imaginary home."
     ],
     "skills": [
       "listening",
-      "speaking",
-      "reading"
+      "speaking"
     ],
     "boardReviewRequired": true,
     "sourceBook": null,
@@ -25,22 +26,22 @@ export const config = {
     "syllabusVerified": false
   },
   "experience": {
-    "themeId": "class-03-02-my-daily-routine",
-    "world": "Treasure Cove",
-    "sceneDescription": "floating islands and treasure lanterns",
-    "layout": "dialogue-stage",
+    "themeId": "class-03-02-my-family-and-home",
+    "world": "Our Classroom",
+    "sceneDescription": "the shared Talkora classroom, with Miss Julie introducing family and room pictograms",
+    "layout": "immersive-scene",
     "palette": {
-      "background": "#d4fcc2",
-      "backgroundDeep": "#96e691",
-      "primary": "#468f25",
-      "secondary": "#5398b8",
-      "accent": "#36f5a7",
+      "background": "#d8f1ef",
+      "backgroundDeep": "#8bd0d1",
+      "primary": "#167d83",
+      "secondary": "#e6a84b",
+      "accent": "#f0d47a",
       "ink": "#183246",
       "surface": "#ffffff"
     },
-    "motif": "compass",
-    "animationMood": "bounce",
-    "musicMood": "soft-piano",
+    "motif": "home",
+    "animationMood": "gentle-classroom",
+    "musicMood": "none-during-speaking",
     "useReducedMotionFallback": true,
     "minTouchTargetPx": 48
   },

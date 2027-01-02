@@ -46,7 +46,15 @@ test('missing feedback cannot be acknowledged, and mystery answers are hidden', 
   const accessible = route.slice(route.indexOf("router.post('/accessible-turn'"))
   assert.ok(accessible.indexOf('await azure(evaluation.feedbackMessage') < accessible.indexOf('describingPeoplePractice.receipt'))
   assert.doesNotMatch(accessible, /await azure[^\n]+\.catch/)
-  assert.match(route, /!isDescribingPeopleAnswerHidden\(session\) && hintLevel > 0/)
+  assert.match(route, /const text = class5PracticeStep\(session, 0\)/)
+  assert.match(route, /initial.topic !== topics\[0\]/)
+  assert.equal((route.match(/if \(stage < CLASS5_ASSESSMENT_STAGE\)/g) ?? []).length, 2)
+  const practice = route.slice(route.indexOf('async function evaluateClass5Practice'), route.indexOf('export function createDescribingPeopleRouter'))
+  assert.match(practice, /advance: false/)
+  assert.doesNotMatch(practice, /describingPeoplePractice.receipt/)
+  assert.ok(result.indexOf('await playBase64Audio') < result.indexOf('setStage(res.stage)'))
+  assert.doesNotMatch(dock, /Auto Mic ON|Use the hint below/)
+  assert.match(dock, /stage === 2 && !isAssessment && hintLevel >= 1/)
 })
 test('all five Class 5 scene landscapes are distinct and versioned', () => {
   const curriculum = JSON.parse(fs.readFileSync(path.join(client, '../backend/src/curriculum/spoken-v2/describing-people.json'), 'utf8'))
@@ -61,4 +69,17 @@ test('all five Class 5 scene landscapes are distinct and versioned', () => {
     assert.equal(buffer.toString('ascii', 8, 12), 'WEBP')
     assert.ok(buffer.length <= 400 * 1024, asset)
   }
+})
+
+test('the first demonstration animates the original Kabir character only during narration, with a reduced-motion still', () => {
+  assert.match(classroom, /demonstrating=\{playingTeacher\}/)
+  assert.match(scene, /demonstrating && session.order === 1 && stage === 0 && cid === 'kabir'/)
+  assert.match(scene, /prefers-reduced-motion: no-preference/)
+  assert.match(scene, /onError=\{\(\) => setActionFailed\(true\)\}/)
+  const file = '/lessons/class-05/level-01/kabir-offers-books.gif'
+  const manifest = JSON.parse(read('assets.json'))
+  assert.ok(manifest.animations.includes(file))
+  const bytes = fs.readFileSync(path.join(client, 'public', file))
+  assert.equal(bytes.toString('ascii',0,6), 'GIF89a')
+  assert.ok(bytes.length <= 256 * 1024)
 })

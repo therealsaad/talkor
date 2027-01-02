@@ -20,8 +20,10 @@ export const STAFF_PREVIEW_LEVELS: readonly StaffPreviewLevel[] = [
   { grade: 2, level: 3, title: 'Toys and Play', description: 'Talk about favourite toys and describe how you play.', href: '/school/spoken-v2/story/spoken-v2-g02-l03' },
   { grade: 4, level: 1, title: 'Likes and Dislikes', description: 'Open the Class 4 introduction and Miss Julie teaching preview.', href: '/school/spoken-v2/story/spoken-v2-g04-l01' },
   { grade: 4, level: 2, title: 'Market and Money', description: 'Practise shopping for vegetables. Staff preview with a market introduction.', href: '/school/spoken-v2/story/spoken-v2-g04-l02' },
+  { grade: 5, level: 1, title: 'Describing People', description: 'Preview the Class 5 Friendship Campus classroom and speaking practice.', href: '/school/spoken-v2/story/spoken-v2-g05-l01' },
   { grade: 6, level: 2, title: 'Giving Directions', description: 'Guide Miss Julie from school to the post office.', href: '/school/spoken-v2/story/spoken-v2-g06-l02' },
   { grade: 5, level: 2, title: 'Health and the Doctor', description: 'Visit the Wellness Clinic with Dr. Arjun and Nurse Kavya for 16 CEFR A2 speaking sessions.', href: '/school/spoken-v2/story/spoken-v2-g05-l02' },
+  { grade: 5, level: 3, title: 'Shopping and Bargaining', description: 'Explore Bazaar Square with multi-turn shopkeeper role-play across 16 CEFR A2 sessions.', href: '/school/spoken-v2/story/spoken-v2-g05-l03' },
   { grade: 6, level: 1, title: 'Story Retelling', description: 'Retell a river adventure with Miss Julie. Introduction pending.', href: '/school/spoken-v2/story/spoken-v2-g06-l01' },
 ]
 

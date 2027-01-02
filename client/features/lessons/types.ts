@@ -6,7 +6,7 @@ export interface LevelDesignConfig {
  id:string; grade:number; level:number; gradeLabel:string; title:string; roadmapTitle?:string; editorialStatus:EditorialStatus; studentPlayable:boolean; description:string
  syllabus:{objectives:string[];skills:string[];boardReviewRequired:boolean;sourceBook:string|null;sourcePages:number[];syllabusVerified:boolean}
  experience:{themeId:string;world:string;sceneDescription:string;layout:string;palette:{background:string;backgroundDeep:string;primary:string;secondary:string;accent:string;ink:string;surface:string};motif:string;animationMood:string;musicMood:string;useReducedMotionFallback:boolean;minTouchTargetPx:number}
- learningPolicy:{voiceFirst:boolean;invisibleAdaptive:boolean;autoResume:boolean;introRequired:boolean;introMustComplete:boolean;speechLanguage:string;beginnerHindiSupport:boolean;spontaneousFeedbackTTS:string;staticAudioStrategy:string;sendMicrophoneAudioToBackend:boolean;homeworkRequired:boolean}
+ learningPolicy:{voiceFirst:boolean;invisibleAdaptive:boolean;autoResume:boolean;introRequired:boolean;introMustComplete:boolean;speechLanguage:string;beginnerHindiSupport:boolean;marathiSupport?:{language:'mr-IN';level:'medium';trigger:'when-stuck'};spontaneousFeedbackTTS:string;staticAudioStrategy:string;sendMicrophoneAudioToBackend:boolean;homeworkRequired:boolean}
  staffOnlyPreview:boolean
  studentReleaseGate?: 'kg-level6-principal-approval'
 }

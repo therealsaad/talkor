@@ -148,7 +148,7 @@ export function observeGentlePoemFinale(input: {
   // browser. Clip-internal whitespace is collapsed before joining. Never
   // re-segment arbitrary text based on a keyword search across the full poem.
   const sections = input.transcript.split('\n')
-  if (sections.length !== 5 || input.transcript.length > 1200) return false
+  if (sections.length !== 5 || input.transcript.length > 1220) return false
   return sections.every((raw, i) => {
     const said = normalizeFirstDayPoemRecognition(raw).trim()
     const tokens = said.split(/\s+/).filter(Boolean)

@@ -12,6 +12,7 @@ import { verifyToken } from '../utils/jwt'
 import { ApiError } from '../utils/ApiError'
 import { capacityInt } from '../providers/voice/azure-capacity'
 import { logger } from '../utils/logger'
+import {errorCategory} from '../utils/error-category'
 import { CurriculumAccessService } from './curriculum-access.service'
 import { universalVoiceTransport, matchesVoiceTransport } from './universal-voice-policy'
 import { acceptedVoiceTimingId, recordVoiceTiming } from './voice-latency-context'
@@ -20,7 +21,7 @@ import {guidedRecognitionReceipts} from './guided-recognition-receipts'
 import {coloursStudentAccess,requireColoursStep} from './colours-guided-progress'
 import {GuidedTurnAdmission} from './guided-turn-admission'
 import {authorizeReviewVoice,reviewRealtimeEnabled,type ReviewLocale} from './review-voice-transport'
-import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed } from './realtime-stt-protocol'
+import { finalTranscript, sarvamRealtimeUrl, validPcmFrame, MIN_PCM_BYTES, realtimeActivityAllowed, guidedRealtimeReleaseAllowed, realtimeSttReleaseAllowed, canonicalDetectedLanguage, configuredAutoLanguage } from './realtime-stt-protocol'
 
 // Only this private adapter depends on ws. Keep the API subscription key on Node.
 interface Peer {
@@ -54,12 +55,13 @@ const MAX_CONNECTIONS = process.env.TALKORA_VOICE_CAPACITY_ENABLED === 'true'
 // Guided websocket connections are bounded separately from legacy voice and HTTP turns.
 const guidedSocketAdmission=new GuidedTurnAdmission(capacityInt('TALKORA_GUIDED_REALTIME_MAX_ACTIVE',8,1,32),capacityInt('TALKORA_GUIDED_REALTIME_MAX_PER_SCHOOL',4,1,32))
 function enabled() {
-  return process.env.TALKORA_REALTIME_STT_ENABLED === 'true' && env.speechProvider === 'sarvam' &&
-    Boolean(env.sarvamApiKey.trim()) && env.sarvamSttModel === 'saaras:v4'
+  return process.env.TALKORA_REALTIME_STT_ENABLED === 'true' && realtimeSttReleaseAllowed(env.isProd) &&
+    env.speechProvider === 'sarvam' && Boolean(env.sarvamApiKey.trim()) && env.sarvamSttModel === 'saaras:v4'
 }
 
 export function guidedRealtimeEnabled(unit:GuidedUnit='hello'){
- return enabled()&&!env.isProd&&process.env.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'&&
+ return enabled()&&guidedRealtimeReleaseAllowed(env.isProd)&&
+  process.env.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'&&
   (unit==='hello'||unit==='colours'&&process.env.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED==='true')
 }
 
@@ -98,7 +100,9 @@ async function authorize(ticket: TicketScope) {
   if (!realtimeActivityAllowed(access.studentGrade, access.activity.activityKey, process.env.TALKORA_CLASS1_REALTIME_STT_ENABLED === 'true') &&
       !matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access)))
     throw ApiError.forbidden()
-  return {session,guidedScope:null,schoolId:p.schoolId,autoLanguage:matchesVoiceTransport(session.metadata?.voiceTransport, universalVoiceTransport(access))}
+  const autoLanguage=matchesVoiceTransport(session.metadata?.voiceTransport,universalVoiceTransport(access))||
+    configuredAutoLanguage(env.sarvamSttLanguage)
+  return {session,guidedScope:null,schoolId:p.schoolId,autoLanguage}
 }
 
 export async function issueRealtimeSttTicket(studentId: string, sessionId: string, token: string, correlation?: string) {
@@ -153,7 +157,20 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
   const started = Date.now()
   let endedAt = 0
   let timer: ReturnType<typeof setTimeout>
-  const close = (failure = false) => {
+  let upstreamSessionEnded = false
+  let upstreamEndSent = false
+  let finalHandled = false
+  let finalizing = false
+  let pendingFinal: ReturnType<typeof finalTranscript> = null
+  let sessionAudioMs: number | undefined
+
+  const armTimeout=(ms:number)=>{clearTimeout(timer);timer=setTimeout(()=>{
+    logger.warn('Realtime STT stage timed out',{stage:state,sessionEnded:upstreamSessionEnded,finalReceived:!!pendingFinal})
+    close(true)
+  },ms)}
+  // Browser cancellation is immediate. Normal completion only closes the
+  // provider socket after the documented Sarvam session.end event.
+  const close = (failure = false,upstreamComplete = false) => {
     if (state === 'closed') return
     state = 'closed'
     clearTimeout(timer)
@@ -161,8 +178,13 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
     socketAbort.abort();releaseProvider?.();releaseProvider=undefined;releaseSocket?.();releaseSocket=undefined
     releaseGuided?.();releaseGuided=undefined
     if (upstream) {
-      if (upstream.readyState === OPEN) { send(upstream, { event: 'end' }); upstream.close(1000) }
-      else upstream.terminate()
+      if (upstream.readyState === OPEN) {
+        if(!upstreamComplete&&!upstreamSessionEnded&&!upstreamEndSent){
+          send(upstream, { event: 'end' })
+          upstreamEndSent=true
+        }
+        upstream.close(1000)
+      } else upstream.terminate()
     }
     if (failure) send(peer, { type: 'unavailable' })
     if (peer.readyState === OPEN) peer.close(failure ? 1011 : 1000)
@@ -178,8 +200,7 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
       try { key = JSON.parse(data.toString()).ticket } catch { close(true); return }
       if (typeof key !== 'string' || !/^[a-f0-9]{48}$/.test(key)) { close(true); return }
       state = 'opening'
-      clearTimeout(timer)
-      timer = setTimeout(() => close(true), 22_000)
+      armTimeout(22_000)
       const claim=async()=>{
         if(distributedHandoffsEnabled())return (await takeHandoff<Ticket>('realtime-ticket',key))??undefined
         const selected=tickets.get(key);tickets.delete(key);return selected
@@ -209,71 +230,135 @@ function bindPeer(peer: Peer,connectUpstream:UpstreamFactory) {
         upstream = connectUpstream(sarvamRealtimeUrl(multilingual?'auto':env.sarvamSttLanguage.trim(), multilingual?'codemix':env.sarvamSttMode.trim()), {
           headers: { 'Api-Subscription-Key': env.sarvamApiKey }, maxPayload: 32_768, handshakeTimeout: 5_000,
         })
-        // A provider may close immediately after its final frame. Do not erase
-        // an already received guided final while Mongo rechecks its consent.
-        upstream.on('error', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(true)})
-        upstream.on('close', () => {if(!((claimed.guidedPrompt||claimed.reviewPrompt)&&state==='saving'))close(state !== 'closed')})
-        upstream.on('message', (raw, isBinary) => {
-          if (state === 'closed') return
-          if (isBinary) { close(true); return }
-          let event: { event?: unknown; text?: unknown; language?: unknown }
-          try { event = JSON.parse(raw.toString()) } catch { close(true); return }
-          if (!event || typeof event !== 'object') { close(true); return }
-          if (event.event === 'error') { close(true); return }
-          if (event.event === 'session.begin' && state === 'opening') {
-            send(upstream!, { event: 'speech_start' })
-            state = 'listening'
-            send(peer, { type: 'ready' })
-          } else if (event.event === 'transcript.partial' && state === 'listening') {
-            // No learner transcript is logged or persisted until the final.
-            if (!claimed.guidedPrompt && typeof event.text === 'string' && !claimed.reviewPrompt && event.text.length <= 500)
-              send(peer, { type: 'partial', text: event.text })
-          } else if (event.event === 'transcript.final' && state === 'finishing') {
-            const final = finalTranscript(event)
-            if (!final) { close(true); return }
-            state = 'saving'
-            void authorize(claimed).then(async ({session,guidedScope}) => {
-              if (state !== 'saving') return
-              if(guidedScope){
-                const receipt=await guidedRecognitionReceipts.issue(guidedScope,final)
-                if(!receipt){close(true);return}
-                logger.info('Guided realtime STT completed',{unit:claimed.reviewPrompt?'review':claimed.guidedUnit??'hello',durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,audioMs:bytes/32})
-                recordVoiceTiming(claimed.timingId,'sarvamRealtime',{durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,success:true})
-                send(peer,{type:'final',recognitionReceipt:receipt})
-                close();return
-              }
+        const completeFinal=()=>{
+          if(state!=='saving'||!upstreamSessionEnded||!pendingFinal||finalizing)return
+          finalizing=true
+          const final=pendingFinal
+          // Re-authorize only after both provider terminal events are received.
+          // This prevents a late final or provider close from writing partial state.
+          armTimeout(15_000)
+          void authorize(claimed).then(async authorizedFinal=>{
+            if(state!=='saving')return
+            let finalMessage:object
+            if(authorizedFinal.guidedScope){
+              const receipt=await guidedRecognitionReceipts.issue(authorizedFinal.guidedScope,final)
+              if(!receipt){close(true);return}
+              finalMessage={type:'final',recognitionReceipt:receipt}
+            }else{
+              const session=authorizedFinal.session
               if(!session){close(true);return}
-              const saved = await VoiceSession.updateOne({ _id: session._id, studentId: claimed.studentId, status: 'active', ...(('autoLanguage' in authorized&&authorized.autoLanguage)?{'metadata.recognizedTranscript':{$exists:false}}:{}) },
-                { $set: { 'metadata.recognizedTranscript': final.transcript, 'metadata.recognitionProvider': 'sarvam',
-                  'metadata.recognitionLanguage': final.languageCode || 'en-IN' } })
-              if (state !== 'saving') return
-              if (!saved.matchedCount) { close(true); return }
-              logger.info('Sarvam realtime STT completed', { durationMs: Date.now() - started,
-                finalizationMs: Date.now() - endedAt, audioMs: bytes / 32 })
-              recordVoiceTiming(claimed.timingId, 'sarvamRealtime', { durationMs: Date.now() - started, finalizationMs: Date.now() - endedAt, success: true })
-              send(peer, { type: 'final', ...final })
-              close()
-            }).catch(() => close(true))
+              const autoLanguage='autoLanguage' in authorizedFinal&&authorizedFinal.autoLanguage===true
+              const recognitionLanguage=canonicalDetectedLanguage(final.languageCode,autoLanguage,env.sarvamSttLanguage)
+              const recognitionSet:Record<string,unknown>={
+                'metadata.recognizedTranscript':final.transcript,
+                'metadata.recognitionProvider':'sarvam',
+                ...(autoLanguage?{'metadata.recognitionAutoLanguage':true}:{}),
+                // Fixed-language lessons retain their configured locale.
+                // Auto-language sessions preserve "unknown" rather than claiming English.
+                ...(recognitionLanguage?{'metadata.recognitionLanguage':recognitionLanguage}:{})
+              }
+              const saved=await VoiceSession.updateOne({
+                _id:session._id,studentId:claimed.studentId,status:'active',
+                ...(autoLanguage?{'metadata.recognizedTranscript':{$exists:false}}:{})
+              },{
+                $set:recognitionSet,
+                ...(!autoLanguage?{$unset:{'metadata.recognitionAutoLanguage':1}}:{}),
+                ...(autoLanguage&&!recognitionLanguage?{$unset:{'metadata.recognitionLanguage':1}}:{})
+              })
+              if(state!=='saving')return
+              if(!saved.matchedCount){close(true);return}
+              finalMessage={type:'final',transcript:final.transcript,...(recognitionLanguage?{languageCode:recognitionLanguage}:{})}
+            }
+            if(state!=='saving')return
+            logger.info('Sarvam realtime STT completed',{
+              unit:claimed.reviewPrompt?'review':claimed.guidedUnit??'session',
+              durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,
+              audioMs:sessionAudioMs??bytes/32
+            })
+            recordVoiceTiming(claimed.timingId,'sarvamRealtime',{
+              durationMs:Date.now()-started,finalizationMs:Date.now()-endedAt,
+              success:true,audioMs:sessionAudioMs??bytes/32
+            })
+            send(peer,finalMessage)
+            close(false,true)
+          }).catch(error=>{
+            logger.warn('Realtime STT finalization failed',{errorCategory:errorCategory(error),sessionEnded:upstreamSessionEnded})
+            close(true)
+          })
+        }
+        upstream.on('error',()=>{
+          if(state==='closed')return
+          if(upstreamSessionEnded&&(state==='finishing'||state==='saving'))return
+          close(true)
+        })
+        upstream.on('close',()=>{
+          if(state==='closed')return
+          // Some Sarvam servers close immediately after session.end. Give a
+          // final event and the authorization write a short bounded window.
+          if(upstreamSessionEnded&&(state==='finishing'||state==='saving'))return
+          close(true)
+        })
+        upstream.on('message',(raw,isBinary)=>{
+          if(state==='closed')return
+          if(isBinary){close(true);return}
+          let event:{event?:unknown;text?:unknown;language?:unknown;audio_duration_s?:unknown}
+          try{event=JSON.parse(raw.toString())}catch{close(true);return}
+          if(!event||typeof event!=='object'){close(true);return}
+          if(event.event==='error'){close(true);return}
+          if(event.event==='session.begin'&&state==='opening'){
+            send(upstream!,{event:'speech_start'})
+            state='listening'
+            send(peer,{type:'ready'})
+          }else if(event.event==='transcript.partial'&&state==='listening'){
+            // No learner transcript is logged or persisted until the final.
+            if(!claimed.guidedPrompt&&typeof event.text==='string'&&!claimed.reviewPrompt&&event.text.length<=500)
+              send(peer,{type:'partial',text:event.text})
+          }else if(event.event==='transcript.final'&&state==='finishing'){
+            if(finalHandled){close(true);return}
+            pendingFinal=finalTranscript(event)
+            if(!pendingFinal){close(true);return}
+            finalHandled=true
+            state='saving'
+            armTimeout(10_000)
+            // Saaras v4 manual mode has two distinct boundaries:
+            // speech_end finalizes this utterance; end finishes the session.
+            // Drain session.end only after asking the provider to end.
+            if(!upstream||upstream.readyState!==OPEN){close(true);return}
+            // Set the guard before send(): test peers may synchronously emit
+            // session.end from send(), while real WebSocket peers are async.
+            upstreamEndSent=true
+            send(upstream,{event:'end'})
+            completeFinal()
+          }else if(event.event==='session.end'&&(state==='finishing'||state==='saving')){
+            // Saaras v4 must first return transcript.final; Node then sends end
+            // and only then accepts session.end. Any other order is incomplete.
+            if(state!=='saving'||!upstreamEndSent||!pendingFinal){close(true);return}
+            if(upstreamSessionEnded)return
+            upstreamSessionEnded=true
+            if(typeof event.audio_duration_s==='number'&&Number.isFinite(event.audio_duration_s)&&
+               event.audio_duration_s>=0&&event.audio_duration_s<=10){
+              sessionAudioMs=Math.round(event.audio_duration_s*1000)
+            }
+            armTimeout(10_000)
+            completeFinal()
           }
         })
-      }).catch(() => close(true))
+      }).catch(()=>close(true))
       return
     }
-    if (state !== 'listening' || !upstream || upstream.readyState !== OPEN) { close(true); return }
-    if (binary) {
-      if (!validPcmFrame(data.length, bytes) || upstream.bufferedAmount > 64_000) { close(true); return }
-      bytes += data.length
-      send(upstream, { event: 'audio_input', audio: data.toString('base64') })
-    } else if (data.toString() === 'finish' && bytes >= MIN_PCM_BYTES) {
-      state = 'finishing'
-      endedAt = Date.now()
-      clearTimeout(timer)
-      timer = setTimeout(() => close(true), 5_000)
-      send(upstream, { event: 'speech_end' })
-    } else { close(true) }
+    if(state!=='listening'||!upstream||upstream.readyState!==OPEN){close(true);return}
+    if(binary){
+      if(!validPcmFrame(data.length,bytes)||upstream.bufferedAmount>64_000){close(true);return}
+      bytes+=data.length
+      send(upstream,{event:'audio_input',audio:data.toString('base64')})
+    }else if(data.toString()==='finish'&&bytes>=MIN_PCM_BYTES){
+      state='finishing'
+      endedAt=Date.now()
+      armTimeout(5_000)
+      send(upstream,{event:'speech_end'})
+    }else close(true)
   })
 }
-
 /** The ticket endpoint uses the existing authenticated per-student rate limits.
  * Browser socket upgrades also require an allowed origin and a single-use ticket.
  * Single Node process pilot only: keep the issuer and upgrade on the same instance. */

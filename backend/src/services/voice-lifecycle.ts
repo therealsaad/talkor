@@ -44,6 +44,23 @@ export function validateVoiceRelease(config: NodeJS.ProcessEnv = process.env) {
     if (config.TALKORA_SHARED_BRAIN_ENABLED !== 'true' || config.TALKORA_REALTIME_STT_ENABLED !== 'true') issues.push('universal voice requires shared brain and realtime STT')
     if ([...voice,...brain].some(key => !canonical.test(key)) || voice.some(key => !brain.includes(key))) issues.push('universal voice requires exact reviewed level allowlists')
   }
+  const guidedRealtimeRequested=config.TALKORA_GUIDED_REALTIME_STT_ENABLED==='true'||
+    config.TALKORA_COLOURS_GUIDED_REALTIME_STT_ENABLED==='true'
+  const realtimeRequested=config.TALKORA_REALTIME_STT_ENABLED==='true'||guidedRealtimeRequested
+  if(config.TALKORA_REVIEW_REALTIME_STT_ENABLED==='true'){
+    if(config.TALKORA_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_REALTIME_STT_ENABLED')
+    if(config.TALKORA_REVIEW_VOICE_RUNTIME_ENABLED!=='true')issues.push('TALKORA_REVIEW_VOICE_RUNTIME_ENABLED')
+  }
+  if(realtimeRequested){
+    if(config.TALKORA_REALTIME_STT_PRODUCTION_APPROVED!=='YES')issues.push('TALKORA_REALTIME_STT_PRODUCTION_APPROVED')
+    if(config.TALKORA_VOICE_CAPACITY_ENABLED!=='true')issues.push('TALKORA_VOICE_CAPACITY_ENABLED')
+    if(config.TALKORA_EXPECTED_BACKEND_REPLICAS!=='1')issues.push('TALKORA_EXPECTED_BACKEND_REPLICAS=1 (realtime ticket/session affinity)')
+  }
+  if(guidedRealtimeRequested){
+    if(config.TALKORA_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_REALTIME_STT_ENABLED')
+    if(config.TALKORA_GUIDED_REALTIME_STT_ENABLED!=='true')issues.push('TALKORA_GUIDED_REALTIME_STT_ENABLED')
+    if(config.TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED!=='YES')issues.push('TALKORA_GUIDED_REALTIME_PRODUCTION_APPROVED')
+  }
   if (issues.length) throw new Error('Voice release configuration invalid: ' + issues.join(', '))
   capacityInt('TALKORA_SARVAM_REST_MAX_ACTIVE',4,1,32)
   capacityInt('TALKORA_SARVAM_REST_MAX_QUEUED',4,0,32)

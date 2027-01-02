@@ -32,6 +32,8 @@ import { hasCompletedDescribingPeople, publishedDescribingPeopleForStudent, DESC
 import { DESCRIBING_PEOPLE_LEVEL_ID } from '../curriculum/spoken-v2/describing-people'
 import { hasCompletedHealthDoctor, isHealthDoctorPublishedInDb, publishedHealthDoctorForStudent, HEALTH_DOCTOR_TOTAL_SESSIONS } from './health-doctor-practice'
 import { HEALTH_DOCTOR_LEVEL_ID } from '../curriculum/spoken-v2/health-and-doctor'
+import { hasCompletedShoppingBargaining, isShoppingBargainingPublishedInDb, publishedShoppingBargainingForStudent, SHOPPING_BARGAINING_TOTAL_SESSIONS } from './shopping-bargaining-practice'
+import { SHOPPING_BARGAINING_LEVEL_ID } from '../curriculum/spoken-v2/shopping-and-bargaining'
 import { likesId, likesPrompts } from '../curriculum/spoken-v2/likes'
 import { publishedHelloForStudent,helloPracticeState,HELLO_EXPERIENCE } from './spoken-v2-release'
 import greetingsTurns from '../curriculum/spoken-v2/greetings-turns.json'
@@ -169,6 +171,8 @@ export const StudentCurriculumService = {
     const describingPeople = student.grade===5 ? await publishedDescribingPeopleForStudent(studentId,String(student.schoolId)) : null
     const healthDoctorPublished = student.grade===5 ? await isHealthDoctorPublishedInDb(curriculumClass._id) : null
     const healthDoctor = student.grade===5 ? await publishedHealthDoctorForStudent(studentId,String(student.schoolId)) : null
+    const shoppingPublished = student.grade===5 ? await isShoppingBargainingPublishedInDb(curriculumClass._id) : null
+    const shoppingBargaining = student.grade===5 ? await publishedShoppingBargainingForStudent(studentId,String(student.schoolId)) : null
     const hello = student.grade===1?await publishedHelloForStudent(studentId):null
     const helloPractice = hello?await helloPracticeState(studentId,hello):null
     const journey=hello?await spokenClass1Journey(studentId,hello,String(student.schoolId)):null
@@ -183,6 +187,7 @@ export const StudentCurriculumService = {
             : !lesson.settings?.spokenV2Release
               || (hello&&String(lesson._id)===String(hello.lessonId))
               || (healthDoctorPublished&&String(lesson._id)===String(healthDoctorPublished.lessonId))
+              || (shoppingPublished&&String(lesson._id)===String(shoppingPublished.lessonId))
         )
 
     /* =====================================================
@@ -435,7 +440,10 @@ export const StudentCurriculumService = {
           const healthDoctorUnit = student.grade === 5 && unit.number === 2 && !!healthDoctorPublished
           const healthDoctorCursor = healthDoctorPublished && progress.healthDoctorPractice?.lessonId?.equals(healthDoctorPublished.lessonId) ? progress.healthDoctorPractice.cursor : 0
           const healthDoctorComplete = healthDoctorPublished ? hasCompletedHealthDoctor(progress, healthDoctorPublished) : false
-          const completionPercent = directionsUnit ? Math.round(directionsCursor*100/directionsEnd) : storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : healthDoctorUnit ? (healthDoctorComplete ? 100 : describingPeopleComplete ? Math.round(healthDoctorCursor*100/HEALTH_DOCTOR_TOTAL_SESSIONS) : 0) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
+          const shoppingUnit = student.grade === 5 && unit.number === 3 && !!shoppingPublished
+          const shoppingCursor = shoppingPublished && progress.shoppingBargainingPractice?.lessonId?.equals(shoppingPublished.lessonId) ? progress.shoppingBargainingPractice.cursor : 0
+          const shoppingComplete = shoppingPublished ? hasCompletedShoppingBargaining(progress, shoppingPublished) : false
+          const completionPercent = directionsUnit ? Math.round(directionsCursor*100/directionsEnd) : storyUnit ? Math.round(storyCursor*100/retellingPrompts.length) : describingPeopleUnit ? (describingPeopleComplete ? 100 : Math.round(describingPeopleCursor*100/DESCRIBING_PEOPLE_TOTAL_SESSIONS)) : healthDoctorUnit ? (healthDoctorComplete ? 100 : describingPeopleComplete ? Math.round(healthDoctorCursor*100/HEALTH_DOCTOR_TOTAL_SESSIONS) : 0) : shoppingUnit ? (shoppingComplete ? 100 : healthDoctorComplete ? Math.round(shoppingCursor*100/SHOPPING_BARGAINING_TOTAL_SESSIONS) : 0) : likesUnit ? Math.round(likesCursor*100/likesPrompts.length) : coloursUnit&&colours?Math.round(colours.cursor*100/colours.total):helloUnit ? journey?.helloComplete?100:Math.round((helloPractice?.practisedSessionIds.length??0)*100/16) :
             student.grade === 2 && classTwoPracticePercent !== null ? classTwoPracticePercent :
             requiredActivities.length >
             0
@@ -480,6 +488,15 @@ export const StudentCurriculumService = {
               : healthDoctorComplete
                 ? 'COMPLETED'
                 : healthDoctor
+                  ? 'CURRENT'
+                  : 'LOCKED'
+          } else if (shoppingUnit) {
+            // Level 3 unlocks ONLY after genuine saved Level 2 completion & Level 3 publication.
+            status = !healthDoctorComplete
+              ? 'LOCKED'
+              : shoppingComplete
+                ? 'COMPLETED'
+                : shoppingBargaining
                   ? 'CURRENT'
                   : 'LOCKED'
           } else if (describingPeople && !describingPeopleUnit) {
@@ -602,7 +619,7 @@ export const StudentCurriculumService = {
 
             ...(directions && (storyUnit || directionsUnit) ? {teachingSaved:storyUnit || directionsCursor===directionsEnd} : {}),
             curriculumVersion:
-              directionsUnit?directionsId:storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:healthDoctorUnit?HEALTH_DOCTOR_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
+              directionsUnit?directionsId:storyUnit?retellingId:describingPeopleUnit?DESCRIBING_PEOPLE_LEVEL_ID:healthDoctorUnit?HEALTH_DOCTOR_LEVEL_ID:shoppingUnit?SHOPPING_BARGAINING_LEVEL_ID:likesUnit?likesId:helloUnit?HELLO_EXPERIENCE:coloursUnit?COLOURS_LEVEL:unit.curriculumVersion,
 
             availability:
               hello&&!helloUnit&&!coloursUnit?'UPCOMING' as const:unit.availability,

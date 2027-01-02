@@ -470,6 +470,7 @@ const ACHIEVEMENTS = [
 
 async function seed() {
   assertDemoSeedTarget(env.mongodbUri, env.nodeEnv)
+  if (!process.argv.includes('--allow-destructive-local-seed')) throw new Error('Legacy demo seed requires --allow-destructive-local-seed on a disposable local fixture')
   await connectDatabase()
 
   logger.info(

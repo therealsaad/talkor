@@ -13,6 +13,7 @@ import universalRehearsal from './spoken-v2-universal-rehearsal.routes'
 import coloursReview from './spoken-v2-colours-review.routes'
 import describingPeople from './spoken-v2-describing-people.routes'
 import healthDoctor from './spoken-v2-health-doctor.routes'
+import shoppingBargaining from './spoken-v2-shopping-bargaining.routes'
 const router=Router()
 router.use(authenticate,requireRole('TEACHER','SCHOOL_ADMIN'),voiceLimiter)
 // Report a closed gate to assigned staff without opening any voice operation.
@@ -35,6 +36,7 @@ router.use((_req,_res,next)=>{
 router.use('/colours',coloursReview)
 router.use('/describing-people',describingPeople)
 router.use('/health-and-doctor',healthDoctor)
+router.use('/shopping-and-bargaining',shoppingBargaining)
 router.use('/universal',universalRehearsal)
 router.use(handlers)
 export default router

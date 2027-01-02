@@ -21,9 +21,12 @@ export async function connectDatabase(options: { autoIndex?: boolean } = {}): Pr
     const expected=process.env.TALKORA_CANONICAL_DB ?? ''
     const host=process.env.TALKORA_CANONICAL_MONGO_HOST ?? ''
     assertCanonicalDatabase(env.mongodbUri, expected, expected, host)
+    // Do not implicitly create indexes or collections on Atlas, even from a developer laptop.
+    const managedAtlas = /^mongodb\+srv:\/\//i.test(env.mongodbUri)
     await mongoose.connect(env.mongodbUri, {
       ...mongoPoolOptions(),
-      autoIndex: options.autoIndex ?? !env.isProd,
+      autoIndex: !managedAtlas && (options.autoIndex ?? !env.isProd),
+      autoCreate: !managedAtlas && !env.isProd,
       serverSelectionTimeoutMS: 10000,
     })
     try { assertCanonicalDatabase(env.mongodbUri, mongoose.connection.name, expected, host) }

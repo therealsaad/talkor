@@ -1,0 +1,576 @@
+{
+  "1": [
+    {
+      "prompt": {
+        "en": "Notice what Kabir does: he carries books for a friend. A person who helps is helpful. Which describing word means ready to help?",
+        "hi": "कबीर दोस्त की किताबें उठाता है। मदद करने वाले को helpful कहते हैं। मदद करने वाले के लिए अंग्रेज़ी शब्द क्या है?",
+        "mr": "कबीर मित्राची पुस्तके उचलतो. मदत करणाऱ्याला helpful म्हणतात. मदत करणाऱ्यासाठी इंग्रजी शब्द कोणता?"
+      },
+      "allOf": [
+        [
+          "helpful"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "One person takes is. Two people take are. Complete this aloud: Riya and Kabir ___ friends.",
+        "hi": "एक व्यक्ती के साथ is, दो के साथ are। पूरा वाक्य बोलो: Riya and Kabir ___ friends.",
+        "mr": "एका व्यक्तीसाठी is, दोघांसाठी are. पूर्ण वाक्य बोल: Riya and Kabir ___ friends."
+      },
+      "allOf": [
+        [
+          "riya"
+        ],
+        [
+          "kabir"
+        ],
+        [
+          "are friends"
+        ]
+      ]
+    }
+  ],
+  "2": [
+    {
+      "prompt": {
+        "en": "Is describes a quality; has tells what someone has. Which verb fits: She ___ curly hair?",
+        "hi": "गुण के लिए is, किसी की चीज़ के लिए has। She ___ curly hair, कौन-सी क्रिया?",
+        "mr": "गुणासाठी is, एखाद्याकडे काय आहे यासाठी has. She ___ curly hair, कोणते क्रियापद?"
+      },
+      "allOf": [
+        [
+          "has"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "A fictional student named Sam wears glasses. Describe this using has in a whole sentence.",
+        "hi": "काल्पनिक विद्यार्थी Sam चश्मा पहनता है। has का प्रयोग करके पूरा वाक्य बोलो।",
+        "mr": "काल्पनिक विद्यार्थी Sam चष्मा घालतो. has वापरून पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "sam has",
+          "he has",
+          "she has"
+        ],
+        [
+          "glasses"
+        ]
+      ]
+    }
+  ],
+  "3": [
+    {
+      "prompt": {
+        "en": "A person who makes others laugh can be funny. A person who likes calm activities may be quiet. Which word describes someone who enjoys calm activities?",
+        "hi": "हँसाने वाला funny हो सकता है; शांत गतिविधियाँ पसंद करने वाला quiet। शांत गतिविधियाँ पसंद करने वाले के लिए कौन-सा शब्द?",
+        "mr": "हसवणारा funny असू शकतो; शांत उपक्रम आवडणारा quiet. शांत उपक्रम आवडणाऱ्यासाठी कोणता शब्द?"
+      },
+      "allOf": [
+        [
+          "quiet",
+          "calm"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "In our imaginary story, Sam draws an original picture. We call that creative. Describe Sam in a complete English sentence.",
+        "hi": "हमारी काल्पनिक कहानी में Sam नया चित्र बनाता है। इसे creative कहते हैं। Sam का पूरा अंग्रेज़ी वाक्य में वर्णन करो।",
+        "mr": "आपल्या काल्पनिक गोष्टीत Sam नवीन चित्र काढतो. त्याला creative म्हणतात. Sam चे पूर्ण इंग्रजी वाक्यात वर्णन कर."
+      },
+      "allOf": [
+        [
+          "sam is",
+          "he is",
+          "she is",
+          "they are"
+        ],
+        [
+          "creative"
+        ]
+      ]
+    }
+  ],
+  "4": [
+    {
+      "prompt": {
+        "en": "Anaya returns a lost pencil. Honesty means telling the truth and doing the right thing. What quality does returning the pencil show?",
+        "hi": "अनाया खोई पेंसिल लौटाती है। Honesty का अर्थ ईमानदारी है। पेंसिल लौटाने से कौन-सा गुण दिखता है?",
+        "mr": "अनाया हरवलेली पेन्सिल परत देते. Honesty म्हणजे प्रामाणिकपणा. पेन्सिल परत देण्यात कोणता गुण दिसतो?"
+      },
+      "allOf": [
+        [
+          "honest",
+          "honesty"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Imagine Sam helps carry a friend's bag. Finish the idea in one sentence using helpful and because.",
+        "hi": "सोचो Sam दोस्त का बैग उठाने में मदद करता है। helpful और because से एक पूरा वाक्य बनाओ।",
+        "mr": "कल्पना कर Sam मित्राची पिशवी उचलायला मदत करतो. helpful आणि because वापरून पूर्ण वाक्य तयार कर."
+      },
+      "allOf": [
+        [
+          "helpful"
+        ],
+        [
+          "because"
+        ],
+        [
+          "help",
+          "helps",
+          "carry",
+          "carries",
+          "carrying",
+          "bag"
+        ]
+      ]
+    }
+  ],
+  "5": [
+    {
+      "prompt": {
+        "en": "Listen: Sam is kind. Sam is cheerful. We can join these qualities with and. Which joining word would you use?",
+        "hi": "सुनो: Sam is kind. Sam is cheerful. इन गुणों को किस अंग्रेज़ी शब्द से जोड़ेंगे?",
+        "mr": "ऐक: Sam is kind. Sam is cheerful. हे गुण कोणत्या इंग्रजी शब्दाने जोडशील?"
+      },
+      "allOf": [
+        [
+          "and"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Join those ideas into one complete sentence about Sam with both kind and cheerful.",
+        "hi": "Sam के बारे में kind और cheerful दोनों को जोड़कर एक पूरा वाक्य बोलो।",
+        "mr": "Sam विषयी kind आणि cheerful हे दोन्ही शब्द जोडून पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "sam is",
+          "he is",
+          "she is",
+          "they are"
+        ],
+        [
+          "kind"
+        ],
+        [
+          "cheerful"
+        ],
+        [
+          "and"
+        ]
+      ]
+    }
+  ],
+  "6": [
+    {
+      "prompt": {
+        "en": "We can describe a person's quality and then add an interest. Listen: Sam is creative. Sam likes painting. Which activity does Sam enjoy?",
+        "hi": "हम गुण और रुचि दोनों बता सकते हैं। Sam is creative. Sam likes painting. Sam को कौन-सी गतिविधि पसंद है?",
+        "mr": "आपण गुण आणि आवड दोन्ही सांगू शकतो. Sam is creative. Sam likes painting. Sam ला कोणता उपक्रम आवडतो?"
+      },
+      "allOf": [
+        [
+          "painting",
+          "paint",
+          "drawing"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Now say two connected ideas about Sam, using creative and likes painting.",
+        "hi": "अब creative और likes painting का प्रयोग करके Sam के बारे में दो जुड़े विचार बोलो।",
+        "mr": "आता creative आणि likes painting वापरून Sam विषयी दोन जोडलेले विचार सांग."
+      },
+      "allOf": [
+        [
+          "creative"
+        ],
+        [
+          "likes painting",
+          "loves painting",
+          "enjoys painting",
+          "likes to paint"
+        ]
+      ]
+    }
+  ],
+  "7": [
+    {
+      "prompt": {
+        "en": "Comparing objects helps us learn the grammar without judging people. A tree is taller than a flower. Which word links taller to the flower?",
+        "hi": "बिना लोगों का मूल्यांकन किए वस्तुओं की तुलना करें। A tree is taller than a flower. taller को flower से कौन-सा शब्द जोड़ता है?",
+        "mr": "लोकांचे मूल्यमापन न करता वस्तूंची तुलना करूया. A tree is taller than a flower. taller ला flower शी कोणता शब्द जोडतो?"
+      },
+      "allOf": [
+        [
+          "than"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "A pencil is shorter than a ruler. Make that comparison in a full sentence using shorter and than.",
+        "hi": "एक पेंसिल रूलर से छोटी है। shorter और than से पूरा वाक्य बोलो।",
+        "mr": "पेन्सिल पट्टीपेक्षा लहान आहे. shorter आणि than वापरून पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "pencil"
+        ],
+        [
+          "shorter than"
+        ],
+        [
+          "ruler"
+        ]
+      ]
+    }
+  ],
+  "8": [
+    {
+      "prompt": {
+        "en": "Funny changes to funnier when we compare. What is the comparative form of funny?",
+        "hi": "तुलना करते समय funny बदलकर funnier होता है। funny का comparative रूप क्या है?",
+        "mr": "तुलना करताना funny चे funnier होते. funny चे comparative रूप कोणते?"
+      },
+      "allOf": [
+        [
+          "funnier"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "For longer adjectives we often use more. Compare a detailed drawing and a plain sketch with more colourful than.",
+        "hi": "लंबे adjectives में अक्सर more लगाते हैं। एक रंगीन चित्र और साधारण sketch की तुलना more colourful than से करो।",
+        "mr": "मोठ्या adjectives साठी अनेकदा more वापरतो. रंगीत चित्र व साध्या sketch ची तुलना more colourful than ने कर."
+      },
+      "allOf": [
+        [
+          "more colourful than",
+          "more colorful than"
+        ],
+        [
+          "drawing",
+          "picture"
+        ],
+        [
+          "sketch"
+        ]
+      ]
+    }
+  ],
+  "9": [
+    {
+      "prompt": {
+        "en": "Listen to the soft TH in think and three; let air flow gently. Say think, three.",
+        "hi": "think और three में हल्की TH ध्वनि सुनो; हवा धीरे छोड़ो। बोलो think, three.",
+        "mr": "think आणि three मधील हलका TH ऐक; हवा हळू सोड. म्हण think, three."
+      },
+      "allOf": [
+        [
+          "think"
+        ],
+        [
+          "three"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Now hear the buzzing TH in this and they. Try saying this, they. We can check recognized words, not sound accuracy yet.",
+        "hi": "अब this और they की गूँज वाली TH सुनो। बोलो this, they। हम पहचाने हुए शब्द जाँच सकते हैं, ध्वनि की शुद्धता अभी नहीं।",
+        "mr": "आता this आणि they मधील आवाजासह TH ऐक. म्हण this, they. ओळखलेले शब्द तपासू शकतो; ध्वनीची अचूकता अजून नाही."
+      },
+      "allOf": [
+        [
+          "this"
+        ],
+        [
+          "they"
+        ]
+      ]
+    }
+  ],
+  "10": [
+    {
+      "prompt": {
+        "en": "Listen to FRIEND-ly and HELP-ful. The first part is stronger. Repeat both words at your own pace.",
+        "hi": "FRIEND-ly और HELP-ful सुनो। पहला हिस्सा अधिक ज़ोर से है। दोनों शब्द अपनी गति से बोलो।",
+        "mr": "FRIEND-ly आणि HELP-ful ऐक. पहिला भाग ठळक आहे. दोन्ही शब्द आपल्या गतीने बोल."
+      },
+      "allOf": [
+        [
+          "friendly"
+        ],
+        [
+          "helpful"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Listen to cre-A-tive and po-LITE. Say both words slowly and then naturally.",
+        "hi": "cre-A-tive और po-LITE सुनो। दोनों शब्द पहले धीरे, फिर सहज बोलो।",
+        "mr": "cre-A-tive आणि po-LITE ऐक. दोन्ही शब्द आधी हळू, मग सहज बोल."
+      },
+      "allOf": [
+        [
+          "creative"
+        ],
+        [
+          "polite"
+        ]
+      ]
+    }
+  ],
+  "11": [
+    {
+      "prompt": {
+        "en": "Let's practise solving a clue with objects first. I write with it and it has an eraser. What classroom object am I describing?",
+        "hi": "पहले वस्तु का संकेत समझें। इससे लिखते हैं और इसमें रबर है। मैं किस वस्तु का वर्णन कर रही हूँ?",
+        "mr": "आधी वस्तूचा संकेत सोडवूया. याने लिहितात आणि याला खोडरबर आहे. कोणती वस्तू?"
+      },
+      "allOf": [
+        [
+          "pencil"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "A reason tells why. Join these ideas: I choose the umbrella; it is raining. Use because.",
+        "hi": "कारण बताता है क्यों। I choose the umbrella; it is raining. because से जोड़ो।",
+        "mr": "कारण का ते सांगते. I choose the umbrella; it is raining. because ने जोड."
+      },
+      "allOf": [
+        [
+          "umbrella"
+        ],
+        [
+          "because"
+        ],
+        [
+          "rain",
+          "raining"
+        ]
+      ]
+    }
+  ],
+  "12": [
+    {
+      "prompt": {
+        "en": "When meeting someone new, we can say hello without asking for private information. Say a friendly greeting: Hello, nice to meet you.",
+        "hi": "नए व्यक्ति को निजी जानकारी पूछे बिना अभिवादन कर सकते हैं। बोलो: Hello, nice to meet you.",
+        "mr": "नवीन व्यक्तीला खासगी माहिती न विचारता अभिवादन करता येते. म्हण: Hello, nice to meet you."
+      },
+      "allOf": [
+        [
+          "hello",
+          "hi"
+        ],
+        [
+          "nice to meet you",
+          "pleased to meet you"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Questions can begin with do you. Ask an imaginary classmate about a school activity: Do you like drawing?",
+        "hi": "सवाल do you से शुरू हो सकता है। काल्पनिक सहपाठी से स्कूल की गतिविधि के बारे में पूछो: Do you like drawing?",
+        "mr": "प्रश्न do you ने सुरू होऊ शकतो. काल्पनिक वर्गमित्राला शालेय उपक्रमाबद्दल विचार: Do you like drawing?"
+      },
+      "allOf": [
+        [
+          "do you"
+        ],
+        [
+          "like drawing",
+          "enjoy drawing",
+          "like to draw"
+        ]
+      ]
+    }
+  ],
+  "13": [
+    {
+      "prompt": {
+        "en": "Because introduces a reason. Listen: I use an umbrella because it is raining. Which word introduces the reason?",
+        "hi": "Because कारण बताता है। I use an umbrella because it is raining. कारण किस शब्द से शुरू है?",
+        "mr": "Because कारण सांगतो. I use an umbrella because it is raining. कारण कोणत्या शब्दाने सुरू होते?"
+      },
+      "allOf": [
+        [
+          "because"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Imagine Sam waters a classroom plant. Explain why a plant needs water in an English sentence with because.",
+        "hi": "सोचो Sam पौधे को पानी देता है। because से अंग्रेज़ी वाक्य में बताओ पौधे को पानी क्यों चाहिए।",
+        "mr": "कल्पना कर Sam रोपाला पाणी देतो. because वापरून रोपाला पाणी का हवे ते इंग्रजीत सांग."
+      },
+      "allOf": [
+        [
+          "plant",
+          "plants"
+        ],
+        [
+          "water"
+        ],
+        [
+          "because"
+        ],
+        [
+          "grow",
+          "grows",
+          "growth",
+          "live",
+          "alive"
+        ]
+      ]
+    }
+  ],
+  "14": [
+    {
+      "prompt": {
+        "en": "Both shows a shared feature. A red pen and a blue pen can both write. Say a sentence using both and pens.",
+        "hi": "Both समान बात बताता है। लाल और नीला पेन दोनों लिख सकते हैं। both और pens से वाक्य बोलो।",
+        "mr": "Both समान गुण सांगतो. लाल व निळे पेन दोन्ही लिहू शकतात. both आणि pens वापरून वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "both"
+        ],
+        [
+          "pens"
+        ],
+        [
+          "write",
+          "writing"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "But introduces a difference. Join: The red pen is red; the blue pen is blue, using but.",
+        "hi": "But अंतर बताता है। The red pen is red; the blue pen is blue, इन्हें but से जोड़ो।",
+        "mr": "But फरक दाखवतो. The red pen is red; the blue pen is blue, but ने जोड."
+      },
+      "allOf": [
+        [
+          "red"
+        ],
+        [
+          "blue"
+        ],
+        [
+          "but"
+        ]
+      ]
+    }
+  ],
+  "15": [
+    {
+      "prompt": {
+        "en": "Before your own speaking challenge, practise an unrelated comparison. A bicycle is slower than a train. Say that comparison in a whole sentence.",
+        "hi": "अपने स्वतंत्र अभ्यास से पहले अलग तुलना करें। A bicycle is slower than a train. पूरा वाक्य बोलो।",
+        "mr": "स्वतंत्र सरावाआधी वेगळी तुलना करूया. A bicycle is slower than a train. पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "bicycle",
+          "bike"
+        ],
+        [
+          "slower than"
+        ],
+        [
+          "train"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "Connect two ideas about school objects: both a pencil and a crayon can make marks. Explain their shared use with both.",
+        "hi": "स्कूल की वस्तुओं के दो विचार जोड़ो: पेंसिल और क्रेयॉन दोनों निशान बना सकते हैं। both से समान उपयोग बताओ।",
+        "mr": "शालेय वस्तूंचे दोन विचार जोड: पेन्सिल व क्रेयॉन दोन्ही खुणा करू शकतात. both ने समान उपयोग सांग."
+      },
+      "allOf": [
+        [
+          "both"
+        ],
+        [
+          "pencil"
+        ],
+        [
+          "crayon"
+        ],
+        [
+          "draw",
+          "write",
+          "mark",
+          "marks",
+          "make marks"
+        ]
+      ]
+    }
+  ],
+  "16": [
+    {
+      "prompt": {
+        "en": "Ready for your own description? First warm up with unrelated grammar. Say: I read books because I enjoy stories.",
+        "hi": "अपने वर्णन से पहले अलग व्याकरण अभ्यास करो। बोलो: I read books because I enjoy stories.",
+        "mr": "स्वतःच्या वर्णनाआधी वेगळा व्याकरण सराव. म्हण: I read books because I enjoy stories."
+      },
+      "allOf": [
+        [
+          "read"
+        ],
+        [
+          "books"
+        ],
+        [
+          "because"
+        ],
+        [
+          "stories"
+        ]
+      ]
+    },
+    {
+      "prompt": {
+        "en": "One last practice with objects: compare a small notebook and a large notebook. Use smaller than in a full sentence.",
+        "hi": "वस्तुओं के साथ आखिरी अभ्यास: छोटी और बड़ी नोटबुक की तुलना करो। smaller than से पूरा वाक्य बोलो।",
+        "mr": "वस्तूंसह शेवटचा सराव: लहान व मोठ्या वहीची तुलना कर. smaller than वापरून पूर्ण वाक्य बोल."
+      },
+      "allOf": [
+        [
+          "notebook"
+        ],
+        [
+          "smaller than"
+        ],
+        [
+          "large",
+          "larger",
+          "big",
+          "bigger"
+        ]
+      ]
+    }
+  ]
+}

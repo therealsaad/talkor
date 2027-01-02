@@ -31,6 +31,8 @@ import { Class1StorybookBoard } from '@/features/lessons/grades/class-01/level-0
 import { FirstDayClassroom } from '@/features/lessons/grades/class-01/level-01/FirstDayClassroom'
 import { FirstDayPoemClassroom } from '@/features/lessons/grades/class-01/level-01/FirstDayPoemClassroom'
 import { Class2StudentWorld } from '@/features/lessons/grades/class-02/level-01/Class2StudentWorld'
+import { Grade3AboutMeWorld } from '@/features/lessons/grades/class-03/level-01/Grade3AboutMeWorld'
+import { Grade3AboutMeStaffWorld } from '@/features/lessons/grades/class-03/level-01/Grade3AboutMeStaffWorld'
 import {
   getWarmupPrompts,
   isWarmupActivity,
@@ -453,6 +455,10 @@ export function ImmersiveLessonStage(props: ImmersiveLessonStageProps) {
       total={totalActivities}
     />
   }
+  if (experienceId === 'g03-l01' && props.localDraftAcceptance) {
+    return <Grade3AboutMeStaffWorld activity={activity} onAdvance={onAdvance} />
+  }
+  if (experienceId === 'g03-l01' || experienceId === 'g03-l02') return <Grade3AboutMeWorld {...props} />
   if (experienceId === 'g02-l01') return <Class2StudentWorld {...props} />
   if (isClass1Classroom) {
     // Old "AM/AN" database rows must never masquerade as the approved

@@ -1,16 +1,69 @@
 {
-  "levelId": "g05-l03",
-  "status": "authored-assets-pending",
-  "assetsRoot": "/lessons/class-05/level-03/",
-  "introVideo": null,
-  "images": [],
-  "animations": [],
-  "audio": [],
-  "music": null,
-  "recommended": {
-    "julieAnimations": "/miss-julie-animations",
-    "dynamicFeedback": "azure-uncached",
-    "preauthoredTTS": "S3 CDN"
+  "levelId": "spoken-v2-g05-l03",
+  "revision": "c5-l03-v1",
+  "assetDirectory": "client/public/lessons/class-05/level-03",
+  "generatedAssets": {
+    "environments": [
+      "bg-grand-marketplace-landscape.webp",
+      "bg-grand-marketplace-portrait.webp",
+      "bg-fruit-market-landscape.webp",
+      "bg-fruit-market-portrait.webp",
+      "bg-vegetable-shop-landscape.webp",
+      "bg-vegetable-shop-portrait.webp",
+      "bg-clothing-showroom-landscape.webp",
+      "bg-clothing-showroom-portrait.webp",
+      "bg-footwear-store-landscape.webp",
+      "bg-footwear-store-portrait.webp",
+      "bg-billing-counter-landscape.webp",
+      "bg-billing-counter-portrait.webp",
+      "level-thumbnail.webp"
+    ],
+    "reusedClass5Characters": [
+      "/lessons/class-05/level-01/char-riya.webp",
+      "/lessons/class-05/level-01/char-kabir.webp",
+      "/lessons/class-05/level-01/char-aditya.webp"
+    ]
   },
-  "note": "Do not add placeholders pointing at missing assets. Upload approved optimized media here."
+  "quotaBlockedPendingGeneration": {
+    "environments": [
+      "stationery-shop (landscape + portrait)",
+      "supermarket (landscape + portrait)",
+      "toy-shop (landscape + portrait)",
+      "shopping-mall (landscape + portrait)",
+      "pronunciation-studio (landscape + portrait)",
+      "celebration-stage (landscape + portrait)"
+    ],
+    "characters": [
+      "char-male-shopkeeper.webp",
+      "char-female-shopkeeper.webp",
+      "char-cashier.webp",
+      "char-store-assistant.webp",
+      "char-fruit-vendor.webp",
+      "char-clothing-salesperson.webp",
+      "char-aarav.webp",
+      "char-meera.webp",
+      "char-anaya.webp"
+    ],
+    "interactiveObjects40": [
+      "fruits: apple, banana, mango, orange, grapes",
+      "vegetables: tomato, potato, carrot, onion, cucumber",
+      "clothing: shirt, trousers, jacket, dress, cap",
+      "footwear: sneakers, sandals, school-shoes, slippers, boots",
+      "stationery: notebook, pencil, pen, eraser, ruler",
+      "toys: teddy-bear, toy-car, football, puzzle, toy-train",
+      "shopping: basket, trolley, bag, wallet, fictional-currency",
+      "billing: receipt, price-tag, barcode-scanner, calculator, cash-register"
+    ],
+    "contextualIllustrations8": [
+      "asking-a-price",
+      "comparing-two-products",
+      "choosing-correct-size",
+      "requesting-a-discount",
+      "checking-product-quality",
+      "receiving-a-bill",
+      "exchanging-an-item",
+      "completing-fictional-purchase"
+    ]
+  },
+  "quotaStatus": "HTTP 429 RESOURCE_EXHAUSTED on gemini-nano-banana-3 after generating 6 unique environments (13 WebP files including portrait crops and thumbnail); resets in ~168h"
 }
